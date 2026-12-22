@@ -1,6 +1,7 @@
 """Items, shelter pieces, trees and other scenery. Units are metres, Z is up, the front looks at -Y."""
 import math
 from mathutils import Vector
+from nature import PLANTS
 from shapes import Builder, seeded
 
 CELL = 3.0
@@ -196,92 +197,6 @@ def shelter_barricade(b, rng):
 
 
 # ---- Scenery ----------------------------------------------------------------------------------
-def pine(b, rng, height, radius, tiers, low):
-    lean = Vector((rng.uniform(-.14, .14), rng.uniform(-.14, .14), 0))
-    trunk = [(lean * t * t + Vector((0, 0, height * .92 * t)), .2 * (1 - t) + .035, .2 * (1 - t) + .035, None) for t in ((0, .3, .7, 1) if not low else (0, 1))]
-    trunk[0] = (trunk[0][0], .28, .28, None)
-    b.loft(trunk, "bark_pine", 5 if low else 8, caps=False)
-    count = tiers if not low else 3
-    for i in range(count):
-        t = i / (count - 1)
-        z = height * (.2 + .6 * t)
-        r = radius * (1 - .74 * t) * (rng.uniform(.93, 1.07) if not low else 1)
-        shift = lean * (z / height) ** 2
-        tones = ("pine_dark", "pine_mid", "pine_light") if t > .4 else ("pine_dark", "pine_dark", "pine_mid")
-        b.boughs(z, r, height * (.36 if low else .27), tones, rng, 5 if low else 8, offset=shift)
-
-
-def branches(b, rng, start, direction, length, radius, depth, sides, ends, tile="bark_grey"):
-    """Recursive limbs; the tips are collected so that foliage or fruit can hang from them."""
-    bend = Vector((rng.uniform(-.2, .2), rng.uniform(-.2, .2), rng.uniform(-.05, .15)))
-    middle = start + direction * length * .5 + bend * length * .22
-    end = start + (direction + bend * .6).normalized() * length
-    b.loft([(start, radius, radius, None), (middle, radius * .78, radius * .78, None), (end, radius * .5, radius * .5, None)], tile, sides, caps=False)
-    if depth == 0:
-        ends.append(end)
-        return
-    turn = rng.random() * 360
-    count = 3 if depth > 1 else 2
-    for i in range(count):
-        a = math.radians(turn + 360 / count * i + rng.uniform(-22, 22))
-        spread = rng.uniform(.55, .95)
-        child = (direction + Vector((math.cos(a), math.sin(a), .15)) * spread).normalized()
-        branches(b, rng, end - direction * radius * .3, child, length * rng.uniform(.56, .74), radius * .52, depth - 1, max(3, sides - 1), ends, tile)
-
-
-def leafy(b, rng, height, crown, low, fruit=False):
-    ends = []
-    branches(b, rng, Vector((0, 0, -.05)), Vector((rng.uniform(-.08, .08), rng.uniform(-.08, .08), 1)).normalized(), height * .42, .24, 0 if low else 1, 5 if low else 8, ends, "bark_dark")
-    center = Vector((0, 0, height * .68))
-    tones = ["leaf_dark", "leaf_mid", "leaf_light"]
-    b.blob(center, (crown, crown, crown * .74), tones, rng, .13, 0 if low else 1)
-    if low:
-        return
-    count = 6
-    for i in range(count):
-        a = 2 * math.pi * i / count + rng.uniform(-.3, .3)
-        r = crown * rng.uniform(.62, .82)
-        b.blob(center + Vector((math.cos(a) * r, math.sin(a) * r, rng.uniform(-.3, .28) * crown)), crown * rng.uniform(.46, .62), tones, rng, .15, 1 if i % 2 else 0)
-    b.blob(center + Vector((0, 0, crown * .62)), crown * .55, tones, rng, .14, 1)
-    if fruit:
-        for i in range(16):
-            a = rng.random() * 2 * math.pi
-            z = rng.uniform(-.62, .15)
-            r = crown * 1.18 * math.sqrt(max(.1, 1 - z * z))
-            b.blob(center + Vector((math.cos(a) * r, math.sin(a) * r, z * crown)), .095, "apple" if i % 4 else "apple_green", rng, .02, 0)
-
-
-def bare(b, rng, height, low):
-    ends = []
-    branches(b, rng, Vector((0, 0, -.05)), Vector((rng.uniform(-.16, .16), rng.uniform(-.16, .16), 1)).normalized(), height * .45, .23, 1 if low else 2, 4 if low else 7, ends)
-
-
-def stump(b, rng):
-    b.loft([((0, 0, -.02), .34, .34, None), ((0, 0, .1), .25, .25, None), ((0, 0, .36), .22, .22, None)], "bark_pine", 9, cap_tile="wood_end")
-    for i in range(5):
-        a = 2 * math.pi * i / 5 + .3
-        b.loft([((math.cos(a) * .2, math.sin(a) * .2, .08), .07, .05, None), ((math.cos(a) * .5, math.sin(a) * .5, -.02), .02, .02, None)], "bark_dark", 5)
-
-
-def rock(b, rng, size, moss):
-    tones = ["stone_dark", "stone_mid", "stone_mid", "moss" if moss else "stone_light"]
-    b.blob((0, 0, size[2] * .55), size, tones, rng, .11, 1, floor=-.03)
-    b.blob((size[0] * .85, size[1] * .4, .12), (size[0] * .34, size[1] * .3, .2), ["stone_dark", "stone_mid"], rng, .1, 0, floor=-.03)
-
-
-def bush(b, rng, blades, height):
-    for i in range(blades):
-        a = 2 * math.pi * i / blades + rng.uniform(-.2, .2)
-        reach = rng.uniform(.16, .5)
-        base = Vector((math.cos(a) * .08, math.sin(a) * .08, -.02))
-        tip = Vector((math.cos(a) * reach, math.sin(a) * reach, height * rng.uniform(.65, 1.1)))
-        middle = base.lerp(tip, .5) + Vector((0, 0, height * .14))
-        b.loft([(base, .03, .016, None), (middle, .042, .013, None), (tip, .004, .004, None)], ("dry_grass", "rope", "dry_grass", "leaf_light")[i % 4], 3, caps=False)
-    for i in range(4):
-        a = 2 * math.pi * i / 4 + .4
-        b.tube((0, 0, 0), (math.cos(a) * .3, math.sin(a) * .3, height * .8), .016, .006, "bark_dark", 4)
-
-
 def wreck(b, rng):
     """Burnt car: long side along Y, the front looks at -Y."""
     b.box((0, 0, .5), (1.72, 4.0, .46), "paint_burnt")
@@ -334,27 +249,24 @@ ITEMS = {"Wood": item_wood, "Stone": item_stone, "Fiber": item_fiber, "Scrap": i
 SHELTER = {"Wall": shelter_wall, "Doorway": shelter_doorway, "Door": shelter_door, "Roof": shelter_roof, "Barricade": shelter_barricade}
 
 # name: (function of builder, generator and "low" flag, whether a second level of detail is exported)
-SCENERY = {
-    "Tree_Pine_A": (lambda b, r, low: pine(b, r, 5.6, 1.75, 6, low), True),
-    "Tree_Pine_B": (lambda b, r, low: pine(b, r, 7.0, 1.9, 7, low), True),
-    "Tree_Pine_C": (lambda b, r, low: pine(b, r, 4.4, 1.6, 5, low), True),
-    "Tree_Leafy_A": (lambda b, r, low: leafy(b, r, 4.9, 1.45, low), True),
-    "Tree_Leafy_B": (lambda b, r, low: leafy(b, r, 5.8, 1.7, low), True),
-    "Tree_Fruit": (lambda b, r, low: leafy(b, r, 4.1, 1.3, low, True), True),
-    "Tree_Bare_A": (lambda b, r, low: bare(b, r, 5.0, low), True),
-    "Tree_Bare_B": (lambda b, r, low: bare(b, r, 4.2, low), True),
-    "Tree_Stump": (lambda b, r, low: stump(b, r), False),
-    "Rock_A": (lambda b, r, low: rock(b, r, (.72, .6, .5), False), False),
-    "Rock_B": (lambda b, r, low: rock(b, r, (.6, .74, .66), True), False),
-    "Rock_C": (lambda b, r, low: rock(b, r, (.85, .62, .4), False), False),
-    "Bush_Dry_A": (lambda b, r, low: bush(b, r, 22, .8), False),
-    "Bush_Dry_B": (lambda b, r, low: bush(b, r, 17, .62), False),
+SCENERY = dict(PLANTS)
+SCENERY.update({
     "Wreck_Car": (lambda b, r, low: wreck(b, r), False),
     "Workbench": (lambda b, r, low: workbench(b, r), False),
-}
+})
+
+
+KNOWN = {}
 
 
 def make(name, function, material, *extra):
     builder = Builder()
     function(builder, seeded(name), *extra)
-    return builder.build(name, material)
+    item = builder.build(name, material)
+    KNOWN[item.as_pointer()] = {"solids": builder.solids, "lamps": builder.lamps, "marks": builder.marks}
+    return item
+
+
+def facts_of(item):
+    """Colliders, lights and marks that the generator left while modelling."""
+    return KNOWN[item.as_pointer()]

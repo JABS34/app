@@ -3,10 +3,13 @@ Builds every BERNEOX model and exports it to the Unity project.
 
     python art/blender/build.py            everything (needs the `bpy` module, Blender 5.x)
     python art/blender/build.py icons      only the item and piece icons
+    python art/blender/build.py models Tree_ Place_Barn   only the models whose name starts like that
+    python art/blender/build.py part 1 4   a quarter of the models, to share the work between processes
     python art/blender/build.py sheet X.png  contact sheet to review the result
 
 With Blender itself:  blender -b -P art/blender/build.py
 """
+import json
 import math
 import os
 import sys
@@ -16,13 +19,16 @@ sys.path.insert(0, HERE)
 
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
+import animals  # noqa: E402
 import atlas  # noqa: E402
 import characters  # noqa: E402
 import props  # noqa: E402
+import structures  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, "../../BERNEOXGame/Assets/Resources/BERNEOX"))
 ATLAS = os.path.join(OUT, "Materials", "Props_Atlas.png")
 GLOW = os.path.join(OUT, "Materials", "Props_Glow.png")
+FACTS = os.path.join(OUT, "World", "Places.json")
 FLOOR = os.path.join(OUT, "Materials", "ForestFloor.png")
 FLOOR_NORMAL = os.path.join(OUT, "Materials", "ForestFloor_Normal.png")
 
@@ -37,7 +43,24 @@ def reset():
     shader.inputs["Roughness"].default_value = .85
     color, glow = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeTexImage")
     color.image, glow.image = bpy.data.images.load(ATLAS), bpy.data.images.load(GLOW)
-    links.new(color.outputs["Color"], shader.inputs["Base Color"])
+    # The green channel of the vertices darkens what is close to the ground or inside a crown.
+    data, split, shade = nodes.new("ShaderNodeVertexColor"), nodes.new("ShaderNodeSeparateColor"), nodes.new("ShaderNodeMix")
+    data.layer_name, shade.data_type, shade.blend_type = "Data", "RGBA", "MULTIPLY"
+    shade.inputs[0].default_value = 1
+    links.new(data.outputs["Color"], split.inputs["Color"])
+    links.new(color.outputs["Color"], shade.inputs[6])
+    links.new(split.outputs["Green"], shade.inputs[7])
+    links.new(shade.outputs[2], shader.inputs["Base Color"])
+    # Leaves are lit the same from both sides, as in the game; Cycles would turn the normal around.
+    where, flip, keep = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeVectorMath"), nodes.new("ShaderNodeMix")
+    flip.operation = "SCALE"
+    flip.inputs["Scale"].default_value = -1
+    keep.data_type = "VECTOR"
+    links.new(where.outputs["Normal"], flip.inputs[0])
+    links.new(where.outputs["Backfacing"], keep.inputs[0])
+    links.new(where.outputs["Normal"], keep.inputs[4])
+    links.new(flip.outputs[0], keep.inputs[5])
+    links.new(keep.outputs[1], shader.inputs["Normal"])
     links.new(glow.outputs["Color"], shader.inputs["Emission Color"])
     shader.inputs["Emission Strength"].default_value = 2.5
     return material
@@ -54,40 +77,81 @@ def export(name, objects, animated=False):
         # Armatures cannot bake the axis change; Unity then keeps it in the child objects.
         bake_space_transform=not animated, add_leaf_bones=False, primary_bone_axis="Y", secondary_bone_axis="X",
         bake_anim=animated, bake_anim_use_all_actions=animated, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True,
-        bake_anim_simplify_factor=.4, mesh_smooth_type="FACE", path_mode="STRIP", embed_textures=False)
+        bake_anim_simplify_factor=.4, mesh_smooth_type="FACE", colors_type="LINEAR", path_mode="STRIP", embed_textures=False)
 
 
 def triangles(item):
     return sum(len(p.vertices) - 2 for p in item.data.polygons)
 
 
-def build_models():
-    report = []
-    for key, function in props.ITEMS.items():
-        item = props.make("Item_" + key, function, reset())
-        export(item.name, [item])
-        report.append((item.name, triangles(item)))
-    for key, function in props.SHELTER.items():
-        item = props.make("Shelter_" + key, function, reset())
-        export(item.name, [item])
-        report.append((item.name, triangles(item)))
-    for name, (function, levels) in props.SCENERY.items():
-        material = reset()
-        if levels:
-            # Unity turns the _LOD0/_LOD1 suffixes into a LODGroup on import.
-            objects = [props.make(name, function, material, low) for low in (False, True)]
-            for level, item in enumerate(objects):
-                item.name = item.data.name = "%s_LOD%d" % (name, level)
-        else:
-            objects = [props.make(name, function, material, False)]
-        export(name, objects)
-        report.append((name, [triangles(o) for o in objects]))
-    for name in characters.CHARACTERS:
-        rig, mesh = characters.make(name, reset())
-        export(name, [rig, mesh], animated=True)
-        report.append((name, triangles(mesh), sorted(a.name for a in bpy.data.actions)))
-    for line in report:
-        print(*line)
+def unity(p):
+    """Blender looks at -Y with Z up; Unity looks at +Z with Y up, and mirrors X on import."""
+    return [round(-p[0], 3), round(p[2], 3), round(-p[1], 3)]
+
+
+def facts(name, item):
+    """Colliders, lights and places to search of a model, for the code of the game."""
+    return {
+        "name": name,
+        "solids": [{"center": unity(c), "size": [round(s[0], 3), round(s[2], 3), round(s[1], 3)], "turn": round(-turn, 1)} for c, s, turn in item.get("solids", [])],
+        "lamps": [{"position": unity(p), "tone": tone, "radius": radius, "power": power} for p, tone, radius, power in item.get("lamps", [])],
+        "marks": [{"name": mark, "position": unity(p), "turn": round(-turn, 1)} for mark, spots in item.get("marks", {}).items() for p, turn in spots],
+    }
+
+
+def jobs():
+    """Every model as (name, function that exports it and returns its report)."""
+    def simple(name, function):
+        def run():
+            item = props.make(name, function, reset())
+            export(name, [item])
+            return triangles(item), props.facts_of(item)
+        return run
+
+    def scenery(name, function, levels):
+        def run():
+            material = reset()
+            objects = [props.make(name, function, material, low) for low in ((False, True) if levels else (False,))]
+            if levels:      # Unity turns the _LOD0/_LOD1 suffixes into a LODGroup on import.
+                for level, item in enumerate(objects):
+                    item.name = item.data.name = "%s_LOD%d" % (name, level)
+            export(name, objects)
+            return [triangles(o) for o in objects], props.facts_of(objects[0])
+        return run
+
+    def rigged(name, function):
+        def run():
+            rig, mesh = function(reset())
+            export(name, [rig, mesh], animated=True)
+            return triangles(mesh), None
+        return run
+
+    work = [("Item_" + k, simple("Item_" + k, f)) for k, f in props.ITEMS.items()] + [("Shelter_" + k, simple("Shelter_" + k, f)) for k, f in props.SHELTER.items()]
+    work += [(k, scenery(k, f, levels)) for k, (f, levels) in props.SCENERY.items()]
+    work += [(k, simple(k, f)) for k, f in structures.PLACES.items()]
+    work += [(k, rigged(k, lambda material, k=k: characters.make(k, material))) for k in characters.CHARACTERS]
+    work += [(k, rigged(k, f)) for k, f in animals.ANIMALS.items()]
+    return work
+
+
+def build_models(chosen):
+    """Exports the chosen models. The facts of each go to a small file of their own, joined at the end."""
+    folder = os.path.join(HERE, "__pycache__", "facts")
+    os.makedirs(folder, exist_ok=True)
+    for name, run in chosen:
+        count, known = run()
+        print(name, count)
+        if known and (known["solids"] or known["lamps"] or known["marks"]):
+            with open(os.path.join(folder, name + ".json"), "w") as out:
+                json.dump(facts(name, known), out)
+
+
+def join_facts():
+    folder = os.path.join(HERE, "__pycache__", "facts")
+    places = [json.load(open(os.path.join(folder, f))) for f in sorted(os.listdir(folder))]
+    with open(FACTS, "w") as out:
+        out.write('{"places":[\n' + ",\n".join(json.dumps(p, separators=(",", ":")) for p in places) + "\n]}\n")
+    print(len(places), "places with facts")
 
 
 def light(kind, location, energy, color, size=2.0, target=(0, 0, 0)):
@@ -156,53 +220,24 @@ def build_icons():
             bpy.ops.render.render(write_still=True)
 
 
-def build_sheet(path):
-    """Everything in one picture, only to review the art."""
-    material = reset()
-    x = 0
-    for name in characters.CHARACTERS:
-        rig, _mesh = characters.make(name, material)
-        rig.location = (x, 0, 0)
-        clip = [a for a in bpy.data.actions if a.name.startswith("Idle" if x == 0 else "Walk")][-1]
-        rig.animation_data.action = clip
-        x += 1.3
-    row = 0
-    for table, prefix, gap in ((props.SHELTER, "Shelter_", 3.6),):
-        for i, (key, function) in enumerate(table.items()):
-            props.make(prefix + key, function, material).location = (-4 + i * gap, 5, 0)
-    for i, (key, function) in enumerate(props.ITEMS.items()):
-        item = props.make("Item_" + key, function, material)
-        item.location = (-3.2 + i * .85, -1.5, .16 if key in ("Knife", "Bat", "Axe", "Hammer") else .56 if key == "Bow" else 0)
-    trees = [n for n in props.SCENERY if n.startswith("Tree_") and n != "Tree_Stump"]
-    for i, name in enumerate(trees):
-        props.make(name, props.SCENERY[name][0], material, False).location = (-10 + i * 4.2, 13, 0)
-        props.make(name, props.SCENERY[name][0], material, True).location = (-10 + i * 4.2, 19, 0)
-    for i, name in enumerate(("Tree_Stump", "Rock_A", "Rock_B", "Rock_C", "Bush_Dry_A", "Bush_Dry_B", "Workbench", "Wreck_Car")):
-        props.make(name, props.SCENERY[name][0], material, False).location = (-7 + i * 2.2 + (1.2 if i > 6 else 0), 2.4, 0)
-    bpy.ops.mesh.primitive_plane_add(size=80)
-    ground = bpy.data.materials.new("Ground")
-    ground.use_nodes = True
-    ground.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.16, .15, .2, 1)
-    bpy.context.object.data.materials.append(ground)
-    scene, camera = setup_render(1600, 900, 40, False)
-    camera.location = (2.2, -9.5, 5.4)
-    camera.rotation_euler = (Vector((1.7, 4, .7)) - camera.location).to_track_quat("-Z", "Y").to_euler()
-    camera.data.angle = math.radians(68)
-    light("SUN", (-4, -6, 7), 3.2, (1, .95, .88))
-    scene.frame_set(9)
-    scene.render.filepath = os.path.abspath(path)
-    bpy.ops.render.render(write_still=True)
-
-
 if __name__ == "__main__":
     arguments = sys.argv[1:] if "--" not in sys.argv else sys.argv[sys.argv.index("--") + 1:]
-    for folder in ("Materials", "Models", "Icons"):
+    task = arguments[0] if arguments else "all"
+    for folder in ("Materials", "Models", "Icons", "World"):
         os.makedirs(os.path.join(OUT, folder), exist_ok=True)
-    atlas.build(ATLAS, GLOW)
-    atlas.forest_floor(FLOOR, FLOOR_NORMAL)
-    if arguments[:1] == ["sheet"]:
-        build_sheet(arguments[1])
-    else:
-        if arguments[:1] != ["icons"]:
-            build_models()
+    if task in ("all", "textures"):
+        atlas.build(ATLAS, GLOW)
+        atlas.forest_floor(FLOOR, FLOOR_NORMAL)
+    everything = jobs()
+    if task in ("all", "part", "models"):
+        share = everything
+        if task == "part":
+            index, count = int(arguments[1]), int(arguments[2])
+            share = everything[index - 1::count]
+        elif task == "models":
+            share = [job for job in everything if job[0].startswith(tuple(arguments[1:]))]
+        build_models(share)
+    if task in ("all", "facts"):
+        join_facts()
+    if task in ("all", "icons"):
         build_icons()

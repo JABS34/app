@@ -1,4 +1,10 @@
-"""Mesh helpers: every face takes a tile of the atlas, every vertex can take bone weights."""
+"""
+Mesh helpers: every face takes a tile of the atlas, every vertex can take bone weights.
+
+Vertex colours carry data for the shaders of the game: red is how much the wind moves a vertex,
+green how much light reaches it (1 in the open) and blue how much it trembles, as leaves do.
+"""
+import contextlib
 import math
 import random
 import bpy
@@ -9,16 +15,77 @@ from atlas import tile_rect
 class Builder:
     def __init__(self):
         self.verts, self.faces, self.uvs, self.weights = [], [], [], []
+        self.wind, self.light, self.tremble = [], [], []
+        self.normals = {}       # vertex: direction it is lit from
+        self.clump = {}         # vertex: centre of the clump of leaves it belongs to
+        self.rounded = []       # one flag per face: smooth surfaces share the normal of their vertices
+        self.smooth = False
+        self.solids, self.lamps, self.marks = [], [], {}
+        self.frame, self.heading = Matrix(), 0      # where the next pieces are placed
 
     # -- low level ---------------------------------------------------------------------
     def vert(self, co, weight=None):
-        self.verts.append(Vector(co))
+        self.verts.append(self.frame @ Vector(co))
         self.weights.append(weight or {})
+        self.wind.append(0.0)
+        self.light.append(1.0)
+        self.tremble.append(0.0)
         return len(self.verts) - 1
+
+    @contextlib.contextmanager
+    def at(self, position, turn=0, lean=(0, 0)):
+        """Everything added inside is moved and turned (degrees) as a group."""
+        frame, heading = self.frame, self.heading
+        self.frame = frame @ Matrix.Translation(position) @ euler((lean[0], lean[1], turn))
+        self.heading = heading + turn
+        yield self
+        self.frame, self.heading = frame, heading
+
+    # -- what the game needs to know besides the shape ------------------------------------
+    def solid(self, center, size, turn=0):
+        """Box that stops people, zombies and the camera."""
+        self.solids.append((tuple(self.frame @ Vector(center)), tuple(size), self.heading + turn))
+
+    def lamp(self, position, tone="warm", radius=8, power=2.0):
+        self.lamps.append((tuple(self.frame @ Vector(position)), tone, radius, power))
+
+    def mark(self, name, position, turn=0):
+        """Named place: a spot to search, a chimney that smokes, a perch for a bird."""
+        self.marks.setdefault(name, []).append((tuple(self.frame @ Vector(position)), self.heading + turn))
+
+    # -- painting: every method works on the vertices added since `start` ------------------
+    def here(self):
+        return len(self.verts)
+
+    def breeze(self, start, amount, low, high, power=1.6, tremble=0.0):
+        """Wind that grows from nothing at `low` to `amount` (metres) at `high`."""
+        for i in range(start, len(self.verts)):
+            t = min(1, max(0, (self.verts[i].z - low) / max(high - low, 1e-6)))
+            self.wind[i] = min(1, amount * t ** power)
+            self.tremble[i] = min(1, tremble * t)
+
+    def shade(self, start, how):
+        for i in range(start, len(self.verts)):
+            self.light[i] = min(1, max(0, self.light[i] * how(self.verts[i])))
+
+    def ground_shade(self, start, height=.5, dark=.55):
+        """Soft contact shadow near the ground."""
+        self.shade(start, lambda p: dark + (1 - dark) * min(1, max(0, p.z) / height))
+
+    def face_up(self, start=0):
+        """Thin leaves take the light of the sky from both sides."""
+        for i in range(start, len(self.verts)):
+            self.normals.setdefault(i, Vector((0, 0, 1)))
+
+    def puff(self, start, center, up=.35):
+        """Lights a crown as one soft volume and not as hundreds of flat pieces."""
+        for i in range(start, len(self.verts)):
+            away = self.verts[i] - Vector(center)
+            self.normals[i] = (away.normalized() + Vector((0, 0, up))).normalized() if away.length > 1e-4 else Vector((0, 0, 1))
 
     def face(self, indices, tile, uv=None):
         """Adds a face. Without explicit coordinates it is fitted to the tile along its longest side."""
-        u0, v0, size = tile_rect(tile)
+        u0, v0, wide, tall = tile_rect(tile)
         points = [self.verts[i] for i in indices]
         if uv is None:
             edge = max((points[(i + 1) % len(points)] - points[i] for i in range(len(points))), key=lambda e: e.length)
@@ -36,7 +103,8 @@ class Builder:
                 shift = (hash((round(low[0], 2), round(low[1], 2))) % 100) / 100 * (1 - height)
                 uv = [((a - low[0]) / span[0], shift + (b - low[1]) / span[1] * height) for a, b in flat]
         self.faces.append(list(indices))
-        self.uvs.append([(u0 + min(max(u, 0), 1) * size, v0 + min(max(v, 0), 1) * size) for u, v in uv])
+        self.rounded.append(self.smooth)
+        self.uvs.append([(u0 + min(max(u, 0), 1) * wide, v0 + min(max(v, 0), 1) * tall) for u, v in uv])
 
     # -- shapes ------------------------------------------------------------------------
     def box(self, center, size, tile, rotation=(0, 0, 0), taper=1, weight=None, ends=None):
@@ -136,9 +204,23 @@ class Builder:
                 layer.data[loop].uv = pair
                 loop += 1
         mesh.materials.append(material)
-        if smooth:
-            mesh.shade_smooth()
-        mesh.validate()
+        data = mesh.color_attributes.new(name="Data", type="FLOAT_COLOR", domain="CORNER")
+        faces = [(p[1] - p[0]).cross(p[2] - p[0]) for p in ([self.verts[i] for i in face] for face in self.faces)]
+        shared = {}
+        for face, normal, rounded in zip(self.faces, faces, self.rounded):
+            if rounded or smooth:
+                for i in face:
+                    # Seams have two vertices in the same place, so the place is what counts.
+                    key = tuple(round(c, 4) for c in self.verts[i])
+                    shared[key] = shared.get(key, Vector()) + normal
+        normals, loop = [], 0
+        for face, normal, rounded in zip(self.faces, faces, self.rounded):
+            for i in face:
+                data.data[loop].color = (self.wind[i], self.light[i], self.tremble[i], 1)
+                loop += 1
+                soft = self.normals.get(i) or ((rounded or smooth) and shared[tuple(round(c, 4) for c in self.verts[i])]) or normal
+                normals.append(soft.normalized() if soft.length > 1e-9 else Vector((0, 0, 1)))
+        mesh.normals_split_custom_set(normals)
         item = bpy.data.objects.new(name, mesh)
         bpy.context.collection.objects.link(item)
         groups = {}

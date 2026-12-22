@@ -14,14 +14,24 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
     private const float SimpleTreeHeight = 0.18f;
     private const float HiddenTreeHeight = 0.055f;
 
-    public override uint GetVersion() => 2;
+    public override uint GetVersion() => 3;
 
     private bool IsRigged
     {
         get
         {
             string name = Path.GetFileName(assetPath);
-            return name.StartsWith("Survivor") || name.StartsWith("Zombie_");
+            return name.StartsWith("Survivor") || name.StartsWith("Zombie_") || name.StartsWith("Animal_");
+        }
+    }
+
+    /// <summary>Plants and trees are joined into larger meshes when a run begins, so the game must read them.</summary>
+    private bool IsJoined
+    {
+        get
+        {
+            string name = Path.GetFileName(assetPath);
+            return name.StartsWith("Plant_") || name.StartsWith("Tree_Pine") || name.StartsWith("Bush_");
         }
     }
 
@@ -34,7 +44,7 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         importer.importCameras = false;
         importer.importLights = false;
         importer.importBlendShapes = false;
-        importer.isReadable = false;
+        importer.isReadable = IsJoined;
         importer.animationType = IsRigged ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
         importer.importAnimation = IsRigged;
         if (IsRigged) importer.animationCompression = ModelImporterAnimationCompression.KeyframeReduction;
@@ -73,7 +83,7 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         importer.wrapMode = assetPath.Contains("ForestFloor") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
         if (assetPath.EndsWith("_Normal.png")) importer.textureType = TextureImporterType.NormalMap;
         importer.mipmapEnabled = true;
-        importer.maxTextureSize = icon ? 256 : 1024;
+        importer.maxTextureSize = icon ? 256 : assetPath.Contains("Props_") ? 2048 : 1024;
         if (icon)
         {
             importer.textureType = TextureImporterType.Sprite;

@@ -2,29 +2,54 @@
 import numpy as np
 from PIL import Image, ImageFilter
 
-GRID = 8
+COLUMNS, ROWS = 16, 8
 TILE = 128
-SIZE = GRID * TILE
+WIDTH, HEIGHT = COLUMNS * TILE, ROWS * TILE
 
 # name: (base colour, pattern, contrast)
 TILES = [
-    ("wood_light", "#9A6B42", "plank", .20), ("wood_mid", "#7C5233", "plank", .22), ("wood_dark", "#573722", "plank", .24), ("wood_end", "#B08556", "rings", .22),
-    ("bark_pine", "#5E4030", "bark", .34), ("bark_grey", "#6B625C", "bark", .30), ("bark_dark", "#3D2C26", "bark", .32), ("rope", "#B59A68", "weave", .22),
-    ("pine_dark", "#1F4A3C", "needles", .28), ("pine_mid", "#2C6350", "needles", .28), ("pine_light", "#3F7F62", "needles", .28), ("leaf_dark", "#35592F", "leaves", .28),
-    ("leaf_mid", "#4C7A3B", "leaves", .28), ("leaf_light", "#6D9A48", "leaves", .28), ("dry_grass", "#A88F55", "needles", .26), ("moss", "#5C7A46", "leaves", .30),
-    ("stone_dark", "#5A5C68", "stone", .22), ("stone_mid", "#7B7D88", "stone", .22), ("stone_light", "#9FA0A8", "stone", .20), ("dirt", "#4B3B33", "stone", .24),
-    ("metal_dark", "#3B404C", "brushed", .14), ("metal_mid", "#747C8A", "brushed", .14), ("metal_light", "#B9C1CC", "brushed", .12), ("rust", "#8A4A2A", "stone", .34),
-    ("skin", "#C98F6B", "soft", .06), ("skin_shade", "#A56F51", "soft", .06), ("flesh", "#8FA584", "stone", .16), ("flesh_dark", "#63785E", "stone", .20),
-    ("bone", "#D8CDB2", "soft", .12), ("wound", "#6E2F35", "stone", .22), ("hair", "#2B2226", "needles", .22), ("eye", "#F2EEE4", "soft", .02),
-    ("jacket", "#6B46C1", "cloth", .13), ("jacket_dark", "#4B3190", "cloth", .14), ("denim", "#3E5275", "cloth", .16), ("denim_dark", "#2C3A57", "cloth", .16),
-    ("leather", "#7A4E31", "soft", .18), ("leather_dark", "#4C3022", "soft", .18), ("canvas", "#A39265", "cloth", .16), ("canvas_dark", "#776A49", "cloth", .16),
-    ("rag_grey", "#77777C", "cloth", .24), ("rag_brown", "#6F5642", "cloth", .26), ("rag_teal", "#3F6A6C", "cloth", .24), ("rag_red", "#8A3B3E", "cloth", .24),
-    ("rubber", "#26262B", "soft", .14), ("glass", "#22384A", "soft", .10), ("lantern", "#FFC46B", "soft", .03), ("eye_glow", "#FF9A52", "soft", .02),
-    ("apple", "#C4343A", "soft", .10), ("apple_green", "#8CB04A", "soft", .10), ("label", "#C9543C", "label", .10), ("paint", "#7F4A3A", "stone", .26),
-    ("paint_burnt", "#3A302E", "stone", .30), ("scarf", "#E8A044", "cloth", .14), ("beanie", "#2F8F86", "cloth", .18), ("paper", "#E5DCC6", "soft", .08),
+    # Wood, bark and rope
+    ("wood_light", "#A97848", "plank", .20), ("wood_mid", "#86593A", "plank", .22), ("wood_dark", "#5C3C29", "plank", .24), ("wood_end", "#C29562", "rings", .22),
+    ("wood_grey", "#857B70", "plank", .24), ("wood_red", "#8E3B33", "plank", .22), ("wood_blue", "#4E7186", "plank", .22), ("wood_white", "#C9C2B4", "plank", .18),
+    ("wood_green", "#5B7556", "plank", .22), ("bark_pine", "#6A4835", "bark", .34), ("bark_grey", "#7A7068", "bark", .30), ("bark_dark", "#47332B", "bark", .32),
+    ("bark_birch", "#E4DDD0", "birch", .30), ("rope", "#BFA26E", "weave", .22), ("log_side", "#7A5338", "bark", .22), ("wood_burnt", "#2F2624", "plank", .30),
+    # Foliage
+    ("pine_dark", "#1E4B3D", "needles", .26), ("pine_mid", "#2F6B52", "needles", .26), ("pine_light", "#4C8E64", "needles", .26), ("pine_tip", "#7FB070", "needles", .22),
+    ("leaf_dark", "#3A6230", "leaves", .13), ("leaf_mid", "#558A3E", "leaves", .13), ("leaf_light", "#7FB04C", "leaves", .13), ("leaf_tip", "#B4CC62", "leaves", .13),
+    ("gold_dark", "#9A6326", "leaves", .13), ("gold_mid", "#CC8E32", "leaves", .13), ("gold_light", "#E9B94F", "leaves", .13), ("red_dark", "#8B3527", "leaves", .13),
+    ("red_mid", "#C2532F", "leaves", .13), ("red_light", "#E27F45", "leaves", .13), ("dry_grass", "#B89D5C", "needles", .24), ("moss", "#6C8E4A", "leaves", .18),
+    # Ground plants
+    ("grass_dark", "#3F6B34", "blade", .18), ("grass_mid", "#5E9440", "blade", .18), ("grass_light", "#8DBA55", "blade", .18), ("fern", "#4F8C46", "blade", .22),
+    ("petal_white", "#F3EEDF", "soft", .06), ("petal_violet", "#9B73E0", "soft", .08), ("petal_yellow", "#F2C744", "soft", .08), ("petal_red", "#D9493E", "soft", .08),
+    ("cap_red", "#C93B32", "dots", .10), ("cap_brown", "#A8713F", "soft", .14), ("stem", "#E9DDC2", "soft", .10), ("spore", "#73F0C6", "soft", .04),
+    ("reed", "#7C8F4B", "blade", .22), ("lily", "#4F9354", "leaves", .20), ("pumpkin", "#DE7F2B", "blade", .16), ("hay", "#D3AE58", "needles", .30),
+    # Stone, soil, metal
+    ("stone_dark", "#5F616E", "stone", .20), ("stone_mid", "#83858F", "stone", .20), ("stone_light", "#A9AAB0", "stone", .18), ("dirt", "#5A463A", "stone", .22),
+    ("cobble", "#77747A", "cobble", .26), ("brick", "#99523F", "brick", .26), ("plaster", "#CDBFA3", "plaster", .16), ("concrete", "#9C9B97", "plaster", .16),
+    ("metal_dark", "#434957", "brushed", .14), ("metal_mid", "#7F8796", "brushed", .14), ("metal_light", "#C3CBD6", "brushed", .12), ("rust", "#97552F", "stone", .34),
+    ("tin", "#8B9AA0", "ribs", .22), ("tin_rust", "#8D6045", "ribs", .28), ("shingle", "#6B4A3A", "shingle", .28), ("shingle_blue", "#4B5C75", "shingle", .26),
+    # People
+    ("skin", "#D39A74", "soft", .05), ("skin_shade", "#B37B59", "soft", .05), ("flesh", "#96AE86", "stone", .14), ("flesh_dark", "#6C8463", "stone", .18),
+    ("flesh_blue", "#8A9FA8", "stone", .14), ("flesh_pale", "#B9BE9C", "stone", .14), ("bone", "#E3D8BC", "soft", .12), ("wound", "#7A3239", "stone", .20),
+    ("hair", "#34272A", "needles", .22), ("hair_grey", "#8C877F", "needles", .22), ("hair_red", "#9A4B28", "needles", .22), ("eye", "#F7F3EA", "soft", .02),
+    ("jacket", "#7C53DB", "cloth", .10), ("jacket_dark", "#5437A6", "cloth", .12), ("jacket_light", "#9B78EE", "cloth", .08), ("denim", "#465E88", "cloth", .14),
+    # Cloth
+    ("denim_dark", "#2F3F61", "cloth", .16), ("leather", "#8A5936", "soft", .16), ("leather_dark", "#553626", "soft", .16), ("canvas", "#B09D6B", "cloth", .14),
+    ("canvas_dark", "#80724D", "cloth", .16), ("rag_grey", "#7D7D83", "cloth", .22), ("rag_brown", "#7A5F48", "cloth", .24), ("rag_teal", "#45787A", "cloth", .22),
+    ("rag_red", "#9B4043", "cloth", .22), ("plaid", "#A8372F", "plaid", .30), ("plaid_green", "#4B7142", "plaid", .30), ("overall", "#4A6489", "cloth", .20),
+    ("uniform", "#7A7345", "cloth", .16), ("bandage", "#D8CCB0", "bands", .20), ("scarf", "#F0AC4B", "cloth", .12), ("beanie", "#2FA096", "cloth", .16),
+    # Animals and small things
+    ("fur_deer", "#A9713F", "fur", .20), ("fur_deer_dark", "#7A4C2B", "fur", .22), ("fur_cream", "#E8D6B0", "fur", .14), ("fur_fox", "#D9702C", "fur", .20),
+    ("fur_grey", "#918A84", "fur", .22), ("fur_brown", "#8A6A4E", "fur", .22), ("feather", "#2C2B38", "feather", .28), ("feather_owl", "#8E6E4C", "feather", .32),
+    ("rubber", "#2B2B31", "soft", .14), ("glass", "#2E4C61", "glass", .16), ("label", "#D25C42", "label", .10), ("paper", "#EADFC6", "soft", .08),
+    ("paint", "#B5533C", "stone", .20), ("paint_burnt", "#443835", "stone", .28), ("paint_teal", "#3F8C8A", "stone", .16), ("paint_yellow", "#E0A93A", "stone", .16),
+    # Things that shine
+    ("lantern", "#FFC46B", "soft", .03), ("eye_glow", "#FFA04A", "soft", .02), ("eye_green", "#B9F25A", "soft", .02), ("window", "#FFBE63", "window", .10),
+    ("ember", "#FF7A33", "stone", .40), ("flame", "#FFB13D", "soft", .20), ("apple", "#D23A3F", "soft", .08), ("apple_green", "#9CC24E", "soft", .10),
 ]
+assert len(TILES) <= COLUMNS * ROWS, len(TILES)
 INDEX = {name: i for i, (name, *_rest) in enumerate(TILES)}
-EMISSIVE = {"lantern": 1.0, "eye_glow": 0.9}
+EMISSIVE = {"lantern": 1.0, "eye_glow": 1.0, "eye_green": 1.0, "window": .8, "ember": 1.0, "flame": 1.0, "spore": .8}
 
 
 def noise(rng, cells, size=TILE):
@@ -49,7 +74,7 @@ def pattern(kind, rng):
     if kind == "needles":
         return noise(rng, (40, 7)) * 1.3 + fine
     if kind == "leaves":
-        return noise(rng, (14, 14)) * 1.4 + fine
+        return noise(rng, (9, 9)) * 1.2 + noise(rng, (26, 26)) * .7 + fine
     if kind == "stone":
         return noise(rng, (6, 6)) * .9 + noise(rng, (22, 22)) * .7 + fine
     if kind == "brushed":
@@ -59,6 +84,54 @@ def pattern(kind, rng):
         return noise(rng, (5, 5)) + weave + fine * .4
     if kind == "weave":
         return np.sin((x + y) * 70) * .5 + fine
+    if kind == "birch":     # dark marks across a pale trunk
+        value = noise(rng, (6, 6)) * .3 + fine * .5
+        for _ in range(16):
+            at, left, wide, tall = rng.random(), rng.random(), rng.uniform(.08, .32), rng.uniform(.008, .03)
+            value[(np.abs(y - at) < tall * (1 + noise(rng, (20, 3)))) & (np.abs((x - left + .5) % 1 - .5) < wide)] -= 1.35
+        return value
+    if kind == "blade":     # darker at the base, veins along the leaf
+        return (y * -1 + .5) * .9 + noise(rng, (22, 3)) * .7 + fine * .4
+    if kind == "dots":
+        value = fine * .5
+        for _ in range(11):
+            value[np.hypot(x - rng.random(), y - rng.random()) < rng.uniform(.035, .075)] = 4.5
+        return value
+    if kind in ("brick", "cobble"):
+        rows = 6 if kind == "brick" else 5
+        row = np.floor(y * rows)
+        wide = 3 if kind == "brick" else 4
+        shifted = x * wide + (row % 2) * .5 + (noise(rng, (5, 5)) * .3 if kind == "cobble" else 0)
+        tone = np.take(rng.random(97) - .5, ((np.floor(shifted) % wide) * 7 + row * 13).astype(int) % 97)
+        edge = np.minimum(np.minimum((y * rows) % 1, 1 - (y * rows) % 1), np.minimum(shifted % 1, 1 - shifted % 1) * rows / wide * (1.6 if kind == "brick" else 1))
+        value = tone * .9 + noise(rng, (18, 18)) * .5
+        return np.where(edge < .09, .55 if kind == "brick" else -1.0, value)
+    if kind == "plaster":
+        return noise(rng, (4, 4)) * 1.1 + noise(rng, (14, 14)) * .5 + fine * .6
+    if kind == "ribs":
+        return np.sin(x * 2 * np.pi * 8) * .55 + noise(rng, (5, 12)) * .8
+    if kind == "shingle":
+        row = np.floor(y * 4)
+        shifted = x * 4 + (row % 2) * .5
+        tone = np.take(rng.random(53) - .5, ((np.floor(shifted) % 4) * 5 + row * 11).astype(int) % 53)
+        value = tone + ((y * 4) % 1) * -.7 + .35 + fine
+        value[(shifted % 1 < .06) | ((y * 4) % 1 > .92)] -= .8
+        return value
+    if kind == "plaid":
+        bands = ((x * 4) % 1 < .5).astype(float) + ((y * 4) % 1 < .5).astype(float)
+        return .5 - bands * .75 + fine * .4
+    if kind == "bands":
+        return np.where((y * 6 + noise(rng, (4, 4)) * .6) % 1 < .13, -1.1, noise(rng, (6, 6)) * .6)
+    if kind == "fur":
+        return noise(rng, (34, 9)) * 1.1 + noise(rng, (5, 5)) * .5
+    if kind == "feather":
+        return np.abs(((y * 7 + np.abs(((x * 4) % 1) - .5)) % 1) - .5) * 1.6 - .5 + fine
+    if kind == "glass":
+        return np.where((x + y * .6) % .7 < .12, 1.3, 0) + noise(rng, (4, 4)) * .6
+    if kind == "window":    # panes with a dark cross and light that fades to the corners
+        value = .35 - np.hypot(x - .5, y - .45) * 1.1 + noise(rng, (4, 4)) * .3
+        value[(np.abs(x - .5) < .035) | (np.abs(y - .5) < .035)] = -4.4
+        return value
     if kind == "label":
         value = noise(rng, (5, 5)) * .5
         value[(y > .38) & (y < .62)] += 2.4
@@ -67,19 +140,19 @@ def pattern(kind, rng):
 
 
 def build(color_path, emission_path):
-    color = np.zeros((SIZE, SIZE, 3))
-    glow = np.zeros((SIZE, SIZE, 3))
+    color = np.zeros((HEIGHT, WIDTH, 3))
+    glow = np.zeros((HEIGHT, WIDTH, 3))
     for i, (name, base, kind, contrast) in enumerate(TILES):
         rng = np.random.default_rng(1000 + i)
         rgb = np.array([int(base[j:j + 2], 16) for j in (1, 3, 5)]) / 255
         tile = np.clip(rgb * (1 + pattern(kind, rng)[..., None] * contrast * 2), 0, 1)
-        row, column = divmod(i, GRID)
+        row, column = divmod(i, COLUMNS)
         area = np.s_[row * TILE:(row + 1) * TILE, column * TILE:(column + 1) * TILE]
         color[area] = tile
         glow[area] = tile * EMISSIVE.get(name, 0)
     Image.fromarray((color * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(.5)).save(color_path)
     # The glow map only needs flat tiles, so a small file is enough.
-    Image.fromarray((glow * 255).astype("uint8")).resize((256, 256), Image.BOX).save(emission_path)
+    Image.fromarray((glow * 255).astype("uint8")).resize((512, 256), Image.BOX).save(emission_path)
 
 
 def seamless(rng, size, roughness, coarsest):
@@ -115,6 +188,6 @@ def forest_floor(color_path, normal_path, size=1024):
 
 
 def tile_rect(name, inset=.06):
-    """UV rectangle of a tile, inset so that mipmaps do not bleed from its neighbours."""
-    row, column = divmod(INDEX[name], GRID)
-    return ((column + inset) / GRID, 1 - (row + 1 - inset) / GRID, (1 - 2 * inset) / GRID)
+    """UV corner and size of a tile, inset so that mipmaps do not bleed from its neighbours."""
+    row, column = divmod(INDEX[name], COLUMNS)
+    return ((column + inset) / COLUMNS, 1 - (row + 1 - inset) / ROWS, (1 - 2 * inset) / COLUMNS, (1 - 2 * inset) / ROWS)
