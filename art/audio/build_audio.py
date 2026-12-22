@@ -182,6 +182,24 @@ def quick_games():
     yield "Tick_1", knock(980, .07, .15)
 
 
+def forest():
+    """Sounds of the renewed forest. Made last for the same reason."""
+    for i, f in enumerate([420, 350], 1):
+        t = span(.34)
+        yield f"Dodge_{i}", noise(len(t), f * .6, f * 5) * np.interp(t, [0, .06, .2, .34], [0, 1, .35, 0]) ** 1.5 + .5 * at(.34, (.2, thud(84, .14, .8)))
+    t = span(1.1)
+    rubble = [(start, rng.uniform(.15, .4) * knock(rng.uniform(150, 420), .14, 1)) for start in np.sort(rng.uniform(.03, .5, 8))]
+    yield "Slam_1", at(1.1, (0, 1.4 * thud(44, .7)), (0, .9 * noise(len(t), 120, 2400) * decay(t, .12, .001)), (.02, .35 * noise(len(t) - 700, 90, 700) * decay(span(len(t) / RATE)[:len(t) - 700], .3)), *rubble)
+    for i in (1, 2):
+        t = span(1.3)
+        clods = [(start, rng.uniform(.3, .6) * thud(rng.uniform(90, 160), .12)) for start in np.sort(rng.uniform(.05, .9, 7))]
+        yield f"Emerge_{i}", at(1.35, (0, .8 * noise(len(t), 160, 1500) * (.55 + .45 * np.sin(TAU * (7 + i) * t)) * np.interp(t, [0, .25, .8, 1.3], [0, .7, 1, 0])), (.45, .55 * zombie(70 - 6 * i, .8, [([(330, 70, 1), (720, 110, .5)], ([0, 1], [1, 1]))])), *clods)
+    deep = [([(280, 80, 1), (560, 130, .7), (1500, 400, .25)], ([0, .4, 1], [1, .5, 1])), ([(620, 150, 1), (1150, 220, .7), (2500, 500, .3)], ([0, .4, 1], [0, 1, .2]))]
+    first, second = zombie(47, 2.0, deep), zombie(61, 1.9, deep)
+    yield "Roar_1", at(2.2, (0, first), (.03, .7 * second), (0, .7 * thud(46, .9)), (.1, .22 * noise(int(1.7 * RATE), 300, 3200) * np.interp(span(1.7), [0, .4, 1.1, 1.7], [0, 1, .7, 0])))
+    yield "Discover_1", at(1.6, *[(s, bell(note(n), 1.1, .5, .7)) for n, s in [("D5", 0), ("A5", .12), ("D6", .26), ("E6", .42)]])
+
+
 # ---- Loops -----------------------------------------------------------------------------------
 
 def pad(f, seconds):
@@ -241,6 +259,34 @@ def night():
     return out
 
 
+def day():
+    """Leaves in a light wind and four kinds of birds that answer each other."""
+    seconds = 28
+    t = span(seconds)
+    gusts = .5 + .3 * np.sin(TAU * t / 14 + .4) + .2 * np.sin(TAU * t / 7 + 2)
+    out = .3 * noise(len(t), 90, 800, -5) * gusts + .1 * noise(len(t), 1800, 7000, -3) * (.35 + gusts ** 2)
+
+    def chirp(start, low, high, length, level, turns=0.0):
+        p = span(length)
+        x = p / length
+        f = low + (high - low) * np.sin(np.pi * x) + turns * np.sin(TAU * 26 * p)
+        ring(out, start, level * np.sin(TAU * np.cumsum(f) / RATE) * np.sin(np.pi * x) ** 1.4)
+
+    for start, base, level in ((1.2, 3100, .1), (6.4, 3300, .06), (12.1, 3050, .11), (19.0, 3200, .07), (24.3, 3100, .1)):
+        for k, (step, length) in enumerate(((0, .11), (.17, .09), (.31, .16), (.52, .08), (.63, .22))):
+            chirp(start + step, base + 160 * (k % 3), base + 900 - 120 * k, length, level)
+    for start, level in ((4.0, .07), (15.2, .05), (21.6, .07)):
+        for k in range(9):
+            chirp(start + k * .075, 4300, 5000 - 60 * k, .05, level * (1 - k * .07))
+    for start, level in ((8.8, .09), (9.75, .09), (17.4, .06), (18.35, .06), (26.2, .08)):
+        chirp(start, 1950, 2150, .3, level, 40)
+        chirp(start + .38, 1580, 1660, .42, level, 25)
+    for start in (2.9, 13.6, 23.0):       # a woodpecker, far away
+        for k in range(11):
+            ring(out, start + k * .052, .035 * (1 - abs(k - 4) * .08) * knock(870, .05, .4))
+    return out
+
+
 # ---- Files -----------------------------------------------------------------------------------
 
 def write(name, signal, peak):
@@ -269,6 +315,8 @@ def main():
     made = [(name, write(name, finish(signal), .8), False) for name, signal in effects()]
     made += [(name, write(name, build(), .6), True) for name, build in (("Music_Hub", hub_music), ("Music_Horde", horde_music), ("Ambience_Night", night))]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in quick_games()]
+    made += [(name, write(name, finish(signal), .8), False) for name, signal in forest()]
+    made.append(("Ambience_Day", write("Ambience_Day", day(), .6), True))
     print(len(made), "files,", round(sum(len(s) for _, s, _ in made) * 2 / 1e6, 1), "MB in", OUT)
     if not check:
         return
