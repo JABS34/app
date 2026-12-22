@@ -1,0 +1,75 @@
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Import rules for the art under Resources/BERNEOX, so that the files exported from Blender
+/// need no manual settings. The sources and export steps are in the art folder of the repository.
+/// </summary>
+public sealed class BerneoxAssetImport : AssetPostprocessor
+{
+    private const string Root = "Assets/Resources/BERNEOX/";
+
+    // Share of the screen height at which a tree changes to its simple version and then disappears in the fog.
+    private const float SimpleTreeHeight = 0.18f;
+    private const float HiddenTreeHeight = 0.055f;
+
+    public override uint GetVersion() => 1;
+
+    private bool IsRigged
+    {
+        get
+        {
+            string name = Path.GetFileName(assetPath);
+            return name.StartsWith("Survivor") || name.StartsWith("Zombie_");
+        }
+    }
+
+    private void OnPreprocessModel()
+    {
+        if (!assetPath.StartsWith(Root)) return;
+        ModelImporter importer = (ModelImporter)assetImporter;
+        importer.materialImportMode = ModelImporterMaterialImportMode.None;
+        importer.importTangents = ModelImporterTangents.None;
+        importer.importCameras = false;
+        importer.importLights = false;
+        importer.importBlendShapes = false;
+        importer.isReadable = false;
+        importer.animationType = IsRigged ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
+        importer.importAnimation = IsRigged;
+        if (IsRigged) importer.animationCompression = ModelImporterAnimationCompression.KeyframeReduction;
+    }
+
+    private void OnPostprocessModel(GameObject model)
+    {
+        if (!assetPath.StartsWith(Root) || !model.TryGetComponent(out LODGroup group)) return;
+        LOD[] levels = group.GetLODs();
+        if (levels.Length != 2) return;
+        levels[0].screenRelativeTransitionHeight = SimpleTreeHeight;
+        levels[1].screenRelativeTransitionHeight = HiddenTreeHeight;
+        group.SetLODs(levels);
+    }
+
+    private void OnPreprocessTexture()
+    {
+        if (!assetPath.StartsWith(Root)) return;
+        TextureImporter importer = (TextureImporter)assetImporter;
+        bool icon = assetPath.StartsWith(Root + "Icons/");
+        importer.wrapMode = TextureWrapMode.Clamp;
+        importer.mipmapEnabled = true;
+        importer.maxTextureSize = icon ? 128 : 1024;
+        if (icon)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+        }
+        importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+        {
+            name = "Android",
+            overridden = true,
+            maxTextureSize = importer.maxTextureSize,
+            format = icon ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6
+        });
+    }
+}

@@ -1,0 +1,158 @@
+"""Mesh helpers: every face takes a tile of the atlas, every vertex can take bone weights."""
+import math
+import random
+import bpy
+from mathutils import Matrix, Vector
+from atlas import tile_rect
+
+
+class Builder:
+    def __init__(self):
+        self.verts, self.faces, self.uvs, self.weights = [], [], [], []
+
+    # -- low level ---------------------------------------------------------------------
+    def vert(self, co, weight=None):
+        self.verts.append(Vector(co))
+        self.weights.append(weight or {})
+        return len(self.verts) - 1
+
+    def face(self, indices, tile, uv=None):
+        """Adds a face. Without explicit coordinates it is fitted to the tile along its longest side."""
+        u0, v0, size = tile_rect(tile)
+        points = [self.verts[i] for i in indices]
+        if uv is None:
+            edge = max((points[(i + 1) % len(points)] - points[i] for i in range(len(points))), key=lambda e: e.length)
+            normal = (points[1] - points[0]).cross(points[2] - points[0])
+            if edge.length < 1e-6 or normal.length < 1e-9:
+                uv = [(0, 0)] * len(points)
+            else:
+                u_axis = edge.normalized()
+                v_axis = normal.normalized().cross(u_axis)
+                flat = [(p.dot(u_axis), p.dot(v_axis)) for p in points]
+                low = (min(f[0] for f in flat), min(f[1] for f in flat))
+                span = max(max(f[0] for f in flat) - low[0], 1e-6), max(max(f[1] for f in flat) - low[1], 1e-6)
+                # Keep the grain in proportion: thin faces use a thin strip of the tile.
+                height = min(1, max(.22, span[1] / span[0] * 1.4))
+                shift = (hash((round(low[0], 2), round(low[1], 2))) % 100) / 100 * (1 - height)
+                uv = [((a - low[0]) / span[0], shift + (b - low[1]) / span[1] * height) for a, b in flat]
+        self.faces.append(list(indices))
+        self.uvs.append([(u0 + min(max(u, 0), 1) * size, v0 + min(max(v, 0), 1) * size) for u, v in uv])
+
+    # -- shapes ------------------------------------------------------------------------
+    def box(self, center, size, tile, rotation=(0, 0, 0), taper=1, weight=None, ends=None):
+        """Axis-aligned box, then rotated (degrees). `taper` scales the top; `ends` changes the tile of the X ends."""
+        matrix = Matrix.Translation(center) @ euler(rotation)
+        hx, hy, hz = (s / 2 for s in size)
+        corners = [(-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz), (-hx, hy, -hz)]
+        corners += [(x * taper, y * taper, hz) for x, y, _ in corners]
+        ids = [self.vert(matrix @ Vector(c), weight) for c in corners]
+        for quad, side in (((3, 2, 1, 0), 0), ((4, 5, 6, 7), 0), ((0, 1, 5, 4), 0), ((2, 3, 7, 6), 0), ((1, 2, 6, 5), 1), ((3, 0, 4, 7), 1)):
+            self.face([ids[i] for i in quad], ends if ends and side else tile)
+
+    def loft(self, rings, tiles, sides=8, caps=True, twist=0, cap_tile=None):
+        """
+        Skin over a list of rings: (centre, radius x, radius y, weight). A frame that follows the
+        path keeps the sections perpendicular to it.
+        """
+        ids = []
+        centers = [Vector(r[0]) for r in rings]
+        for i, (center, rx, ry, weight) in enumerate(rings):
+            along = centers[min(i + 1, len(rings) - 1)] - centers[max(i - 1, 0)]
+            along = along.normalized() if along.length > 1e-6 else Vector((0, 0, 1))
+            side = Vector((1, 0, 0)) if abs(along.x) < .9 else Vector((0, 1, 0))
+            depth = along.cross(side).normalized()
+            side = depth.cross(along).normalized()
+            ring = []
+            for s in range(sides):
+                a = 2 * math.pi * (s + .5) / sides + twist * i
+                ring.append(self.vert(Vector(center) + side * math.cos(a) * rx + depth * math.sin(a) * ry, weight))
+            ids.append(ring)
+        for i in range(len(ids) - 1):
+            tile = tiles[min(i, len(tiles) - 1)] if isinstance(tiles, (list, tuple)) else tiles
+            for s in range(sides):
+                n = (s + 1) % sides
+                u = [s / sides, (s + 1) / sides]
+                v = [i / (len(ids) - 1), (i + 1) / (len(ids) - 1)]
+                self.face((ids[i][s], ids[i][n], ids[i + 1][n], ids[i + 1][s]), tile, [(u[0], v[0]), (u[1], v[0]), (u[1], v[1]), (u[0], v[1])])
+        if caps:
+            first = tiles[0] if isinstance(tiles, (list, tuple)) else tiles
+            last = tiles[-1] if isinstance(tiles, (list, tuple)) else tiles
+            circle = [(.5 + .5 * math.cos(2 * math.pi * s / sides), .5 + .5 * math.sin(2 * math.pi * s / sides)) for s in range(sides)]
+            self.face(list(reversed(ids[0])), cap_tile or first, list(reversed(circle)))
+            self.face(ids[-1], cap_tile or last, circle)
+
+    def tube(self, start, end, r0, r1, tile, sides=7, weight=None, cap_tile=None):
+        self.loft([(start, r0, r0, weight), (end, r1, r1, weight)], tile, sides, cap_tile=cap_tile)
+
+    def blob(self, center, radius, tiles, rng, rough=.18, detail=1, weight=None, floor=None):
+        """Rounded lump with facets. `tiles` goes from the underside to the top."""
+        mesh = bpy.data.meshes.new("blob")
+        import bmesh
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=detail + 1, radius=1)
+        bm.to_mesh(mesh)
+        bm.free()
+        radius = Vector(radius) if hasattr(radius, "__len__") else Vector((radius,) * 3)
+        ids = []
+        for v in mesh.vertices:
+            scale = 1 + rng.uniform(-rough, rough)
+            p = Vector(center) + Vector((v.co.x * radius.x, v.co.y * radius.y, v.co.z * radius.z)) * scale
+            if floor is not None:
+                p.z = max(p.z, floor)
+            ids.append(self.vert(p, weight))
+        for polygon in mesh.polygons:
+            height = (sum(mesh.vertices[i].co.z for i in polygon.vertices) / 3 + 1) / 2
+            tile = tiles[min(int(height * len(tiles)), len(tiles) - 1)] if isinstance(tiles, (list, tuple)) else tiles
+            corner = rng.random() * .4, rng.random() * .4
+            self.face([ids[i] for i in polygon.vertices], tile, [corner, (corner[0] + .55, corner[1]), (corner[0] + .28, corner[1] + .55)])
+        bpy.data.meshes.remove(mesh)
+
+    def boughs(self, z, radius, height, tiles, rng, points=9, droop=.22, offset=(0, 0)):
+        """One layer of a conifer: a star-shaped skirt whose tips hang down."""
+        top = self.vert((offset[0], offset[1], z + height))
+        middle = self.vert((offset[0], offset[1], z + height * .16))
+        turn = rng.random() * math.pi
+        rim = []
+        for i in range(points * 2):
+            a = turn + math.pi * i / points
+            tip = i % 2 == 0
+            r = radius * (rng.uniform(.9, 1.1) if tip else rng.uniform(.6, .7))
+            lift = z - (droop * radius * rng.uniform(.8, 1.2) if tip else -height * .1)
+            rim.append(self.vert((offset[0] + math.cos(a) * r, offset[1] + math.sin(a) * r, lift)))
+        for i in range(points * 2):
+            n = (i + 1) % (points * 2)
+            shade = tiles[1 + (i // 2) % 2]
+            self.face((rim[i], rim[n], top), shade, [(0, 0), (.3, 0), (.15, 1)] if i % 2 else [(.5, 0), (.8, 0), (.65, 1)])
+            self.face((rim[n], rim[i], middle), tiles[0], [(0, 0), (.3, 0), (.15, 1)])
+
+    # -- result ------------------------------------------------------------------------
+    def build(self, name, material, smooth=False):
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata([tuple(v) for v in self.verts], [], self.faces)
+        layer = mesh.uv_layers.new(name="UVMap")
+        loop = 0
+        for uv in self.uvs:
+            for pair in uv:
+                layer.data[loop].uv = pair
+                loop += 1
+        mesh.materials.append(material)
+        if smooth:
+            mesh.shade_smooth()
+        mesh.validate()
+        item = bpy.data.objects.new(name, mesh)
+        bpy.context.collection.objects.link(item)
+        groups = {}
+        for index, weights in enumerate(self.weights):
+            for bone, value in weights.items():
+                if bone not in groups:
+                    groups[bone] = item.vertex_groups.new(name=bone)
+                groups[bone].add([index], value, "REPLACE")
+        return item
+
+
+def euler(degrees):
+    return Matrix.Rotation(math.radians(degrees[2]), 4, "Z") @ Matrix.Rotation(math.radians(degrees[1]), 4, "Y") @ Matrix.Rotation(math.radians(degrees[0]), 4, "X")
+
+
+def seeded(name):
+    return random.Random("berneox " + name)
