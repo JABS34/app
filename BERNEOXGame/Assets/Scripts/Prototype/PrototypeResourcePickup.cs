@@ -10,18 +10,25 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
     [SerializeField] private ItemId resourceType;
     [SerializeField, Min(1)] private int amount = 1;
 
+    private ItemStack dropped;
+
     public ItemId Item => resourceType;
     public override string Verb => "Recoger";
     public override float RepeatSeconds => 0.25f;
 
     public override void Interact(SurvivalSession session)
     {
-        if (session.TryCollect(resourceType, amount)) Destroy(gameObject);
+        bool taken = dropped.IsEmpty ? session.TryCollect(resourceType, amount) : session.TryPickBack(dropped);
+        if (taken) Destroy(gameObject);
     }
 
     /// <summary>Loot that disappears by itself so long runs do not fill the forest with objects.</summary>
     public static void SpawnLoot(Vector3 position, ItemId type, int count) =>
         Destroy(Spawn(position, type, count).gameObject, LootLifetime);
+
+    /// <summary>Something the player left on the ground. It stays there until it is picked up.</summary>
+    public static void SpawnDropped(Vector3 position, ItemStack stack) =>
+        Spawn(position, stack.Item, stack.Amount).dropped = stack;
 
     public static PrototypeResourcePickup Spawn(Vector3 position, ItemId type, int count)
     {

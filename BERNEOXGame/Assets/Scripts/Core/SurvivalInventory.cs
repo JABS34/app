@@ -55,6 +55,31 @@ namespace Berneox.Survival
             return true;
         }
 
+        /// <summary>Returns something taken out before. A weapon keeps the wear it had.</summary>
+        public bool TryPutBack(ItemStack stack)
+        {
+            if (stack.IsEmpty) return false;
+            if (!ItemCatalog.IsWeapon(stack.Item)) return TryAdd(stack.Item, stack.Amount);
+            for (int i = 0; i < SlotCount; i++)
+            {
+                if (!slots[i].IsEmpty) continue;
+                slots[i] = stack;
+                Changed?.Invoke();
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Empties a slot and hands over what it held.</summary>
+        public ItemStack TakeSlot(int index)
+        {
+            ItemStack taken = GetSlot(index);
+            if (taken.IsEmpty) return taken;
+            slots[index] = default;
+            Changed?.Invoke();
+            return taken;
+        }
+
         public bool Has(IReadOnlyList<ItemCost> costs)
         {
             for (int i = 0; i < costs.Count; i++)

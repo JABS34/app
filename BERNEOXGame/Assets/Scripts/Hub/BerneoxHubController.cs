@@ -42,6 +42,7 @@ public sealed class BerneoxHubController : MonoBehaviour
         Screen.sleepTimeout = SleepTimeout.SystemSetting;
         Application.targetFrameRate = 60;
         Time.timeScale = 1f;
+        SurvivalSession.RecoverUnfinishedRun();
 
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
         stage.Build();
@@ -225,7 +226,7 @@ public sealed class BerneoxHubController : MonoBehaviour
         AddParagraph(parent, 246f, 60f, "Zombie Survival en este dispositivo, sin cuenta.");
 
         AddFigure(parent, 0, 330f, HudFormat.Clock(records.bestSeconds), "Mejor tiempo");
-        AddFigure(parent, 1, 330f, Mathf.Max(0, records.bestRound - 1).ToString(), "Hordas superadas");
+        AddFigure(parent, 1, 330f, records.bestHordesCleared.ToString(), "Hordas superadas");
         AddFigure(parent, 2, 330f, records.bestScore.ToString(), "Mejor puntuación");
 
         AddSubheading(parent, 590f, "Logros");

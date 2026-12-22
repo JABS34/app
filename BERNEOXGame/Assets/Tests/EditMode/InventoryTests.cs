@@ -32,6 +32,21 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
+        public void DroppingAndPickingUpAWeaponKeepsItsWear()
+        {
+            var backpack = new SurvivalInventory();
+            backpack.TryAdd(ItemId.Knife, 1);
+            backpack.WearWeapon(ItemId.Knife);
+            int worn = backpack.GetSlot(0).Durability;
+
+            ItemStack dropped = backpack.TakeSlot(0);
+            Assert.That(backpack.GetSlot(0).IsEmpty, Is.True);
+            Assert.That(backpack.TakeSlot(0).IsEmpty, Is.True, "an empty slot gives nothing");
+            Assert.That(backpack.TryPutBack(dropped), Is.True);
+            Assert.That(backpack.GetSlot(0).Durability, Is.EqualTo(worn));
+        }
+
+        [Test]
         public void EveryRecipeSpendsExactlyItsCostAndGivesItsProduct()
         {
             foreach (Recipe recipe in RecipeBook.All)

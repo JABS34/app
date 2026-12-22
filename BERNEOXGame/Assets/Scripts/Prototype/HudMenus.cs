@@ -82,7 +82,7 @@ public sealed class HudMenus
         // The fall is shown first; the summary comes in afterwards.
         resultsAt = Time.unscaledTime + ResultsDelay;
 
-        int survived = Mathf.Max(0, run.round - 1);
+        int survived = run.hordesCleared;
         string title = survived == 0 ? "La primera horda pudo contigo" : survived == 1 ? "Superaste 1 horda" : "Superaste " + survived + " hordas";
         BerneoxUi.CreateText(card, "Title", title, 40, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(26f, 56f, 40f, 40f);
         BerneoxUi.CreateText(card, "Score", run.Score + " puntos", 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(84f, 40f, 40f, 40f);

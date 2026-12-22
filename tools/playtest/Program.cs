@@ -31,6 +31,7 @@ namespace Berneox.Playtest
                 World.Boot("BERNEOXHub");
                 if (session == "catalog") Catalog();
                 else if (session == "run") Run();
+                else if (session == "cases") Cases();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else Soak();
             }
@@ -141,6 +142,78 @@ namespace Berneox.Playtest
             player.Wait(0.5f);
             player.Tap("Perfil");
             Shoot("run_11_perfil");
+        }
+
+        /// <summary>Situations that once failed: a finger lifted in a pause, a full backpack, a double tap, walls, a closed app.</summary>
+        private static void Cases()
+        {
+            Enter();
+            SurvivalSession s = SurvivalSession.Current;
+            const int finger = 77;
+            Vector2 middle = new Vector2(Screen.width * 0.55f, Screen.height * 0.45f);
+            Fingers.Press(finger, middle); player.Wait(0.1f);
+            player.Tap("Backpack");
+            Fingers.Lift(finger); player.Wait(0.2f);
+            player.Tap("Close");
+            float before = Camera.main.transform.eulerAngles.y;
+            player.DragCamera(300f); player.Wait(0.4f);
+            Expect(Mathf.Abs(Mathf.DeltaAngle(before, Camera.main.transform.eulerAngles.y)) > 5f, "la cámara responde tras soltar el dedo en pausa");
+
+            s.Backpack.WearWeapon(ItemId.Knife);
+            int worn = s.Backpack.GetSlot(0).Durability;
+            player.Tap("Backpack");
+            Shoot("caso_mochila");
+            player.Tap("Soltar");
+            Expect(s.Backpack.GetAmount(ItemId.Knife) == 0 && !s.Combat.Equipped.HasValue, "el cuchillo se suelta y deja la mano");
+            player.Tap("Close"); player.Wait(0.3f);
+            player.Tap("Interact");
+            Expect(s.Backpack.GetAmount(ItemId.Knife) == 1 && s.Backpack.GetSlot(0).Durability == worn, "vuelve a la mochila con su desgaste");
+            Expect(s.ResourcesGathered == 0, "recuperar algo no cuenta como recurso reunido");
+            s.Combat.Equip(ItemId.Knife);
+
+            s.Backpack.TryAdd(ItemId.Wood, 40);
+            Build("Pared", Vector3.forward, true);
+            int wood = s.Backpack.GetAmount(ItemId.Wood);
+            player.Wait(1f);
+            player.Tap("Place"); // Takes down the wall just built.
+            Expect(s.Shelter.PieceCount == 0 && s.Backpack.GetAmount(ItemId.Wood) == wood + 4, "quitar devuelve la mitad");
+            player.Wait(0.2f);
+            player.Tap("Place"); player.Tap("Place");
+            Expect(s.Shelter.PieceCount == 1, "un doble toque no retira la pieza nueva");
+            while (s.Backpack.TryAdd(ItemId.Stone, 1)) { }
+            while (s.Backpack.TryAdd(ItemId.Wood, 1)) { }
+            int loose = UnityEngine.Object.FindObjectsByType<PrototypeResourcePickup>().Length;
+            player.Wait(1f);
+            player.Tap("Place");
+            Expect(UnityEngine.Object.FindObjectsByType<PrototypeResourcePickup>().Length == loose + 1, "con la mochila llena el material queda en el suelo");
+
+            s.Backpack.TrySpend(ItemId.Stone, 60);
+            player.Place("Pared", Room, Vector3.forward);
+            player.StopBuilding();
+            player.Tap("Start Horde"); player.Wait(0.5f);
+            PrototypeZombieEnemy zombie = s.Horde.ActiveZombies[0];
+            Vector3 wall = Room + Vector3.forward * 1.5f;
+            foreach (bool closed in new[] { true, false })
+            {
+                s.Movement.Teleport(wall + new Vector3(0f, s.Player.transform.position.y, -0.6f));
+                s.Player.transform.rotation = Quaternion.identity;
+                zombie.Activate(s.Horde, s.Player, ZombieKind.Walker, 1f, wall + new Vector3(0f, zombie.transform.position.y, 0.6f));
+                if (!closed) foreach (PrototypeShelterPiece piece in UnityEngine.Object.FindObjectsByType<PrototypeShelterPiece>()) piece.TakeDamage(1000f);
+                player.Wait(0.1f);
+                bool hit = false;
+                Action hurt = () => hit = true;
+                zombie.Hurt += hurt;
+                s.Combat.Attack(); player.Wait(0.4f);
+                zombie.Hurt -= hurt;
+                Expect(hit != closed, closed ? "la pared para el golpe" : "sin pared el golpe llega");
+            }
+
+            typeof(SurvivalSession).GetMethod("OnApplicationPause", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(s, new object[] { true });
+            int seconds = s.CurrentResult().secondsSurvived;
+            Expect(SurvivalSession.LoadRecords().runsPlayed == 0, "ir a segundo plano aún no cierra la partida");
+            World.Boot("BERNEOXHub");
+            RunRecords records = SurvivalSession.LoadRecords();
+            Expect(records.runsPlayed == 1 && records.bestSeconds == seconds, "la partida interrumpida entra en los récords");
         }
 
         // The room of the tests: one cell of the yard, with the survivor in its middle.

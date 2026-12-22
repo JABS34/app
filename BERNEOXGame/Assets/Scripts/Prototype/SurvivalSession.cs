@@ -11,6 +11,7 @@ using UnityEngine;
 public sealed class SurvivalSession : MonoBehaviour
 {
     private const string RecordsKey = "berneox.zombie.records";
+    private const string UnfinishedKey = "berneox.zombie.unfinished";
 
     private readonly List<KeyValuePair<float, ResourceNode>> respawns = new List<KeyValuePair<float, ResourceNode>>();
     private float nextRespawnCheck;
@@ -36,6 +37,7 @@ public sealed class SurvivalSession : MonoBehaviour
     private void Awake()
     {
         Current = this;
+        RecoverUnfinishedRun();
         Player = FindAnyObjectByType<PrototypePlayerHealth>();
         Horde = FindAnyObjectByType<PrototypeHordeDirector>();
         Shelter = FindAnyObjectByType<PrototypeShelterBuilder>();
@@ -52,6 +54,14 @@ public sealed class SurvivalSession : MonoBehaviour
         Player.gameObject.AddComponent<SurvivorEffects>();
         Application.targetFrameRate = 60;
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
+    }
+
+    /// <summary>Android may close the app while it is in the background, so the run so far is kept.</summary>
+    private void OnApplicationPause(bool paused)
+    {
+        if (!paused || !enabled || registered) return;
+        PlayerPrefs.SetString(UnfinishedKey, JsonUtility.ToJson(CurrentResult()));
+        PlayerPrefs.Save();
     }
 
     private void OnDestroy()
@@ -90,6 +100,31 @@ public sealed class SurvivalSession : MonoBehaviour
         return true;
     }
 
+    /// <summary>Picks up something the player had dropped: it is not a new find and keeps its wear.</summary>
+    public bool TryPickBack(ItemStack stack)
+    {
+        if (!Backpack.TryPutBack(stack))
+        {
+            ShowMessage("Mochila llena. Libera un espacio.");
+            return false;
+        }
+        ShowMessage("Recuperas: " + ItemCatalog.Get(stack.Item).Name.ToLowerInvariant(), stack.Item);
+        return true;
+    }
+
+    /// <summary>Leaves the content of a slot on the ground, in front of the player.</summary>
+    public bool TryDrop(int slot)
+    {
+        ItemStack stack = Backpack.TakeSlot(slot);
+        if (stack.IsEmpty) return false;
+        LeaveOnGround(stack);
+        Combat.RefreshEquipped();
+        return true;
+    }
+
+    public void LeaveOnGround(ItemStack stack) =>
+        PrototypeResourcePickup.SpawnDropped(Player.transform.position + Player.transform.forward * 0.9f, stack);
+
     public void ScheduleRespawn(ResourceNode node, float seconds) =>
         respawns.Add(new KeyValuePair<float, ResourceNode>(Time.time + seconds, node));
 
@@ -106,6 +141,7 @@ public sealed class SurvivalSession : MonoBehaviour
     public RunResult CurrentResult() => new RunResult
     {
         round = Horde.Round,
+        hordesCleared = Horde.Cycle.CompletedRounds,
         zombiesDefeated = Horde.ZombiesDefeated,
         secondsSurvived = Mathf.FloorToInt(ElapsedSeconds),
         resourcesGathered = ResourcesGathered
@@ -116,9 +152,31 @@ public sealed class SurvivalSession : MonoBehaviour
     {
         if (registered) return RecordKind.None;
         registered = true;
+        return Store(CurrentResult());
+    }
+
+    /// <summary>Adds to the records a run that the system closed before it could finish.</summary>
+    public static void RecoverUnfinishedRun()
+    {
+        string json = PlayerPrefs.GetString(UnfinishedKey, string.Empty);
+        if (string.IsNullOrEmpty(json)) return;
+        try
+        {
+            Store(JsonUtility.FromJson<RunResult>(json));
+        }
+        catch (ArgumentException)
+        {
+            PlayerPrefs.DeleteKey(UnfinishedKey);
+            Debug.LogWarning("La partida interrumpida no se pudo leer y se descarta.");
+        }
+    }
+
+    private static RecordKind Store(RunResult run)
+    {
         RunRecords records = LoadRecords();
-        RecordKind beaten = records.Register(CurrentResult());
+        RecordKind beaten = records.Register(run);
         PlayerPrefs.SetString(RecordsKey, JsonUtility.ToJson(records));
+        PlayerPrefs.DeleteKey(UnfinishedKey);
         PlayerPrefs.Save();
         return beaten;
     }
@@ -126,6 +184,7 @@ public sealed class SurvivalSession : MonoBehaviour
     public static void DeleteRecords()
     {
         PlayerPrefs.DeleteKey(RecordsKey);
+        PlayerPrefs.DeleteKey(UnfinishedKey);
         PlayerPrefs.Save();
     }
 

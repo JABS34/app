@@ -107,10 +107,16 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         PrototypeShelterPiece piece = PieceInSlot;
         if (piece == null) return false;
         SurvivalSession session = SurvivalSession.Current;
+        bool leftOnGround = false;
         foreach (ItemCost cost in ShelterCatalog.Get(piece.PieceType).Costs)
-            if (cost.Amount / 2 > 0) session.Backpack.TryAdd(cost.Item, cost.Amount / 2);
+        {
+            int refund = cost.Amount / 2;
+            if (refund == 0 || session.Backpack.TryAdd(cost.Item, refund)) continue;
+            session.LeaveOnGround(new ItemStack { Item = cost.Item, Amount = refund });
+            leftOnGround = true;
+        }
         Demolish(piece);
-        session.ShowMessage("Pieza retirada. Recuperas la mitad del material.");
+        session.ShowMessage(leftOnGround ? "Mochila llena. El material queda en el suelo." : "Pieza retirada. Recuperas la mitad del material.");
         return true;
     }
 

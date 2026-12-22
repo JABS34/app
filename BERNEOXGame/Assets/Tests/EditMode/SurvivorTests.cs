@@ -63,21 +63,30 @@ namespace Berneox.Survival.Tests
         [Test]
         public void ScoreFollowsThePublishedFormula()
         {
-            var run = new RunResult { round = 3, zombiesDefeated = 12, secondsSurvived = 400 };
+            var run = new RunResult { round = 3, hordesCleared = 2, zombiesDefeated = 12, secondsSurvived = 400 };
             Assert.That(run.Score, Is.EqualTo(120 + 200 + 400));
             Assert.That(new RunResult { round = 0, secondsSurvived = 30 }.Score, Is.EqualTo(30));
+        }
+
+        [Test]
+        public void LeavingBetweenHordesCountsTheLastOne()
+        {
+            var records = new RunRecords();
+            records.Register(new RunResult { round = 3, hordesCleared = 3 });
+            Assert.That(records.bestScore, Is.EqualTo(300));
+            Assert.That(LocalAchievements.All[1].IsComplete(records), Is.True);
         }
 
         [Test]
         public void RecordsChangeOnlyWhenBeaten()
         {
             var records = new RunRecords();
-            Assert.That(records.Register(new RunResult { round = 2, zombiesDefeated = 8, secondsSurvived = 300 }),
+            Assert.That(records.Register(new RunResult { round = 2, hordesCleared = 1, zombiesDefeated = 8, secondsSurvived = 300 }),
                 Is.EqualTo(RecordKind.None), "the first run sets the baseline");
             Assert.That(records.bestSeconds, Is.EqualTo(300));
-            Assert.That(records.Register(new RunResult { round = 2, zombiesDefeated = 8, secondsSurvived = 300 }),
+            Assert.That(records.Register(new RunResult { round = 2, hordesCleared = 1, zombiesDefeated = 8, secondsSurvived = 300 }),
                 Is.EqualTo(RecordKind.None), "a tie is not a record");
-            RecordKind beaten = records.Register(new RunResult { round = 3, zombiesDefeated = 2, secondsSurvived = 200 });
+            RecordKind beaten = records.Register(new RunResult { round = 3, hordesCleared = 2, zombiesDefeated = 2, secondsSurvived = 200 });
             Assert.That(beaten, Is.EqualTo(RecordKind.Round));
             Assert.That(records.bestZombies, Is.EqualTo(8));
             Assert.That(records.runsPlayed, Is.EqualTo(3));
@@ -107,7 +116,7 @@ namespace Berneox.Survival.Tests
             foreach (LocalAchievement goal in LocalAchievements.All)
                 Assert.That(goal.Progress(records), Is.EqualTo(0), goal.Title);
 
-            records.Register(new RunResult { round = 4, zombiesDefeated = 250, secondsSurvived = 1000, resourcesGathered = 120 });
+            records.Register(new RunResult { round = 4, hordesCleared = 3, zombiesDefeated = 250, secondsSurvived = 1000, resourcesGathered = 120 });
 
             Assert.That(LocalAchievements.All[0].IsComplete(records), Is.True);
             Assert.That(LocalAchievements.All[1].IsComplete(records), Is.True, "three hordes cleared before falling in the fourth");

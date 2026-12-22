@@ -10,6 +10,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     private const float StrikeDelay = 0.14f;
     private const float ArcThreshold = 0.35f;
     private const float AssistMargin = 0.9f;
+    private const float BlowHeight = 0.4f;
 
     private static readonly ItemId[] FallbackOrder = { ItemId.Axe, ItemId.Bat, ItemId.Hammer, ItemId.Knife, ItemId.Bow };
     private static readonly RaycastHit[] Hits = new RaycastHit[12];
@@ -93,12 +94,23 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
             // Reach is measured between bodies, not between their centres.
             if (distance - zombie.BodyRadius - body.radius > Stats.Reach) continue;
             if (distance > 0.05f && Vector3.Dot(transform.forward, offset / distance) < ArcThreshold) continue;
+            if (IsBehindShelter(offset, distance)) continue;
             zombie.TakeDamage(Stats.Damage, transform.position, 2.4f);
             hits++;
         }
         if (hits == 0) return;
         HitConfirmed?.Invoke(hits);
         Wear(session);
+    }
+
+    /// <summary>Walls and closed doors stop a blow. The ray passes over barricades and through doorways.</summary>
+    private bool IsBehindShelter(Vector3 offset, float distance)
+    {
+        int count = Physics.RaycastNonAlloc(transform.position + Vector3.up * BlowHeight, offset, Hits, distance,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+            if (Hits[i].collider.GetComponentInParent<PrototypeShelterPiece>() != null) return true;
+        return false;
     }
 
     private void Shoot()
@@ -129,7 +141,15 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     {
         if (!Equipped.HasValue || !session.Backpack.WearWeapon(Equipped.Value)) return;
         ItemId broken = Equipped.Value;
-        if (session.Backpack.HasUsableWeapon(broken)) return;
+        if (!RefreshEquipped()) return;
+        session.ShowMessage("Se rompió: " + ItemCatalog.Get(broken).Name.ToLowerInvariant() + ". Repárala en la mochila.", broken);
+    }
+
+    /// <summary>Takes the next usable weapon when the one in hand broke or left the backpack.</summary>
+    public bool RefreshEquipped()
+    {
+        SurvivalSession session = SurvivalSession.Current;
+        if (!Equipped.HasValue || session.Backpack.HasUsableWeapon(Equipped.Value)) return false;
         Equipped = null;
         foreach (ItemId candidate in FallbackOrder)
         {
@@ -137,8 +157,8 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
             Equipped = candidate;
             break;
         }
-        session.ShowMessage("Se rompió: " + ItemCatalog.Get(broken).Name.ToLowerInvariant() + ". Repárala en la mochila.", broken);
         EquipmentChanged?.Invoke();
+        return true;
     }
 
     private void FaceNearestZombie(SurvivalSession session)

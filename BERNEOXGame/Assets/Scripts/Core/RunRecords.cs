@@ -6,13 +6,16 @@ namespace Berneox.Survival
     [Serializable]
     public struct RunResult
     {
+        /// <summary>Last horde that started.</summary>
         public int round;
+        /// <summary>Hordes beaten. Equal to the round when the run is left between hordes.</summary>
+        public int hordesCleared;
         public int zombiesDefeated;
         public int secondsSurvived;
         public int resourcesGathered;
 
-        /// <summary>10 per zombie, 100 per completed round before the last one reached, 1 per second.</summary>
-        public int Score => 10 * zombiesDefeated + 100 * Math.Max(0, round - 1) + secondsSurvived;
+        /// <summary>10 per zombie, 100 per horde beaten, 1 per second.</summary>
+        public int Score => 10 * zombiesDefeated + 100 * hordesCleared + secondsSurvived;
     }
 
     [Flags]
@@ -35,6 +38,7 @@ namespace Berneox.Survival
         public int runsPlayed;
         public int bestSeconds;
         public int bestRound;
+        public int bestHordesCleared;
         public int bestScore;
         public int bestZombies;
         public int totalZombies;
@@ -48,6 +52,7 @@ namespace Berneox.Survival
             RecordKind beaten = RecordKind.None;
             if (run.secondsSurvived > bestSeconds) { bestSeconds = run.secondsSurvived; beaten |= RecordKind.Time; }
             if (run.round > bestRound) { bestRound = run.round; beaten |= RecordKind.Round; }
+            bestHordesCleared = Math.Max(bestHordesCleared, run.hordesCleared);
             if (run.Score > bestScore) { bestScore = run.Score; beaten |= RecordKind.Score; }
             if (run.zombiesDefeated > bestZombies) { bestZombies = run.zombiesDefeated; beaten |= RecordKind.Zombies; }
             runsPlayed++;

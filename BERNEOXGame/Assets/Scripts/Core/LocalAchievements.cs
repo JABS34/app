@@ -29,7 +29,7 @@ namespace Berneox.Survival
         public static readonly IReadOnlyList<LocalAchievement> All = new[]
         {
             new LocalAchievement("Primera noche", "Juega una partida", 1, r => r.runsPlayed),
-            new LocalAchievement("Refugio firme", "Supera 3 hordas en una partida", 3, r => r.bestRound - 1),
+            new LocalAchievement("Refugio firme", "Supera 3 hordas en una partida", 3, r => r.bestHordesCleared),
             new LocalAchievement("Quince minutos", "Aguanta 15 minutos en una partida", 15, r => r.bestSeconds / 60),
             new LocalAchievement("Manos ocupadas", "Reúne 300 recursos en total", 300, r => r.totalResources),
             new LocalAchievement("Guardia nocturna", "Derrota a 100 zombis en total", 100, r => r.totalZombies)

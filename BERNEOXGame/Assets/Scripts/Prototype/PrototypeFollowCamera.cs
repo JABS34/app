@@ -86,6 +86,12 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     private static bool BlocksView(Collider item) =>
         !(item is CharacterController) && item.GetComponentInParent<SurvivalInteractable>() == null;
 
+    private static bool IsDown(Touchscreen touchscreen, int finger)
+    {
+        foreach (var touch in touchscreen.touches)
+            if (touch.touchId.ReadValue() == finger && touch.press.isPressed) return true;
+        return false;
+    }
 
     private static bool IsOverUi(int finger) =>
         EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(finger);
@@ -95,6 +101,8 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
         Touchscreen touchscreen = Touchscreen.current;
         if (touchscreen != null)
         {
+            // Checked here because a finger may be lifted while a pause stops this method.
+            if (activeFinger >= 0 && !IsDown(touchscreen, activeFinger)) activeFinger = -1;
             foreach (var touch in touchscreen.touches)
             {
                 int id = touch.touchId.ReadValue();
@@ -103,11 +111,6 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
                 if (touch.press.wasPressedThisFrame && activeFinger < 0 && onLookSide && !IsOverUi(id))
                     activeFinger = id;
                 if (id != activeFinger) continue;
-                if (touch.press.wasReleasedThisFrame)
-                {
-                    activeFinger = -1;
-                    break;
-                }
                 if (touch.press.isPressed) ApplyLookDelta(touch.delta.ReadValue(),
                     TouchDegrees / Screen.height * BerneoxPreferences.CameraSensitivity);
             }

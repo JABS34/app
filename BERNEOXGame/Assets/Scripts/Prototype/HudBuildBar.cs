@@ -7,6 +7,8 @@ using UnityEngine.UI;
 /// <summary>Palette of shelter pieces with their cost, plus rotate, place and leave.</summary>
 public sealed class HudBuildBar : IDisposable
 {
+    private const float DismantleDelay = 0.8f;
+
     private readonly SurvivalSession session;
     private readonly GameObject root;
     private readonly List<HudFormat.CostLabel> costs = new List<HudFormat.CostLabel>();
@@ -18,6 +20,10 @@ public sealed class HudBuildBar : IDisposable
     private readonly Image placeIcon;
     private BuildState? shownState;
     private bool shownDismantle;
+    private float dismantleFrom;
+
+    // Right after placing, the piece fills the slot: a double tap must not take it down again.
+    private bool CanDismantle => session.Shelter.PieceInSlot != null && Time.unscaledTime >= dismantleFrom;
 
     public HudBuildBar(RectTransform parent, SurvivalSession session, Action close)
     {
@@ -86,7 +92,7 @@ public sealed class HudBuildBar : IDisposable
     {
         if (!root.activeSelf) return;
         BuildState state = session.Shelter.State;
-        bool dismantle = session.Shelter.PieceInSlot != null;
+        bool dismantle = CanDismantle;
         if (shownState == state && shownDismantle == dismantle) return;
         shownState = state;
         shownDismantle = dismantle;
@@ -102,8 +108,9 @@ public sealed class HudBuildBar : IDisposable
 
     private void PlaceOrDismantle()
     {
-        if (session.Shelter.PieceInSlot != null) session.Shelter.TryDismantle();
-        else if (!session.Shelter.TryPlace()) session.ShowMessage(Describe(session.Shelter.State));
+        if (CanDismantle) session.Shelter.TryDismantle();
+        else if (session.Shelter.TryPlace()) dismantleFrom = Time.unscaledTime + DismantleDelay;
+        else if (session.Shelter.PieceInSlot == null) session.ShowMessage(Describe(session.Shelter.State));
     }
 
     private static string Describe(BuildState state)

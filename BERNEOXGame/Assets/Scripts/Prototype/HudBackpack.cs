@@ -20,6 +20,7 @@ public sealed class HudBackpack : IDisposable
     private readonly Button useButton;
     private readonly Text useLabel;
     private readonly Button repairButton;
+    private readonly Button dropButton;
     private readonly Text feedback;
     private readonly Text benchNote;
     private int selected;
@@ -54,11 +55,13 @@ public sealed class HudBackpack : IDisposable
         selectionName.rectTransform.Row(0f, 36f);
         selectionDetail = BerneoxUi.CreateText(details, "Detail", string.Empty, 21, BerneoxPalette.Dim, TextAnchor.UpperLeft);
         selectionDetail.rectTransform.Row(38f, 54f);
-        useButton = BerneoxUi.CreateButton(details, "Usar", BerneoxPalette.VioletDeep, BerneoxPalette.Mist, UseSelected, 24);
-        ((RectTransform)useButton.transform).Place(0f, 0f, 0f, 50f, (width - 10f) * 0.5f, 78f);
+        useButton = BerneoxUi.CreateButton(details, "Usar", BerneoxPalette.VioletDeep, BerneoxPalette.Mist, UseSelected, 22);
+        ((RectTransform)useButton.transform).Place(0f, 0f, 0f, 50f, (width - 16f) / 3f, 78f);
         useLabel = useButton.GetComponentInChildren<Text>();
-        repairButton = BerneoxUi.CreateButton(details, "Reparar", BerneoxPalette.Raised, BerneoxPalette.Mist, RepairSelected, 24);
-        ((RectTransform)repairButton.transform).Place(1f, 0f, 0f, 50f, (width - 10f) * 0.5f, 78f);
+        repairButton = BerneoxUi.CreateButton(details, "Reparar", BerneoxPalette.Raised, BerneoxPalette.Mist, RepairSelected, 22);
+        ((RectTransform)repairButton.transform).Place(0.5f, 0f, 0f, 50f, (width - 16f) / 3f, 78f);
+        dropButton = BerneoxUi.CreateButton(details, "Soltar", BerneoxPalette.Raised, BerneoxPalette.Mist, DropSelected, 22);
+        ((RectTransform)dropButton.transform).Place(1f, 0f, 0f, 50f, (width - 16f) / 3f, 78f);
         feedback = BerneoxUi.CreateText(details, "Feedback", string.Empty, 21, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold);
         feedback.rectTransform.Place(0f, 0f, 0f, 0f, width, 40f);
 
@@ -115,6 +118,7 @@ public sealed class HudBackpack : IDisposable
         bool usable = item != null && (item.IsWeapon || item.Id == ItemId.Food);
         useButton.gameObject.SetActive(usable);
         if (usable) useLabel.text = item.Id == ItemId.Food ? "Comer" : session.Combat.Equipped == item.Id ? "En la mano" : "Equipar";
+        dropButton.gameObject.SetActive(item != null);
         repairButton.gameObject.SetActive(item != null && item.IsWeapon && stack.Durability < item.Weapon.Durability);
     }
 
@@ -151,6 +155,13 @@ public sealed class HudBackpack : IDisposable
     {
         ItemStack stack = session.Backpack.GetSlot(selected);
         if (!stack.IsEmpty) Report(session.Backpack.TryRepairWeapon(stack.Item, nearBench), "Reparación lista");
+    }
+
+    private void DropSelected()
+    {
+        ItemStack stack = session.Backpack.GetSlot(selected);
+        if (session.TryDrop(selected)) Say(ItemCatalog.Get(stack.Item).Name + " en el suelo, delante de ti");
+        Refresh();
     }
 
     private void Craft(Recipe recipe)
