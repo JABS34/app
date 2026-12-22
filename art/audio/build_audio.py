@@ -1,0 +1,278 @@
+"""
+Synthesises every BERNEOX sound and loop. Nothing is sampled: it is all original.
+
+    python art/audio/build_audio.py            writes the files into the Unity project (needs numpy)
+    python art/audio/build_audio.py check      also measures them: level, level on a phone speaker, clicks and loop joints
+
+Variants of one sound end in _1, _2...; the game picks one at random.
+"""
+import os
+import sys
+import wave
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.normpath(os.path.join(HERE, "../../BERNEOXGame/Assets/Resources/BERNEOX/Audio"))
+RATE = 32000
+TAU = 2 * np.pi
+rng = np.random.default_rng(34)
+
+
+# ---- Building blocks -------------------------------------------------------------------------
+
+def span(seconds):
+    return np.arange(int(seconds * RATE)) / RATE
+
+
+def decay(t, tau, attack=.002):
+    return np.minimum(t / attack, 1) * np.exp(-t / tau)
+
+
+def noise(length, low, high, slope=0.0):
+    """Noise between two frequencies. It is periodic, so it can loop. The slope is in dB per octave."""
+    spectrum = np.fft.rfft(rng.standard_normal(length))
+    f = np.maximum(np.fft.rfftfreq(length, 1 / RATE), 1)
+    shape = 1 / (1 + (low / f) ** 6) / (1 + (f / high) ** 6) * (f / 1000) ** (slope / 6.02)
+    out = np.fft.irfft(spectrum * shape, length)
+    return out / np.abs(out).max()
+
+
+def modes(t, partials):
+    """Struck solid: (frequency, level, decay) for each partial."""
+    return sum(level * np.sin(TAU * f * t + i) * np.exp(-t / tau) for i, (f, level, tau) in enumerate(partials))
+
+
+def glide(t, start, end, seconds):
+    f = end + (start - end) * np.exp(-t / seconds)
+    return np.sin(TAU * np.cumsum(f) / RATE)
+
+
+def at(length, *parts):
+    """Adds (start in seconds, signal) on a line of the given length."""
+    out = np.zeros(int(length * RATE))
+    for start, signal in parts:
+        i = int(start * RATE)
+        piece = signal[:len(out) - i]
+        out[i:i + len(piece)] += piece
+    return out
+
+
+def ring(out, start, signal):
+    """Adds a note on a loop: what passes the end continues at the beginning."""
+    np.add.at(out, (int(start * RATE) + np.arange(len(signal))) % len(out), signal)
+
+
+def bell(f, seconds, level=1.0, bright=1.0):
+    t = span(seconds)
+    return level * decay(t, seconds / 5) * (np.sin(TAU * f * t) + .28 * bright * np.sin(TAU * 2 * f * t) * np.exp(-t * 6) + .12 * bright * np.sin(TAU * 3.01 * f * t) * np.exp(-t * 11))
+
+
+def note(name):
+    step = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[name[0]] + name.count("#") - name[1:].count("b")
+    return 440 * 2 ** ((step + 12 * (int(name[-1]) + 1) - 69) / 12)
+
+
+# ---- Effects ---------------------------------------------------------------------------------
+
+def thud(f, seconds=.2, level=1.0):
+    """Low blow. The overtones and the slap keep it audible on a phone, which plays little under 250 Hz."""
+    t = span(seconds)
+    low = glide(t, f * 2.1, f, .02) * decay(t, seconds / 4)
+    middle = .5 * glide(t, f * 8, f * 5, .02) * decay(t, seconds / 9) + .3 * noise(len(t), 300, 1600) * decay(t, .014, .001)
+    return level * (.75 * low + middle)
+
+
+def knock(f, seconds=.22, crack=.5):
+    t = span(seconds)
+    wood = modes(t, [(f, 1, .05), (f * 2.32, .55, .03), (f * 3.85, .35, .018), (f * 5.6, .2, .01)])
+    return wood * np.minimum(t / .001, 1) + crack * noise(len(t), 900, 6500) * decay(t, .012, .0005)
+
+
+def zombie(f, seconds, shape):
+    """A throat: a rough low pulse through three moving resonances, with breath."""
+    t = span(seconds)
+    wobble = np.interp(t, np.linspace(0, seconds, 14), rng.uniform(.88, 1.12, 14))
+    pitch = f * wobble * np.interp(t, [0, seconds * .3, seconds], [.85, 1.12, .7])
+    phase = np.cumsum(pitch) / RATE
+    source = (2 * (phase % 1) - 1) + .5 * (2 * (phase / 2 % 1) - 1) + .45 * noise(len(t), 200, 5000)
+    out = np.zeros(len(t))
+    spectrum = np.fft.rfft(source)
+    freq = np.fft.rfftfreq(len(t), 1 / RATE)
+    for vowel, weight in shape:
+        body = sum(level / (1 + ((freq - center) / width) ** 2) for center, width, level in vowel)
+        out += np.fft.irfft(spectrum * body, len(t)) * np.interp(t / seconds, *weight)
+    return out * np.interp(t / seconds, [0, .12, .6, 1], [0, 1, .75, 0])
+
+
+def effects():
+    a = [(480, 90, 1), (1050, 140, .5), (2400, 300, .16)]
+    o = [(330, 70, 1), (720, 110, .5), (2200, 300, .1)]
+    opening = [(o, ([0, .5, 1], [1, .2, 1])), (a, ([0, .5, 1], [0, 1, .1]))]
+    yield "Tap_1", bell(620, .09, .8, .3) + .1 * noise(int(.09 * RATE), 1500, 6000) * decay(span(.09), .006)
+    yield "Denied_1", at(.3, (0, thud(190, .13, .8)), (.12, thud(150, .17, .8)))
+    yield "Pickup_1", at(.26, (0, bell(587, .14, .5)), (.06, bell(880, .2, .6)), (0, .25 * noise(int(.1 * RATE), 700, 3500) * decay(span(.1), .02)))
+    for i, (low, high) in enumerate([(260, 1700), (220, 1400), (300, 2000)], 1):
+        t = span(.16)
+        yield f"Step_{i}", noise(len(t), low, high) * decay(t, .032, .006) + .6 * thud(72, .16)
+    for i, f in enumerate([210, 186], 1):
+        yield f"Chop_{i}", knock(f, .26, .9) + .5 * thud(80, .26)
+    for i, f in enumerate([1240, 1090], 1):
+        t = span(.24)
+        yield f"Rock_{i}", modes(t, [(f, .5, .022), (f * 1.71, .4, .016), (f * 2.9, .3, .01)]) + .8 * noise(len(t), 500, 7000) * decay(t, .02, .0005) + .5 * thud(110, .24)
+    for i in (1, 2):
+        t = span(.34)
+        flutter = .55 + .45 * np.sin(TAU * (23 + 6 * i) * t + rng.uniform(0, 6)) * np.sin(TAU * 9 * t)
+        yield f"Rustle_{i}", noise(len(t), 1400, 9000) * flutter * np.interp(t, [0, .05, .16, .34], [0, 1, .6, 0])
+    for i, f in enumerate([410, 365], 1):
+        t = span(.5)
+        yield f"Metal_{i}", modes(t, [(f, .5, .1), (f * 2.76, .5, .08), (f * 5.4, .35, .05), (f * 8.9, .2, .03)]) + .5 * noise(len(t), 1200, 8000) * decay(t, .014, .0005)
+    t = span(1.5)
+    creak = np.sign(np.sin(TAU * np.cumsum(np.interp(t, [0, .8, 1.5], [26, 74, 74])) / RATE)) * noise(len(t), 400, 1900) * np.interp(t, [0, .3, .8, .95, 1.5], [0, .5, .8, 0, 0])
+    yield "TreeFall_1", at(1.7, (0, .7 * creak), (.86, 1.1 * thud(58, .6)), (.84, .8 * noise(int(.8 * RATE), 300, 5000) * decay(span(.8), .16, .01)))
+    yield "Craft_1", at(.75, (0, knock(300, .2, .4)), (.16, knock(360, .2, .4)), (.33, bell(659, .4, .5)), (.41, bell(988, .34, .5)))
+    yield "Build_1", at(.5, (0, knock(170, .3, .7)), (0, .8 * thud(66, .3)), (.17, .8 * knock(196, .3, .7)))
+    yield "Repair_1", at(.45, (0, knock(520, .16, .8)), (.13, .8 * knock(560, .16, .8)), (.26, .9 * knock(540, .19, .8)))
+    yield "Dismantle_1", at(.45, (0, .8 * knock(240, .2, .9)), (.1, .6 * knock(180, .24, .6)), (.2, .5 * knock(150, .25, .4)))
+    t = span(.45)
+    hinge = np.sin(TAU * np.cumsum(np.interp(t, [0, .3, .45], [380, 620, 470])) / RATE) * (np.sin(TAU * 41 * t) > .1) * noise(len(t), 300, 3000)
+    yield "Door_1", at(.62, (0, .55 * hinge * np.interp(t, [0, .08, .35, .45], [0, 1, .7, 0])), (.36, .9 * knock(150, .26, .5)))
+    for i, f in enumerate([132, 118], 1):
+        yield f"WoodHit_{i}", knock(f, .32, .6) + .9 * thud(60, .32)
+    t = span(.9)
+    splinters = [(start, rng.uniform(.25, .7) * knock(rng.uniform(190, 620), .16, 1)) for start in np.sort(rng.uniform(0, .42, 11))]
+    yield "WoodBreak_1", at(.9, (0, 1.2 * thud(54, .5)), (0, noise(len(t), 400, 6000) * decay(t, .11, .001)), *splinters)
+    for i, f in enumerate([900, 760], 1):
+        t = span(.2)
+        yield f"Swing_{i}", noise(len(t), f * .5, f * 2.4) * np.interp(t, [0, .07, .2], [0, 1, 0]) ** 2
+    t = span(.4)
+    yield "Arrow_1", modes(t, [(196, .8, .05), (392, .4, .035), (590, .2, .025)]) + .6 * noise(len(t), 1800, 7000) * np.interp(t, [0, .015, .06, .4], [0, 1, .35, 0]) ** 1.5
+    for i, f in enumerate([92, 82], 1):
+        t = span(.24)
+        yield f"Hit_{i}", 1.1 * thud(f, .24) + .7 * noise(len(t), 250, 2200) * decay(t, .028, .001)
+    t = span(.36)
+    yield "Hurt_1", thud(74, .36, 1.1) + .5 * noise(len(t), 150, 1300) * decay(t, .05) + .25 * glide(t, 330, 160, .09) * decay(t, .08)
+    bites = [(s, .8 * noise(int(.09 * RATE), 900, 6000) * decay(span(.09), .018)) for s in (0, .15, .29)]
+    yield "Eat_1", at(.6, *bites, (.36, bell(698, .24, .4)))
+    for i, f in enumerate([74, 62, 86], 1):
+        yield f"Zombie_{i}", zombie(f, 1.1 + .15 * i, opening)
+    yield "ZombieFall_1", at(1.15, (0, .8 * zombie(66, .7, opening)), (.5, thud(56, .4)), (.5, .5 * noise(int(.4 * RATE), 200, 1800) * decay(span(.4), .06)))
+    horn = span(2.2)
+    call = sum(np.sin(TAU * 98 * k * horn + .4 * np.sin(TAU * 4.6 * horn)) / k ** .9 for k in range(1, 13))
+    yield "HordeStart_1", at(2.4, (0, .4 * call * np.interp(horn, [0, .25, 1.3, 2.2], [0, 1, .8, 0])), (0, 1.1 * thud(48, .8)), (.55, 1.1 * thud(48, .8)))
+    chime = [("E5", 0), ("G5", .13), ("B5", .26), ("E6", .39)]
+    yield "HordeCleared_1", at(1.7, *[(s, bell(note(n), 1.2, .55)) for n, s in chime])
+    yield "Defeat_1", at(2.2, *[(s, bell(note(n), 1.4, .6, .5)) for n, s in [("E4", 0), ("C4", .28), ("A3", .56)]], (.56, .7 * thud(55, .8)))
+    yield "ReflexGood_1", at(.22, (0, bell(784, .16, .6)), (.045, bell(1175, .17, .55)))
+    yield "ReflexWrong_1", at(.32, (0, thud(170, .3, .9)), (0, .35 * modes(span(.3), [(233, 1, .07), (247, 1, .07)])))
+    yield "ReflexLate_1", at(.32, (0, bell(330, .16, .6, .4)), (.1, bell(262, .2, .6, .4)))
+    yield "ReflexLevel_1", at(.6, *[(s, bell(note(n), .4, .45)) for n, s in [("D5", 0), ("G5", .08), ("A5", .16), ("D6", .24)]])
+    yield "ReflexEnd_1", at(1.3, *[(s, bell(note(n), .9, .5)) for n, s in [("D5", 0), ("B4", .16), ("G4", .32), ("D5", .48)]])
+
+
+# ---- Loops -----------------------------------------------------------------------------------
+
+def pad(f, seconds):
+    t = span(seconds + 1.4)
+    voice = sum(np.sin(TAU * f * d * t + p) + .22 * np.sin(TAU * 2 * f * d * t) for d, p in [(.997, 0), (1.0, 1.3), (1.0035, 2.1)])
+    return voice / 3 * np.interp(t, [0, 1.3, seconds, seconds + 1.4], [0, 1, .85, 0])
+
+
+def hub_music():
+    beat = 60 / 72
+    out = np.zeros(int(32 * beat * RATE))
+    chords = [("A2", "E3", "G3", "C4", "E4"), ("F2", "C3", "E3", "A3", "C4"), ("C2", "G2", "E3", "G3", "D4"), ("G2", "D3", "F3", "B3", "D4")]
+    for i in range(8):
+        for k, name in enumerate(chords[i % 4]):
+            ring(out, i * 4 * beat, (.34 if k == 0 else .17) * pad(note(name), 4 * beat))
+    melody = [(0, "E5"), (1.5, "G5"), (3, "A5"), (6, "C5"), (7, "E5"), (9.5, "G5"), (11, "E5"), (13, "D5"),
+              (16, "A5"), (17.5, "G5"), (19, "E5"), (22, "C5"), (24.5, "D5"), (26, "G5"), (29, "B4")]
+    for start, name in melody:
+        for echo, level in enumerate((.2, .09, .045)):
+            ring(out, (start + .75 * echo) * beat, bell(note(name), 2.2, level, .5))
+    return out
+
+
+def horde_music():
+    beat = 60 / 108
+    out = np.zeros(int(32 * beat * RATE))
+    for bar in range(8):
+        for start, level in ((0, 1), (.75, .5), (1.5, .75), (2.5, .85), (3.5, .45)):
+            ring(out, (bar * 4 + start) * beat, .5 * level * thud(52, .5))
+        for start in (1, 3):
+            t = span(.22)
+            ring(out, (bar * 4 + start) * beat, .16 * noise(len(t), 700, 3800) * decay(t, .035))
+        for step in range(8):
+            f = note(("D3", "D3", "Eb3", "D3", "D3", "A2", "Eb3", "D3")[step] if bar % 4 != 3 else ("F3", "F3", "E3", "F3", "Eb3", "Eb3", "D3", "C3")[step])
+            t = span(.24)
+            pluck = sum(np.sin(TAU * f * k * t) / k * np.exp(-t * 7 * k) for k in range(1, 7))
+            ring(out, (bar * 4 + step / 2) * beat, .26 * pluck * np.minimum(t / .003, 1))
+    for i, chord in enumerate([("D2", "A2", "D3"), ("D2", "Bb2", "Eb3"), ("D2", "A2", "F3"), ("C2", "G2", "Eb3")]):
+        for name in chord:
+            ring(out, i * 8 * beat, .12 * pad(note(name), 8 * beat))
+    return out
+
+
+def night():
+    seconds = 24
+    t = span(seconds)
+    gusts = .5 + .25 * np.sin(TAU * t / 12) + .18 * np.sin(TAU * t / 8 + 1.9) + .07 * np.sin(TAU * t / 4.8 + .7)
+    out = .5 * noise(len(t), 90, 900, -5) * gusts + .09 * noise(len(t), 1500, 5000, -3) * gusts ** 2
+    for f, every, pulses, level, offset in ((4300, 1.2, 4, .05, 0), (3900, 1.5, 3, .035, .5), (4700, 2.0, 5, .022, .9)):
+        for k in range(round(seconds / every)):
+            for pulse in range(pulses):
+                p = span(.028)
+                ring(out, k * every + offset + pulse * .045, level * np.sin(TAU * f * p) * np.sin(np.pi * p / .028) ** 2)
+    for start, f, length in ((7.0, 392, .28), (7.45, 370, .8), (17.6, 330, .26), (18.0, 311, .75)):
+        p = span(length)
+        ring(out, start, .07 * np.sin(TAU * f * p + .25 * np.sin(TAU * 5 * p)) * np.sin(np.pi * p / length) ** .7)
+    return out
+
+
+# ---- Files -----------------------------------------------------------------------------------
+
+def write(name, signal, peak):
+    signal = signal - signal.mean()
+    signal = signal / np.abs(signal).max() * peak
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(RATE)
+        file.writeframes(np.round(signal * 32767).astype("<i2").tobytes())
+    return signal
+
+
+def finish(signal):
+    """Effects end in silence, so they never click."""
+    tail = int(.012 * RATE)
+    signal = signal.copy()
+    signal[-tail:] *= np.linspace(1, 0, tail)
+    signal[:16] *= np.linspace(0, 1, 16)
+    return signal
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    check = "check" in sys.argv[1:]
+    made = [(name, write(name, finish(signal), .8), False) for name, signal in effects()]
+    made += [(name, write(name, build(), .6), True) for name, build in (("Music_Hub", hub_music), ("Music_Horde", horde_music), ("Ambience_Night", night))]
+    print(len(made), "files,", round(sum(len(s) for _, s, _ in made) * 2 / 1e6, 1), "MB in", OUT)
+    if not check:
+        return
+    failed = 0
+    for name, s, loops in made:
+        spectrum = np.abs(np.fft.rfft(s)) ** 2
+        center = (spectrum * np.fft.rfftfreq(len(s), 1 / RATE)).sum() / spectrum.sum()
+        rms = 20 * np.log10(np.sqrt((s ** 2).mean()))
+        # A joint is clean when its step is no larger than the steps inside the sound.
+        joint = abs(s[0] - s[-1]) / np.percentile(np.abs(np.diff(s)), 99.5) if loops else max(abs(s[0]), abs(s[-1])) * 100
+        # What is left of it on a small speaker.
+        phone = rms + 10 * np.log10((spectrum / (1 + (250 / np.maximum(np.fft.rfftfreq(len(s), 1 / RATE), 1)) ** 4)).sum() / spectrum.sum())
+        bad = not np.isfinite(s).all() or joint > 1 or phone < -34
+        failed += bad
+        print(f"  {name:16} {len(s) / RATE:5.2f} s  rms {rms:6.1f} dB  phone {phone:6.1f} dB  centre {center:5.0f} Hz  joint {joint:.2f}{'  FAULT' if bad else ''}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

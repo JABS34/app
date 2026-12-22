@@ -110,7 +110,11 @@ public sealed class HudBuildBar : IDisposable
     {
         if (CanDismantle) session.Shelter.TryDismantle();
         else if (session.Shelter.TryPlace()) dismantleFrom = Time.unscaledTime + DismantleDelay;
-        else if (session.Shelter.PieceInSlot == null) session.ShowMessage(Describe(session.Shelter.State));
+        else if (session.Shelter.PieceInSlot == null)
+        {
+            BerneoxSound.Play(Sfx.Denied, 0.6f);
+            session.ShowMessage(Describe(session.Shelter.State));
+        }
     }
 
     private static string Describe(BuildState state)

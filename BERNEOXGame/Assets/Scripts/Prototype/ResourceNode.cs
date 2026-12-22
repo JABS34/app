@@ -52,6 +52,7 @@ public sealed class ResourceNode : SurvivalInteractable
     public override void Interact(SurvivalSession session)
     {
         effortLeft -= UsesRightTool(session) ? 2 : 1;
+        BerneoxSound.Play(WorkSound, 0.75f, 0.1f);
         if (effortLeft > 0)
         {
             Play(session, Shake());
@@ -69,7 +70,11 @@ public sealed class ResourceNode : SurvivalInteractable
         enabled = false;
         SetCollidersEnabled(false);
         if (depletedVisuals != null) depletedVisuals.gameObject.SetActive(true);
-        if (topples) Play(session, Topple(session.Player.transform.position));
+        if (topples)
+        {
+            BerneoxSound.PlayAt(Sfx.TreeFall, transform.position, 0.9f);
+            Play(session, Topple(session.Player.transform.position));
+        }
         else visuals.gameObject.SetActive(false);
         session.ScheduleRespawn(this, respawnSeconds);
     }
@@ -90,6 +95,11 @@ public sealed class ResourceNode : SurvivalInteractable
         enabled = true;
         Play(session, Grow());
     }
+
+    private Sfx WorkSound => resource == ItemId.Wood ? Sfx.Chop
+        : resource == ItemId.Stone ? Sfx.Rock
+        : resource == ItemId.Scrap ? Sfx.Metal
+        : Sfx.Rustle;
 
     private bool UsesRightTool(SurvivalSession session)
     {

@@ -31,7 +31,7 @@ public static class BerneoxCatalog
         new BerneoxGame("zombie", "Zombie Survival", "Recolecta, construye y resiste cada horda",
             "En desarrollo. Se juega sin conexión y en horizontal.", "game_zombie", "ZombiePrototype"),
         new BerneoxGame("reflex", "Reflex", "Velocidad y precisión",
-            "Toca la señal en cuanto aparezca y evita las falsas.", "game_reflex"),
+            "Toca la señal en cuanto aparezca. Sin conexión.", "game_reflex", "Reflex"),
         new BerneoxGame("memory", "Memory", "Memoria y patrones",
             "Encuentra las parejas en tableros cada vez mayores.", "game_memory"),
         new BerneoxGame("trivia", "Trivia", "Preguntas para aprender",

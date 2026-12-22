@@ -138,6 +138,17 @@ public static class BerneoxUi
         return rect;
     }
 
+    /// <summary>One of several equal columns that fill the parent, with a gap between them.</summary>
+    public static RectTransform Column(this RectTransform rect, int column, int count, float gap)
+    {
+        rect.anchorMin = new Vector2((float)column / count, 0f);
+        rect.anchorMax = new Vector2((column + 1f) / count, 1f);
+        // Each edge gives up its share of the gaps, so that every column keeps the same width.
+        rect.offsetMin = new Vector2(gap * column / count, 0f);
+        rect.offsetMax = new Vector2(-gap * (count - 1 - column) / count, 0f);
+        return rect;
+    }
+
     // ---- Elements ------------------------------------------------------------------------
 
     public static Image CreatePanel(Transform parent, string name, Color color, float radius = 18f)
@@ -205,7 +216,11 @@ public static class BerneoxUi
         colors.disabledColor = new Color(1f, 1f, 1f, 0.42f);
         colors.fadeDuration = 0.07f;
         button.colors = colors;
-        if (onClick != null) button.onClick.AddListener(() => onClick());
+        if (onClick != null) button.onClick.AddListener(() =>
+        {
+            BerneoxSound.Play(Sfx.Tap, 0.5f);
+            onClick();
+        });
         return button;
     }
 
@@ -214,6 +229,16 @@ public static class BerneoxUi
         Image surface = CreatePanel(parent, label, fill, radius);
         CreateText(surface.transform, "Label", label, size, textColor, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill(12f, 0f, 12f, 0f);
         return MakeButton(surface, onClick);
+    }
+
+    /// <summary>Tile with a big value over its name.</summary>
+    public static Image CreateFigure(Transform parent, string value, string label, BerneoxTheme theme, int size = 76)
+    {
+        Image tile = CreatePanel(parent, label, theme.Raised, 32f);
+        tile.raycastTarget = false;
+        CreateText(tile.transform, "Value", value, size, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(30f, 92f, 26f, 10f);
+        CreateText(tile.transform, "Label", label, 32, theme.Dim).rectTransform.Row(128f, 60f, 26f, 10f);
+        return tile;
     }
 
     /// <summary>Round control with an icon. The returned image is the disc that receives touches.</summary>
@@ -230,14 +255,14 @@ public static class BerneoxUi
     }
 
     /// <summary>Dark cover that takes every touch, with a centred card on top.</summary>
-    public static RectTransform CreateDialog(RectTransform parent, string name, float width, float height, out GameObject root)
+    public static RectTransform CreateDialog(RectTransform parent, string name, float width, float height, out GameObject root, Color? fill = null)
     {
         Image cover = CreateImage(parent, name, null, BerneoxPalette.Night.WithAlpha(0.72f));
         cover.raycastTarget = true;
         // Beyond the safe area on purpose: the cover must also darken the strip beside a notch.
         cover.rectTransform.Fill(-400f, -400f, -400f, -400f);
         root = cover.gameObject;
-        return CreatePanel(cover.transform, "Card", BerneoxPalette.Night, 26f).rectTransform.Place(0.5f, 0.5f, 0f, 0f, width, height);
+        return CreatePanel(cover.transform, "Card", fill ?? BerneoxPalette.Night, 26f).rectTransform.Place(0.5f, 0.5f, 0f, 0f, width, height);
     }
 
     // ---- Resources -----------------------------------------------------------------------

@@ -130,7 +130,6 @@ namespace UnityEngine
         public float range { get; set; } = 10f;
         public LightShadows shadows { get; set; }
     }
-    public class AudioListener : Behaviour { }
 
     public class Camera : Behaviour
     {
@@ -236,6 +235,7 @@ namespace UnityEngine
                 Texture2D texture = new Texture2D(128, 128) { path = file + ".png", name = Path.GetFileName(path) };
                 return typeof(T) == typeof(Texture2D) ? (T)(Object)texture : (T)(Object)Sprite.Create(texture, new Rect(), Vector2.zero);
             }
+            if (typeof(T) == typeof(AudioClip)) return File.Exists(file + ".wav") ? (T)(Object)new AudioClip { name = Path.GetFileName(path) } : null;
             throw new NotSupportedException(typeof(T).Name);
         }
         public static T[] LoadAll<T>(string path) where T : Object

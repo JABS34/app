@@ -38,6 +38,7 @@ namespace UnityEngine
 
         public static void Destroy(Object target) => Destroy(target, 0f);
         public static void Destroy(Object target, float delay) { if (target) World.Doomed.Add((target, Time.time + delay)); }
+        public static void DontDestroyOnLoad(Object target) => ((GameObject)target).persistent = true;
         public static void DestroyImmediate(Object target) { if (target) World.Kill(target); }
         public static T Instantiate<T>(T source) where T : Object => Cloner.Clone(source, null);
         public static T Instantiate<T>(T source, Transform parent, bool worldPositionStays) where T : Object => Cloner.Clone(source, parent);
@@ -53,6 +54,7 @@ namespace UnityEngine
     {
         internal readonly List<Component> components = new List<Component>();
         internal bool selfActive = true;
+        internal bool persistent;
 
         public GameObject() : this("New Game Object") { }
         public GameObject(string name, params Type[] types)
@@ -447,6 +449,8 @@ namespace UnityEngine
             if (c.wait is WaitForSeconds wait) c.until = Time.time + wait.seconds;
         }
 
+        internal static int CountListeners() => Objects.Count(o => o.activeInHierarchy && o.GetComponent<AudioListener>());
+
         internal static AsyncOperation RequestScene(string scene) { nextScene = scene; return loading = new AsyncOperation(); }
 
         /// <summary>Starts the player with the first scene of the build, as Android would.</summary>
@@ -464,7 +468,7 @@ namespace UnityEngine
         }
         private static void Load(string scene)
         {
-            foreach (GameObject o in Objects.Where(o => o.transform.parentRaw is null).ToArray()) Kill(o);
+            foreach (GameObject o in Objects.Where(o => o.transform.parentRaw is null && !o.persistent).ToArray()) Kill(o);
             Coroutines.Clear();
             Doomed.Clear();
             Physics.DirtyAll();
@@ -505,6 +509,7 @@ namespace UnityEngine
         public static float time { get; private set; }
         public static float deltaTime { get; private set; }
         public static float unscaledTime { get; private set; }
+        public static double unscaledTimeAsDouble => unscaledTime;
         public static float unscaledDeltaTime { get; private set; }
         public static float timeScale { get; set; } = 1f;
         public static int frameCount => World.Frame;

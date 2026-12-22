@@ -80,7 +80,9 @@ public sealed class PrototypeShelterPiece : SurvivalInteractable
     {
         if (!IsDamaged || NeedsQuickDoor)
         {
-            if (PieceType == ShelterPieceType.Door) IsOpen = !IsOpen;
+            if (PieceType != ShelterPieceType.Door) return;
+            IsOpen = !IsOpen;
+            BerneoxSound.PlayAt(Sfx.Door, transform.position, 0.7f);
             return;
         }
         if (!session.Backpack.TrySpend(ShelterCatalog.RepairCost))
@@ -93,6 +95,7 @@ public sealed class PrototypeShelterPiece : SurvivalInteractable
             * (session.Combat.Equipped == ItemId.Hammer ? ShelterCatalog.HammerRepairMultiplier : 1f);
         CurrentHealth = Mathf.Min(MaximumHealth, CurrentHealth + amount);
         RefreshBar();
+        BerneoxSound.Play(Sfx.Repair, 0.8f);
         session.ShowMessage(definition.Name + ": " + Mathf.RoundToInt(100f * CurrentHealth / MaximumHealth) + " %");
     }
 
@@ -103,6 +106,7 @@ public sealed class PrototypeShelterPiece : SurvivalInteractable
         shakeUntil = Time.time + ShakeSeconds;
         shaking = true;
         RefreshBar();
+        BerneoxSound.PlayAt(CurrentHealth > 0f ? Sfx.WoodHit : Sfx.WoodBreak, transform.position, 0.9f);
         if (CurrentHealth <= 0f) owner.Demolish(this);
     }
 

@@ -16,6 +16,7 @@ public sealed class HudMenus
     private readonly GameObject pause;
     private readonly Text cameraLabel;
     private readonly Text motionLabel;
+    private readonly Text soundLabel;
     private readonly GameObject confirm;
     private readonly Text confirmTitle;
     private readonly Text confirmAction;
@@ -34,7 +35,7 @@ public sealed class HudMenus
         this.restart = restart;
         this.leave = leave;
 
-        RectTransform card = BerneoxUi.CreateDialog(parent, "Pause", 520f, 590f, out pause);
+        RectTransform card = BerneoxUi.CreateDialog(parent, "Pause", 520f, 676f, out pause);
         BerneoxUi.CreateText(card, "Title", "Partida en pausa", 36, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(22f, 52f, 34f, 34f);
         AddButton(card, 92f, "Continuar", BerneoxPalette.VioletDeep, resume);
         AddButton(card, 184f, "Empezar de nuevo", BerneoxPalette.Raised, () => Ask("¿Empezar de nuevo?", "Empezar de nuevo", restart));
@@ -42,6 +43,7 @@ public sealed class HudMenus
         BerneoxUi.CreateText(card, "Options", "Ajustes", 24, BerneoxPalette.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(372f, 34f, 34f, 34f);
         cameraLabel = AddButton(card, 410f, string.Empty, BerneoxPalette.Raised, CycleCamera).GetComponentInChildren<Text>();
         motionLabel = AddButton(card, 494f, string.Empty, BerneoxPalette.Raised, ToggleMotion).GetComponentInChildren<Text>();
+        soundLabel = AddButton(card, 578f, string.Empty, BerneoxPalette.Raised, CycleSound).GetComponentInChildren<Text>();
 
         RectTransform question = BerneoxUi.CreateDialog(parent, "Confirm", 560f, 300f, out confirm);
         confirmTitle = BerneoxUi.CreateText(question, "Title", string.Empty, 34, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
@@ -150,6 +152,15 @@ public sealed class HudMenus
         RefreshOptions();
     }
 
+    /// <summary>Everything, then only effects, then nothing.</summary>
+    private void CycleSound()
+    {
+        bool effects = BerneoxPreferences.Effects, music = BerneoxPreferences.Music;
+        BerneoxPreferences.Effects = !effects || music;
+        BerneoxPreferences.Music = !effects;
+        RefreshOptions();
+    }
+
     private static int CurrentCamera()
     {
         int nearest = 1;
@@ -162,5 +173,8 @@ public sealed class HudMenus
     {
         cameraLabel.text = "Cámara " + CameraNames[CurrentCamera()];
         motionLabel.text = BerneoxPreferences.ReducedMotion ? "Movimiento reducido: sí" : "Movimiento reducido: no";
+        soundLabel.text = BerneoxPreferences.Effects
+            ? BerneoxPreferences.Music ? "Sonido: todo" : "Sonido: solo efectos"
+            : BerneoxPreferences.Music ? "Sonido: solo música" : "Sonido: no";
     }
 }

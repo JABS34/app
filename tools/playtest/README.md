@@ -11,7 +11,8 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `catalog` | Recorre el catálogo y los ajustes |
 | `run` | Una visita completa, del catálogo a la derrota y vuelta |
 | `cases` | Situaciones que fallaron una vez |
+| `reflex` | Dos partidas de Reflex, con pausas, fallos y récords |
 | `soak` | Una partida larga, con el resultado de cada horda |
 | `inspect` | Objetos en el aire y cantidad de objetos a la vista |
 
-El número es la semilla. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados.
+El número es la semilla. En `catalog` y `reflex`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados.

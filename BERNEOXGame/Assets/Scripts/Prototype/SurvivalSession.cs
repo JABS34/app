@@ -52,6 +52,7 @@ public sealed class SurvivalSession : MonoBehaviour
         Interactor = Player.GetComponent<PrototypePickupInteractor>();
         Inventory = Player.GetComponent<PrototypeResourceInventory>();
         Player.gameObject.AddComponent<SurvivorEffects>();
+        gameObject.AddComponent<SurvivalSounds>();
         Application.targetFrameRate = 60;
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
     }
@@ -92,10 +93,12 @@ public sealed class SurvivalSession : MonoBehaviour
     {
         if (!Backpack.TryAdd(item, amount))
         {
+            BerneoxSound.Play(Sfx.Denied, 0.6f);
             ShowMessage("Mochila llena. Libera un espacio.");
             return false;
         }
         ResourcesGathered += amount;
+        BerneoxSound.Play(Sfx.Pickup, 0.6f);
         ShowMessage("+" + amount + " " + ItemCatalog.Get(item).Name.ToLowerInvariant(), item);
         return true;
     }
@@ -105,9 +108,11 @@ public sealed class SurvivalSession : MonoBehaviour
     {
         if (!Backpack.TryPutBack(stack))
         {
+            BerneoxSound.Play(Sfx.Denied, 0.6f);
             ShowMessage("Mochila llena. Libera un espacio.");
             return false;
         }
+        BerneoxSound.Play(Sfx.Pickup, 0.6f);
         ShowMessage("Recuperas: " + ItemCatalog.Get(stack.Item).Name.ToLowerInvariant(), stack.Item);
         return true;
     }
@@ -134,6 +139,7 @@ public sealed class SurvivalSession : MonoBehaviour
         if (Backpack.GetAmount(ItemId.Food) == 0) { ShowMessage("No tienes comida", ItemId.Food); return false; }
         if (!Player.Heal(SurvivorVitals.FoodHealing)) { ShowMessage("Ya tienes la vida completa"); return false; }
         Backpack.TrySpend(ItemId.Food, 1);
+        BerneoxSound.Play(Sfx.Eat, 0.8f);
         ShowMessage("+" + SurvivorVitals.FoodHealing.ToString("0") + " de vida", ItemId.Food);
         return true;
     }
@@ -175,9 +181,8 @@ public sealed class SurvivalSession : MonoBehaviour
     {
         RunRecords records = LoadRecords();
         RecordKind beaten = records.Register(run);
-        PlayerPrefs.SetString(RecordsKey, JsonUtility.ToJson(records));
         PlayerPrefs.DeleteKey(UnfinishedKey);
-        PlayerPrefs.Save();
+        BerneoxStorage.Save(RecordsKey, records);
         return beaten;
     }
 
@@ -188,18 +193,5 @@ public sealed class SurvivalSession : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    public static RunRecords LoadRecords()
-    {
-        string json = PlayerPrefs.GetString(RecordsKey, string.Empty);
-        if (string.IsNullOrEmpty(json)) return new RunRecords();
-        try
-        {
-            return JsonUtility.FromJson<RunRecords>(json) ?? new RunRecords();
-        }
-        catch (ArgumentException)
-        {
-            Debug.LogWarning("Los récords guardados no se pudieron leer y se reinician.");
-            return new RunRecords();
-        }
-    }
+    public static RunRecords LoadRecords() => BerneoxStorage.Load<RunRecords>(RecordsKey);
 }

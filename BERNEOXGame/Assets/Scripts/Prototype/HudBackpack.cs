@@ -174,6 +174,7 @@ public sealed class HudBackpack : IDisposable
 
     private void Report(CraftResult result, string success)
     {
+        BerneoxSound.Play(result == CraftResult.Crafted ? Sfx.Craft : Sfx.Denied, 0.7f);
         switch (result)
         {
             case CraftResult.Crafted: Say(success); break;

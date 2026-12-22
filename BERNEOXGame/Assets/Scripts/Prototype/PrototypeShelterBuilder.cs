@@ -97,6 +97,7 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         if (State != BuildState.Ready || !grid.TryAdd(Selected, slot)) return false;
         session.Backpack.TrySpend(definition.Costs);
         CreatePiece(Selected, slot);
+        BerneoxSound.Play(Sfx.Build, 0.8f);
         pinnedPoint = null;
         return true;
     }
@@ -116,6 +117,7 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
             leftOnGround = true;
         }
         Demolish(piece);
+        BerneoxSound.Play(Sfx.Dismantle, 0.8f);
         session.ShowMessage(leftOnGround ? "Mochila llena. El material queda en el suelo." : "Pieza retirada. Recuperas la mitad del material.");
         return true;
     }

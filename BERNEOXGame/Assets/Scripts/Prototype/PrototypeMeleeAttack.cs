@@ -70,6 +70,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         if (Stats.IsRanged && session.Backpack.GetAmount(ItemId.Arrow) == 0)
         {
             nextAttackTime = Time.time + 0.6f;
+            BerneoxSound.Play(Sfx.Denied, 0.6f);
             session.ShowMessage("Sin flechas. Fabrícalas en la mochila.", ItemId.Arrow);
             return;
         }
@@ -117,6 +118,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     {
         SurvivalSession session = SurvivalSession.Current;
         if (!session.Backpack.TrySpend(ItemId.Arrow, 1)) return;
+        BerneoxSound.Play(Sfx.Arrow, 0.8f);
         Vector3 origin = transform.position + Vector3.up * 0.35f;
         Vector3 direction = transform.forward;
         int count = Physics.SphereCastNonAlloc(origin, 0.18f, direction, Hits, Stats.Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);

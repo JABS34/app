@@ -14,7 +14,7 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
     private const float SimpleTreeHeight = 0.18f;
     private const float HiddenTreeHeight = 0.055f;
 
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     private bool IsRigged
     {
@@ -50,6 +50,21 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         group.SetLODs(levels);
     }
 
+    private void OnPreprocessAudio()
+    {
+        if (!assetPath.StartsWith(Root)) return;
+        AudioImporter importer = (AudioImporter)assetImporter;
+        string name = Path.GetFileName(assetPath);
+        bool loop = name.StartsWith("Music_") || name.StartsWith("Ambience_");
+        importer.loadInBackground = loop;
+        AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+        // Loops are read little by little; effects stay ready in memory so they answer at once.
+        settings.loadType = loop ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
+        settings.compressionFormat = loop ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
+        settings.quality = 0.55f;
+        importer.defaultSampleSettings = settings;
+    }
+
     private void OnPreprocessTexture()
     {
         if (!assetPath.StartsWith(Root)) return;
@@ -58,7 +73,7 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         importer.wrapMode = assetPath.Contains("ForestFloor") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
         if (assetPath.EndsWith("_Normal.png")) importer.textureType = TextureImporterType.NormalMap;
         importer.mipmapEnabled = true;
-        importer.maxTextureSize = icon ? 128 : 1024;
+        importer.maxTextureSize = icon ? 256 : 1024;
         if (icon)
         {
             importer.textureType = TextureImporterType.Sprite;

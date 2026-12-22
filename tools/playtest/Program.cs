@@ -2,13 +2,14 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using Berneox.Reflex;
 using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|soak|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|reflex|soak|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -27,11 +28,15 @@ namespace Berneox.Playtest
             string failure = null;
             try
             {
-                Screen.Resize(1080, 2340, 90f);
+                // Even seeds of the portrait sessions use a short phone and the light theme.
+                bool small = seed % 2 == 0 && (session == "catalog" || session == "reflex");
+                Screen.Resize(1080, small ? 1920 : 2340, small ? 0f : 90f);
+                BerneoxPreferences.DarkTheme = !small;
                 World.Boot("BERNEOXHub");
                 if (session == "catalog") Catalog();
                 else if (session == "run") Run();
                 else if (session == "cases") Cases();
+                else if (session == "reflex") Reflex(seed);
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else Soak();
             }
@@ -41,6 +46,7 @@ namespace Berneox.Playtest
             if (failure != null) Console.WriteLine("FALLO " + failure);
             Console.WriteLine($"{session} semilla {seed}: {World.Frame} fotogramas en {clock.Elapsed.TotalSeconds:0.0} s; " + string.Join(", ", player.Counters.Where(c => !c.Key.StartsWith("vista")).Select(c => c.Key + " " + c.Value)));
             Console.WriteLine($"  física: {Physics.Rebuilds} reconstrucciones; " + string.Join(", ", Physics.Movers.OrderByDescending(m => m.Value).Take(4)));
+            Console.WriteLine("  sonidos: " + string.Join(", ", AudioSource.Played.OrderByDescending(p => p.Value).Select(p => p.Key + " " + p.Value)));
             if (session != "catalog")
                 foreach (var cost in World.Cost.OrderByDescending(c => c.Value).Take(6))
                     Console.WriteLine($"  {cost.Key}: {cost.Value * 1e6 / Stopwatch.Frequency / World.Frame:0.0} us por fotograma");
@@ -69,11 +75,20 @@ namespace Berneox.Playtest
             Expect(!Player.Shows("Jugar"), "un juego en planes no ofrece Jugar");
             Shoot("cat_3_en_planes");
             player.Tap("Perfil"); Shoot("cat_4_perfil");
+            player.Tap("Reflex"); Shoot("cat_4_perfil_reflex");
             player.Tap("Ajustes"); player.Tap("Tema oscuro"); Shoot("cat_5_ajustes_claro");
             player.Tap("Juegos"); player.Tap("Zombie Survival"); Shoot("cat_6_juegos_claro");
             player.Tap("Ajustes"); player.Tap("Tema oscuro"); player.Tap("Movimiento reducido");
             Fingers.PressBack(); player.Wait(0.1f);
             Expect(Player.Shows("Jugar"), "atrás vuelve a los juegos");
+            player.Tap("Ajustes");
+            Expect(AudioSource.Played.ContainsKey(BerneoxSound.HubMusic) && AudioSource.Played.ContainsKey("Tap_1"), "suenan la música y los botones");
+            player.Tap("Efectos de sonido"); player.Tap("Música y ambiente");
+            player.Wait(2f);
+            int taps = AudioSource.Played["Tap_1"];
+            player.Tap("Perfil"); player.Tap("Juegos");
+            Expect(AudioSource.Played["Tap_1"] == taps, "sin efectos los botones callan");
+            Expect(!UnityEngine.Object.FindObjectsByType<AudioSource>().Any(a => a.loop && a.isPlaying), "sin música no queda nada sonando");
         }
 
         private static void Enter()
@@ -143,6 +158,80 @@ namespace Berneox.Playtest
             player.Tap("Perfil");
             Shoot("run_11_perfil");
         }
+
+        /// <summary>Two games of Reflex: one played well with pauses in between, one left without touching.</summary>
+        private static void Reflex(int seed)
+        {
+            player.Wait(3f);
+            player.Tap("Reflex"); player.Tap("Jugar"); player.Wait(1f);
+            Expect(World.SceneName == "Reflex", "Jugar abre Reflex");
+            Shoot("reflex_1_inicio");
+            player.Tap("Empezar");
+            ReflexGame game = Rules();
+            Expect(UntilWave(game) >= 0, "aparece la primera señal");
+            Shoot("reflex_2_senal");
+            Expect(Icons() == 1, "se ve un solo símbolo");
+            player.Tap("Pause");
+            Expect(game.Phase == ReflexPhase.Waiting && Icons() == 0, "la pausa esconde el tablero");
+            Shoot("reflex_3_pausa");
+            player.Wait(5f);
+            Expect(game.Lives == 3 && Icons() == 0, "en pausa no pasa nada");
+            Fingers.PressBack(); player.Wait(0.1f);
+            Expect(!Player.Shows("Continuar"), "atrás reanuda");
+
+            System.Random hand = new System.Random(seed);
+            bool crowded = false, marked = false;
+            while (game.Hits < 45)
+            {
+                int cell = UntilWave(game);
+                if (cell < 0) { player.Wait(0.1f); continue; }
+                if (!crowded && Icons() > 2) { crowded = true; Shoot("reflex_4_falsas"); }
+                player.Wait(0.2f + (float)hand.NextDouble() * 0.1f);
+                player.Tap("Cell " + (cell + 1));
+                if (!marked && game.IsDoubling) { marked = true; Shoot("reflex_5_racha"); }
+            }
+            Expect(game.Lives == 3 && game.Mistakes == 0, "tocar solo la señal no cuesta vidas");
+            Expect(game.Result.averageReactionMs > 180 && game.Result.averageReactionMs < 420, "la reacción media es creíble: " + game.Result.averageReactionMs + " ms");
+            int decoy;
+            do { UntilWave(game); decoy = Enumerable.Range(0, ReflexGame.CellCount).FirstOrDefault(i => game[i] > ReflexSymbol.Signal, -1); if (decoy < 0) player.Tap("Cell " + (SignalCell(game) + 1)); } while (decoy < 0);
+            player.Tap("Cell " + (decoy + 1));
+            Expect(game.Lives == 2 && game.Streak == 0, "tocar una falsa quita una vida y la racha");
+            Shoot("reflex_6_falsa");
+            while (game.Phase != ReflexPhase.Finished) player.Wait(0.05f);
+            Shoot("reflex_7_ultima");
+            player.Wait(1.5f);
+            Shoot("reflex_8_resultados");
+            ReflexRecords saved = ReflexScreen.LoadRecords();
+            Expect(saved.normal.bestScore == game.Score && saved.calm.gamesPlayed == 0, "el récord queda guardado: " + game.Score + " puntos");
+
+            Fingers.PressBack(); player.Wait(0.1f);
+            player.Tap("Tranquilo"); player.Tap("Empezar");
+            game = Rules();
+            Expect(game.Mode == ReflexMode.Calm, "el ritmo elegido se aplica");
+            player.Tap("Cell " + (UntilWave(game) + 1));
+            player.Tap("Pause"); player.Tap("Salir al catálogo"); Shoot("reflex_9_confirmar"); player.Tap("Cancelar");
+            player.Tap("Empezar de nuevo"); player.Tap("Aceptar");
+            Expect(ReflexScreen.LoadRecords().calm.gamesPlayed == 1, "la partida abandonada también cuenta");
+            game = Rules();
+            while (game.Phase != ReflexPhase.Finished) player.Wait(0.1f);
+            player.Wait(1.5f);
+            Expect(game.Score == 0 && Player.Shows("Jugar otra vez"), "sin tocar nada la partida acaba sola");
+            Shoot("reflex_10_sin_aciertos");
+            player.Tap("Volver al catálogo"); player.Wait(0.5f);
+            Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Reflex elegido");
+            Shoot("reflex_11_catalogo");
+            player.Tap("Perfil"); Shoot("reflex_12_perfil");
+        }
+        private static ReflexGame Rules() => (ReflexGame)typeof(ReflexScreen).GetField("game", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+            .GetValue(UnityEngine.Object.FindAnyObjectByType<ReflexScreen>());
+        private static int SignalCell(ReflexGame game) => Enumerable.Range(0, ReflexGame.CellCount).FirstOrDefault(i => game[i] == ReflexSymbol.Signal, -1);
+        private static int UntilWave(ReflexGame game)
+        {
+            while (game.Phase == ReflexPhase.Waiting) player.Wait(0.03f);
+            player.Wait(0.03f);
+            return SignalCell(game);
+        }
+        private static int Icons() => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Image>().Count(i => i.name == "Symbol" && i.enabled);
 
         /// <summary>Situations that once failed: a finger lifted in a pause, a full backpack, a double tap, walls, a closed app.</summary>
         private static void Cases()

@@ -1,4 +1,5 @@
-// Draws the interface glyphs as white 128 px PNG files. Unity tints them at runtime.
+// Draws the interface glyphs as white PNG files of 128 px, or 256 px for the large symbols of
+// Reflex. Unity tints them at runtime.
 // Usage: node art/icons/build_icons.js   (needs Playwright with Chromium)
 const { chromium } = require('playwright');
 const path = require('path');
@@ -29,14 +30,21 @@ const glyphs = {
   game_reflex: `<circle cx="32" cy="32" r="24" ${line}/><circle cx="32" cy="32" r="11" fill="#fff"/><path ${line} d="M32 3v10M32 51v10M3 32h10M51 32h10"/>`,
   game_memory: `<rect x="7" y="15" width="25" height="35" rx="5" fill="#fff" transform="rotate(-9 19 32)"/><rect x="33" y="13" width="24" height="35" rx="5" ${line} transform="rotate(9 45 31)"/>`,
   game_trivia: `<path ${line} stroke-width="9" d="M20 21c0-8 5-13 13-13s13 5 13 12c0 10-13 10-13 21"/><circle cx="33" cy="55" r="5.5" fill="#fff"/>`,
-  game_choices: `<path ${line} d="M32 58V38L14 24M32 38l18-14"/><path fill="#fff" d="M6 10l18 3L12 30zM58 10l-18 3 12 17z"/>`
+  game_choices: `<path ${line} d="M32 58V38L14 24M32 38l18-14"/><path fill="#fff" d="M6 10l18 3L12 30zM58 10l-18 3 12 17z"/>`,
+  back: `<path ${line} stroke-width="8" d="M38 12L18 32l20 20"/>`,
+  reflex_signal: '<path fill="#fff" fill-rule="evenodd" d="M32 2a30 30 0 1 0 0 60 30 30 0 0 0 0-60zm0 10a20 20 0 1 1 0 40 20 20 0 0 1 0-40z"/><circle cx="32" cy="32" r="12" fill="#fff"/>',
+  reflex_triangle: '<path fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round" d="M32 9l25 44H7z"/>',
+  reflex_cross: '<path fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" d="M14 14l36 36M50 14L14 50"/>',
+  reflex_square: '<rect x="8" y="8" width="48" height="48" rx="8" fill="none" stroke="#fff" stroke-width="12"/>'
 };
 
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 128, height: 128 } });
   for (const [name, body] of Object.entries(glyphs)) {
-    await page.setContent(`<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">${body}</svg>`);
+    const size = name.startsWith('reflex_') ? 256 : 128;
+    await page.setViewportSize({ width: size, height: size });
+    await page.setContent(`<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">${body}</svg>`);
     await page.screenshot({ path: path.join(out, name + '.png'), omitBackground: true });
   }
   await browser.close();

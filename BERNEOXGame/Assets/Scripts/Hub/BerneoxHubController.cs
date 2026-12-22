@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Berneox.Reflex;
 using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -19,22 +20,28 @@ public sealed class BerneoxHubController : MonoBehaviour
     private const float StageEdge = 0.4f;
 
     private static bool openingShown;
+    /// <summary>Kept between scenes: coming back from a game shows that same game.</summary>
+    private static BerneoxGame selected;
 
     private enum Page { Games, Profile, Settings }
 
-    private Theme theme;
+    private BerneoxTheme theme;
     private HubStage stage;
     private RectTransform canvas;
     private RectTransform content;
     private Page page = Page.Games;
-    private BerneoxGame selected = BerneoxCatalog.Games[0];
+    private bool profileOfReflex;
     private bool confirmingReset;
     private bool leaving;
     private bool skipOpening;
     private float tilesOffset;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetOpening() => openingShown = false;
+    private static void ResetState()
+    {
+        openingShown = false;
+        selected = BerneoxCatalog.Games[0];
+    }
 
     private void Awake()
     {
@@ -43,6 +50,8 @@ public sealed class BerneoxHubController : MonoBehaviour
         Application.targetFrameRate = 60;
         Time.timeScale = 1f;
         SurvivalSession.RecoverUnfinishedRun();
+        BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f);
+        profileOfReflex = selected.Id == "reflex";
 
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
         stage.Build();
@@ -65,7 +74,7 @@ public sealed class BerneoxHubController : MonoBehaviour
 
     private void Rebuild()
     {
-        theme = BerneoxPreferences.DarkTheme ? Theme.Dark : Theme.Light;
+        theme = BerneoxTheme.Current;
         stage.ApplyTheme(theme.Background, BerneoxPreferences.DarkTheme);
         if (content != null) Destroy(content.gameObject);
         content = BerneoxUi.CreateRect(canvas, "Content").Fill();
@@ -212,7 +221,7 @@ public sealed class BerneoxHubController : MonoBehaviour
     {
         CanvasGroup cover = CreateCover();
         cover.alpha = 0f;
-        BerneoxUi.CreateText(cover.transform, "Loading", "Preparando el bosque", 46, theme.Dim, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
+        BerneoxUi.CreateText(cover.transform, "Loading", selected.Id == "zombie" ? "Preparando el bosque" : "Preparando " + selected.Title, 46, theme.Dim, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
         yield return Fade(cover, 1f, 0.25f);
         yield return SceneManager.LoadSceneAsync(scene);
     }
@@ -221,40 +230,65 @@ public sealed class BerneoxHubController : MonoBehaviour
 
     private void BuildProfile(RectTransform parent)
     {
-        RunRecords records = SurvivalSession.LoadRecords();
         AddHeading(parent, 150f, "Tu perfil");
-        AddParagraph(parent, 246f, 60f, "Zombie Survival en este dispositivo, sin cuenta.");
+        RectTransform tabs = BerneoxUi.CreateRect(parent, "Tabs").Row(262f, 116f, Margin, Margin);
+        AddTab(tabs, 0, "Zombie Survival", false);
+        AddTab(tabs, 1, "Reflex", true);
+        float top = profileOfReflex ? BuildReflexProfile(parent, 414f) : BuildSurvivalProfile(parent, 414f);
+        AddSubheading(parent, top, "COINS");
+        AddParagraph(parent, top + 64f, 150f, "Aún no se pueden ganar. Serán monedas internas, sin canje por dinero, y llegarán cuando el servidor valide los resultados.");
+    }
 
-        AddFigure(parent, 0, 330f, HudFormat.Clock(records.bestSeconds), "Mejor tiempo");
-        AddFigure(parent, 1, 330f, records.bestHordesCleared.ToString(), "Hordas superadas");
-        AddFigure(parent, 2, 330f, records.bestScore.ToString(), "Mejor puntuación");
+    private void AddTab(RectTransform tabs, int column, string label, bool reflex)
+    {
+        bool active = profileOfReflex == reflex;
+        Button tab = BerneoxUi.CreateButton(tabs, label, active ? theme.Selected : theme.Raised, active ? theme.Text : theme.Dim, () =>
+        {
+            profileOfReflex = reflex;
+            Rebuild();
+        }, 40, 32f);
+        ((RectTransform)tab.transform).Column(column, 2, 20f);
+    }
 
-        AddSubheading(parent, 590f, "Logros");
-        float top = 664f;
+    private float BuildSurvivalProfile(RectTransform parent, float top)
+    {
+        RunRecords records = SurvivalSession.LoadRecords();
+        AddFigures(parent, top, HudFormat.Clock(records.bestSeconds), "Mejor tiempo", records.bestHordesCleared.ToString(), "Hordas superadas",
+            records.bestScore.ToString(), "Mejor puntuación");
+        top += 244f;
+        AddSubheading(parent, top, "Logros");
+        top += 70f;
         foreach (LocalAchievement goal in LocalAchievements.All)
         {
             AddAchievement(parent, top, goal, records);
             top += 142f;
         }
-
-        AddSubheading(parent, top + 18f, "COINS");
-        AddParagraph(parent, top + 84f, 150f, "Aún no se pueden ganar. Serán monedas internas, sin canje por dinero, y llegarán cuando el servidor valide los resultados.");
+        return top + 10f;
     }
 
-    private void AddFigure(RectTransform parent, int column, float top, string value, string label)
+    private float BuildReflexProfile(RectTransform parent, float top)
     {
-        Image tile = BerneoxUi.CreatePanel(parent, label, theme.Raised, 32f);
-        tile.raycastTarget = false;
-        RectTransform rect = tile.rectTransform;
-        rect.anchorMin = new Vector2(column / 3f, 1f);
-        rect.anchorMax = new Vector2((column + 1) / 3f, 1f);
-        rect.pivot = new Vector2(0.5f, 1f);
-        // Equal columns inside the page margin, 20 units apart: each edge moves by a share of both.
-        const float inner = (Margin * 2f + 40f) / 3f;
-        rect.offsetMin = new Vector2(Margin + column * (20f - inner), -top - 220f);
-        rect.offsetMax = new Vector2(Margin + column * (20f - inner) - inner, -top);
-        BerneoxUi.CreateText(tile.transform, "Value", value, 76, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(30f, 92f, 26f, 10f);
-        BerneoxUi.CreateText(tile.transform, "Label", label, 32, theme.Dim).rectTransform.Row(128f, 60f, 26f, 10f);
+        ReflexRecords records = ReflexScreen.LoadRecords();
+        foreach (ReflexMode mode in new[] { ReflexMode.Normal, ReflexMode.Calm })
+        {
+            ReflexModeRecords best = records.For(mode);
+            AddSubheading(parent, top, "Ritmo " + ReflexScreen.Name(mode).ToLowerInvariant());
+            AddFigures(parent, top + 80f, best.bestScore.ToString(), "Mejor puntuación", best.bestReactionMs == 0 ? "–" : best.bestReactionMs + " ms", "Reacción media",
+                best.bestStreak.ToString(), "Mejor racha");
+            string detail = best.gamesPlayed == 0 ? "Aún no has jugado con este ritmo."
+                : best.bestAccuracy == 0 ? "La reacción y la precisión cuentan desde 10 aciertos en una partida." : "Mejor precisión: " + best.bestAccuracy + " %.";
+            AddParagraph(parent, top + 322f, 60f, detail);
+            top += 440f;
+        }
+        return top;
+    }
+
+    /// <summary>A row of tiles, given as pairs of value and name.</summary>
+    private void AddFigures(RectTransform parent, float top, params string[] pairs)
+    {
+        RectTransform row = BerneoxUi.CreateRect(parent, "Figures").Row(top, 220f, Margin, Margin);
+        for (int i = 0; i < pairs.Length; i += 2)
+            BerneoxUi.CreateFigure(row, pairs[i], pairs[i + 1], theme).rectTransform.Column(i / 2, pairs.Length / 2, 20f);
     }
 
     private void AddAchievement(RectTransform parent, float top, LocalAchievement goal, RunRecords records)
@@ -285,43 +319,45 @@ public sealed class BerneoxHubController : MonoBehaviour
     {
         AddHeading(parent, 150f, "Ajustes");
         AddParagraph(parent, 246f, 60f, "Se guardan solo en este dispositivo.");
-        AddToggle(parent, 336f, "Tema oscuro", "Descansa la vista de noche", BerneoxPreferences.DarkTheme, () =>
-        {
-            BerneoxPreferences.DarkTheme = !BerneoxPreferences.DarkTheme;
-            Rebuild();
-        });
-        AddToggle(parent, 518f, "Movimiento reducido", "Quita la entrada animada y los balanceos", BerneoxPreferences.ReducedMotion, () =>
-        {
-            BerneoxPreferences.ReducedMotion = !BerneoxPreferences.ReducedMotion;
-            Rebuild();
-        });
+        float top = 326f;
+        AddToggle(parent, ref top, "Tema oscuro", "Descansa la vista de noche", BerneoxPreferences.DarkTheme, value => BerneoxPreferences.DarkTheme = value);
+        AddToggle(parent, ref top, "Movimiento reducido", "Quita la entrada animada y los balanceos", BerneoxPreferences.ReducedMotion, value => BerneoxPreferences.ReducedMotion = value);
+        AddToggle(parent, ref top, "Efectos de sonido", "Golpes, avisos y botones", BerneoxPreferences.Effects, value => BerneoxPreferences.Effects = value);
+        AddToggle(parent, ref top, "Música y ambiente", "También los sonidos del bosque", BerneoxPreferences.Music, value => BerneoxPreferences.Music = value);
 
-        AddSubheading(parent, 736f, "Tus datos");
-        AddParagraph(parent, 806f, 104f, "BERNEOX no pide datos personales. Aquí solo hay récords y preferencias, y puedes borrar los récords cuando quieras.");
+        AddSubheading(parent, top + 24f, "Tus datos");
+        AddParagraph(parent, top + 94f, 104f, "BERNEOX no pide datos personales. Aquí solo hay récords y preferencias, y puedes borrar los récords cuando quieras.");
         Button reset = BerneoxUi.CreateButton(parent, confirmingReset ? "Toca otra vez para borrarlos" : "Borrar mis récords",
             confirmingReset ? BerneoxPalette.Ember : theme.Raised, confirmingReset ? BerneoxPalette.Night : theme.Text, ResetRecords, 42, 36f);
-        ((RectTransform)reset.transform).Row(936f, 130f, Margin, Margin);
-
-        AddSubheading(parent, 1116f, "Versión");
-        AddParagraph(parent, 1186f, 60f, "BERNEOX " + Application.version + ", en desarrollo.");
+        ((RectTransform)reset.transform).Row(top + 212f, 130f, Margin, Margin);
+        AddParagraph(parent, top + 366f, 60f, "BERNEOX " + Application.version + ", en desarrollo.");
     }
 
-    private void AddToggle(RectTransform parent, float top, string title, string detail, bool value, System.Action toggle)
+    private void AddToggle(RectTransform parent, ref float top, string title, string detail, bool value, System.Action<bool> change)
     {
         Image row = BerneoxUi.CreatePanel(parent, title, theme.Raised, 36f);
         row.rectTransform.Row(top, 162f, Margin, Margin);
+        top += 180f;
         BerneoxUi.CreateText(row.transform, "Title", title, 42, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(24f, 58f, 34f, 220f);
         BerneoxUi.CreateText(row.transform, "Detail", detail, 33, theme.Dim).rectTransform.Row(82f, 50f, 34f, 190f);
         Image track = BerneoxUi.CreatePanel(row.transform, "Switch", value ? theme.Accent : theme.Dim, 38f);
         track.raycastTarget = false;
         track.rectTransform.Place(1f, 0.5f, -34f, 0f, 136f, 76f);
         BerneoxUi.CreateImage(track.transform, "Knob", BerneoxUi.Circle, theme.OnAccent).rectTransform.Place(value ? 1f : 0f, 0.5f, value ? -8f : 8f, 0f, 60f, 60f);
-        BerneoxUi.MakeButton(row, toggle);
+        BerneoxUi.MakeButton(row, () =>
+        {
+            change(!value);
+            Rebuild();
+        });
     }
 
     private void ResetRecords()
     {
-        if (confirmingReset) SurvivalSession.DeleteRecords();
+        if (confirmingReset)
+        {
+            SurvivalSession.DeleteRecords();
+            ReflexScreen.DeleteRecords();
+        }
         confirmingReset = !confirmingReset;
         Rebuild();
     }
@@ -405,38 +441,5 @@ public sealed class BerneoxHubController : MonoBehaviour
         rect.pivot = new Vector2(0.5f, 0f);
         rect.offsetMin = new Vector2(Margin, bottom);
         rect.offsetMax = new Vector2(-Margin, bottom + height);
-    }
-
-    private sealed class Theme
-    {
-        public Color Background, Raised, Selected, Text, Dim, Accent, AccentText, OnAccent, OnStage, Good;
-
-        public static readonly Theme Dark = new Theme
-        {
-            Background = BerneoxPalette.Night,
-            Raised = BerneoxPalette.Raised,
-            Selected = BerneoxPalette.Hex(0x44307A),
-            Text = BerneoxPalette.Mist,
-            Dim = BerneoxPalette.Dim,
-            Accent = BerneoxPalette.VioletDeep,
-            AccentText = BerneoxPalette.Hex(0xB79BFF),
-            OnAccent = BerneoxPalette.Mist,
-            OnStage = BerneoxPalette.Mist,
-            Good = BerneoxPalette.Moss
-        };
-
-        public static readonly Theme Light = new Theme
-        {
-            Background = BerneoxPalette.Hex(0xF5F1FC),
-            Raised = BerneoxPalette.Hex(0xE6DDF6),
-            Selected = BerneoxPalette.Hex(0xCDBBF0),
-            Text = BerneoxPalette.Hex(0x261A3D),
-            Dim = BerneoxPalette.Hex(0x5A4C74),
-            Accent = BerneoxPalette.VioletDeep,
-            AccentText = BerneoxPalette.VioletDeep,
-            OnAccent = BerneoxPalette.Hex(0xFFFFFF),
-            OnStage = BerneoxPalette.Hex(0x261A3D),
-            Good = BerneoxPalette.Hex(0x3E6B33)
-        };
     }
 }

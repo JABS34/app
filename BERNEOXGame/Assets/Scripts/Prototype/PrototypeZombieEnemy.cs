@@ -217,6 +217,7 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
         controller.enabled = false;
         recycleAt = Time.time + FallSeconds;
         Fell?.Invoke();
+        BerneoxSound.PlayAt(Sfx.ZombieFall, transform.position, 0.8f);
         ItemId drop = Random.value < 0.5f ? ItemId.Scrap : Random.value < 0.6f ? ItemId.Wood : ItemId.Food;
         Vector3 ground = transform.position;
         ground.y = 0f;
