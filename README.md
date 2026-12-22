@@ -1,6 +1,6 @@
 # BERNEOX
 
-Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. El primero es Zombie Survival. La referencia de producto es `docs/BERNEOX final 2.docx`.
+Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Ya se pueden jugar Zombie Survival y Reflex. La referencia de producto es `docs/BERNEOX final 2.docx`.
 
 ## Dónde está cada cosa
 
@@ -8,13 +8,13 @@ Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. El pr
 | --- | --- |
 | `BERNEOXGame/` | Proyecto de Unity. Abre primero `Assets/Scenes/BERNEOXHub.unity`. |
 | `BERNEOXGame/Assets/Scripts/Core/` | Reglas del juego sin dependencias de Unity, con pruebas. |
-| `art/` | Fuentes de los modelos, texturas e iconos, y cómo exportarlos. |
+| `art/` | Fuentes de los modelos, texturas, iconos y sonidos, y cómo exportarlos. |
 | `tools/core-tests/` | Pruebas de las reglas fuera de Unity. |
 | `tools/playtest/` | Partidas simuladas fuera de Unity. |
 | `docs/PROGRESS.md` | Qué funciona, qué se comprobó y qué falta. |
 | `docs/PROTOTIPO_ZOMBIE.md` | Cómo se juega Zombie Survival y sus cifras provisionales. |
-| `docs/DECISIONES_PENDIENTES.md` | Decisiones de producto que bloquean trabajo. |
-| `docs/juegos/` | Especificaciones propuestas de los otros juegos. |
+| `docs/DECISIONES_PENDIENTES.md` | Decisiones aprobadas y pendientes. |
+| `docs/juegos/` | Especificaciones de los otros juegos. |
 
 ## Comprobaciones sin Unity
 

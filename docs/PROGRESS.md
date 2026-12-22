@@ -22,17 +22,20 @@ Actualizado: 2026-12-22
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
 | Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
 | COINS, cuentas, Firebase, anuncios y compras | No implementados |
-| Sonido y música | No implementados |
-| Reflex, Memory, Trivia y ¿Qué prefieres? | Solo especificación propuesta; el catálogo los marca «En planes» |
+| 31 efectos, 2 músicas y ambiente nocturno, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
+| Reflex, con ritmo normal y tranquilo, récords y perfil propio | Simulado y con pruebas |
+| Memory, Trivia y ¿Qué prefieres? | Solo especificación aprobada; el catálogo los marca «En planes» |
 
 ## Comprobaciones del 22 de diciembre
 
-- Pruebas de reglas: 35 de 35.
+- Pruebas de reglas: 45 de 45.
 - Compilación de los scripts del juego y del Editor: sin errores.
 - Visita completa simulada (catálogo, partida, refugio, derrota, resultados, reinicio y vuelta): sin fallos.
 - Situaciones concretas simuladas (sesión `cases`): sin fallos.
-- Partidas largas simuladas: el jugador automático cayó en la horda 10 con la semilla 1 y en la 11 con la semilla 2. Orienta sobre la dificultad, no sustituye a personas jugando.
-- Interfaz a 2400 × 1080 y 1080 × 2340: ningún texto cortado ni control solapado en las pantallas revisadas.
+- Reflex simulado con tres semillas, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
+- Sonidos: medidos el volumen, lo que queda en un altavoz de teléfono, los cortes y las uniones de los bucles. La medida no dice si gustan.
+- Partidas largas simuladas: el jugador automático cayó en la horda 10 con la semilla 1 y en la 8 con la semilla 2. Orienta sobre la dificultad, no sustituye a personas jugando.
+- Interfaz a 2400 × 1080, 1080 × 2340 y 1080 × 1920: ningún texto cortado ni control solapado en las pantallas revisadas.
 
 ## Rendimiento
 
@@ -56,10 +59,10 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 ## Qué falta, por prioridad
 
 1. Abrir el proyecto en Unity, dejar que importe los recursos, revisar la consola y jugar una partida en Play.
-2. Cambiar el nombre de empresa (`DefaultCompany`) y el identificador de Android, que siguen siendo los de la plantilla. Ver `DECISIONES_PENDIENTES.md`.
+2. Escuchar los sonidos y ajustar los que no convenzan.
 3. Generar un APK, instalarlo en un teléfono real y medir el rendimiento.
 4. Ajustar dificultad, costes y espera inicial con personas jugando.
-5. Añadir sonido y música.
-6. Resolver público, clasificación y consentimiento antes de integrar Firebase, anuncios o compras.
+5. Desarrollar Memory.
+6. Resolver público, clasificación y consentimiento antes de integrar Firebase o recoger datos.
 7. Sustituir los edificios del poblado, hechos con piezas sueltas, por modelos con el mismo estilo que el resto.
-8. Aprobar la especificación de Reflex y desarrollarlo.
+8. Reunir y revisar el contenido de Trivia (350 preguntas) y ¿Qué prefieres? (150 decisiones).

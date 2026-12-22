@@ -1,6 +1,6 @@
 # Especificaciones de los otros juegos
 
-Son propuestas para revisar antes de programar. El orden previsto es Reflex, Memory, Trivia y ¿Qué prefieres?
+Aprobadas el 22 de diciembre de 2026, con cifras provisionales. Orden: Reflex, Memory, Trivia y ¿Qué prefieres? Reflex ya está programado; los otros tres, no.
 
 ## Lo que comparten
 
@@ -11,4 +11,6 @@ Son propuestas para revisar antes de programar. El orden previsto es Reflex, Mem
 - Nada depende solo del color o del sonido, los botones miden al menos 48 dp y no hay destellos rápidos.
 - No hay chat ni textos escritos por jugadores.
 
-Un juego pasa a «Disponible» cuando cumple sus criterios de aceptación en un teléfono real.
+El código común está en `Assets/Scripts/Casual/CasualGameScreen.cs`: inicio, pausa con confirmación, resultados y vuelta al catálogo. Un juego nuevo solo añade sus reglas y sus páginas.
+
+Un juego se da por terminado cuando cumple sus criterios de aceptación en un teléfono real.

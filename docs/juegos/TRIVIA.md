@@ -1,6 +1,6 @@
 # Trivia
 
-**Propuesta sin aprobar.** Las cifras son provisionales. El juego no está implementado.
+**Aprobada el 22 de diciembre de 2026.** Las cifras son provisionales. El juego no está implementado.
 
 
 ## Reglas

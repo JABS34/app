@@ -1,27 +1,30 @@
 # Reflex
 
-**Propuesta sin aprobar.** Las cifras son provisionales. El juego no está implementado.
-
+**Aprobada el 22 de diciembre de 2026 y programada.** Las cifras son provisionales. Se comprobó en simulación; falta probarlo en un teléfono.
 
 ## Reglas
 
-- Aparecen símbolos en una cuadrícula de 3 × 3. Se toca la señal correcta y se dejan pasar las falsas.
-- La señal se distingue por forma y color.
-- Empiezan 3 vidas. Fallar una señal o tocar una falsa quita una.
-- Cada 10 aciertos la señal dura un 8 % menos, de 1,2 s hasta un mínimo de 0,45 s.
-- Puntos: 100 por acierto, más hasta 100 por rapidez. Una racha de 10 duplica los puntos hasta el siguiente fallo.
+- En una cuadrícula de 3 × 3 aparecen símbolos. Se toca la señal, una diana, y se dejan pasar el triángulo, la cruz y el cuadrado.
+- Hay 3 vidas. Tocar un símbolo falso o llegar tarde a la señal quita una. Tocar una casilla vacía no tiene efecto.
+- Los 5 primeros grupos solo traen la señal. Después pueden aparecer hasta 3 símbolos falsos, y algunos grupos no llevan señal.
+- Puntos: 100 por acierto, más hasta 100 por rapidez. Con 10 aciertos seguidos los puntos valen el doble hasta el siguiente fallo.
 
-## Controles y contenido
+| Ritmo | Duración de la señal |
+| --- | --- |
+| Normal | Empieza en 1,2 s y baja un 8 % cada 10 aciertos, hasta 0,45 s |
+| Tranquilo | Siempre 1,8 s |
 
-Un toque. Hay modo normal y modo tranquilo, sin aceleración. Los récords de cada modo van aparte.
+Entre un grupo y el siguiente pasan de 0,45 a 0,9 s.
 
 ## Progresión y datos
 
-Mejor tiempo medio de reacción, precisión, puntuación y racha.
+Mejor puntuación, reacción media, precisión y racha, separadas por ritmo. La reacción y la precisión cuentan desde 10 aciertos en una partida. Todo se guarda en el dispositivo y no da COINS.
 
 ## Criterios de aceptación
 
-1. El tiempo de reacción se mide desde que la señal se dibuja, no desde que se programa.
-2. Una señal falsa nunca aparece en el mismo lugar menos de 0,3 s después de una correcta.
-3. Pausar oculta el tablero, para que no sirva de ventaja.
-4. Se puede completar una partida distinguiendo solo formas.
+| Criterio | Estado |
+| --- | --- |
+| El tiempo se mide desde el primer fotograma en que la señal es visible. La precisión es de un fotograma, unos 17 ms a 60 FPS | Con pruebas; falta medirlo en un teléfono |
+| Un símbolo falso nunca ocupa la casilla de la señal antes de 0,3 s | Con pruebas |
+| La pausa vacía el tablero y el grupo interrumpido no cuenta | Con pruebas y simulado |
+| Se puede jugar distinguiendo solo formas | Cada símbolo tiene una silueta distinta; falta probarlo con personas |
