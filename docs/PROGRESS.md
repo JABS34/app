@@ -25,15 +25,17 @@ Actualizado: 2026-12-22
 | 37 efectos, 2 músicas y ambiente nocturno, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
 | Reflex, con ritmo normal y tranquilo, récords y perfil propio | Simulado y con pruebas |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords | Simulado y con pruebas |
-| Trivia y ¿Qué prefieres? | Solo especificación aprobada; el catálogo los marca «En planes» |
+| Trivia, con siete temas, reloj opcional, explicaciones y letra grande | Simulado y con pruebas; 35 preguntas de 350, **sin revisar por una persona** |
+| ¿Qué prefieres? | Solo especificación aprobada; el catálogo lo marca «En planes» |
 
 ## Comprobaciones del 22 de diciembre
 
-- Pruebas de reglas: 54 de 54.
+- Pruebas de reglas: 63 de 63.
 - Compilación de los scripts del juego y del Editor: sin errores.
 - Visita completa simulada (catálogo, partida, refugio, derrota, resultados, reinicio y vuelta): sin fallos.
 - Situaciones concretas simuladas (sesión `cases`): sin fallos.
-- Reflex y Memory simulados con tres semillas cada uno, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
+- Reflex, Memory y Trivia simulados con tres semillas cada uno, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
+- Preguntas de Trivia: el dato de cada una se contrastó con una búsqueda en la fuente que se cita. No sustituye a la revisión de una persona.
 - Sonidos: medidos el volumen, lo que queda en un altavoz de teléfono, los cortes y las uniones de los bucles. La medida no dice si gustan.
 - Partidas largas simuladas: el jugador automático cayó en la horda 10 con la semilla 1 y en la 8 con la semilla 2. Orienta sobre la dificultad, no sustituye a personas jugando.
 - Interfaz a 2400 × 1080, 1080 × 2340 y 1080 × 1920: ningún texto cortado ni control solapado en las pantallas revisadas.
@@ -65,4 +67,5 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 4. Ajustar dificultad, costes y espera inicial con personas jugando.
 5. Resolver países, clasificación y consentimiento antes de integrar Firebase o recoger datos.
 6. Sustituir los edificios del poblado, hechos con piezas sueltas, por modelos con el mismo estilo que el resto.
-7. Reunir y revisar el contenido de Trivia (350 preguntas) y ¿Qué prefieres? (150 decisiones), y después programarlos.
+7. Revisar las 35 primeras preguntas de Trivia y escribir las 315 que faltan.
+8. Programar ¿Qué prefieres? y reunir sus 150 decisiones.

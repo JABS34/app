@@ -1,6 +1,6 @@
 # Especificaciones de los otros juegos
 
-Aprobadas el 22 de diciembre de 2026, con cifras provisionales. Orden: Reflex, Memory, Trivia y ¿Qué prefieres? Reflex y Memory ya están programados; los otros dos, no.
+Aprobadas el 22 de diciembre de 2026, con cifras provisionales. Orden: Reflex, Memory, Trivia y ¿Qué prefieres? Los tres primeros ya están programados; ¿Qué prefieres?, no.
 
 ## Lo que comparten
 
