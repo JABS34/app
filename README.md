@@ -1,6 +1,6 @@
 # BERNEOX
 
-Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Ya se pueden jugar Zombie Survival y Reflex. La referencia de producto es `docs/BERNEOX final 2.docx`.
+Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Ya se pueden jugar Zombie Survival, Reflex y Memory. La referencia de producto es `docs/BERNEOX final 2.docx`.
 
 ## Dónde está cada cosa
 

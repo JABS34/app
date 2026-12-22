@@ -22,17 +22,18 @@ Actualizado: 2026-12-22
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
 | Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
 | COINS, cuentas, Firebase, anuncios y compras | No implementados |
-| 31 efectos, 2 músicas y ambiente nocturno, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
+| 37 efectos, 2 músicas y ambiente nocturno, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
 | Reflex, con ritmo normal y tranquilo, récords y perfil propio | Simulado y con pruebas |
-| Memory, Trivia y ¿Qué prefieres? | Solo especificación aprobada; el catálogo los marca «En planes» |
+| Memory, con cinco tableros, niveles con límite de tiempo opcional y récords | Simulado y con pruebas |
+| Trivia y ¿Qué prefieres? | Solo especificación aprobada; el catálogo los marca «En planes» |
 
 ## Comprobaciones del 22 de diciembre
 
-- Pruebas de reglas: 45 de 45.
+- Pruebas de reglas: 54 de 54.
 - Compilación de los scripts del juego y del Editor: sin errores.
 - Visita completa simulada (catálogo, partida, refugio, derrota, resultados, reinicio y vuelta): sin fallos.
 - Situaciones concretas simuladas (sesión `cases`): sin fallos.
-- Reflex simulado con tres semillas, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
+- Reflex y Memory simulados con tres semillas cada uno, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
 - Sonidos: medidos el volumen, lo que queda en un altavoz de teléfono, los cortes y las uniones de los bucles. La medida no dice si gustan.
 - Partidas largas simuladas: el jugador automático cayó en la horda 10 con la semilla 1 y en la 8 con la semilla 2. Orienta sobre la dificultad, no sustituye a personas jugando.
 - Interfaz a 2400 × 1080, 1080 × 2340 y 1080 × 1920: ningún texto cortado ni control solapado en las pantallas revisadas.
@@ -62,7 +63,6 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 2. Escuchar los sonidos y ajustar los que no convenzan.
 3. Generar un APK, instalarlo en un teléfono real y medir el rendimiento.
 4. Ajustar dificultad, costes y espera inicial con personas jugando.
-5. Desarrollar Memory.
-6. Resolver público, clasificación y consentimiento antes de integrar Firebase o recoger datos.
-7. Sustituir los edificios del poblado, hechos con piezas sueltas, por modelos con el mismo estilo que el resto.
-8. Reunir y revisar el contenido de Trivia (350 preguntas) y ¿Qué prefieres? (150 decisiones).
+5. Resolver países, clasificación y consentimiento antes de integrar Firebase o recoger datos.
+6. Sustituir los edificios del poblado, hechos con piezas sueltas, por modelos con el mismo estilo que el resto.
+7. Reunir y revisar el contenido de Trivia (350 preguntas) y ¿Qué prefieres? (150 decisiones), y después programarlos.

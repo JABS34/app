@@ -12,6 +12,7 @@ Los códigos D13, D14, D15, D16 y D17 son los del documento maestro.
 | Compras (D15) | Sin compras en la primera versión |
 | Uso sin conexión | Los juegos y los récords personales funcionan sin conexión. Cuentas, COINS y clasificaciones, solo con conexión. |
 | Idiomas (D17) | Español primero |
+| Público (D16) | Desde 13 años. Sustituye al «de 6 a 30» del documento maestro. No habrá una experiencia para menores de 13. |
 | Primera horda | 120 s de espera y 3 zombis |
 | Juegos siguientes | Las especificaciones de `docs/juegos/` |
 
@@ -19,9 +20,8 @@ Los códigos D13, D14, D15, D16 y D17 son los del documento maestro.
 
 | Decisión | Por qué importa | Qué hace falta |
 | --- | --- | --- |
-| Público objetivo, de 6 a 30 años (D16) | Si incluye menores, cambian las normas de datos y contenido. Un juego de zombis puede recibir una clasificación superior a 6 años. | Elegir si el público empieza en 13 años o si habrá una experiencia separada para menores. |
-| Clasificación por edades | Google Play la asigna con un cuestionario sobre el contenido. | Responderlo con el juego terminado; hoy no hay sangre ni lenguaje ofensivo. |
-| Consentimiento y privacidad | Hace falta antes de recoger cualquier dato. Con menores puede exigir permiso de madres, padres o tutores. | Política de privacidad y revisión legal. |
+| Clasificación por edades | Google Play la asigna con un cuestionario sobre el contenido. Puede salir superior a 13 años. | Responderlo con el juego terminado; hoy no hay sangre ni lenguaje ofensivo. |
+| Consentimiento y privacidad | Hace falta antes de recoger cualquier dato. Empezar en 13 años no lo resuelve del todo: la edad para dar permiso sobre los propios datos cambia según el país (en España son 14 años y en la Unión Europea puede llegar a 16). | Decidir en qué países se publica, política de privacidad y revisión legal. |
 | Servidor y coste de Firebase (D13) | Sin servidor no se validan resultados ni se dan COINS. | Elegir región y plan. |
 | Cuánto vale una partida en COINS | Condiciona toda la economía. | Medir antes partidas reales. |
 | Guardar a mitad de partida | Hoy una partida de Zombie Survival no se puede continuar otro día. | Decidirlo tras las pruebas con personas. |
