@@ -30,8 +30,8 @@ TILES = [
     ("metal_dark", "#434957", "brushed", .14), ("metal_mid", "#7F8796", "brushed", .14), ("metal_light", "#C3CBD6", "brushed", .12), ("rust", "#97552F", "stone", .34),
     ("tin", "#8B9AA0", "ribs", .22), ("tin_rust", "#8D6045", "ribs", .28), ("shingle", "#6B4A3A", "shingle", .28), ("shingle_blue", "#4B5C75", "shingle", .26),
     # People
-    ("skin", "#D39A74", "soft", .05), ("skin_shade", "#B37B59", "soft", .05), ("flesh", "#96AE86", "stone", .14), ("flesh_dark", "#6C8463", "stone", .18),
-    ("flesh_blue", "#8A9FA8", "stone", .14), ("flesh_pale", "#B9BE9C", "stone", .14), ("bone", "#E3D8BC", "soft", .12), ("wound", "#7A3239", "stone", .20),
+    ("skin", "#D39A74", "soft", .05), ("skin_shade", "#B37B59", "soft", .05), ("flesh", "#7F8E72", "stone", .14), ("flesh_dark", "#4F5E49", "stone", .18),
+    ("flesh_blue", "#72838C", "stone", .14), ("flesh_pale", "#A6A68D", "stone", .14), ("bone", "#E3D8BC", "soft", .12), ("wound", "#3A1D22", "stone", .20),
     ("hair", "#34272A", "needles", .22), ("hair_grey", "#8C877F", "needles", .22), ("hair_red", "#9A4B28", "needles", .22), ("eye", "#F7F3EA", "soft", .02),
     ("jacket", "#7C53DB", "cloth", .10), ("jacket_dark", "#5437A6", "cloth", .12), ("jacket_light", "#9B78EE", "cloth", .08), ("denim", "#465E88", "cloth", .14),
     # Cloth
@@ -45,12 +45,13 @@ TILES = [
     ("rubber", "#2B2B31", "soft", .14), ("glass", "#2E4C61", "glass", .16), ("label", "#D25C42", "label", .10), ("paper", "#EADFC6", "soft", .08),
     ("paint", "#B5533C", "stone", .20), ("paint_burnt", "#443835", "stone", .28), ("paint_teal", "#3F8C8A", "stone", .16), ("paint_yellow", "#E0A93A", "stone", .16),
     # Things that shine
-    ("lantern", "#FFC46B", "soft", .03), ("eye_glow", "#FFA04A", "soft", .02), ("eye_green", "#B9F25A", "soft", .02), ("window", "#FFBE63", "window", .10),
+    ("lantern", "#FFC46B", "soft", .03), ("eye_glow", "#FF8A2E", "soft", .02), ("eye_green", "#B9F25A", "soft", .02), ("window", "#FFBE63", "window", .10),
     ("ember", "#FF7A33", "stone", .40), ("flame", "#FFB13D", "soft", .20), ("apple", "#D23A3F", "soft", .08), ("apple_green", "#9CC24E", "soft", .10),
+    ("sac", "#8FA82C", "dots", .30),
 ]
 assert len(TILES) <= COLUMNS * ROWS, len(TILES)
 INDEX = {name: i for i, (name, *_rest) in enumerate(TILES)}
-EMISSIVE = {"lantern": 1.0, "eye_glow": 1.0, "eye_green": 1.0, "window": .8, "ember": 1.0, "flame": 1.0, "spore": .8}
+EMISSIVE = {"lantern": 1.0, "eye_glow": 1.0, "eye_green": 1.0, "window": .8, "ember": 1.0, "flame": 1.0, "spore": .8, "sac": .5}
 
 
 def noise(rng, cells, size=TILE):

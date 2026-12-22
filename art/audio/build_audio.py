@@ -200,6 +200,58 @@ def forest():
     yield "Discover_1", at(1.6, *[(s, bell(note(n), 1.1, .5, .7)) for n, s in [("D5", 0), ("A5", .12), ("D6", .26), ("E6", .42)]])
 
 
+def undead():
+    """A voice for each kind of zombie, and what is heard in the dark. Made last for the same reason."""
+    a = [(760, 150, 1), (1250, 200, .6), (2700, 400, .3)]
+    e = [(480, 90, 1), (1700, 200, .5), (2600, 300, .25)]
+    u = [(300, 70, 1), (640, 110, .6), (2100, 300, .1)]
+    for i, f in enumerate([128, 150], 1):       # panting, three quick breaths
+        breaths = [(k * .17, (1 - k * .15) * zombie(f * (1 + .1 * k), .2, [(e, ([0, 1], [1, 1]))])) for k in range(3)]
+        yield f"RunnerVoice_{i}", at(.75, *breaths, *[(k * .17 + .09, .3 * noise(int(.07 * RATE), 900, 4500) * decay(span(.07), .03, .02)) for k in range(3)])
+    for i, f in enumerate([58, 70], 1):         # a body that drags itself over leaves
+        t = span(1.0)
+        drag = noise(len(t), 500, 5200) * np.interp(t, [0, .15, .4, .5, .7, 1], [0, .8, .1, 0, .7, 0]) * (.7 + .3 * np.sin(TAU * 31 * t))
+        yield f"CrawlerVoice_{i}", at(1.15, (0, .55 * drag), (.12, .6 * zombie(f, .9, [(u, ([0, 1], [1, .4])), (a, ([0, .6, 1], [0, .5, 0]))])))
+    for i in (1, 2):                            # bubbles in a full belly
+        bubbles = [(s, rng.uniform(.4, .9) * glide(span(.12), rng.uniform(150, 260), rng.uniform(330, 560), .05) * decay(span(.12), .035, .012)) for s in np.sort(rng.uniform(0, .95, 11))]
+        yield f"BloaterVoice_{i}", at(1.2, (0, .7 * zombie(50 + 6 * i, 1.1, [(u, ([0, 1], [1, 1]))])), *bubbles)
+    for i, f in enumerate([520, 610], 1):       # iron dragged along the ground, under a groan
+        t = span(.9)
+        scrape = modes(t, [(f, .5, .5), (f * 2.7, .5, .4), (f * 4.3, .3, .3)]) * noise(len(t), 20, 160) + .25 * noise(len(t), 1800, 7000)
+        yield f"ArmedVoice_{i}", at(1.2, (0, .5 * scrape * np.interp(t, [0, .2, .7, .9], [0, 1, .7, 0])), (.1, .8 * zombie(64 + 7 * i, 1.0, [(u, ([0, .5, 1], [1, .3, 1])), (a, ([0, .5, 1], [0, .9, 0]))])), (.86, .5 * knock(f * .8, .2, .4)))
+    for i, f in enumerate([330, 370], 1):       # somebody cries among the trees
+        sobs = []
+        for k in range(4):
+            t = span(.24 + .05 * (k == 3))
+            tone = f * (1.12 - .06 * k) * (1 + .03 * np.sin(TAU * 7 * t))
+            voice = sum(np.sin(TAU * np.cumsum(tone) / RATE * n) / n ** 1.4 for n in range(1, 7)) + .35 * noise(len(t), 1200, 5000)
+            sobs.append((.27 * k, (.9 - .12 * k) * voice * np.sin(np.pi * t / t[-1]) ** .8))
+        yield f"ScreamerVoice_{i}", at(1.35, *sobs)
+    yield "Wake_1", at(1.1, (0, .9 * noise(int(.42 * RATE), 500, 3800) * np.interp(span(.42), [0, .34, .42], [0, 1, 0]) ** 2), (.36, zombie(104, .7, [(a, ([0, 1], [1, .6]))])), (.4, .7 * thud(62, .4)),
+                       *[(s, .5 * knock(rng.uniform(500, 900), .06, .8)) for s in (.1, .19, .27)])
+    t = span(1.2)
+    tone = np.interp(t, [0, 1.2], [180, 620])
+    yield "Swell_1", (noise(len(t), 900, 7500) * .7 + .45 * np.sin(TAU * np.cumsum(tone) / RATE) * np.sin(TAU * np.cumsum(np.interp(t, [0, 1.2], [9, 34])) / RATE)) * np.interp(t, [0, .2, 1.1, 1.2], [.15, .4, 1, 0]) ** 1.3
+    t = span(1.2)
+    drops = [(s, rng.uniform(.2, .5) * glide(span(.1), rng.uniform(500, 900), rng.uniform(180, 300), .03) * decay(span(.1), .025, .004)) for s in np.sort(rng.uniform(.06, .8, 12))]
+    yield "Burst_1", at(1.2, (0, 1.3 * thud(50, .6)), (0, 1.0 * noise(len(t), 180, 3600) * decay(t, .09, .001)), (.04, .45 * noise(int(1.0 * RATE), 1500, 8000) * decay(span(1.0), .28, .03)), *drops)
+    t = span(1.9)
+    pitch = np.interp(t, [0, .18, .9, 1.5, 1.9], [420, 1080, 1240, 980, 520]) * (1 + .035 * np.sin(TAU * 11 * t) + .02 * noise(len(t), 20, 90))
+    phase = TAU * np.cumsum(pitch) / RATE
+    shriek = sum(np.sin(phase * n) / n for n in range(1, 8)) + .8 * sum(np.sin(phase * n * 1.06 + 1) / n for n in range(1, 5)) + .5 * noise(len(t), 1500, 9000)
+    shriek = np.tanh(.42 * shriek)
+    yield "Scream_1", (shriek - shriek.mean()) * np.interp(t, [0, .07, .4, 1.2, 1.9], [0, 1, .7, .5, 0])
+    yield "LegLost_1", at(.9, (0, knock(240, .3, 1.2)), (.03, .8 * knock(410, .2, 1)), (.07, .7 * knock(180, .3, .7)), (.42, thud(58, .4)), (.42, .5 * noise(int(.4 * RATE), 300, 3000) * decay(span(.4), .08)))
+    yield "Grab_1", at(.5, (0, .8 * noise(int(.2 * RATE), 600, 5000) * decay(span(.2), .05, .01)), (.05, thud(88, .3)), (.07, .5 * zombie(92, .4, [(u, ([0, 1], [1, 1]))])))
+    yield "Heartbeat_1", at(.62, (0, thud(66, .3, 1.1)), (.2, thud(58, .34, .75)))
+    for i, f in enumerate([640, 820, 520], 1):  # a dry branch under a foot that is not yours
+        yield f"Twig_{i}", at(.5, (0, .9 * knock(f, .08, 1.4)), (.03, .5 * knock(f * 1.5, .06, 1)), (.16, .35 * noise(int(.25 * RATE), 1200, 6000) * decay(span(.25), .05, .02)))
+    for i in (1, 2):                            # breath with the shape of words
+        t = span(1.5)
+        words = noise(len(t), 1400, 6800) * (.25 + .75 * np.abs(np.sin(TAU * (2.6 + .5 * i) * t + rng.uniform(0, 6))) ** 1.5)
+        yield f"Whisper_{i}", (words + .35 * noise(len(t), 350, 1300) * (.4 + .6 * np.abs(np.sin(TAU * 2.1 * t + i)))) * np.interp(t, [0, .3, 1.1, 1.5], [0, 1, .8, 0])
+
+
 # ---- Loops -----------------------------------------------------------------------------------
 
 def pad(f, seconds):
@@ -317,6 +369,7 @@ def main():
     made += [(name, write(name, finish(signal), .8), False) for name, signal in quick_games()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in forest()]
     made.append(("Ambience_Day", write("Ambience_Day", day(), .6), True))
+    made += [(name, write(name, finish(signal), .8), False) for name, signal in undead()]
     print(len(made), "files,", round(sum(len(s) for _, s, _ in made) * 2 / 1e6, 1), "MB in", OUT)
     if not check:
         return

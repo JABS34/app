@@ -35,7 +35,7 @@ Material:
     m_Floats:
     - _Cull: 2
     - _GlowStrength: 2.6
-    - _Rim: 0.35
+    - _Rim: 0.55
     - _Wrap: 0.3
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}

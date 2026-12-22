@@ -87,7 +87,7 @@ def flesh_out(b, body, look, rng):
         b.loft([((0, -body.belly * .3, h + .03), .182 * k + body.belly * .25, .144 * k + body.belly * .62, {"Hips": 1}), ((0, -body.belly * .3, h + .075), .18 * k + body.belly * .26, .142 * k + body.belly * .64, {"Hips": 1})], look["belt"], 12, caps=False)
         b.box((0, -.146 * k - body.belly * .9, h + .052), (.06, .02, .05), "metal_light", weight={"Hips": 1})
 
-    head(b, body, look, rng)
+    look.get("head", head)(b, body, look, rng)
     b.smooth = True
     for side, x in (("L", 1), ("R", -1)):
         shoulder = Vector((x * s, 0, c + .01))
@@ -107,8 +107,11 @@ def flesh_out(b, body, look, rng):
         b.blob(palm, (.036 * a, .058 * a, .062), glove, rng, 0, 1, {hand: 1})
         for f in range(3):
             base = palm + Vector((-x * .004, (-.036 + .034 * f) * a, -.035))
-            curl = look.get("curl", 14) / 14
-            b.loft([(base, .019 * a, .018 * a, {hand: 1}), (base + Vector((-x * .008 * curl, -.004, -.045)), .018 * a, .017 * a, {hand: 1}), (base + Vector((-x * .026 * curl, -.012 * curl, -.082)), .011 * a, .011 * a, {hand: 1})], glove, 6)
+            curl, claw = look.get("curl", 14) / 14, look.get("claw", 0)
+            tip = base + Vector((-x * .026 * curl, -.012 * curl, -.082 - claw * .35))
+            b.loft([(base, .019 * a, .018 * a, {hand: 1}), (base + Vector((-x * .008 * curl, -.004, -.045 - claw * .2)), .018 * a, .017 * a, {hand: 1}), (tip, .011 * a, .011 * a, {hand: 1})], glove, 6)
+            if claw:
+                b.loft([(tip + Vector((0, 0, .012)), .01 * a, .01 * a, {hand: 1}), (tip + Vector((-x * .02, -.03, -claw)), .002, .002, {hand: 1})], look.get("nail", "bark_dark"), 5)
         b.loft([(palm + Vector((-x * .006, -.045 * a, .012)), .019 * a, .019 * a, {hand: 1}), (palm + Vector((-x * .016, -.076 * a, -.034)), .013 * a, .013 * a, {hand: 1})], glove, 6)
 
         t = body.bulk ** .5
@@ -145,39 +148,60 @@ def head(b, body, look, rng):
     r, n = body.head, body.neck
     z = n + .035 + r
     on = {"Head": 1}
-    dead = look.get("glow")
+    if look.get("glow"):
+        dead_face(b, r, z, look, rng, on)
+        look["hair"](b, r, z, on, rng)
+        return
     b.smooth = True
-    gaunt = .86 if dead else 1
-    b.loft([((0, -.014, z - r * .99), r * .4, r * .44, on), ((0, -.026, z - r * .72), r * .66 * gaunt, r * .76, on), ((0, -.018, z - r * .34), r * .84 * gaunt, r * .92, on),
+    b.loft([((0, -.014, z - r * .99), r * .4, r * .44, on), ((0, -.026, z - r * .72), r * .66, r * .76, on), ((0, -.018, z - r * .34), r * .84, r * .92, on),
             ((0, -.006, z + r * .12), r * .9, r * .97, on), ((0, .002, z + r * .5), r * .87, r * .94, on), ((0, .006, z + r * .82), r * .6, r * .66, on), ((0, .008, z + r), r * .16, r * .18, on)],
            look["skin"], 14)
     b.loft([((0, -r * .93, z + r * .1), r * .09, r * .07, on), ((0, -r * 1.12, z - r * .16), r * .15, r * .11, on), ((0, -r * 1.0, z - r * .26), r * .1, r * .06, on)], look["skin"], 7)
     for x in (-1, 1):
         b.blob((x * r * .9, .008, z - r * .06), (r * .1, r * .17, r * .24), look["skin"], rng, 0, 1, on)
         eye = Vector((x * r * .37, -r * .84, z + r * .06))
-        if dead:
-            b.blob(eye + Vector((0, r * .02, 0)), (r * .27, r * .14, r * .25), look.get("socket", "flesh_dark"), rng, 0, 1, on)
-            b.blob(eye + Vector((0, -r * .1, 0)), r * .125 * (1.25 if (x > 0) == look.get("wink", True) else .95), look["eye"], rng, 0, 1, on)
-        else:
-            b.blob(eye, (r * .2, r * .13, r * .225), look["eye"], rng, 0, 1, on)
-            b.blob(eye + Vector((-x * r * .02, -r * .085, -r * .005)), (r * .105, r * .06, r * .135), look.get("iris", "rubber"), rng, 0, 1, on)
-            b.blob(eye + Vector((x * r * .03, -r * .145, r * .06)), r * .032, "paper", rng, 0, 0, on)
+        b.blob(eye, (r * .2, r * .13, r * .225), look["eye"], rng, 0, 1, on)
+        b.blob(eye + Vector((-x * r * .02, -r * .085, -r * .005)), (r * .105, r * .06, r * .135), look.get("iris", "rubber"), rng, 0, 1, on)
+        b.blob(eye + Vector((x * r * .03, -r * .145, r * .06)), r * .032, "paper", rng, 0, 0, on)
         b.smooth = False
         b.box((x * r * .37, -r * .97, z + r * .37), (r * .42, r * .13, r * .11), look["brow"], (0, -x * look.get("frown", 6), x * 14), .85, on)
         b.smooth = True
-    if dead:
-        # Open jaw with a few teeth.
-        b.blob((0, -r * .84, z - r * .56), (r * .34, r * .13, r * .19), look.get("mouth", "wound"), rng, 0, 1, on)
-        b.smooth = False
-        for i in range(4):
-            if i != look.get("gap", 1):
-                b.box((r * (-.2 + i * .135), -r * .95, z - r * .45), (r * .085, r * .06, r * .11), "bone", (6, 0, 0), .8, on)
-        for i in range(3):
-            b.box((r * (-.13 + i * .13), -r * .94, z - r * .69), (r * .08, r * .06, r * .1), "bone", (-6, 0, 0), .8, on)
-    else:
-        b.loft([((-r * .2, -r * .885, z - r * .52), r * .02, r * .02, on), ((0, -r * .93, z - r * .565), r * .045, r * .045, on), ((r * .22, -r * .875, z - r * .5), r * .02, r * .02, on)], look.get("mouth", "skin_shade"), 5)
+    b.loft([((-r * .2, -r * .885, z - r * .52), r * .02, r * .02, on), ((0, -r * .93, z - r * .565), r * .045, r * .045, on), ((r * .22, -r * .875, z - r * .5), r * .02, r * .02, on)], look.get("mouth", "skin_shade"), 5)
     b.smooth = False
     look["hair"](b, r, z, on, rng)
+
+
+def dead_face(b, r, z, look, rng, on):
+    """A skull under the skin: sunken cheeks, black sockets with one spark each and a jaw that hangs."""
+    drop = look.get("jaw", .3)      # How far the jaw hangs, in head radii.
+    skin = look["skin"]
+    b.smooth = True
+    b.loft([((0, -.02, z - r * .66), r * .5, r * .66, on), ((0, -.018, z - r * .3), r * .7, r * .88, on), ((0, -.012, z - r * .06), r * .86, r * .95, on),
+            ((0, -.004, z + r * .24), r * .88, r * .95, on), ((0, .004, z + r * .58), r * .86, r * .95, on), ((0, .008, z + r * .86), r * .58, r * .66, on), ((0, .01, z + r * 1.02), r * .16, r * .18, on)], skin, 14)
+    # The jaw apart from the skull, with darkness in between.
+    low = z - r * (.78 + drop)
+    b.loft([((0, -.03, low - r * .2), r * .26, r * .3, on), ((0, -.034, low), r * .46, r * .6, on), ((0, -.026, low + r * .2), r * .5, r * .66, on)], skin, 10)
+    b.blob((0, -r * .3, z - r * (.6 + drop * .5)), (r * .4, r * .42, r * (.26 + drop * .5)), look.get("mouth", "rubber"), rng, 0, 1, on)
+    for x in (-1, 1):
+        b.loft([((x * r * .56, -r * .3, z - r * .34), r * .1, r * .16, on), ((x * r * .44, -r * .34, low + r * .12), r * .08, r * .13, on)], look.get("sinew", "flesh_dark"), 5)
+        b.blob((x * r * .6, -r * .62, z - r * .2), (r * .2, r * .16, r * .12), skin, rng, 0, 1, on)       # cheekbone
+        b.blob((x * r * .9, .008, z - r * .02), (r * .08, r * .16, r * .22), skin, rng, .1, 1, on)
+        eye = Vector((x * r * .35, -r * .8, z + r * .1))
+        b.blob(eye, (r * .25, r * .16, r * .22), look.get("socket", "rubber"), rng, .06, 1, on)
+        b.blob(eye + Vector((0, -r * .15, -r * .01)), r * (.1 if (x > 0) == look.get("wink", True) else .066), look["eye"], rng, 0, 1, on)
+    b.smooth = False
+    for x in (-1, 1):
+        b.box((x * r * .35, -r * .92, z + r * .36), (r * .5, r * .2, r * .12), look["brow"], (18, -x * look.get("frown", 6), x * 14), .8, on)
+    b.box((0, -r * .97, z - r * .14), (r * .13, r * .08, r * .24), look.get("socket", "rubber"), (0, 0, 0), .4, on)      # what is left of the nose
+    teeth = look.get("teeth", 6)
+    for i in range(teeth):
+        x = (i / (teeth - 1) - .5) * r * .72
+        front = -r * (.9 - abs(x / r) ** 2 * .7)
+        long = rng.uniform(.14, .26)
+        if i != look.get("gap", 1):
+            b.box((x, front, z - r * (.6 + long / 2)), (r * .09, r * .07, r * long), "bone", (4, 180, 0), .45, on)
+        if i != teeth - 1 - look.get("gap", 1):
+            b.box((x * .8, front + r * .22, low + r * (.18 + long / 2)), (r * .085, r * .07, r * long), "bone", (-6, 0, 0), .45, on)
 
 
 # ---- Hair and hats ------------------------------------------------------------------------------
@@ -288,6 +312,60 @@ def antlers(b, r, z, w, rng):
         lock(b, base, base + Vector((math.cos(a) * r * .5, math.sin(a) * r * .4, -r * rng.uniform(.3, 1.1))), r * .2, w, ("leaf_dark", "moss", "leaf_mid")[rng.randrange(3)])
 
 
+def long_hair(b, r, z, w, rng):
+    """Wet black hair that hides half of the face and reaches the chest."""
+    b.smooth = True
+    b.loft([((0, .05, z - r * 1.5), r * .72, r * .4, {"Neck": .4, "Spine": .6}), ((0, .055, z - r * .5), r * .96, r * .72, w), ((0, .03, z + r * .3), r * 1.0, r * .98, w), ((0, .016, z + r * .78), r * .8, r * .88, w), ((0, .012, z + r * 1.1), r * .22, r * .26, w)], "hair", 12)
+    b.smooth = False
+    for i in range(20):
+        a = math.pi * (-.32 + 1.64 * i / 19)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        if out.y < -.55 and out.x < .1:       # half of the face stays in sight
+            continue
+        base = Vector((out.x * r * .9, out.y * r * .9, z + r * rng.uniform(.35, .6)))
+        lock(b, base, base + Vector((out.x * r * .3, out.y * r * .3 - r * .1, -r * rng.uniform(2.0, 3.3))), r * .2, {"Head": .75, "Spine": .25}, "hair")
+    for x, d in ((.3, 1.9), (.52, 2.5), (.72, 2.2)):
+        lock(b, (x * r, -r * .7, z + r * .74), (x * r * .9, -r * 1.02, z + r * (.74 - d)), r * .17, w, "hair")
+
+
+def welder(b, r, z, w, rng):
+    """A plate of iron for a face, with a slit where two sparks can be seen."""
+    b.smooth = True
+    b.loft([((0, .0, z + r * .4), r * .98, r * 1.04, w), ((0, .004, z + r * .84), r * .8, r * .86, w), ((0, .006, z + r * 1.08), r * .34, r * .38, w)], "leather_dark", 12)
+    b.loft([((0, -r * .32, z - r * 1.16), r * .5, r * .66, w), ((0, -r * .26, z - r * .5), r * .86, r * .92, w), ((0, -r * .2, z + r * .3), r * .98, r * .98, w), ((0, -r * .1, z + r * .84), r * .8, r * .82, w), ((0, 0, z + r * 1.04), r * .3, r * .34, w)], ["rust", "metal_dark", "metal_dark", "rust"], 12)
+    b.smooth = False
+    b.box((0, -r * 1.17, z + r * .16), (r * 1.1, r * .1, r * .3), "rubber", weight=w)
+    for x in (-1, 1):
+        b.blob((x * r * .27, -r * 1.22, z + r * .16), (r * .11, r * .05, r * .075), "eye_glow", rng, 0, 1, w)
+        b.tube((x * r * .98, -r * .1, z + r * .26), (x * r * 1.14, -r * .1, z + r * .26), r * .17, r * .15, "metal_mid", 7, w)
+    for i in range(3):
+        b.box((r * (-.4 + i * .4), -r * 1.12, z - r * .46), (r * .07, r * .08, r * .34), "rubber", (6, 0, 0), weight=w)
+
+
+def sack_head(b, body, look, rng):
+    """A sack with straw coming out, two burnt holes and a mouth that somebody sewed."""
+    r, z, w = body.head, body.neck + .035 + body.head, {"Head": 1}
+    b.smooth = True
+    b.loft([((0, -.004, z - r * 1.24), r * .5, r * .54, {"Neck": 1}), ((0, -.01, z - r * 1.02), r * .66, r * .72, w), ((0, -.02, z - r * .5), r * 1.1, r * 1.12, w), ((.004, -.012, z + r * .2), r * 1.14, r * 1.16, w),
+            ((.012, .0, z + r * .8), r * .9, r * .96, w), ((.03, .014, z + r * 1.16), r * .4, r * .46, w), ((.05, .03, z + r * 1.52), r * .3, r * .2, w), ((.075, .05, z + r * 1.66), r * .1, r * .08, w)], "canvas", 13)
+    b.loft([((0, -.004, z - r * 1.22), r * .6, r * .64, {"Neck": 1}), ((0, -.006, z - r * 1.06), r * .62, r * .67, {"Neck": .6, "Head": .4})], "rope", 11, caps=False)
+    for x, size in ((-1, 1.0), (1, 1.35)):
+        eye = Vector((x * r * .42, -r * 1.0, z + r * .1))
+        b.blob(eye, (r * .27 * size ** .5, r * .16, r * .25 * size), "rubber", rng, .16, 1, w)
+        b.blob(eye + Vector((0, -r * .13, 0)), (r * .1, r * .07, r * .1 * size), "eye_glow", rng, 0, 1, w)
+    b.smooth = False
+    points = [Vector((x * r, -r * (1.13 - .3 * x * x), z - r * (.52 - .2 * x * x * (1 if x < 0 else 1.9)))) for x in (-.62, -.36, -.1, .16, .42, .66)]
+    for a, c in zip(points, points[1:]):
+        b.tube(a, c, r * .035, r * .035, "rubber", 4, w)
+    for p in points:
+        b.box(p, (r * .05, r * .06, r * .3), "rubber", (0, rng.uniform(-14, 14), 0), weight=w)
+    b.box((r * .5, -r * .86, z + r * .66), (r * .5, r * .05, r * .42), "rag_red", (34, 12, 22), weight=w)
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        base = Vector((math.cos(a) * r * .5, math.sin(a) * r * .54, z - r * 1.14))
+        lock(b, base, base + Vector((math.cos(a) * r * .8, math.sin(a) * r * .7, -r * rng.uniform(.2, .7))), r * .09, {"Neck": 1}, "hay")
+
+
 # ---- What each one carries -------------------------------------------------------------------------
 def survivor_gear(b, body, rng):
     on = {"Spine": 1}
@@ -324,6 +402,112 @@ def survivor_gear(b, body, rng):
         b.box((.215 + x * .04, -.02 + y * .04, h - .06), (.01, .01, .12), "metal_dark", weight=hip)
     b.box((-.205, .0, h - .03), (.06, .13, .13), "leather_dark", weight=hip)
     b.box((-.21, .0, h + .02), (.07, .14, .03), "leather", weight=hip)
+
+
+def limb(body, side):
+    """Shoulder, elbow and wrist of one arm in the rest pose."""
+    x = 1 if side == "L" else -1
+    shoulder = Vector((x * body.shoulders, 0, body.chest + .01))
+    elbow = shoulder + Vector((x * .06, .01, -body.arm * .47))
+    return shoulder, elbow, elbow + Vector((x * .025, -.03, -body.arm * .42))
+
+
+def roots(b, body, rng, amount=6, tile="bark_dark"):
+    """The forest grows under their skin: dark roots along the neck, the chest and the arms."""
+    k, c, n, a = body.bulk, body.chest, body.neck, body.arm_bulk
+    b.smooth = True
+    for i in range(amount):
+        t = math.pi * (-.98 + .96 * (i + rng.random() * .6) / amount)
+        points = [(Vector((math.cos(t) * .05 * k, math.sin(t) * .062 * k - .01, n + .05)), {"Neck": .5, "Head": .5}), (Vector((math.cos(t) * .078 * k ** .5, math.sin(t) * .08 * k ** .5, n - .02)), {"Neck": .5, "Spine": .5}),
+                  (Vector((math.cos(t + .12) * .15 * k, math.sin(t) * .12 * k, c + .04)), {"Spine": 1}), (Vector((math.cos(t + .2) * .19 * k, math.sin(t) * .148 * k - body.belly * .3, c - rng.uniform(.06, .2))), {"Spine": 1})]
+        b.loft([(p, w * a, w * a, on) for (p, on), w in zip(points, (.006, .011, .012, .002))], tile, 4)
+    for side, x in (("L", 1), ("R", -1)):
+        _, elbow, wrist = limb(body, side)
+        for i in range(2):
+            t = rng.uniform(0, 6.28)
+            around = lambda p, q, w: p + Vector((math.cos(t + q) * w * a, math.sin(t + q) * w * a, 0))
+            b.loft([(around(elbow, 0, .058), .005 * a, .005 * a, {"Forearm" + side: 1}), (around(elbow.lerp(wrist, .4), .5, .062), .011 * a, .011 * a, {"Forearm" + side: 1}), (around(wrist, 1.1, .046), .009 * a, .009 * a, {"Forearm" + side: .7, "Hand" + side: .3}),
+                    (around(wrist + Vector((0, 0, -.1)), 1.4, .034), .002, .002, {"Hand" + side: 1})], tile, 4)
+    b.smooth = False
+
+
+def ribs(b, body, rng, tile="bone"):
+    """Hunger: a dark hollow where the shirt is torn, and the ribs over it."""
+    k, c, on = body.bulk, body.chest, {"Spine": 1}
+    b.smooth = True
+    b.blob((-.03, -.108 * k, c - .15), (.13 * k, .05 * k, .14), "flesh_dark", rng, .12, 1, on)
+    for i in range(4):
+        for x in (-1, 1):
+            z = c - .055 - i * .052
+            b.loft([(Vector((-.03 + x * .008, -.154 * k, z - .012)), .006, .008, on), (Vector((-.03 + x * .065 * k, -.15 * k, z)), .011, .012, on), (Vector((-.03 + x * .118 * k, -.112 * k, z + .022)), .004, .006, on)], tile, 5)
+    b.smooth = False
+
+
+def spores(b, body, rng):
+    """About to burst: bright sacs all over the belly and the back, under a raincoat that no longer closes."""
+    k, c, h, on = body.bulk, body.chest, body.hip, {"Spine": 1}
+    b.smooth = True
+    centre = Vector((0, -.16, h + .2))
+    b.blob(centre, (.33, .32, .34), ["flesh_dark", "flesh_pale", "flesh_pale"], rng, .035, 2, {"Hips": .5, "Spine": .5})
+    for turn, rise, size in ((-1.57, .1, .13), (-1.05, .42, .09), (-2.15, -.28, .1), (-.75, -.12, .085), (-2.45, .3, .08), (-1.35, -.55, .075), (-1.8, .68, .07), (-1.0, .85, .055)):
+        away = Vector((math.cos(turn) * math.cos(rise), math.sin(turn) * math.cos(rise), math.sin(rise)))
+        at = centre + Vector((away.x * .31, away.y * .3, away.z * .3))
+        b.blob(at, size * 1.22, "flesh_dark", rng, .08, 1, {"Hips": .5, "Spine": .5})
+        b.blob(at + away * size * .55, size, "sac", rng, .04, 1, {"Hips": .5, "Spine": .5})
+    for x, y, z, size in ((-.15, .2, -.05, .13), (.13, .22, .02, .16), (.02, .25, -.22, .12), (-.2, .12, .1, .1), (.22, .08, .11, .09)):
+        b.blob((x * k * .8, y * k * .72, c + z), size, ["flesh_dark", "sac", "sac"], rng, .05, 1, on)
+    for side, x in (("L", 1), ("R", -1)):        # open coat
+        b.loft([((x * .2 * k, -.1, h - .16), .07, .2, {"Hips": 1}), ((x * .22 * k, -.09, h + .16), .06, .2, {"Hips": .5, "Spine": .5}), ((x * .17 * k, -.05, c - .02), .08, .15, on)], "paint_yellow", 8)
+        _, elbow, wrist = limb(body, side)
+        b.blob(elbow.lerp(wrist, .5) + Vector((x * .05, -.05, 0)), .06, "sac", rng, .05, 1, {"Forearm" + side: 1})
+    b.smooth = False
+
+
+def held(b, body, parts):
+    """A tool in the right hand. In the rest pose it points forwards, along -Y."""
+    _, _, wrist = limb(body, "R")
+    grip, on = wrist + Vector((0, -.02, -.075)), {"HandR": 1}
+    parts(b, lambda x, y, z: grip + Vector((x, -y, z)), on)
+
+
+def pitchfork(b, at, on):
+    b.tube(at(0, -.62, 0), at(0, .86, 0), .02, .019, "wood_mid", 6, on)
+    b.tube(at(0, .8, 0), at(0, .92, 0), .028, .024, "rust", 6, on)
+    b.box(at(0, .92, 0), (.3, .035, .03), "rust", weight=on)
+    for x in (-.135, 0, .135):
+        b.loft([(at(x, .92, 0), .014, .014, on), (at(x, 1.14, .02), .012, .012, on), (at(x, 1.36, -.01), .002, .002, on)], "metal_mid", 5)
+
+
+def great_axe(b, at, on):
+    b.tube(at(0, -.4, 0), at(0, .74, 0), .024, .021, "wood_dark", 6, on)
+    b.box(at(0, .64, 0), (.05, .13, .12), "metal_dark", weight=on)
+    # Two wedges: thick at the handle and sharp outside.
+    for way, tile, near, far, reach in ((-1, "metal_mid", .06, .2, .3), (1, "rust", .05, .1, .17)):
+        inner = [b.vert(at(x, .64 + y, way * .05), on) for x, y in ((-.022, -near), (.022, -near), (.022, near), (-.022, near))]
+        outer = [b.vert(at(0, .64 + y, way * z), on) for y, z in ((-far, reach), (0, reach * 1.08), (far, reach))]
+        faces = [(inner[1], outer[0], outer[1], outer[2], inner[2]), (inner[3], outer[2], outer[1], outer[0], inner[0]), (inner[0], outer[0], inner[1]), (inner[2], outer[2], inner[3])]
+        for face in faces:
+            b.face(face if way > 0 else face[::-1], tile)
+
+
+def rags(b, body, tile, rng, long=.6, count=12):
+    """A torn gown from the waist almost to the ground."""
+    k, h = body.bulk, body.hip
+    for i in range(count):
+        a = 2 * math.pi * i / count
+        out = Vector((math.cos(a), math.sin(a), 0))
+        top, reach = Vector((out.x * .17 * k, out.y * .14 * k, h + .05)), long * rng.uniform(.75, 1.15)
+        side = Vector((-out.y, out.x, 0)) * .062 * k
+        leg = "ThighL" if out.x > .2 else "ThighR" if out.x < -.2 else "Hips"
+        on, low = {"Hips": 1}, {"Hips": .45, leg: .55} if leg != "Hips" else {"Hips": 1}
+        point = rng.uniform(-.8, .8)
+        # Two layers a little apart: in the same place one would shade the other black.
+        for layer in (0, 1):
+            gap = -out * .016 * layer
+            ids = [b.vert(gap + top - side, on), b.vert(gap + top + side, on), b.vert(gap + top + out * .09 + side * 1.3 - Vector((0, 0, reach * .55)), low), b.vert(gap + top + out * .09 - side * 1.3 - Vector((0, 0, reach * .55)), low),
+                   b.vert(gap + top + out * .13 + side * point - Vector((0, 0, reach)), low)]
+            for face in ((1, 0, 3, 2), (2, 3, 4)):
+                b.face([ids[j] for j in (reversed(face) if layer else face)], tile)
 
 
 def torn(b, body, tile, rng, count=9):
@@ -455,7 +639,7 @@ def look(**changes):
 
 
 def undead(**changes):
-    base = dict(skin="flesh", hand="flesh_dark", eye="eye_glow", glow=True, brow="flesh_dark", mouth="wound", curl=30, frown=18)
+    base = dict(skin="flesh", hand="flesh_dark", eye="eye_glow", glow=True, brow="flesh_dark", mouth="rubber", curl=30, frown=20, claw=.035)
     base.update(changes)
     return look(**base)
 
@@ -464,6 +648,10 @@ def dressed(*parts):
     return lambda b, body, rng: [part(b, body, rng) for part in parts]
 
 
+veins = lambda amount=6: lambda b, body, rng: roots(b, body, rng, amount)
+hollow = lambda b, body, rng: ribs(b, body, rng)
+tool = lambda parts: lambda b, body, rng: held(b, body, parts)
+gown = lambda tile, long=.6: lambda b, body, rng: rags(b, body, tile, rng, long)
 strips = lambda tile, count=9: lambda b, body, rng: torn(b, body, tile, rng, count)
 moss = lambda amount=1.0, sides=(1, -1): lambda b, body, rng: overgrown(b, body, rng, amount, sides)
 
@@ -471,25 +659,36 @@ CHARACTERS = {
     "Survivor": (Body(1.76, 1.0, .205, .6, .82, .162, 1.12), look(belt="leather_dark", cuff="jacket_light", knee="leather"), survivor_gear),
     # The walkers: a lumberjack, a hiker, a farmer and a ranger.
     "Zombie_Walker": (Body(1.76, 1.0, .205, .66, .82, .158, 1.08), undead(hips="denim_dark", torso_low="plaid", torso="plaid", collar="plaid", hair=tufts(12, "hair_red"), brow="hair_red", sleeve_L="flesh", short_L="plaid", sleeve_R="plaid",
-                                                                          leg_L="denim_dark", leg_R="denim_dark", torn_R=True, shoe_L="leather_dark", shoe_R=None, belt="leather"), dressed(strips("plaid"), moss(1, (1, -1)))),
+                                                                          leg_L="denim_dark", leg_R="denim_dark", torn_R=True, shoe_L="leather_dark", shoe_R=None, belt="leather"), dressed(strips("plaid"), veins(), moss(1, (1, -1)))),
     "Zombie_Walker_B": (Body(1.7, .94, .195, .64, .8, .156, 1.0), undead(skin="flesh_blue", hand="flesh_blue", hips="canvas", torso_low="paint_teal", torso="paint_teal", collar="paint_teal", hair=cap, sleeve_L="rag_grey", sleeve_R="flesh_blue",
-                                                                         short_R="rag_grey", leg_L="canvas_dark", leg_R="canvas_dark", torn_L=True, shoe_L="leather", shoe_R="leather", gap=2, wink=False), dressed(strips("paint_teal", 7), broken_pack, moss(.5, (-1, 1)))),
+                                                                         short_R="rag_grey", leg_L="canvas_dark", leg_R="canvas_dark", torn_L=True, shoe_L="leather", shoe_R="leather", gap=2, wink=False), dressed(strips("paint_teal", 7), broken_pack, veins(), hollow, moss(.5, (-1, 1)))),
     "Zombie_Walker_C": (Body(1.78, 1.08, .21, .66, .82, .158, 1.12, .035), undead(skin="flesh_pale", hand="flesh_pale", hips="overall", torso_low="plaid_green", torso="plaid_green", collar="plaid_green", hair=straw_hat, brow="hair_grey", sleeve_L="plaid_green",
-                                                                                  sleeve_R="flesh_pale", short_R="plaid_green", leg_L="overall", leg_R="overall", torn_R=True, shoe_L=None, shoe_R="leather_dark", gap=0), dressed(overalls, moss(.5))),
+                                                                                  sleeve_R="flesh_pale", short_R="plaid_green", leg_L="overall", leg_R="overall", torn_R=True, shoe_L=None, shoe_R="leather_dark", gap=0), dressed(overalls, veins(5), moss(.5))),
     "Zombie_Walker_D": (Body(1.72, .92, .19, .64, .82, .154, .98), undead(hips="canvas_dark", torso_low="uniform", torso="uniform", collar="uniform", hair=ranger_hat, sleeve_L="uniform", sleeve_R="uniform", cuff="rag_brown",
-                                                                          leg_L="canvas_dark", leg_R="canvas_dark", shoe_L="leather_dark", shoe_R="leather_dark", belt="leather_dark", gap=2), dressed(ranger_kit, strips("uniform", 7), moss(1, (-1, 1)))),
+                                                                          leg_L="canvas_dark", leg_R="canvas_dark", shoe_L="leather_dark", shoe_R="leather_dark", belt="leather_dark", gap=2), dressed(ranger_kit, veins(), strips("uniform", 7), moss(1, (-1, 1)))),
     # The fast ones.
-    "Zombie_Runner": (Body(1.72, .84, .182, .7, .88, .146, .88), undead(hips="rag_grey", torso_low="rag_red", torso="rag_red", collar="rag_red", hair=hood, sleeve_L="rag_red", sleeve_R="flesh", short_R="rag_red",
-                                                                        leg_L="rag_grey", leg_R="rag_grey", torn_L=True, shoe_L="rubber", shoe_R="rubber", hem=.05), strips("rag_red", 7)),
-    "Zombie_Runner_B": (Body(1.7, .82, .176, .68, .88, .148, .84), undead(skin="flesh_blue", hand="flesh_blue", hips="rubber", torso_low="scarf", torso="scarf", collar="flesh_blue", hair=ponytail, brow="hair_red", sleeve_L="flesh_blue", sleeve_R="flesh_blue",
-                                                                          leg_L="rubber", leg_R="rubber", torn_R=True, shoe_L="paint", shoe_R=None, wink=False), dressed(strips("scarf", 5), moss(.5))),
+    "Zombie_Runner": (Body(1.72, .82, .182, .84, .88, .146, .86), undead(hips="rag_grey", torso_low="rag_red", torso="rag_red", collar="rag_red", hair=hood, sleeve_L="rag_red", sleeve_R="flesh", short_R="rag_red",
+                                                                        leg_L="rag_grey", leg_R="rag_grey", torn_L=True, shoe_L="rubber", shoe_R="rubber", hem=.05, claw=.075, jaw=.42), dressed(strips("rag_red", 7), hollow, veins(5))),
+    "Zombie_Runner_B": (Body(1.7, .8, .176, .82, .88, .148, .82), undead(skin="flesh_blue", hand="flesh_blue", hips="rubber", torso_low="scarf", torso="scarf", collar="flesh_blue", hair=ponytail, brow="hair_red", sleeve_L="flesh_blue", sleeve_R="flesh_blue",
+                                                                          leg_L="rubber", leg_R="rubber", torn_R=True, shoe_L="paint", shoe_R=None, wink=False, claw=.075, jaw=.36), dressed(strips("scarf", 5), hollow, veins(5), moss(.5))),
     # The heavy ones.
     "Zombie_Brute": (Body(1.82, 1.5, .31, .78, .76, .158, 1.72, .1), undead(hips="rag_brown", torso_low="flesh", torso="rag_brown", collar="flesh_dark", hair=bald, sleeve_L="flesh", sleeve_R="flesh", leg_L="rag_brown", leg_R="rag_brown", torn_L=True,
-                                                                            shoe_L="leather_dark", shoe_R="leather_dark", belt="leather_dark"), dressed(strips("rag_brown"), wrapped, moss(1))),
+                                                                            shoe_L="leather_dark", shoe_R="leather_dark", belt="leather_dark"), dressed(strips("rag_brown"), wrapped, veins(8), moss(1))),
     "Zombie_Brute_B": (Body(1.8, 1.44, .3, .78, .78, .154, 1.66, .07), undead(skin="flesh_pale", hand="flesh_pale", hips="denim_dark", torso_low="rag_grey", torso="rag_grey", collar="flesh_pale", hair=helmet, sleeve_L="flesh_pale", sleeve_R="flesh_pale",
-                                                                              short_L="rag_grey", short_R="rag_grey", leg_L="denim_dark", leg_R="denim_dark", shoe_L="rubber", shoe_R="rubber", belt="leather", gap=0), dressed(overalls, pickaxe, moss(.5))),
+                                                                              short_L="rag_grey", short_R="rag_grey", leg_L="denim_dark", leg_R="denim_dark", shoe_L="rubber", shoe_R="rubber", belt="leather", gap=0), dressed(overalls, pickaxe, veins(8), moss(.5))),
+    # About to burst: a walker lost its raincoat's buttons and gained a garden of spores.
+    "Zombie_Bloater": (Body(1.68, 1.28, .25, .62, .68, .152, 1.3, .12), undead(skin="flesh_pale", hand="flesh_dark", hips="rag_brown", torso_low="flesh_pale", torso="flesh_pale", collar="paint_yellow", hair=bald, eye="eye_green", sleeve_L="paint_yellow", sleeve_R="paint_yellow",
+                                                                                leg_L="rag_brown", leg_R="rag_brown", torn_L=True, shoe_L="rubber", shoe_R="rubber", gap=3), dressed(spores, veins(7))),
+    # With a tool in the hand: a scarecrow and a welder.
+    "Zombie_Armed": (Body(1.86, .9, .21, .72, .9, .156, .95), undead(skin="canvas", hand="hay", hips="overall", torso_low="rag_brown", torso="rag_brown", collar="rag_brown", head=sack_head, sleeve_L="rag_brown", sleeve_R="rag_brown", cuff="rope",
+                                                                     leg_L="overall", leg_R="overall", shoe_L="leather_dark", shoe_R="leather_dark", belt="rope", claw=.05, nail="hay"), dressed(overalls, strips("rag_brown", 12), tool(pitchfork))),
+    "Zombie_Armed_B": (Body(1.84, 1.2, .25, .7, .84, .156, 1.32), undead(hips="canvas_dark", torso_low="rag_grey", torso="rag_grey", collar="flesh_dark", hair=welder, sleeve_L="flesh", sleeve_R="flesh", short_L="rag_grey", short_R="rag_grey",
+                                                                        leg_L="canvas_dark", leg_R="canvas_dark", shoe_L="leather_dark", shoe_R="leather_dark", belt="leather"), dressed(strips("leather_dark", 7), veins(6), tool(great_axe))),
+    # The voice of the horde.
+    "Zombie_Screamer": (Body(1.98, .7, .175, .94, .98, .15, .74), undead(skin="flesh_pale", hand="flesh_pale", hips="bandage", torso_low="bandage", torso="bandage", collar="flesh_pale", hair=long_hair, brow="hair", sleeve_L="flesh_pale", sleeve_R="flesh_pale",
+                                                                         short_L="bandage", short_R="bandage", leg_L="flesh_pale", leg_R="flesh_pale", shoe_L=None, shoe_R=None, claw=.09, jaw=.85, teeth=8), dressed(gown("bandage", .72), hollow, veins(7))),
     # The guardian of the forest, every few hordes.
-    "Zombie_Colossus": (Body(1.94, 1.66, .36, .92, .74, .15, 1.95, .1), undead(skin="bark_grey", hand="bark_dark", hips="bark_dark", torso_low="bark_dark", torso="bark_grey", collar="moss", hair=antlers, brow="bark_dark", eye="eye_green", socket="rubber", mouth="rubber",
+    "Zombie_Colossus": (Body(1.94, 1.66, .36, .92, .74, .15, 1.95, .1), undead(skin="bark_grey", hand="bark_dark", hips="bark_dark", torso_low="bark_dark", torso="bark_grey", collar="moss", hair=antlers, brow="bark_dark", eye="eye_green", socket="rubber", mouth="rubber", sinew="bark_dark",
                                                                                sleeve_L="bark_dark", sleeve_R="bark_dark", leg_L="bark_dark", leg_R="bark_dark", shoe_L=None, shoe_R=None, frown=26), dressed(ancient_body)),
 }
 
@@ -586,18 +785,78 @@ def survivor_clips(rig):
     action(rig, "Die", [(0, ready, 0), (.16, merged(ready, {"Spine": (-16, 0, 0), "Head": (-18, 0, 0)}), 0), (.55, knees, -low * .52), (.95, down, -low + .17, .25), (1.05, down, -low + .15, .25), (1.3, down, -low + .15, .25)])
 
 
-def zombie_clips(rig, runner=False, brute=False, boss=False):
-    slump = 26 if runner else 12 if brute else 17
-    tilt = 14 if not brute else 6
-    base = {"Spine": (slump, 0, 5), "Neck": (-slump * .3, 0, 0), "Head": (-slump * .35, tilt, 0), "UpperArmL": (-46 if not brute else -16, -7 if not brute else -16, 0), "ForearmL": (-26, 0, 0),
-            "UpperArmR": (-24 if not brute else -12, 9 if not brute else 17, 0), "ForearmR": (-34, 0, 0), "ThighL": (-8, -2, 0), "ThighR": (-2, 3, 0), "ShinL": (15, 0, 0), "ShinR": (10, 0, 0)}
+def zombie_clips(rig, name):
+    runner, armed, bloater, screamer = "Runner" in name, "Armed" in name, "Bloater" in name, "Screamer" in name
+    boss = "Colossus" in name
+    brute = "Brute" in name or boss
+    walker = "Walker" in name
+    slump = 26 if runner else 12 if brute else 6 if bloater else 10 if armed else 30 if screamer else 27
+    tilt = 6 if brute or armed else 24 if screamer else 17
+    base = {"Spine": (slump, 0, 5), "Neck": (slump * .12, 0, 0), "Head": (-slump * .62, tilt, 0), "UpperArmL": (-46 if not brute else -16, -7 if not brute else -16, 0), "ForearmL": (-26, 0, 0),
+            "UpperArmR": (-24 if not brute else -12, 9 if not brute else 17, 0), "ForearmR": (-34, 0, 0), "ThighL": (-12, -2, 0), "ThighR": (-4, 3, 0), "ShinL": (22, 0, 0), "ShinR": (14, 0, 0)}
+    if armed:       # the tool over the shoulder
+        base.update({"UpperArmR": (-34, 14, 0), "ForearmR": (-72, 0, 0), "HandR": (-16, 0, 0), "UpperArmL": (-14, -10, 0), "ForearmL": (-20, 0, 0)})
+    if bloater:     # arms pushed apart by the body, leaning back against the weight
+        base.update({"Spine": (-7, 0, 3), "Head": (6, tilt, 0), "UpperArmL": (-14, -38, 0), "UpperArmR": (-8, 40, 0), "ForearmL": (-30, 0, 0), "ForearmR": (-38, 0, 0), "ThighL": (-6, -9, 0), "ThighR": (-2, 9, 0)})
+    if screamer:    # arms that hang almost to the knees
+        base.update({"UpperArmL": (-38, -4, 0), "UpperArmR": (-32, 5, 0), "ForearmL": (-14, 0, 0), "ForearmR": (-8, 0, 0), "Head": (-14, tilt, 0)})
     sway = {"Spine": (3, 5, -6), "Head": (4, -9, 8), "UpperArmL": (7, 0, 0), "UpperArmR": (-9, 0, 0)}
-    action(rig, "Idle", [(0, base, -.02), (1.1, merged(base, sway), -.03), (2.1, merged(base, {"Head": (-5, 4, -10), "Hips": (0, -3, 0)}), -.02), (3.2, base, -.02)])
+    # A shudder of the head, too quick to be alive.
+    jerk = {"Head": (6, -tilt * 1.7, 16), "Neck": (0, 0, 8)}
+    action(rig, "Idle", [(0, base, -.02), (1.1, merged(base, sway), -.03), (1.6, merged(base, sway, {"Head": (0, 3, 0)}), -.03), (1.68, merged(base, sway, jerk), -.03), (1.76, merged(base, sway), -.03), (1.84, merged(base, sway, jerk), -.03),
+                         (2.2, merged(base, {"Head": (-5, 4, -10), "Hips": (0, -3, 0)}), -.02), (3.2, base, -.02)])
     upper = {k: v for k, v in base.items() if "Thigh" not in k and "Shin" not in k}
-    limp = gait(upper, 1.5 if not brute else 1.8, 19, 26, 7, 0, .03, 0, sway=7, floor=.015)
-    # The right leg drags behind, which makes the silhouette readable from far away.
-    action(rig, "Walk", [(s, merged(t, {"ShinR": (12, 0, 0), "ThighR": (6, 3, 0), "Spine": (0, 4 * math.sin(6.283 * s / limp[-1][0]), 0)}), *m) for s, t, *m in limp])
-    action(rig, "Run", gait(merged(upper, {"UpperArmL": (-22, 0, 0), "UpperArmR": (-34, 0, 0)}), .62, 40, 74, 12, 0, .04, 6, floor=.02))
+    if screamer:    # it glides with short steps while the rest hardly moves
+        action(rig, "Walk", gait(upper, 1.0, 15, 18, 4, 0, .008, 0, sway=2, floor=.015))
+        action(rig, "Run", gait(upper, .7, 26, 34, 8, 0, .015, 4, sway=3, floor=.015))
+    elif bloater:
+        action(rig, "Walk", [(t, merged(turns, {"Hips": (0, 9 * math.sin(6.283 * t / 1.3), 0)}), *m) for t, turns, *m in gait(upper, 1.3, 15, 20, 6, 0, .035, 0, sway=9, floor=.015)])
+        action(rig, "Run", gait(upper, .8, 26, 34, 10, 0, .04, 0, sway=9, floor=.015))
+    else:
+        limp = gait(upper, 1.5 if not brute else 1.8, 19, 26, 7, 0, .03, 0, sway=7, floor=.015)
+        # The right leg drags behind, which makes the silhouette readable from far away.
+        action(rig, "Walk", [(s, merged(t, {"ShinR": (12, 0, 0), "ThighR": (6, 3, 0), "Spine": (0, 4 * math.sin(6.283 * s / limp[-1][0]), 0)}), *m) for s, t, *m in limp])
+        if not runner:
+            action(rig, "Run", gait(merged(upper, {} if armed else {"UpperArmL": (-22, 0, 0), "UpperArmR": (-34, 0, 0)}), .62, 40, 74, 12, 0, .04, 6, floor=.02))
+    tall = rig.data.bones["Hips"].head_local.z
+    if runner:
+        hunt(rig, tall)
+    if walker:
+        ground(rig, tall, base)
+    strike(rig, base, brute, boss, armed)
+    buried = merged(base, {"Spine": (-30, 0, 0), "UpperArmL": (-128, 0, 0), "UpperArmR": (-150, 0, 0), "ForearmL": (6, 0, 0), "ForearmR": (10, 0, 0), "Head": (-20, 0, 0)})
+    push = merged(base, {"Spine": (30, 0, 12), "UpperArmL": (-10, -26, 0), "UpperArmR": (-26, 26, 0), "ForearmL": (-30, 0, 0), "ForearmR": (-26, 0, 0), "Head": (-30, 0, 0)})
+    kneel = merged(base, {"Spine": (22, 0, -8), "ThighL": (-86, 0, 0), "ShinL": (92, 0, 0), "ThighR": (8, 0, 0), "ShinR": (66, 0, 0), "UpperArmL": (-22, 0, 0)})
+    action(rig, "Rise", [(0, buried, -tall * 2.35), (.35, merged(buried, {"Spine": (0, 6, 0)}), -tall * 1.7), (.7, push, -tall * 1.12), (1.0, merged(push, {"Spine": (6, 0, -18)}), -tall * .84), (1.35, kneel, -tall * .4), (1.8, base, -.02)])
+    if boss or screamer:
+        howl = merged(base, {"Spine": (-34, 0, 0), "Head": (-28, 0, 0), "UpperArmL": (10, -58, 0), "UpperArmR": (4, 58, 0), "ForearmL": (-40, 0, 0), "ForearmR": (-40, 0, 0)})
+        if screamer:    # it bends, fills itself with air and throws the head back
+            gather = merged(base, {"Spine": (26, 0, 0), "Head": (20, 0, 0), "UpperArmL": (-30, 14, 0), "UpperArmR": (-34, -14, 0), "ForearmL": (-76, 0, 0), "ForearmR": (-80, 0, 0)})
+            shake = lambda y: merged(base, {"Spine": (-52, 0, 0), "Head": (-24, -tilt + y, 0), "UpperArmL": (34, -34, 0), "UpperArmR": (30, 34, 0)})
+            action(rig, "Roar", [(0, base, -.02), (.5, gather, -.12), (1.3, merged(gather, {"Spine": (4, 0, 0)}), -.14), (1.42, shake(0), .02)] + [(1.5 + i * .09, shake(7 if i % 2 else -7), .02) for i in range(10)] + [(2.8, base, -.02)])
+        else:
+            action(rig, "Roar", [(0, base, -.02), (.4, howl, 0), (.7, merged(howl, {"Head": (0, 0, 12)}), 0), (1.0, merged(howl, {"Head": (0, 0, -12)}), 0), (1.3, howl, 0), (1.8, base, -.02)])
+    if bloater:     # it stops, grabs its own belly and shakes harder and harder
+        hold = merged(base, {"Spine": (-14, 0, 0), "Head": (-26, 0, 0), "UpperArmL": (-22, 34, 0), "UpperArmR": (-28, -36, 0), "ForearmL": (-46, 0, 0), "ForearmR": (-40, 0, 0), "ThighL": (-4, -5, 0), "ThighR": (0, 5, 0)})
+        action(rig, "Swell", [(0, base, -.02), (.2, hold, 0)] + [(.2 + i * .07, merged(hold, {"Spine": (0, (2 + i * .6) * (1 if i % 2 else -1), 0), "Head": (0, 0, (3 + i) * (-1 if i % 2 else 1))}), .004 * i) for i in range(1, 15)])
+    action(rig, "Hit", [(0, base, -.02), (.08, merged(base, {"Spine": (-26, 0, 18), "Head": (-20, 0, 14), "UpperArmL": (24, -14, 0), "UpperArmR": (20, 14, 0)}), -.02), (.36, base, -.02)])
+    reel = merged(base, {"Spine": (-34, 0, 0), "Head": (-22, 0, 0), "ThighL": (-20, 0, 0), "ShinL": (24, 0, 0), "UpperArmL": (-30, -30, 0), "UpperArmR": (-34, 30, 0)})
+    action(rig, "Die", [(0, base, -.02), (.18, reel, -.05), (.62, ON_ITS_BACK, -tall + .2, -.35), (.72, ON_ITS_BACK, -tall + .17, -.35), (1.1, ON_ITS_BACK, -tall + .17, -.35)])
+
+
+ON_ITS_BACK = {"Hips": (-84, 0, -8), "Spine": (4, 0, -6), "Head": (10, 0, -34), "UpperArmL": (-22, -62, 0), "UpperArmR": (-34, 58, 0), "ForearmL": (-24, 0, 0), "ForearmR": (-40, 0, 0), "ThighL": (-18, -10, 0),
+               "ThighR": (-4, 10, 0), "ShinL": (34, 0, 0), "ShinR": (10, 0, 0)}
+
+
+def strike(rig, base, brute, boss, armed):
+    if armed:       # one wide blow from over the head, slow enough to be seen
+        back = merged(base, {"Spine": (-30, 0, -34), "UpperArmR": (-98, 6, 0), "ForearmR": (6, 0, 0), "HandR": (-14, 0, 0), "UpperArmL": (-72, 0, 0), "ForearmL": (-52, 0, 0), "Head": (-6, -6, 26), "ThighL": (-22, 0, 0), "ShinL": (18, 0, 0)})
+        down = merged(base, {"Spine": (40, 0, 26), "UpperArmR": (-20, -18, 0), "ForearmR": (62, 0, 0), "HandR": (44, 0, 0), "UpperArmL": (12, -12, 0), "Head": (-22, 0, -20), "ThighL": (-26, 0, 0), "ShinL": (22, 0, 0)})
+        action(rig, "Attack", [(0, base, -.02), (.34, back, .01), (.5, merged(back, {"Spine": (-4, 0, -4)}), .01), (.6, down, -.08), (.82, down, -.08), (1.2, base, -.02)])
+        side = merged(base, {"Spine": (4, 0, -56), "UpperArmR": (-20, 52, 0), "ForearmR": (40, 0, 0), "HandR": (30, 0, 0), "UpperArmL": (-60, 0, 0), "ForearmL": (-40, 0, 0), "Head": (0, 0, 44)})
+        across = merged(base, {"Spine": (18, 0, 52), "UpperArmR": (-36, -30, 0), "ForearmR": (58, 0, 0), "HandR": (30, 0, 0), "UpperArmL": (14, -20, 0), "Head": (-8, 0, -40)})
+        action(rig, "Attack2", [(0, base, -.02), (.34, side, 0), (.5, merged(side, {"Spine": (0, 0, -6)}), 0), (.6, across, -.05), (.82, across, -.05), (1.2, base, -.02)])
+        return
     raised = merged(base, {"Spine": (-20, 0, -14), "UpperArmL": (-84, 0, 0), "UpperArmR": (-108, 0, 0), "ForearmL": (-16, 0, 0), "ForearmR": (-22, 0, 0), "Head": (-10, 0, 0)})
     swipe = merged(base, {"Spine": (22, 0, 16), "UpperArmL": (-18, 12, 0), "UpperArmR": (-22, -14, 0), "ForearmL": (12, 0, 0), "ForearmR": (20, 0, 0), "Head": (6, 0, 0)})
     action(rig, "Attack", [(0, base, -.02), (.26, raised, 0), (.4, swipe, -.05), (.52, swipe, -.05), (.85, base, -.02)])
@@ -605,24 +864,59 @@ def zombie_clips(rig, runner=False, brute=False, boss=False):
         above = merged(base, {"Spine": (-30, 0, 0), "UpperArmL": (-150, 6, 0), "UpperArmR": (-154, -6, 0), "ForearmL": (-30, 0, 0), "ForearmR": (-26, 0, 0), "Head": (-14, 0, 0), "ThighL": (-10, 0, 0), "ShinL": (16, 0, 0)})
         slam = merged(base, {"Spine": (46, 0, 0), "UpperArmL": (-44, 10, 0), "UpperArmR": (-46, -10, 0), "ForearmL": (16, 0, 0), "ForearmR": (22, 0, 0), "Head": (-20, 0, 0), "ThighL": (-34, 0, 0), "ThighR": (-26, 0, 0), "ShinL": (52, 0, 0), "ShinR": (44, 0, 0)})
         action(rig, "Attack2", [(0, base, -.02), (.42 if boss else .3, above, .02), (.52 if boss else .4, slam, -.17), (.72, slam, -.17), (1.1, base, -.02)])
-    else:           # a grab with both hands
-        open_arms = merged(base, {"Spine": (-14, 0, 0), "UpperArmL": (-30, -52, 0), "UpperArmR": (-52, 50, 0), "ForearmL": (-10, 0, 0), "ForearmR": (-12, 0, 0), "Head": (-16, 0, 0)})
-        grab = merged(base, {"Spine": (22, 0, 0), "UpperArmL": (-36, 20, 0), "UpperArmR": (-58, -20, 0), "ForearmL": (-24, 0, 0), "ForearmR": (-20, 0, 0), "Head": (12, 0, 0)})
-        action(rig, "Attack2", [(0, base, -.02), (.26, open_arms, 0), (.4, grab, -.05), (.52, grab, -.05), (.85, base, -.02)])
-    tall = rig.data.bones["Hips"].head_local.z
-    buried = merged(base, {"Spine": (-30, 0, 0), "UpperArmL": (-128, 0, 0), "UpperArmR": (-150, 0, 0), "ForearmL": (6, 0, 0), "ForearmR": (10, 0, 0), "Head": (-20, 0, 0)})
-    push = merged(base, {"Spine": (30, 0, 12), "UpperArmL": (-10, -26, 0), "UpperArmR": (-26, 26, 0), "ForearmL": (-30, 0, 0), "ForearmR": (-26, 0, 0), "Head": (-30, 0, 0)})
-    kneel = merged(base, {"Spine": (22, 0, -8), "ThighL": (-86, 0, 0), "ShinL": (92, 0, 0), "ThighR": (8, 0, 0), "ShinR": (66, 0, 0), "UpperArmL": (-22, 0, 0)})
-    action(rig, "Rise", [(0, buried, -tall * 2.35), (.35, merged(buried, {"Spine": (0, 6, 0)}), -tall * 1.7), (.7, push, -tall * 1.12), (1.0, merged(push, {"Spine": (6, 0, -18)}), -tall * .84), (1.35, kneel, -tall * .4), (1.8, base, -.02)])
-    if boss:
-        howl = merged(base, {"Spine": (-34, 0, 0), "Head": (-28, 0, 0), "UpperArmL": (10, -58, 0), "UpperArmR": (4, 58, 0), "ForearmL": (-40, 0, 0), "ForearmR": (-40, 0, 0)})
-        action(rig, "Roar", [(0, base, -.02), (.4, howl, 0), (.7, merged(howl, {"Head": (0, 0, 12)}), 0), (1.0, merged(howl, {"Head": (0, 0, -12)}), 0), (1.3, howl, 0), (1.8, base, -.02)])
-    action(rig, "Hit", [(0, base, -.02), (.08, merged(base, {"Spine": (-26, 0, 18), "Head": (-20, 0, 14), "UpperArmL": (24, -14, 0), "UpperArmR": (20, 14, 0)}), -.02), (.36, base, -.02)])
-    low = rig.data.bones["Hips"].head_local.z
-    back = {"Hips": (-84, 0, -8), "Spine": (4, 0, -6), "Head": (10, 0, -34), "UpperArmL": (-22, -62, 0), "UpperArmR": (-34, 58, 0), "ForearmL": (-24, 0, 0), "ForearmR": (-40, 0, 0), "ThighL": (-18, -10, 0),
-            "ThighR": (-4, 10, 0), "ShinL": (34, 0, 0), "ShinR": (10, 0, 0)}
-    reel = merged(base, {"Spine": (-34, 0, 0), "Head": (-22, 0, 0), "ThighL": (-20, 0, 0), "ShinL": (24, 0, 0), "UpperArmL": (-30, -30, 0), "UpperArmR": (-34, 30, 0)})
-    action(rig, "Die", [(0, base, -.02), (.18, reel, -.05), (.62, back, -low + .2, -.35), (.72, back, -low + .17, -.35), (1.1, back, -low + .17, -.35)])
+        return
+    open_arms = merged(base, {"Spine": (-14, 0, 0), "UpperArmL": (-30, -52, 0), "UpperArmR": (-52, 50, 0), "ForearmL": (-10, 0, 0), "ForearmR": (-12, 0, 0), "Head": (-16, 0, 0)})
+    grab = merged(base, {"Spine": (22, 0, 0), "UpperArmL": (-36, 20, 0), "UpperArmR": (-58, -20, 0), "ForearmL": (-24, 0, 0), "ForearmR": (-20, 0, 0), "Head": (12, 0, 0)})
+    action(rig, "Attack2", [(0, base, -.02), (.26, open_arms, 0), (.4, grab, -.05), (.52, grab, -.05), (.85, base, -.02)])
+
+
+def hunt(rig, tall):
+    """On all fours: it gathers its legs under the body and throws both arms ahead."""
+    crouch = {"Hips": (58, 0, 0), "Spine": (16, 0, 0), "Neck": (-26, 0, 0), "Head": (-44, 8, 0), "UpperArmL": (-86, -8, 0), "UpperArmR": (-78, 8, 0), "ForearmL": (-10, 0, 0), "ForearmR": (-16, 0, 0),
+              "ThighL": (-118, -8, 0), "ThighR": (-104, 8, 0), "ShinL": (96, 0, 0), "ShinR": (92, 0, 0), "FootL": (-20, 0, 0), "FootR": (-20, 0, 0)}
+    gathered = merged(crouch, {"Hips": (12, 0, 0), "Spine": (22, 0, 0), "UpperArmL": (34, 0, 0), "UpperArmR": (26, 0, 0), "ForearmL": (-30, 0, 0), "ForearmR": (-26, 0, 0), "ThighL": (-26, 0, 0), "ThighR": (-30, 0, 0), "Head": (-14, 0, 0)})
+    stretched = {"Hips": (72, 0, 0), "Spine": (-6, 0, 0), "Neck": (-22, 0, 0), "Head": (-42, -6, 0), "UpperArmL": (-142, -6, 0), "UpperArmR": (-126, 6, 0), "ForearmL": (-8, 0, 0), "ForearmR": (-14, 0, 0),
+                 "ThighL": (-26, -4, 0), "ThighR": (-10, 4, 0), "ShinL": (30, 0, 0), "ShinR": (24, 0, 0), "FootL": (30, 0, 0), "FootR": (36, 0, 0)}
+    low = -tall * .42
+    action(rig, "Run", [(0, gathered, low - .06, .05), (.13, merged(crouch, {"UpperArmL": (-24, 0, 0), "UpperArmR": (-18, 0, 0)}), low + .03, .02), (.24, stretched, low + .12, 0), (.36, merged(stretched, {"UpperArmL": (24, 0, 0), "UpperArmR": (30, 0, 0), "Hips": (6, 0, 0)}), low - .01, 0), (.48, gathered, low - .06, .05)])
+    listen = merged(crouch, {"Head": (10, 26, 20)})
+    action(rig, "Idle", [(0, crouch, low), (.8, merged(crouch, {"Spine": (5, 0, 0)}), low - .02), (1.3, listen, low), (1.38, merged(listen, {"Head": (0, -40, -30)}), low), (1.9, merged(listen, {"Head": (0, -44, -34)}), low), (2.0, crouch, low), (2.8, crouch, low)])
+    spring = merged(stretched, {"Hips": (-34, 0, 0), "Head": (24, 0, 0), "Neck": (12, 0, 0), "UpperArmL": (18, -14, 0), "UpperArmR": (4, 14, 0)})
+    # Crouched and still for a moment, and then through the air.
+    action(rig, "Pounce", [(0, crouch, low), (.12, merged(gathered, {"Spine": (8, 0, 0)}), low - .12, -.12), (.32, merged(gathered, {"Spine": (10, 0, 0)}), low - .13, -.14), (.42, spring, low + .34, .1), (.66, spring, low + .3, .1), (.8, gathered, low - .04, .05), (.95, crouch, low)])
+
+
+def ground(rig, tall, base):
+    """What a walker does once it can no longer stand, and how it gets up when it was only pretending."""
+    flat = {"Hips": (80, 0, 0), "Spine": (-13, 0, 0), "Neck": (-24, 0, 0), "Head": (-34, 8, 0), "ThighL": (4, -7, 0), "ThighR": (8, 6, 0), "ShinL": (6, 0, 0), "FootL": (46, 0, 0), "FootR": (46, 0, 0)}
+    low = -tall + .15
+    def pull(left, turn, lift=0.0):
+        """One arm reaches as far as it can while the other finishes pulling."""
+        near, far = {"x": (-62, 30), "f": -78}, {"x": (-158, 10), "f": -12}
+        l, m = (far, near) if left else (near, far)
+        return merged(flat, {"Hips": (0, turn * .5, turn * .7), "Spine": (0, 0, -turn), "Head": (0, 0, turn), "UpperArmL": (l["x"][0], -l["x"][1], 0), "ForearmL": (l["f"], 0, 0), "UpperArmR": (m["x"][0], m["x"][1], 0), "ForearmR": (m["f"], 0, 0),
+                             "ThighL": (-14 if left else 0, 0, 0), "ShinL": (24 if left else 0, 0, 0)}), low + lift
+    action(rig, "Crawl", [(0, *pull(True, 14)), (.3, *pull(True, 4, .02)), (.55, *pull(False, -14)), (.85, *pull(False, -4, .02)), (1.1, *pull(True, 14))])
+    rest, _ = pull(True, 6)
+    action(rig, "CrawlIdle", [(0, rest, low), (.9, merged(rest, {"Head": (0, 22, 10)}), low), (1.0, merged(rest, {"Head": (0, -18, -14)}), low), (2.0, rest, low)])
+    rear = merged(rest, {"Spine": (-30, 0, 0), "Head": (-6, 0, 0), "UpperArmL": (-8, 0, 0), "UpperArmR": (-96, 0, 0), "ForearmR": (50, 0, 0)})
+    bite = merged(rest, {"Spine": (12, 0, 0), "Head": (10, 0, 0), "UpperArmL": (-6, 14, 0), "UpperArmR": (-94, -20, 0), "ForearmR": (66, 0, 0)})
+    action(rig, "CrawlAttack", [(0, rest, low), (.26, rear, low + .05), (.4, bite, low, .22), (.7, merged(bite, {"Spine": (0, 0, 8)}), low, .22), (1.0, rest, low)])
+    action(rig, "CrawlHit", [(0, rest, low), (.08, merged(rest, {"Spine": (-22, 0, 16), "Head": (-10, 0, 20)}), low), (.36, rest, low)])
+    limp = merged(flat, {"Spine": (13, 0, 6), "Neck": (24, 0, 0), "Head": (34, -8, 40), "UpperArmL": (-150, -28, 0), "UpperArmR": (-80, 44, 0), "ForearmL": (-14, 0, 0), "ForearmR": (-40, 0, 0)})
+    action(rig, "CrawlDie", [(0, rest, low), (.18, rear, low + .04), (.5, limp, low - .02), (1.1, limp, low - .02)])
+    # The fall that leaves it without a leg: forwards, on its hands.
+    knees = merged(base, {"Spine": (24, 0, 0), "UpperArmL": (-40, 0, 0), "UpperArmR": (-56, 0, 0), "ThighL": (-30, 0, 0), "ShinL": (84, 0, 0)})
+    action(rig, "LoseLeg", [(0, base, -.02), (.22, knees, -tall * .4), (.5, merged(limp, {"Head": (-20, 0, 0)}), low), (.9, limp, low), (1.3, rest, low)])
+    back, down = ON_ITS_BACK, -tall + .17
+    still = merged(back, {"Head": (0, 0, 10), "UpperArmL": (0, -10, 0)})
+    # Dead, except for the fingers of a hand and one turn of the head.
+    action(rig, "Lie", [(0, still, down, -.35), (2.6, still, down, -.35), (2.7, merged(still, {"ForearmL": (-26, 0, 0), "HandL": (-34, 0, 0)}), down, -.35), (2.85, still, down, -.35), (4.4, still, down, -.35), (4.5, merged(still, {"Head": (0, 0, 26)}), down, -.35), (4.62, still, down, -.35), (5.6, still, down, -.35)])
+    # Upright all at once, without using the hands.
+    board = merged(base, {"UpperArmL": (30, 0, 0), "UpperArmR": (10, 0, 0), "Spine": (-20, 0, 0), "Head": (10, 0, 0)})
+    sit = merged(still, {"Spine": (58, 0, 6), "Head": (-24, 0, 24), "UpperArmL": (-30, 30, 0), "UpperArmR": (-30, -30, 0)})
+    lean = lambda x: merged(board, {"Hips": (x, 0, 0), "ThighL": (-x * .3, 0, 0), "ThighR": (-x * .2, 0, 0)})
+    action(rig, "GetUp", [(0, still, down, -.35), (.18, sit, down, -.35), (.42, sit, down, -.35), (.62, lean(-58), -tall * .5, -.3), (.84, lean(-22), -tall * .12, -.12), (1.1, base, -.02)])
 
 
 def make(name, material):
@@ -639,5 +933,5 @@ def make(name, material):
     if name == "Survivor":
         survivor_clips(rig)
     else:
-        zombie_clips(rig, "Runner" in name, "Brute" in name or "Colossus" in name, "Colossus" in name)
+        zombie_clips(rig, name)
     return rig, mesh

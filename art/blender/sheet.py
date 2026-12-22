@@ -76,6 +76,10 @@ if __name__ == "__main__":
             rig.animation_data.action = clips.get(clip_name, clips["Idle"])
             if hasattr(rig.animation_data, "action_slot") and rig.animation_data.action.slots:
                 rig.animation_data.action_slot = rig.animation_data.action.slots[0]
+        if os.environ.get("LEG"):       # the leg that a walker can lose
+            bpy.context.scene.frame_set(1)
+            for rig in [o for o in bpy.data.objects if o.type == "ARMATURE"]:
+                rig.pose.bones["Shin" + os.environ["LEG"]].scale = (.001,) * 3
         middle = gap * (len(names) - 1) / 2
         back, tall = max(2.6, middle * 1.35 + 1.6), float(os.environ.get("TALL", 1))
         if tall < 1:
