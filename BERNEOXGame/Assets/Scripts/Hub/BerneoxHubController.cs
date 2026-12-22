@@ -80,14 +80,22 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && page != Page.Games) Open(Page.Games);
         if (words == null) return;
-        // The scene fits between today's challenge and the title, on any shape of screen.
-        Rect safe = Screen.safeArea;
-        float unit = canvas.rect.height / Screen.height, tall = canvas.rect.height;
-        stage.ClearTop = 1f - 2f * ((Screen.height - safe.yMax) * unit + DailyTop + DailyHeight) / tall;
-        stage.ClearBottom = 2f * (safe.yMin * unit + words.offsetMax.y - 20f) / tall - 1f;
+        MeasureClearing();
         wordsSide = BerneoxPreferences.ReducedMotion ? 0f : Mathf.MoveTowards(wordsSide, 0f, Mathf.Max(0.6f, Mathf.Abs(wordsSide) * 9f) * Time.unscaledDeltaTime);
         words.anchoredPosition = new Vector2(wordsSide * 90f, words.anchoredPosition.y);
         wordsGroup.alpha = 1f - Mathf.Abs(wordsSide);
+    }
+
+    /// <summary>The scene fits between today's challenge and the title, on any shape of screen.</summary>
+    private void MeasureClearing()
+    {
+        float tall = canvas.rect.height;
+        // The canvas has no size until Unity lays it out for the first time.
+        if (tall < 1f || Screen.height < 1) return;
+        Rect safe = Screen.safeArea;
+        float unit = tall / Screen.height;
+        stage.ClearTop = 1f - 2f * ((Screen.height - safe.yMax) * unit + DailyTop + DailyHeight) / tall;
+        stage.ClearBottom = 2f * (safe.yMin * unit + words.offsetMax.y - 20f) / tall - 1f;
     }
 
     // ---- Structure -----------------------------------------------------------------------

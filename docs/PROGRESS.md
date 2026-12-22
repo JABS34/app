@@ -49,7 +49,7 @@ Actualizado: 2026-12-22
 - Reflex, Memory, Trivia y ¿Qué prefieres? simulados con dos semillas cada uno, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
 - Preguntas de Trivia: el dato de cada una se contrastó con una búsqueda en la fuente que se cita. No sustituye a la revisión de una persona.
 - Sonidos: medidos el volumen, lo que queda en un altavoz de teléfono, los cortes y las uniones de los bucles. La medida no dice si gustan.
-- Partidas largas simuladas: el jugador automático, que esquiva al jefe y descansa junto a la hoguera, cayó en la horda 9 con las semillas 1, 2 y 3, tras unos 8 o 9 minutos. Orienta sobre la dificultad, no sustituye a personas jugando.
+- Partidas largas simuladas: el jugador automático, que esquiva al jefe y descansa junto a la hoguera, cayó en la horda 9 con las semillas 1, 2 y 3, tras 8, 9 y 10 minutos. Orienta sobre la dificultad, no sustituye a personas jugando.
 - Interfaz a 2400 × 1080, 1080 × 2340, 1080 × 1920, 720 × 1280 y 1200 × 1920: ningún texto cortado ni control solapado en las pantallas revisadas.
 
 ## Rendimiento
