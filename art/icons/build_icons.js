@@ -11,6 +11,11 @@ const line = 'fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" 
 const glyphs = {
   heart: '<path fill="#fff" d="M32 56C14 43 6 33 6 22 6 13 13 7 20 7c5 0 9 3 12 8 3-5 7-8 12-8 7 0 14 6 14 15 0 11-8 21-26 34z"/>',
   run: `<circle cx="41" cy="10" r="6" fill="#fff"/><path ${line} d="M18 24l12-4 9 4-8 16 11 8 1 12M31 40l-7 9H11M39 25l5 8 9 2"/>`,
+  dodge: `<circle cx="37" cy="33" r="13" fill="#fff"/><path ${line} d="M37 11a22 22 0 1 1-19 11"/><path fill="#fff" d="M9 13l19 1-10 16z"/>`,
+  search: `<circle cx="27" cy="27" r="17" ${line} stroke-width="7"/><path ${line} stroke-width="9" d="M41 41l14 14"/>`,
+  place: '<path fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M6 32L32 9l26 23z"/><path fill="#fff" fill-rule="evenodd" d="M13 34h38v23H13zm14 7v16h10V41z"/>',
+  fire: '<path fill="#fff" fill-rule="evenodd" d="M34 2c2 13 20 20 20 38 0 13-10 22-22 22S10 53 10 40c0-9 5-14 9-21 1 5 3 8 7 9 1-9 1-18 8-26zM32 36c-3 6-8 8-8 13a8 8 0 0 0 16 0c0-5-5-7-8-13z"/>',
+  boss: `<path fill="#fff" fill-rule="evenodd" d="M17 34c0-9 6-14 15-14s15 5 15 14c0 6-2 10-5 13l-2 11H24l-2-11c-3-3-5-7-5-13zm8 0a4.500 4.500 0 1 0 .1 0zm14 0a4.500 4.500 0 1 0 .1 0z"/><path ${line} stroke-width="5" d="M21 21C12 19 8 13 8 5M10 14L3 11M43 21c9-2 13-8 13-16M54 14l7-3"/>`,
   attack: `<path fill="#fff" d="M57 7L52 24 27 45l-8-8L40 12z"/><path ${line} d="M13 34l17 17M20 44L8 56"/>`,
   hand: '<path fill="#fff" d="M20 34V15a4 4 0 0 1 8 0v14h2V9a4 4 0 0 1 8 0v20h2V13a4 4 0 0 1 8 0v18h2v-9a4 4 0 0 1 8 0v18c0 12-8 19-19 19-9 0-14-4-18-11L10 38c-2-4 3-7 6-4z"/>',
   build: `<path fill="#fff" d="M12 10h26c8 0 13 4 15 11l-9-2v7H12z"/><path fill="#fff" d="M22 30h10v28H22z"/>`,
