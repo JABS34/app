@@ -1,6 +1,6 @@
 # Trivia
 
-**Aprobada el 22 de diciembre de 2026 y programada.** Las cifras son provisionales. Se comprobó en simulación; falta probarlo en un teléfono. Hay 56 preguntas de las 350 previstas, y **ninguna está revisada todavía**.
+**Aprobada el 22 de diciembre de 2026 y programada.** Las cifras son provisionales. Desde el mismo día, por decisión del propietario, las preguntas salen totalmente al azar. Se comprobó en simulación; falta probarlo en un teléfono. Hay 56 preguntas de las 350 previstas, y **ninguna está revisada todavía**.
 
 ## Reglas
 

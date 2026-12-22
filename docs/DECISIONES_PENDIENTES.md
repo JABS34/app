@@ -20,7 +20,7 @@ Los códigos D13, D14, D15, D16 y D17 son los del documento maestro.
 
 | Decisión | Por qué importa | Qué hace falta |
 | --- | --- | --- |
-| Quién revisa las preguntas de Trivia | Sin revisión no llegan a la versión final. | Una persona que las compruebe y el nombre o apodo que se guardará con cada una. Ese dato viaja dentro de la aplicación. |
+| Quién revisa las preguntas de Trivia y las decisiones de ¿Qué prefieres? | Sin revisión no llegan a la versión final. | Una persona que las compruebe y el nombre o apodo que se guardará con cada una. Ese dato viaja dentro de la aplicación. |
 | Clasificación por edades | Google Play la asigna con un cuestionario sobre el contenido. Puede salir superior a 13 años. | Responderlo con el juego terminado; hoy no hay sangre ni lenguaje ofensivo. |
 | Consentimiento y privacidad | Hace falta antes de recoger cualquier dato. Empezar en 13 años no lo resuelve del todo: la edad para dar permiso sobre los propios datos cambia según el país (en España son 14 años y en la Unión Europea puede llegar a 16). | Decidir en qué países se publica, política de privacidad y revisión legal. |
 | Servidor y coste de Firebase (D13) | Sin servidor no se validan resultados ni se dan COINS. | Elegir región y plan. |

@@ -9,20 +9,32 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 | Moverse | Joystick izquierdo | WASD o flechas |
 | Mirar | Arrastrar por el lado derecho | Arrastrar con el botón derecho |
 | Atacar | Botón grande; se puede mantener | Espacio |
-| Recoger, talar, reparar, abrir | Botón amarillo, cuando aparece | E |
+| Esquivar | Botón de esquivar; gasta 25 de energía | C |
+| Recoger, talar, registrar, reparar, abrir | Botón amarillo, cuando aparece | E |
 | Correr | Mantener el botón de correr | Mayús |
 | Mochila | Botón de la mochila | I |
 | Construir y girar | Botones Construir y girar | B y R |
 | Pausa o volver | Botón de pausa o gesto de volver | Escape |
 
+## El bosque
+
+- 17 lugares con nombre, todos con una estructura distinta: cabaña, granero, granja, molino, pozo, capilla, cementerio, tienda de carretera, autobús, torre de vigilancia, casa del árbol, caravana, invernadero, ruinas, mina, muelle y torre de agua. Un sendero lleva a cada uno.
+- Cada lugar se puede registrar una vez por ronda. Según el sitio da comida, chatarra, fibra, madera, piedra o flechas. El granero, la torre de vigilancia y la mina guardan además un hacha, un arco y un martillo la primera vez.
+- Los árboles, la hierba y los arbustos se mecen con el viento. Hay ciervos, zorros, conejos, cuervos y búhos, que huyen si te acercas.
+- La hora sigue a la ronda: día durante la preparación, atardecer en los últimos 26 s, noche con la horda y amanecer al superarla.
+- El mapa pequeño muestra senderos, lugares descubiertos, la hoguera y los zombis.
+
 ## Una partida
 
 1. Hay 120 s para reunir material antes de la primera horda. «Horda ya» la adelanta.
-2. La primera horda tiene 3 zombis. En la tercera aparecen corredores y en la quinta, brutos. Desde la sexta también aumenta su resistencia.
-3. Al derrotar al último zombi empiezan 3 minutos de preparación.
-4. La partida acaba al perder toda la vida. El resumen muestra tiempo, horda, zombis, recursos y puntos: 10 por zombi, 100 por horda superada y 1 por segundo.
+2. La primera horda tiene 3 zombis. En la tercera aparecen corredores y en la sexta, brutos. Desde entonces también aumenta su resistencia.
+3. Cada cinco hordas llega el Coloso del bosque. Antes de golpear el suelo aparece un círculo rojo durante 1 s: hay que salir de él o esquivar. Los brutos dan un golpe parecido, más pequeño.
+4. Al derrotar al último zombi empiezan 3 minutos de preparación.
+5. La partida acaba al perder toda la vida. El resumen muestra tiempo, horda, zombis, recursos y puntos: 10 por zombi, 100 por horda superada y 1 por segundo.
 
 Las partidas no dan COINS. Los récords se guardan en el dispositivo, también si Android cierra la aplicación en segundo plano.
+
+El tercer golpe seguido hace un 60 % más de daño y empuja más lejos. Esquivar protege durante 0,4 s. Junto a la hoguera se recupera 1 de vida cada 1,2 s, solo entre hordas; bajo techo, cada 5 s y en cualquier momento.
 
 ## Fabricación
 
@@ -49,7 +61,7 @@ Se construye entre hordas, dentro del claro marcado.
 | Techo | 6 madera, 2 fibra | Dos paredes debajo |
 | Barricada | 4 madera | |
 
-La vista previa verde indica que la pieza cabe y la roja que no, con el motivo escrito. Quitar una pieza devuelve la mitad del material. Reparar cuesta 2 de madera. Bajo techo se recupera vida poco a poco. Las paredes y las puertas cerradas detienen los golpes de ambos lados; por encima de una barricada sí se puede golpear.
+La vista previa verde indica que la pieza cabe y la roja que no, con el motivo escrito. Quitar una pieza devuelve la mitad del material. Reparar cuesta 2 de madera. Las paredes y las puertas cerradas detienen los golpes de ambos lados; por encima de una barricada sí se puede golpear.
 
 ## Modalidad de supervivencia acordada
 

@@ -14,7 +14,22 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `reflex` | Dos partidas de Reflex, con pausas, fallos y récords |
 | `memory` | Los seis primeros niveles de Memory, con pausa y tiempo agotado, y uno sin límite |
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
+| `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |
+| `tour` | Visita los 17 lugares del bosque, las horas del día y al jefe, y guarda una imagen de cada uno |
 | `soak` | Una partida larga, con el resultado de cada horda |
 | `inspect` | Objetos en el aire y cantidad de objetos a la vista |
 
-El número es la semilla. En `catalog`, `reflex`, `memory` y `trivia`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados.
+El número es la semilla. En `catalog`, `reflex`, `memory`, `trivia` y `choices`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados.
+
+`view.py` necesita el módulo `bpy` de Blender y repite las fórmulas de los sombreadores, así que la imagen es aproximada. Se ajusta con variables:
+
+| Variable | Qué cambia |
+| --- | --- |
+| `VIEW_SCALE` | Tamaño de la imagen; 1 es el de la pantalla |
+| `VIEW_SAMPLES` | Calidad de la luz |
+| `VIEW_FROM` | Otra cámara: `x,y,z,giro,inclinación,ángulo` |
+| `VIEW_NAME` | Nombre del archivo |
+
+```bash
+VIEW_SCALE=0.4 VIEW_SAMPLES=8 python tools/playtest/view.py carpeta tour_jefe_avisa
+```

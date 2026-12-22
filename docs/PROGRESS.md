@@ -14,30 +14,36 @@ Actualizado: 2026-12-22
 | --- | --- |
 | Catálogo con apertura animada, tema oscuro y claro, movimiento reducido, perfil, logros y ajustes | Simulado |
 | Jugar abre Zombie Survival, y se vuelve al catálogo con confirmación | Simulado |
+| Bosque con 17 estructuras distintas para registrar, senderos, lago, árboles que se mecen y cinco clases de animales | Simulado; **los sombreadores no se han compilado en Unity** |
+| Día, atardecer, noche y amanecer según la ronda; hoguera que cura entre hordas | Simulado |
+| Mapa pequeño, avisos de horda, números de daño y barra de vida del jefe | Simulado |
 | Recolectar madera, piedra, fibra, chatarra y comida; los recursos vuelven a crecer | Simulado |
 | Mochila de 12 espacios, barra rápida, soltar objetos, desgaste y reparación de armas | Simulado y con pruebas |
 | Seis recetas; hacha, martillo y arco necesitan el banco | Simulado y con pruebas |
 | Pared, pared con hueco, puerta, techo y barricada, con vista previa, giro y ajuste a la cuadrícula | Simulado y con pruebas |
-| Hordas con tres tipos de zombi y 3 minutos entre el final de una y el inicio de la siguiente | Simulado y con pruebas |
+| Hordas con tres tipos de zombi, ocho aspectos y un jefe cada cinco, golpes en tres tiempos y esquiva | Simulado y con pruebas |
+| 3 minutos entre el final de una y el inicio de la siguiente | Simulado y con pruebas |
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
 | Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
 | COINS, cuentas, Firebase, anuncios y compras | No implementados |
-| 37 efectos, 2 músicas y ambiente nocturno, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
+| 42 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
 | Reflex, con ritmo normal y tranquilo, récords y perfil propio | Simulado y con pruebas |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords | Simulado y con pruebas |
-| Trivia, con siete temas, reloj opcional, explicaciones y letra grande | Simulado y con pruebas; 35 preguntas de 350, **sin revisar por una persona** |
-| ¿Qué prefieres? | Solo especificación aprobada; el catálogo lo marca «En planes» |
+| Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
+| ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen | Simulado y con pruebas; decisiones **sin revisar por una persona** |
 
 ## Comprobaciones del 22 de diciembre
 
-- Pruebas de reglas: 63 de 63.
+- Pruebas de reglas: 84 de 84.
 - Compilación de los scripts del juego y del Editor: sin errores.
+- Sombreadores: `tools/shaders/check.py` los lee sin errores con un sustituto propio de las bibliotecas de Unity. **No equivale a compilarlos**: un error que solo vea Unity detendría la compilación para Android.
+- Recorrido simulado (sesión `tour`): se llega a los 17 lugares, pasan todas las horas del día y el jefe avisa antes de golpear.
 - Visita completa simulada (catálogo, partida, refugio, derrota, resultados, reinicio y vuelta): sin fallos.
 - Situaciones concretas simuladas (sesión `cases`): sin fallos.
-- Reflex, Memory y Trivia simulados con tres semillas cada uno, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
+- Reflex, Memory, Trivia y ¿Qué prefieres? simulados con dos semillas cada uno, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
 - Preguntas de Trivia: el dato de cada una se contrastó con una búsqueda en la fuente que se cita. No sustituye a la revisión de una persona.
 - Sonidos: medidos el volumen, lo que queda en un altavoz de teléfono, los cortes y las uniones de los bucles. La medida no dice si gustan.
-- Partidas largas simuladas: el jugador automático cayó en la horda 10 con la semilla 1 y en la 8 con la semilla 2. Orienta sobre la dificultad, no sustituye a personas jugando.
+- Partidas largas simuladas: el jugador automático, que esquiva al jefe y descansa junto a la hoguera, cayó en las hordas 11, 9 y 8 con las semillas 1, 2 y 3. Orienta sobre la dificultad, no sustituye a personas jugando.
 - Interfaz a 2400 × 1080, 1080 × 2340 y 1080 × 1920: ningún texto cortado ni control solapado en las pantallas revisadas.
 
 ## Rendimiento
@@ -53,19 +59,18 @@ Objetivos **propuestos** para la primera medición:
 | Carga de la partida desde el catálogo | menos de 8 s | menos de 4 s |
 | Llamadas de dibujo por fotograma | menos de 200 | menos de 300 |
 
-Ya aplicado: un solo material para los modelos nuevos, dos niveles de detalle en los árboles, detalles pequeños ocultos a 38 m, zombis reutilizados, consultas de física sin memoria nueva y límite de 25 zombis a la vez.
+Ya aplicado: casi todo el bosque comparte cuatro materiales, la vegetación se une en piezas de 16 m con una versión sencilla de lejos, los detalles pequeños se ocultan a 42 m, los zombis se reutilizan, las consultas de física no piden memoria nueva y hay 25 zombis a la vez como máximo.
 
-Conteo estático de la escena al empezar, que no equivale a una medición: 1189 objetos y 52 materiales. Mirando al poblado hay 503 objetos a la vista con 34 materiales. Los edificios antiguos son el primer lugar donde ahorrar. Los personajes tienen entre 1072 y 1444 triángulos, y los árboles cercanos entre 208 y 868.
+Conteo estático de la escena al empezar, que no equivale a una medición: 774 objetos y 6 materiales, y entre 177 y 399 objetos a la vista según hacia dónde se mire. Antes de este cambio eran 1189 objetos y 52 materiales. El bosque entero suma unos 145 000 triángulos, y unos 175 000 con una horda grande; solo se dibuja la parte que se ve.
 
 Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, tiempo de carga y temperatura.
 
 ## Qué falta, por prioridad
 
-1. Abrir el proyecto en Unity, dejar que importe los recursos, revisar la consola y jugar una partida en Play.
-2. Escuchar los sonidos y ajustar los que no convenzan.
-3. Generar un APK, instalarlo en un teléfono real y medir el rendimiento.
-4. Ajustar dificultad, costes y espera inicial con personas jugando.
-5. Resolver países, clasificación y consentimiento antes de integrar Firebase o recoger datos.
-6. Sustituir los edificios del poblado, hechos con piezas sueltas, por modelos con el mismo estilo que el resto.
-7. Revisar las 35 primeras preguntas de Trivia y escribir las 315 que faltan.
-8. Programar ¿Qué prefieres? y reunir sus 150 decisiones.
+1. Abrir el proyecto en Unity, dejar que importe los recursos y mirar si la consola muestra errores en los sombreadores. Es el mayor riesgo de lo que hay hoy.
+2. Generar un APK, instalarlo en un teléfono real y medir el rendimiento del bosque.
+3. Revisar las 56 preguntas de Trivia y las 150 decisiones de ¿Qué prefieres?. Sin eso, los dos juegos no aparecen en la versión final.
+4. Escuchar los sonidos y ajustar los que no convenzan.
+5. Ajustar dificultad, costes y espera inicial con personas jugando.
+6. Escribir las 294 preguntas de Trivia que faltan para las 350 previstas.
+7. Resolver países, clasificación y consentimiento antes de integrar Firebase o recoger datos.
