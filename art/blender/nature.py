@@ -434,13 +434,13 @@ def reeds(b, rng):
 def lilies(b, rng):
     for i in range(5):
         a = TAU * i / 5 + rng.uniform(-.4, .4)
-        at, r = around(a, rng.uniform(.3, .75), .02), rng.uniform(.2, .34)
+        at, r = around(a, rng.uniform(.3, .75), .05), rng.uniform(.2, .34)
         cut = rng.random() * TAU
         ring = [b.vert(at)] + [b.vert(at + around(cut + .3 + (TAU - .6) * k / 8, r, .006)) for k in range(9)]
         for k in range(1, 9):
             b.face((ring[0], ring[k], ring[k + 1]), "lily", [(.5, .5), (.2, .9), (.8, .9)])
     for a, petal in ((.6, "petal_white"), (3.4, "petal_violet")):
-        at = around(a, .55, .05)
+        at = around(a, .55, .08)
         for k in range(8):
             c = TAU * k / 8
             ids = [b.vert(at + around(c - .3, .04)), b.vert(at + around(c + .3, .04)), b.vert(at + around(c, .15, .1))]

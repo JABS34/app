@@ -63,8 +63,8 @@ def item_knife(b, rng):
     b.loft([((0, 0, -.1), .022, .03, None), ((0, 0, .02), .02, .026, None), ((0, 0, .1), .024, .032, None)], "leather_dark", 8)
     b.box((0, 0, .11), (.035, .1, .022), "metal_dark")
     blade = [(-.045, .12), (.035, .12), (.035, .34), (-.02, .43), (-.045, .36)]   # y, z
-    left = [b.vert((-.007, y, z)) for y, z in blade]
-    right = [b.vert((.007, y, z)) for y, z in blade]
+    left = [b.vert((.007, y, z)) for y, z in blade]
+    right = [b.vert((-.007, y, z)) for y, z in blade]
     b.face(left, "metal_light")
     b.face(list(reversed(right)), "metal_light")
     for i in range(len(blade)):

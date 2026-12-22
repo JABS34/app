@@ -80,7 +80,9 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         if (!assetPath.StartsWith(Root)) return;
         TextureImporter importer = (TextureImporter)assetImporter;
         bool icon = assetPath.StartsWith(Root + "Icons/");
-        importer.wrapMode = assetPath.Contains("ForestFloor") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+        importer.wrapMode = (assetPath.Contains("ForestFloor") || assetPath.Contains("Ground_Grain")) ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+        // The grain holds amounts and not colours, so it must arrive as it was painted.
+        if (assetPath.EndsWith("_Grain.png")) importer.sRGBTexture = false;
         if (assetPath.EndsWith("_Normal.png")) importer.textureType = TextureImporterType.NormalMap;
         importer.mipmapEnabled = true;
         importer.maxTextureSize = icon ? 256 : assetPath.Contains("Props_") ? 2048 : 1024;

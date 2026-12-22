@@ -1130,6 +1130,14 @@ def seat(b, rng):
     b.solid((0, 0, .25), (2.1, .5, .5))
 
 
+def cloth(b, ids, outside, inside, uv=None):
+    """A surface with two colours, whose sides are far enough apart not to fight for the same pixels."""
+    b.face(ids, outside, uv)
+    points = [b.verts[i] for i in ids]
+    away = (points[1] - points[0]).cross(points[2] - points[0]).normalized() * .025
+    b.face([b.vert(tuple(p - away)) for p in points][::-1], inside, uv and uv[::-1])
+
+
 def tent(b, rng, tile, trim, open_front=True):
     w, l, h = 2.5, 3.0, 1.75
     ridge0, ridge1 = b.vert((0, -l / 2 - .15, h)), b.vert((0, l / 2 + .1, h - .1))
@@ -1138,17 +1146,14 @@ def tent(b, rng, tile, trim, open_front=True):
         m0, m1 = b.vert((s * w * .2, -l / 2 - .06, h * .56)), b.vert((s * w * .2, l / 2 + .04, h * .53))
         quads = ((a, c, m1, m0), (m0, m1, ridge1, ridge0))
         for q in quads:
-            b.face(q if s > 0 else q[::-1], tile, [(0, 0), (1, 0), (1, 1), (0, 1)])
-            b.face(q[::-1] if s > 0 else q, trim, [(0, 0), (1, 0), (1, 1), (0, 1)])
+            cloth(b, q if s > 0 else q[::-1], tile, trim, [(0, 0), (1, 0), (1, 1), (0, 1)])
         b.tube((s * w / 2, -l / 2, .02), (s * (w / 2 + .5), -l / 2 - .5, 0), .012, .012, "rope", 3)
         b.tube((s * w / 2, l / 2, .02), (s * (w / 2 + .5), l / 2 + .5, 0), .012, .012, "rope", 3)
         if open_front:      # flaps tied back
             ids = [b.vert((s * w / 2, -l / 2, .02)), b.vert((s * w * .2, -l / 2 - .06, h * .56)), b.vert((0, -l / 2 - .1, h)), b.vert((s * w * .34, -l / 2 - .34, .03))]
-            b.face(ids, trim)
-            b.face(ids[::-1], tile)
+            cloth(b, ids[::-1] if s > 0 else ids, tile, trim)
     back = [b.vert((-w / 2, l / 2, .02)), b.vert((-w * .2, l / 2 + .04, h * .53)), b.vert((0, l / 2 + .1, h - .1)), b.vert((w * .2, l / 2 + .04, h * .53)), b.vert((w / 2, l / 2, .02))]
-    b.face(back, trim)
-    b.face(back[::-1], tile)
+    cloth(b, back[::-1], tile, trim)
     for y in (-l / 2 - .1, l / 2 + .06):
         b.tube((0, y, 0), (0, y, h + .12), .035, .03, "wood_light", 5)
     b.box((0, .2, .06), (1.5, 2.3, .1), "canvas_dark")

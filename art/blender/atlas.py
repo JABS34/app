@@ -1,4 +1,5 @@
 """Paints the shared colour atlas used by every BERNEOX model (original, procedural)."""
+import math
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -14,7 +15,7 @@ TILES = [
     ("wood_green", "#5B7556", "plank", .22), ("bark_pine", "#6A4835", "bark", .34), ("bark_grey", "#7A7068", "bark", .30), ("bark_dark", "#47332B", "bark", .32),
     ("bark_birch", "#E4DDD0", "birch", .30), ("rope", "#BFA26E", "weave", .22), ("log_side", "#7A5338", "bark", .22), ("wood_burnt", "#2F2624", "plank", .30),
     # Foliage
-    ("pine_dark", "#1E4B3D", "needles", .26), ("pine_mid", "#2F6B52", "needles", .26), ("pine_light", "#4C8E64", "needles", .26), ("pine_tip", "#7FB070", "needles", .22),
+    ("pine_dark", "#1F4C3D", "needles", .15), ("pine_mid", "#2F6A50", "needles", .15), ("pine_light", "#437F5B", "needles", .15), ("pine_tip", "#669A63", "needles", .14),
     ("leaf_dark", "#3A6230", "leaves", .13), ("leaf_mid", "#558A3E", "leaves", .13), ("leaf_light", "#7FB04C", "leaves", .13), ("leaf_tip", "#B4CC62", "leaves", .13),
     ("gold_dark", "#9A6326", "leaves", .13), ("gold_mid", "#CC8E32", "leaves", .13), ("gold_light", "#E9B94F", "leaves", .13), ("red_dark", "#8B3527", "leaves", .13),
     ("red_mid", "#C2532F", "leaves", .13), ("red_light", "#E27F45", "leaves", .13), ("dry_grass", "#B89D5C", "needles", .24), ("moss", "#6C8E4A", "leaves", .18),
@@ -185,6 +186,34 @@ def forest_floor(color_path, normal_path, size=1024):
     normal = np.dstack((-slope_x, slope_y, np.ones_like(height)))
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
     Image.fromarray(((normal * .5 + .5) * 255).astype("uint8")).save(normal_path)
+
+
+def ground_grain(path, size=512):
+    """Three patterns of the ground in one picture: grass in red, earth in green and fallen leaves in blue."""
+    rng = np.random.default_rng(41)
+    y, x = np.mgrid[0:size, 0:size].astype(float)
+
+    def strokes(count, length, width, spread):
+        """Short brush strokes that repeat without a seam, the later ones on top."""
+        field, height = np.full((size, size), .5), np.zeros((size, size))
+        for i in range(count):
+            cx, cy, angle = rng.uniform(0, size), rng.uniform(0, size), rng.normal(math.pi / 2, spread)
+            reach = int(length + 3)
+            rows, columns = (np.arange(int(c) - reach, int(c) + reach + 1) for c in (cy, cx))
+            gx, gy = np.meshgrid(columns - cx, rows - cy)
+            along, across = gx * math.cos(angle) + gy * math.sin(angle), -gx * math.sin(angle) + gy * math.cos(angle)
+            inside = np.clip(1.2 - np.abs(across) / width - (along / length) ** 2, 0, 1)
+            area = np.ix_(rows % size, columns % size)
+            tone = rng.uniform(.18, .95)
+            field[area] = field[area] * (1 - inside) + (tone + along / length * .12) * inside
+        return field
+
+    grass = strokes(5200, 17, 3.2, .55)
+    leaves = strokes(1500, 11, 6.0, 2.0)
+    broad, pebbles = seamless(rng, size, 1.7, 3), seamless(rng, size, .8, 24)
+    earth = .5 + broad * .13 + np.where(pebbles > 1.55, .32, 0) - np.where(pebbles < -1.7, .22, 0)
+    picture = np.clip(np.dstack((grass, earth, leaves)), 0, 1)
+    Image.fromarray((picture * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(.6)).save(path)
 
 
 def tile_rect(name, inset=.06):

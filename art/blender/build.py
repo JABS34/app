@@ -30,6 +30,7 @@ ATLAS = os.path.join(OUT, "Materials", "Props_Atlas.png")
 GLOW = os.path.join(OUT, "Materials", "Props_Glow.png")
 FACTS = os.path.join(OUT, "World", "Places.json")
 FLOOR = os.path.join(OUT, "Materials", "ForestFloor.png")
+GRAIN = os.path.join(OUT, "Materials", "Ground_Grain.png")
 FLOOR_NORMAL = os.path.join(OUT, "Materials", "ForestFloor_Normal.png")
 
 
@@ -228,6 +229,7 @@ if __name__ == "__main__":
     if task in ("all", "textures"):
         atlas.build(ATLAS, GLOW)
         atlas.forest_floor(FLOOR, FLOOR_NORMAL)
+        atlas.ground_grain(GRAIN)
     everything = jobs()
     if task in ("all", "part", "models"):
         share = everything
