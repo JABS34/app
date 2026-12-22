@@ -37,6 +37,7 @@ public sealed class HudStatus : IDisposable
     private float damageFlash;
     private float messageUntil;
     private float nextTextRefresh;
+    private bool resting;
 
     public HudStatus(RectTransform parent, SurvivalSession session, Image vignette)
     {
@@ -101,8 +102,6 @@ public sealed class HudStatus : IDisposable
         session.Player.Damaged += OnDamaged;
         session.Backpack.Changed += RefreshResources;
         session.MessageShown += ShowMessage;
-        session.Horde.HordeStarted += OnHordeStarted;
-        session.Horde.HordeCleared += OnHordeCleared;
         RefreshResources();
         OnHealthChanged(session.Player.CurrentHealth, session.Player.MaximumHealth);
     }
@@ -116,9 +115,6 @@ public sealed class HudStatus : IDisposable
         }
         if (session.Inventory != null) session.Backpack.Changed -= RefreshResources;
         session.MessageShown -= ShowMessage;
-        if (session.Horde == null) return;
-        session.Horde.HordeStarted -= OnHordeStarted;
-        session.Horde.HordeCleared -= OnHordeCleared;
     }
 
     public void Tick()
@@ -139,6 +135,9 @@ public sealed class HudStatus : IDisposable
         if (Time.unscaledTime < nextTextRefresh) return;
         nextTextRefresh = Time.unscaledTime + 0.2f;
         RefreshClock();
+        bool rests = session.Player.IsByTheFire && session.Player.IsHurt;
+        if (rests && !resting) ShowMessage("Descansas junto a la hoguera", null);
+        resting = rests;
     }
 
     private void RefreshClock()
@@ -174,8 +173,6 @@ public sealed class HudStatus : IDisposable
         bubbleRect.anchoredPosition = new Vector2(0f, building ? MessageHeightWhileBuilding : MessageHeight);
 
     private void OnDamaged() => damageFlash = 1f;
-    private void OnHordeStarted(int round) => ShowMessage("Llega la horda " + round, null);
-    private void OnHordeCleared(int round) => ShowMessage("Superaste la horda " + round, null);
 
     private void ShowMessage(string text, ItemId? item)
     {

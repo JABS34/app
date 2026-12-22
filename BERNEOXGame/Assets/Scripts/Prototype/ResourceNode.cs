@@ -25,6 +25,7 @@ public sealed class ResourceNode : SurvivalInteractable
 
     public ItemId Resource => resource;
     public override string Verb => verb;
+    public override string Icon => HudFormat.Icon(resource);
     public override float InteractionRange => reach;
     public override float RepeatSeconds => UsesRightTool(SurvivalSession.Current) ? 0.45f : 0.6f;
 
@@ -53,6 +54,10 @@ public sealed class ResourceNode : SurvivalInteractable
     {
         effortLeft -= UsesRightTool(session) ? 2 : 1;
         BerneoxSound.Play(WorkSound, 0.75f, 0.1f);
+        Vector3 side = session.Player.transform.position - transform.position;
+        side.y = 0f;
+        if (SurvivalParticles.Current != null)
+            SurvivalParticles.Current.Chips(transform.position + side.normalized * 0.45f + Vector3.up * (topples ? 1.1f : 0.5f), resource);
         if (effortLeft > 0)
         {
             Play(session, Shake());
@@ -154,6 +159,13 @@ public sealed class ResourceNode : SurvivalInteractable
             visuals.rotation = Quaternion.AngleAxis(86f * t * t * t, axis) * start;
             yield return null;
         }
+        if (SurvivalParticles.Current != null)
+        {
+            Vector3 crown = transform.position + away.normalized * 2.6f;
+            SurvivalParticles.Current.Shed(crown);
+            SurvivalParticles.Current.Dust(crown, 6, 1.6f);
+        }
+        PrototypeFollowCamera.Shake(0.09f);
         yield return new WaitForSeconds(0.35f);
         visuals.gameObject.SetActive(false);
         ResetPose();

@@ -3,7 +3,8 @@ Renders the 3D part of the exported frames with Blender, as an approximation of 
 
     python tools/playtest/view.py <folder> [frame ...]      needs the `bpy` module (Blender 5.x)
 
-Lights, fog and materials follow the Unity values, but the picture is not made by URP.
+Lights, haze, sky and ground repeat the formulas of Assets/Shaders with the values that the scripts
+write, but the picture is not made by Unity: shadows, edges and anti-aliasing will look different.
 """
 import glob
 import json
@@ -12,19 +13,25 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ASSETS = os.path.join(HERE, "../../BERNEOXGame/Assets/Resources/BERNEOX/Materials")
 sys.path.insert(0, os.path.join(HERE, "../../art/blender"))
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
+import animals  # noqa: E402
 import build  # noqa: E402
 import characters  # noqa: E402
 import props  # noqa: E402
+import structures  # noqa: E402
 
 SCALE = float(os.environ.get("VIEW_SCALE", "0.5"))
 SAMPLES = int(os.environ.get("VIEW_SAMPLES", "24"))
+# Camera set by hand: "x,y,z,yaw,pitch[,field of view]" in the coordinates of the game.
+EYE = [float(v) for v in os.environ["VIEW_FROM"].split(",")] if "VIEW_FROM" in os.environ else None
 TO_BLENDER = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], dtype=float)      # Unity world to Blender world
 TO_UNITY = np.array([[-1, 0, 0], [0, 0, 1], [0, -1, 0]], dtype=float)      # Blender model to Unity model
+SEEN = 75       # Metres after which small and simple things are left out.
 
 
 def linear(color):
@@ -38,63 +45,233 @@ def place(values, model=False):
     return Matrix([list(turn[i]) + [(TO_BLENDER @ m[:, 3])[i]] for i in range(3)] + [[0, 0, 0, 1]])
 
 
+class Paint:
+    """Short way to write formulas with the nodes of a material."""
+
+    def __init__(self, material):
+        self.nodes, self.links = material.node_tree.nodes, material.node_tree.links
+
+    def set(self, socket, value):
+        if isinstance(value, bpy.types.NodeSocket):
+            self.links.new(value, socket)
+        elif isinstance(value, (list, tuple)) and socket.type == "RGBA":
+            socket.default_value = list(value[:3]) + [1]
+        else:
+            socket.default_value = value
+
+    def math(self, operation, *values, clamp=False):
+        node = self.nodes.new("ShaderNodeMath")
+        node.operation, node.use_clamp = operation, clamp
+        for socket, value in zip(node.inputs, values):
+            self.set(socket, value)
+        return node.outputs[0]
+
+    def smooth(self, low, high, value):
+        node = self.nodes.new("ShaderNodeMapRange")
+        node.interpolation_type = "SMOOTHSTEP"
+        self.set(node.inputs["Value"], value)
+        node.inputs["From Min"].default_value, node.inputs["From Max"].default_value = low, high
+        return node.outputs["Result"]
+
+    def mix(self, amount, a, b):
+        node = self.nodes.new("ShaderNodeMix")
+        node.data_type = "RGBA"
+        self.set(node.inputs[0], amount)
+        self.set(node.inputs[6], a)
+        self.set(node.inputs[7], b)
+        return node.outputs[2]
+
+    def scaled(self, color, amount):
+        node = self.nodes.new("ShaderNodeVectorMath")
+        node.operation = "SCALE"
+        self.set(node.inputs[0], color)
+        self.set(node.inputs["Scale"], amount)
+        return node.outputs[0]
+
+    def split(self, color):
+        node = self.nodes.new("ShaderNodeSeparateColor")
+        self.links.new(color, node.inputs[0])
+        return node.outputs[0], node.outputs[1], node.outputs[2]
+
+    def texture(self, path, where, repeat=True, data=True):
+        node = self.nodes.new("ShaderNodeTexImage")
+        node.image = bpy.data.images.load(path, check_existing=True)
+        node.image.colorspace_settings.name = "Non-Color" if data else "sRGB"
+        node.extension = "REPEAT" if repeat else "EXTEND"
+        self.links.new(where, node.inputs[0])
+        return node
+
+    def position(self, scale, offset=0, swap=False):
+        """Position in the forest, which is the same as in Unity apart from the vertical axis."""
+        where, node = self.nodes.new("ShaderNodeNewGeometry"), self.nodes.new("ShaderNodeVectorMath")
+        node.operation = "MULTIPLY_ADD"
+        node.inputs[1].default_value, node.inputs[2].default_value = (scale,) * 3, (offset,) * 3
+        source = where.outputs["Position"]
+        if swap:
+            apart, join = self.nodes.new("ShaderNodeSeparateXYZ"), self.nodes.new("ShaderNodeCombineXYZ")
+            self.links.new(source, apart.inputs[0])
+            self.links.new(apart.outputs[0], join.inputs[1])
+            self.links.new(apart.outputs[1], join.inputs[0])
+            source = join.outputs[0]
+        self.links.new(source, node.inputs[0])
+        return node.outputs[0]
+
+
 class Stage:
     def __init__(self, data):
         self.data, self.materials, self.meshes, self.models = data, {}, {}, {}
         self.atlas = build.reset()
+        self.globals = data["globals"]
+        self.sun = Vector(TO_BLENDER @ np.array(self.globals["_BerneoxSunWay"][:3])) if "_BerneoxSunWay" in self.globals else None
 
-    # -- materials: a plain diffuse surface mixed with the linear fog of the scene ------------
-    def finish(self, material, shader):
-        nodes, links, fog = material.node_tree.nodes, material.node_tree.links, self.data["fog"]
-        output = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
-        if not fog["on"]:
-            links.new(shader.outputs[0], output.inputs["Surface"])
+    # -- materials ----------------------------------------------------------------------------
+    def finish(self, material, surface):
+        """BerneoxHaze over what a material already does."""
+        output = next(n for n in material.node_tree.nodes if n.type == "OUTPUT_MATERIAL")
+        if "_BerneoxFog" not in self.globals:
+            material.node_tree.links.new(surface, output.inputs["Surface"])
             return
-        distance, ramp = nodes.new("ShaderNodeCameraData"), nodes.new("ShaderNodeMapRange")
-        ramp.inputs["From Min"].default_value, ramp.inputs["From Max"].default_value = fog["start"], fog["end"]
-        ray, only = nodes.new("ShaderNodeLightPath"), nodes.new("ShaderNodeMath")
-        only.operation = "MULTIPLY"
-        glow, mix = nodes.new("ShaderNodeEmission"), nodes.new("ShaderNodeMixShader")
-        glow.inputs["Color"].default_value = linear(fog["color"])
-        links.new(distance.outputs["View Z Depth"], ramp.inputs["Value"])
-        links.new(ramp.outputs["Result"], only.inputs[0])
-        links.new(ray.outputs["Is Camera Ray"], only.inputs[1])
-        links.new(only.outputs[0], mix.inputs[0])
-        links.new(shader.outputs[0], mix.inputs[1])
-        links.new(glow.outputs[0], mix.inputs[2])
-        links.new(mix.outputs[0], output.inputs["Surface"])
+        p = Paint(material)
+        start, slope, most, _ = self.globals["_BerneoxFog"]
+        camera, ray, where = p.nodes.new("ShaderNodeCameraData"), p.nodes.new("ShaderNodeLightPath"), p.nodes.new("ShaderNodeNewGeometry")
+        amount = p.math("MINIMUM", p.math("MULTIPLY", p.math("SUBTRACT", camera.outputs["View Distance"], start), slope, clamp=True), most)
+        amount = p.math("MULTIPLY", p.math("MULTIPLY", amount, amount), p.math("SUBTRACT", 3, p.math("MULTIPLY", amount, 2)))
+        dot = p.nodes.new("ShaderNodeVectorMath")
+        dot.operation = "DOT_PRODUCT"
+        p.links.new(where.outputs["Incoming"], dot.inputs[0])
+        dot.inputs[1].default_value = -self.sun
+        sun_fog = self.globals["_BerneoxSunFog"]
+        towards = p.math("MULTIPLY", p.math("POWER", p.math("MAXIMUM", dot.outputs["Value"], 0), 3), sun_fog[3])
+        glow, mix = p.nodes.new("ShaderNodeEmission"), p.nodes.new("ShaderNodeMixShader")
+        p.set(glow.inputs["Color"], p.mix(towards, self.globals["_BerneoxFogColor"][:3], sun_fog[:3]))
+        p.links.new(p.math("MULTIPLY", amount, ray.outputs["Is Camera Ray"]), mix.inputs[0])
+        p.links.new(surface, mix.inputs[1])
+        p.links.new(glow.outputs[0], mix.inputs[2])
+        p.links.new(mix.outputs[0], output.inputs["Surface"])
 
     def material(self, info):
         key = json.dumps(info, sort_keys=True)
         if key in self.materials:
             return self.materials[key]
-        material = bpy.data.materials.new(info["name"] if info else "None")
+        name = info["name"] if info else "None"
+        material = bpy.data.materials.new(name)
         material.use_nodes = True
-        nodes, links = material.node_tree.nodes, material.node_tree.links
-        shader = nodes["Principled BSDF"]
+        self.materials[key] = material
+        shader = material.node_tree.nodes["Principled BSDF"]
         shader.inputs["Roughness"].default_value = 1
         shader.inputs["Specular IOR Level"].default_value = 0
-        color = linear(info["color"]) if info else [1, 0, 1, 1]
-        shader.inputs["Base Color"].default_value = color
-        if info and info["texture"]:
-            image, tint, mapping, where = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeMix"), nodes.new("ShaderNodeMapping"), nodes.new("ShaderNodeTexCoord")
-            image.image = bpy.data.images.load(info["texture"], check_existing=True)
-            tint.data_type, tint.blend_type = "RGBA", "MULTIPLY"
-            tint.inputs[0].default_value = 1
-            mapping.inputs["Scale"].default_value = (info["tiling"],) * 3
-            links.new(where.outputs["UV"], mapping.inputs["Vector"])
-            links.new(mapping.outputs["Vector"], image.inputs["Vector"])
-            links.new(image.outputs["Color"], tint.inputs[6])
-            tint.inputs[7].default_value = color
-            links.new(tint.outputs[2], shader.inputs["Base Color"])
-        if info and any(info["emission"][:3]):
-            shader.inputs["Emission Color"].default_value = linear([min(1, c) for c in info["emission"]])
-            shader.inputs["Emission Strength"].default_value = max(1, max(info["emission"][:3]))
-        if info and info["color"][3] < .99:
-            shader.inputs["Alpha"].default_value = info["color"][3]
-        self.finish(material, shader)
-        self.materials[key] = material
+        p = Paint(material)
+        if name == "Ground":
+            p.links.new(self.ground(p), shader.inputs["Base Color"])
+        elif name == "Water":
+            self.finish(material, self.water(p, shader))
+            return material
+        elif name == "Spark":
+            self.spark(p, material)
+            return material
+        else:
+            color = linear(info["color"]) if info else [1, 0, 1, 1]
+            shader.inputs["Base Color"].default_value = color
+            if info and info["texture"]:
+                where = p.nodes.new("ShaderNodeTexCoord")
+                image = p.texture(info["texture"], p.scaled(where.outputs["UV"], info["tiling"]), data=False)
+                tint = p.nodes.new("ShaderNodeMix")
+                tint.data_type, tint.blend_type = "RGBA", "MULTIPLY"
+                tint.inputs[0].default_value = 1
+                p.links.new(image.outputs[0], tint.inputs[6])
+                tint.inputs[7].default_value = color
+                p.links.new(tint.outputs[2], shader.inputs["Base Color"])
+            if info and any(info["emission"][:3]):
+                shader.inputs["Emission Color"].default_value = linear([min(1, c) for c in info["emission"]])
+                shader.inputs["Emission Strength"].default_value = max(1, max(info["emission"][:3]))
+            if info and info["color"][3] < .99:
+                shader.inputs["Alpha"].default_value = info["color"][3]
+        self.finish(material, shader.outputs[0])
         return material
+
+    def flashed(self, amount):
+        """The atlas while a body flashes because of a blow."""
+        if amount < .02:
+            return self.atlas
+        key = "flash %.2f" % amount
+        if key not in self.materials:
+            material = self.materials[key] = self.atlas.copy()
+            p = Paint(material)
+            output = next(n for n in p.nodes if n.type == "OUTPUT_MATERIAL")
+            white, mix = p.nodes.new("ShaderNodeEmission"), p.nodes.new("ShaderNodeMixShader")
+            mix.inputs[0].default_value = amount
+            before = output.inputs["Surface"].links[0].from_socket
+            p.links.new(before, mix.inputs[1])
+            p.links.new(white.outputs[0], mix.inputs[2])
+            p.links.new(mix.outputs[0], output.inputs["Surface"])
+        return self.materials[key]
+
+    def ground(self, p):
+        """The same recipe as Ground.shader."""
+        info = self.data["ground"]
+        c = {k: linear(v) for k, v in info["values"].items() if isinstance(v, list)}
+        size, grain_size = info["values"]["_MapSize"], info["values"]["_GrainSize"]
+        path = info["map"] if os.path.isabs(info["map"]) else os.path.join(self.data["folder"], info["map"])
+        cover = p.texture(path, p.position(1 / size, .5), repeat=False)
+        earth_map, litter_map, shade_map = p.split(cover.outputs[0])
+        grain_path = os.path.join(ASSETS, "Ground_Grain.png")
+        grass, soil, leaf = p.split(p.texture(grain_path, p.position(1 / grain_size)).outputs[0])
+        wide_grass, wide_soil, _ = p.split(p.texture(grain_path, p.position(1 / (grain_size * 3.7), swap=True)).outputs[0])
+
+        def sum_of(a, ka, b, kb):
+            return p.math("ADD", p.math("MULTIPLY", a, ka), p.math("MULTIPLY", b, kb), clamp=True)
+
+        fresh = p.mix(sum_of(grass, .75, wide_grass, .35), c["_GrassDark"], c["_GrassLight"])
+        dry = p.mix(grass, c["_GrassDark"], c["_GrassDry"])
+        color = p.mix(p.math("ADD", cover.outputs[1], p.math("MULTIPLY", p.math("SUBTRACT", wide_soil, .5), .5), clamp=True), dry, fresh)
+        litter = p.smooth(.35, .75, p.math("ADD", litter_map, p.math("MULTIPLY", p.math("SUBTRACT", leaf, .5), .7)))
+        color = p.mix(litter, color, p.mix(leaf, c["_LeafDark"], c["_LeafLight"]))
+        trodden = p.smooth(.38, .62, p.math("ADD", earth_map, p.math("MULTIPLY", p.math("SUBTRACT", grass, .5), .45)))
+        color = p.mix(trodden, color, p.mix(sum_of(soil, .8, wide_soil, .25), c["_EarthDark"], c["_EarthLight"]))
+        return p.scaled(color, p.math("SUBTRACT", 1, p.math("MULTIPLY", shade_map, .62)))
+
+    def water(self, p, shader):
+        colors = p.nodes.new("ShaderNodeVertexColor")
+        colors.layer_name = "Color"
+        shore, _, _ = p.split(colors.outputs[0])
+        facing = p.nodes.new("ShaderNodeLayerWeight")
+        facing.inputs[0].default_value = .5
+        color = p.mix(p.math("MULTIPLY", shore, shore), (.02, .10, .16), (.10, .32, .28))
+        foam = p.math("MULTIPLY", p.smooth(.80, .95, shore), .6)
+        p.links.new(p.mix(foam, color, (.75, .9, .86)), shader.inputs["Base Color"])
+        mirror, mix = p.nodes.new("ShaderNodeEmission"), p.nodes.new("ShaderNodeMixShader")
+        p.set(mirror.inputs[0], self.globals["_BerneoxFogColor"][:3])
+        p.links.new(p.math("MULTIPLY", p.math("POWER", facing.outputs["Facing"], 2), .55), mix.inputs[0])
+        p.links.new(shader.outputs[0], mix.inputs[1])
+        p.links.new(mirror.outputs[0], mix.inputs[2])
+        return mix.outputs[0]
+
+    def spark(self, p, material):
+        """Spark.shader: colours already multiplied by how much they cover."""
+        colors, form = p.nodes.new("ShaderNodeVertexColor"), p.nodes.new("ShaderNodeAttribute")
+        colors.layer_name, form.attribute_name = "Color", "Form"
+        apart = p.nodes.new("ShaderNodeSeparateXYZ")
+        p.links.new(form.outputs["Vector"], apart.inputs[0])
+        x, y, kind = apart.outputs
+        away = p.math("SQRT", p.math("ADD", p.math("MULTIPLY", x, x), p.math("MULTIPLY", y, y)))
+        soft = p.math("POWER", p.math("SUBTRACT", 1, away, clamp=True), 1.5)
+        blade = p.math("SQRT", p.math("ADD", p.math("MULTIPLY", x, x), p.math("MULTIPLY", p.math("MULTIPLY", y, y), 5)))
+        leaf = p.math("SUBTRACT", 1, p.smooth(.8, 1, blade))
+        ring = p.math("SUBTRACT", 1, p.math("MULTIPLY", p.math("ABSOLUTE", p.math("SUBTRACT", away, .86)), 9), clamp=True)
+        is_leaf = p.math("COMPARE", kind, 1, .4)
+        is_ring = p.math("COMPARE", kind, 2, .4)
+        is_soft = p.math("COMPARE", kind, 0, .4)
+        level = p.math("ADD", p.math("ADD", p.math("MULTIPLY", soft, is_soft), p.math("MULTIPLY", leaf, is_leaf)), p.math("MULTIPLY", ring, is_ring))
+        light, clear, both = p.nodes.new("ShaderNodeEmission"), p.nodes.new("ShaderNodeBsdfTransparent"), p.nodes.new("ShaderNodeAddShader")
+        p.links.new(p.scaled(colors.outputs[0], level), light.inputs[0])
+        rest = p.nodes.new("ShaderNodeCombineColor")
+        covered = p.math("SUBTRACT", 1, p.math("MULTIPLY", colors.outputs[1], level), clamp=True)
+        for socket in rest.inputs[:3]:
+            p.links.new(covered, socket)
+        p.links.new(rest.outputs[0], clear.inputs[0])
+        p.links.new(light.outputs[0], both.inputs[0])
+        p.links.new(clear.outputs[0], both.inputs[1])
+        p.links.new(both.outputs[0], next(n for n in p.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
 
     # -- geometry -----------------------------------------------------------------------------
     def primitive(self, shape):
@@ -131,19 +308,30 @@ class Stage:
                 for loop in mesh.loops:
                     p = mesh.vertices[loop.vertex_index].co
                     layer.data[loop.index].uv = (p.x * .5, p.y * .5 + p.z * .3)
+                if saved["colors"]:
+                    mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.array(saved["colors"], dtype=np.float32).ravel())
+                if saved["forms"]:
+                    mesh.attributes.new("Form", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.array(saved["forms"], dtype=np.float32).ravel())
+                if shape_is_ground(points):
+                    mesh.shade_smooth()
             else:
                 mesh = self.primitive(shape)
             self.meshes[shape] = mesh
         return self.meshes[shape]
 
     def model(self, name, distance):
+        extra = ()
         if name.startswith("Item_"):
-            function, extra = props.ITEMS[name[5:]], ()
+            function = props.ITEMS[name[5:]]
         elif name.startswith("Shelter_"):
-            function, extra = props.SHELTER[name[8:]], ()
+            function = props.SHELTER[name[8:]]
+        elif name in structures.PLACES:
+            function = structures.PLACES[name]
         else:
-            function = props.SCENERY[name][0]
-            extra = (distance > 27 and props.SCENERY[name][1],)
+            plain = name[:-5] if name.endswith("_LOD1") else name
+            function, levels = props.SCENERY[plain]
+            extra = (levels and (distance > 27 or plain != name),)
+            name = plain
         key = (name,) + extra
         if key not in self.models:
             item = props.make(name, function, self.atlas, *extra)
@@ -162,34 +350,54 @@ class Stage:
         item.matrix_world = matrix
         return item
 
+    def is_seen(self, matrix, margin=8):
+        gap = matrix.translation - self.eye
+        return gap.length < SEEN and (gap.length < 25 or gap.dot(self.look) > -margin)
+
     def build(self):
         data = self.data
-        eye = Vector(data["camera"]["position"])
+        self.eye, self.look = (Vector(TO_BLENDER @ np.array(data["camera"][k])) for k in ("position", "forward"))
         nodes = self.atlas.node_tree.nodes
-        self.finish(self.atlas, nodes["Principled BSDF"])
         nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0
+        night = self.globals.get("_BerneoxFog", (0, 0, 0, 1))[3]
+        nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 2.2 * (.45 + .55 * night)
+        self.finish(self.atlas, nodes["Principled BSDF"].outputs[0])
         for info in data["meshes"]:
+            parts = data["shapes"].get(info["shape"], {}).get("parts")
+            if parts:
+                for part in parts:
+                    matrix = place(part["matrix"], True)
+                    if self.is_seen(matrix) and (part["model"].endswith("_LOD1") or (matrix.translation - self.eye).length < 42):
+                        self.add(self.model(part["model"], 0), matrix, self.atlas).visible_shadow = False
+                continue
             item = self.add(self.mesh(info["shape"]), place(info["matrix"]), self.material(info["material"]))
             item.visible_camera = not (info["material"] and info["material"]["onlyShadow"])
+            item.visible_shadow = info["material"] is None or info["material"]["name"] != "Spark"
         rigs = {}
         for info in data["models"]:
             if info["heldBy"] is not None:
                 continue
             matrix = place(info["matrix"], True)
-            if info["model"] in characters.CHARACTERS:
+            if not self.is_seen(matrix, 14):
+                continue
+            flash = info["material"]["flash"] if info["material"] else 0
+            if info["model"] in characters.CHARACTERS or info["model"] in animals.ANIMALS:
                 before = set(bpy.data.actions)
-                rig, mesh = characters.make(info["model"], self.atlas)
+                rig, mesh = characters.make(info["model"], self.atlas) if info["model"] in characters.CHARACTERS else animals.ANIMALS[info["model"]](self.atlas)
+                if flash > .02:
+                    mesh.data.materials[0] = self.flashed(flash)
                 clips = {a.name.split(".")[0]: a for a in bpy.data.actions if a not in before}
                 clip = clips[info["clip"] or "Idle"]
                 rig.animation_data.action = clip
                 length = clip.frame_end - clip.frame_start
                 at = info["time"] * characters.FPS
-                pose_at(rig, clip, clip.frame_start + (min(at, length) if info["clip"] in ("Die", "Attack", "Shoot", "Interact", "Hit") else at % length))
+                once = info["clip"] in ("Die", "Attack", "Attack2", "Heavy", "Shoot", "Interact", "Hit", "Rise", "Roar", "Slam", "Dodge")
+                pose_at(rig, clip, clip.frame_start + (min(at, length) if once else at % length))
                 rig.matrix_world = matrix
                 rigs[tuple(round(v, 3) for v in info["matrix"])] = rig
             else:
-                distance = (Vector((info["matrix"][3], info["matrix"][7], info["matrix"][11])) - eye).length
-                special = info["material"] and info["material"]["name"] not in ("Props",)
+                distance = (matrix.translation - self.eye).length
+                special = info["material"] and info["material"]["name"] not in ("Props", "Leaves", "Body")
                 item = self.add(self.model(info["model"], distance), matrix, self.material(info["material"]) if special else self.atlas)
                 item.visible_camera = not (info["material"] and info["material"]["onlyShadow"])
         bpy.context.view_layer.update()
@@ -202,6 +410,67 @@ class Stage:
             turn = Matrix((x, -z, y)).transposed().to_4x4()
             turn.translation = bone.translation
             self.add(self.model(info["model"], 0), turn, self.atlas)
+
+    # -- the picture --------------------------------------------------------------------------
+    def sky(self, nodes, links):
+        """What Sky.shader paints, as a panorama that only the camera sees."""
+        info = self.data["sky"]
+        c = {k: np.array(linear(v)[:3]) for k, v in info.items() if isinstance(v, list)}
+        wide, tall = 4096, 1024
+        u, v = np.meshgrid((np.arange(wide) + .5) / wide, (np.arange(tall) + .5) / tall)
+        around, up = -(u - .5) * 2 * math.pi, (v - .5) * math.pi
+        x, z, height = np.cos(up) * np.cos(around), np.cos(up) * np.sin(around), np.sin(up)      # Unity axes.
+
+        def smooth(a, b, value):
+            t = np.clip((value - a) / (b - a), 0, 1)
+            return t * t * (3 - 2 * t)
+
+        def lerp(a, b, t):
+            return a + (b - a) * t[..., None]
+
+        def random(i, j):
+            value = np.sin(i * 12.9898 + j * 78.233) * 43758.5453
+            return value - np.floor(value)
+
+        def noise(a, b):
+            i, j = np.floor(a), np.floor(b)
+            p, q = a - i, b - j
+            p, q = p * p * (3 - 2 * p), q * q * (3 - 2 * q)
+            low, high = random(i, j) * (1 - p) + random(i + 1, j) * p, random(i, j + 1) * (1 - p) + random(i + 1, j + 1) * p
+            return low * (1 - q) + high * q
+
+        color = lerp(np.broadcast_to(c["_Horizon"], (tall, wide, 3)), c["_Middle"], smooth(0, .22, height))
+        color = lerp(color, c["_Top"], smooth(.14, .75, height))
+        dome_x, dome_z = x / (1 + np.maximum(height, 0)) * 42, z / (1 + np.maximum(height, 0)) * 42
+        i, j = np.floor(dome_x), np.floor(dome_z)
+        chance = random(i, j)
+        heart_x, heart_z = .2 + .6 * random(i + 7.1, j + 7.1), .2 + .6 * random(i + 3.7, j + 3.7)
+        star = np.clip(1 - np.hypot(dome_x - i - heart_x, dome_z - j - heart_z) * 9, 0, 1) * (chance > .72)
+        color = color + (star * chance * smooth(.05, .35, height) * info["_Stars"])[..., None]
+        way = self.globals["_BerneoxSunWay"]
+        facing = np.clip(x * way[0] + height * way[1] + z * way[2], 0, 1)
+        disc = smooth(1 - info["_SunSize"] * .055, 1 - info["_SunSize"] * .045, facing)
+        halo = (facing ** 24 * .45 + facing ** 5 * .16) * info["_Halo"]
+        color = color + c["_Sun"] * halo[..., None]
+        color = lerp(color, c["_Sun"] * 1.5, disc)
+        under, drift = np.maximum(height + .12, .05), self.globals["_BerneoxWind"][2] * .006
+        a, b = x / under * 1.1 + drift, z / under * 1.1 + drift
+        puff = noise(a, b) * .62 + noise(a * 2.3 + 5, b * 2.3 + 5) * .38
+        cloud = smooth(.52, .80, puff) * smooth(.03, .20, height) * info["_Clouds"]
+        color = lerp(color, c["_CloudColor"] + c["_Sun"] * halo[..., None] * .6, cloud * .8)
+        angle = np.arctan2(x, z)
+        far = .055 + np.sin(angle * 3 + .6) * .022 + np.sin(angle * 7 + 2.1) * .012 + np.sin(angle * 17) * .004
+        color = lerp(color, c["_Horizon"] * .25 + c["_FarHills"] * .75, 1 - smooth(far - .003, far + .003, height))
+        saw = np.abs(angle * 27 - np.floor(angle * 27) - .5) * 2
+        tip = np.abs(angle * 43 + .3 - np.floor(angle * 43 + .3) - .5) * 2
+        near = .012 + np.sin(angle * 5 + 1) * .010 + (1 - saw) * .012 + (1 - tip) * .008
+        color = lerp(color, c["_NearHills"], 1 - smooth(near - .002, near + .002, height))
+        color = lerp(color, np.array(self.globals["_BerneoxFogColor"][:3]), 1 - smooth(-.03, .03, height))
+        image = bpy.data.images.new("Sky", wide, tall, float_buffer=True, is_data=True)
+        image.pixels.foreach_set(np.dstack([color, np.ones((tall, wide))]).astype(np.float32).ravel())
+        node = nodes.new("ShaderNodeTexEnvironment")
+        node.image = image
+        return node.outputs[0]
 
     def render(self, path):
         data = self.data
@@ -220,13 +489,14 @@ class Stage:
                 lamp.angle = .03
             else:
                 lamp.shadow_soft_size = .15
+                lamp.use_shadow = False
             item = bpy.data.objects.new("Light", lamp)
             bpy.context.collection.objects.link(item)
             forward = Vector(TO_BLENDER @ np.array(info["forward"]))
             item.matrix_world = forward.to_track_quat("-Z", "Y").to_matrix().to_4x4()
             item.location = TO_BLENDER @ np.array(info["position"])
         nodes, links = scene.world.node_tree.nodes, scene.world.node_tree.links
-        # The camera sees the background colour; surfaces receive the three ambient colours.
+        # The camera sees the sky; surfaces receive the three ambient colours.
         where, split, ramp = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeSeparateXYZ"), nodes.new("ShaderNodeValToRGB")
         half = nodes.new("ShaderNodeMapRange")
         half.inputs["From Min"].default_value = -1
@@ -239,15 +509,23 @@ class Stage:
         ambient, seen, ray, mix = nodes["Background"], nodes.new("ShaderNodeBackground"), nodes.new("ShaderNodeLightPath"), nodes.new("ShaderNodeMixShader")
         links.new(ramp.outputs[0], ambient.inputs[0])
         ambient.inputs[1].default_value = 1
-        seen.inputs[0].default_value = linear(data["camera"]["background"])
+        if data["sky"]:
+            links.new(self.sky(nodes, links), seen.inputs[0])
+        else:
+            seen.inputs[0].default_value = linear(data["camera"]["background"])
         links.new(ray.outputs["Is Camera Ray"], mix.inputs[0])
         links.new(ambient.outputs[0], mix.inputs[1])
         links.new(seen.outputs[0], mix.inputs[2])
         links.new(mix.outputs[0], next(n for n in nodes if n.type == "OUTPUT_WORLD").inputs["Surface"])
         scene.cycles.max_bounces = 0          # URP has no indirect light
+        scene.cycles.transparent_max_bounces = 12
         scene.cycles.use_denoising = True
         scene.render.filepath = path
         bpy.ops.render.render(write_still=True)
+
+
+def shape_is_ground(points):
+    return len(points) > 30 and np.ptp(points[:, 0]) > 15
 
 
 def pose_at(rig, clip, frame):
@@ -260,11 +538,21 @@ def pose_at(rig, clip, frame):
         values[curve.array_index] = curve.evaluate(frame)
 
 
+def look_from(data, x, y, z, yaw, pitch, angle=60):
+    yaw, pitch = math.radians(yaw), math.radians(pitch)
+    data["camera"].update(position=[x, y, z], fieldOfView=angle, forward=[math.sin(yaw) * math.cos(pitch), -math.sin(pitch), math.cos(yaw) * math.cos(pitch)],
+                          up=[math.sin(yaw) * math.sin(pitch), math.cos(pitch), math.cos(yaw) * math.sin(pitch)])
+
+
 if __name__ == "__main__":
     folder = os.path.abspath(sys.argv[1])
     names = sys.argv[2:] or [os.path.basename(p)[:-5] for p in sorted(glob.glob(os.path.join(folder, "*.json")))]
     for frame in names:
         with open(os.path.join(folder, frame + ".json")) as source:
-            stage = Stage(json.load(source))
+            content = json.load(source)
+        content["folder"] = folder
+        if EYE:
+            look_from(content, *EYE)
+        stage = Stage(content)
         stage.build()
-        stage.render(os.path.join(folder, frame + ".view.png"))
+        stage.render(os.path.join(folder, os.environ.get("VIEW_NAME", frame) + ".view.png"))

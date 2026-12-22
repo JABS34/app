@@ -16,11 +16,20 @@ public sealed class PrototypePlayerController : MonoBehaviour
     [SerializeField, Min(0f)] private float staminaRecoveryPerSecond = 18f;
     [SerializeField, Min(0f)] private float staminaRecoveryDelay = 0.75f;
 
+    public const float DodgeCost = 25f;
+    public const float DodgeCooldown = 0.75f;
+    private const float DodgeSeconds = 0.55f;
+    private const float DodgeSpeed = 8.6f;
+    // The roll protects while the body is low, not while it stands up again.
+    private const float DodgeProtection = 0.4f;
     /// <summary>Share of the speed kept during a blow.</summary>
     private const float StrikingPace = 0.35f;
 
     private CharacterController controller;
     private PrototypeMeleeAttack combat;
+    private PrototypePlayerHealth health;
+    private float dodgeStarted = -100f;
+    private Vector3 dodgeWay;
     private float verticalSpeed;
     private float currentPlanarSpeed;
     private float stamina;
@@ -35,15 +44,35 @@ public sealed class PrototypePlayerController : MonoBehaviour
     public float MovementBlend { get; private set; }
     public float SprintBlend { get; private set; }
     public bool IsSprinting { get; private set; }
+    public bool IsDodging => Time.time - dodgeStarted < DodgeSeconds;
+    public bool CanDodge => stamina >= DodgeCost && Time.time - dodgeStarted >= DodgeCooldown && controller.enabled && !combat.IsStriking;
+
+    public event Action Dodged;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
         combat = GetComponent<PrototypeMeleeAttack>();
+        health = GetComponent<PrototypePlayerHealth>();
         stamina = maximumStamina;
     }
 
     public void SetSprintHeld(bool held) => sprintHeld = held;
+
+    /// <summary>Rolls where the joystick points, or straight ahead when it is at rest.</summary>
+    public bool TryDodge()
+    {
+        if (Time.timeScale <= 0f || !enabled || !CanDodge) return false;
+        Vector3 way = CameraRelativeMove(ReadMovementInput());
+        dodgeWay = way.sqrMagnitude > 0.04f ? way.normalized : transform.forward;
+        dodgeStarted = Time.time;
+        lastSprintTime = Time.time;
+        stamina -= DodgeCost;
+        transform.rotation = Quaternion.LookRotation(dodgeWay, Vector3.up);
+        health.Protect(DodgeProtection);
+        Dodged?.Invoke();
+        return true;
+    }
 
     public void Teleport(Vector3 position)
     {
@@ -56,8 +85,14 @@ public sealed class PrototypePlayerController : MonoBehaviour
     private void Update()
     {
         if (Time.timeScale <= 0f || !controller.enabled) return;
+        if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) TryDodge();
         Vector2 input = ReadMovementInput();
         Vector3 move = CameraRelativeMove(input);
+        if (IsDodging)
+        {
+            Roll();
+            return;
+        }
         bool hasMoveInput = move.sqrMagnitude > 0.001f;
         bool keyboardSprint = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
         IsSprinting = (sprintHeld || keyboardSprint) && hasMoveInput && stamina > 0.1f && controller.isGrounded;
@@ -88,11 +123,24 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
         MovementBlend = Mathf.Clamp01(currentPlanarSpeed / (moveSpeed * sprintMultiplier));
         SprintBlend = IsSprinting ? 1f : Mathf.MoveTowards(SprintBlend, 0f, Time.deltaTime * 3f);
-        if (Mathf.Abs(stamina - lastReportedStamina) >= 0.5f)
-        {
-            lastReportedStamina = stamina;
-            StaminaChanged?.Invoke(stamina, maximumStamina);
-        }
+        ReportStamina();
+    }
+
+    private void Roll()
+    {
+        IsSprinting = false;
+        float passed = (Time.time - dodgeStarted) / DodgeSeconds;
+        verticalSpeed = controller.isGrounded ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
+        controller.Move((dodgeWay * DodgeSpeed * (1f - passed * passed * passed) + Vector3.up * verticalSpeed) * Time.deltaTime);
+        currentPlanarSpeed = moveSpeed;
+        ReportStamina();
+    }
+
+    private void ReportStamina()
+    {
+        if (Mathf.Abs(stamina - lastReportedStamina) < 0.5f) return;
+        lastReportedStamina = stamina;
+        StaminaChanged?.Invoke(stamina, maximumStamina);
     }
 
     private static Vector2 ReadMovementInput()

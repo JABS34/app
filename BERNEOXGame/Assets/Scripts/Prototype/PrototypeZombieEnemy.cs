@@ -1,19 +1,30 @@
 using Berneox.Survival;
 using UnityEngine;
 
-/// <summary>Chases the player, walks around obstacles and breaks the shelter pieces in its way.</summary>
+/// <summary>
+/// Climbs out of the ground or comes from the trees, walks around houses towards the player and breaks
+/// the shelter pieces in its way. The heavy ones announce their strongest blow on the ground.
+/// </summary>
 [RequireComponent(typeof(CharacterController))]
 public sealed class PrototypeZombieEnemy : MonoBehaviour
 {
     private const float AttackGap = 0.55f;
     private const float StrikeDelay = 0.38f;
     private const float FallSeconds = 2.2f;
-    private const float WhiskerLength = 1.9f;
+    private const float WhiskerLength = 1.5f;
     private const float SenseInterval = 0.12f;
     private const float StuckSeconds = 9f;
+    private const float StaggerSeconds = 0.45f;
+    private const float RoarSeconds = 1.8f;
+    private const float SlamInterval = 5.5f;
+    private const float SlamGap = 1.5f;
+    // Share of a slam that a shelter piece receives: it reaches several at once.
+    private const float SlamOnShelter = 0.6f;
+    private const float LungeNearest = 1.6f, LungeFarthest = 4.2f, LungeInterval = 5f, LungeSeconds = 0.42f, LungeSpeed = 6.4f, LungeWarning = 0.35f;
 
     private static readonly float[] DetourAngles = { 0f, 35f, 70f, 105f };
     private static readonly RaycastHit[] Hits = new RaycastHit[8];
+    private static readonly Collider[] Near = new Collider[24];
 
     private CharacterController controller;
     private PrototypeHordeDirector director;
@@ -21,9 +32,13 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
     private CharacterController targetBody;
     private PrototypeShelterPiece obstacle;
     private ZombieStats stats;
-    private float health;
     private float nextAttackTime;
     private float strikeAt = -1f;
+    private float slamAt = -1f;
+    private float nextSlam;
+    private float nextLunge;
+    private float lungeFrom = -1f;
+    private float busyUntil;
     private float nextSense;
     private float verticalSpeed;
     private float detourSide = 1f;
@@ -35,9 +50,16 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
 
     public ZombieKind Kind { get; private set; }
     public bool IsDefeated { get; private set; } = true;
+    public float Health { get; private set; }
+    public float MaximumHealth { get; private set; }
+    /// <summary>True while it climbs out of the ground.</summary>
+    public bool IsRising { get; private set; }
+    public bool LastBlowHeavy { get; private set; }
     public float BodyRadius => controller.radius * transform.localScale.x;
 
     public event System.Action AttackStarted;
+    public event System.Action SlamStarted;
+    public event System.Action Roared;
     public event System.Action Hurt;
     public event System.Action Fell;
     /// <summary>Raised when the zombie enters play, new or reused.</summary>
@@ -46,29 +68,51 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
     private void Awake() => controller = GetComponent<CharacterController>();
 
     public void Activate(PrototypeHordeDirector owner, PrototypePlayerHealth player, ZombieKind kind,
-        float healthMultiplier, Vector3 position)
+        float healthMultiplier, Vector3 position, bool rises)
     {
         director = owner;
         target = player;
         targetBody = player.GetComponent<CharacterController>();
         Kind = kind;
         stats = ZombieStats.For(kind);
-        health = stats.Health * healthMultiplier;
+        Health = MaximumHealth = stats.Health * healthMultiplier;
         IsDefeated = false;
+        IsRising = rises;
         obstacle = null;
-        strikeAt = -1f;
+        strikeAt = slamAt = lungeFrom = -1f;
         verticalSpeed = 0f;
         hitImpulse = Vector3.zero;
         steering = Vector3.zero;
         nextSense = Time.time + Random.value * SenseInterval;
+        busyUntil = rises ? Time.time + ZombieStats.RiseSeconds : 0f;
         nextAttackTime = Time.time + 0.5f;
+        nextSlam = Time.time + 2f;
+        nextLunge = Time.time + Random.Range(1f, 3f);
         detourSide = Random.value < 0.5f ? -1f : 1f;
-        float size = kind == ZombieKind.Brute ? 1.28f : kind == ZombieKind.Runner ? 0.94f : 1f;
-        transform.localScale = Vector3.one * size;
+        transform.localScale = Vector3.one * SizeOf(kind);
         MoveTo(position);
+        Vector3 facing = player.transform.position - position;
+        facing.y = 0f;
+        if (facing.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(facing);
         enabled = true;
         name = "Zombie_" + kind;
         Activated?.Invoke();
+        if (kind == ZombieKind.Colossus)
+        {
+            busyUntil = Time.time + RoarSeconds;
+            Roared?.Invoke();
+        }
+    }
+
+    public static float SizeOf(ZombieKind kind)
+    {
+        switch (kind)
+        {
+            case ZombieKind.Colossus: return 1.62f;
+            case ZombieKind.Brute: return 1.28f;
+            case ZombieKind.Runner: return 0.94f;
+            default: return 1f;
+        }
     }
 
     private void Update()
@@ -85,31 +129,45 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
         float gap = towardPlayer.magnitude - BodyRadius - targetBody.radius;
         Vector3 direction = towardPlayer.normalized;
         bool canReachPlayer = gap <= AttackGap && target.IsAlive;
+        bool busy = Time.time < busyUntil;
+        if (IsRising && !busy) IsRising = false;
 
         if (Time.time >= nextSense)
         {
             nextSense = Time.time + SenseInterval;
             obstacle = canReachPlayer ? FindPieceAhead(direction, towardPlayer.magnitude) : FindPieceAhead(direction, BodyRadius + 0.7f);
-            steering = ChooseDirection(direction);
+            steering = ChooseDirection(FindWay(direction, towardPlayer.magnitude));
         }
 
-        bool attacking = target.IsAlive && (canReachPlayer || obstacle != null);
-        bool moving = target.IsAlive && !attacking && strikeAt < 0f;
-        Vector3 heading = attacking || steering.sqrMagnitude < 0.01f ? direction : steering;
-        if (heading.sqrMagnitude > 0.001f)
+        bool lunging = UpdateLunge(gap, busy);
+        bool attacking = !busy && !lunging && target.IsAlive && (canReachPlayer || obstacle != null);
+        bool striking = strikeAt >= 0f || slamAt >= 0f;
+        bool moving = !busy && target.IsAlive && !attacking && !striking;
+        Vector3 heading = attacking || lunging || steering.sqrMagnitude < 0.01f ? direction : steering;
+        // Once the fists go up the blow does not follow the player any more.
+        if (heading.sqrMagnitude > 0.001f && !busy && slamAt < 0f)
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(heading, Vector3.up), 8f * Time.deltaTime);
 
         verticalSpeed = controller.isGrounded && verticalSpeed < 0f ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
-        Vector3 velocity = (moving ? heading * stats.Speed : Vector3.zero) + hitImpulse + Vector3.up * verticalSpeed;
+        float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.Speed : 0f;
+        Vector3 velocity = heading * pace + hitImpulse + Vector3.up * verticalSpeed;
         controller.Move(velocity * Time.deltaTime);
         hitImpulse = Vector3.MoveTowards(hitImpulse, Vector3.zero, 9f * Time.deltaTime);
 
-        UpdateAttack(attacking, gap);
-        CheckProgress(moving);
+        if (!busy) UpdateAttack(attacking, gap);
+        CheckProgress(moving && !lunging);
     }
+
+    // ---- Blows ----------------------------------------------------------------------------------
 
     private void UpdateAttack(bool attacking, float gap)
     {
+        if (slamAt >= 0f)
+        {
+            ShowSlamRing();
+            if (Time.time >= slamAt) LandSlam();
+            return;
+        }
         if (strikeAt >= 0f)
         {
             if (Time.time < strikeAt) return;
@@ -119,10 +177,91 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
             else if (gap <= AttackGap + 0.25f) target.TakeDamage(stats.Damage);
             return;
         }
+        if (stats.SlamRadius > 0f && Time.time >= nextSlam && target.IsAlive && (gap <= SlamGap || obstacle != null))
+        {
+            nextSlam = Time.time + SlamInterval;
+            slamAt = Time.time + ZombieStats.SlamWarning;
+            SlamStarted?.Invoke();
+            return;
+        }
         if (!attacking || Time.time < nextAttackTime) return;
         nextAttackTime = Time.time + ZombieStats.AttackInterval;
         strikeAt = Time.time + StrikeDelay;
         AttackStarted?.Invoke();
+    }
+
+    private Vector3 SlamPoint => transform.position + transform.forward * (BodyRadius + stats.SlamRadius * 0.45f);
+
+    private void ShowSlamRing()
+    {
+        if (SurvivalParticles.Current == null) return;
+        float progress = 1f - Mathf.Clamp01((slamAt - Time.time) / ZombieStats.SlamWarning);
+        Vector3 point = SlamPoint;
+        point.y = 0.04f;
+        SurvivalParticles.Current.Outline(point, stats.SlamRadius, BerneoxPalette.Ember, 0.9f);
+        SurvivalParticles.Current.Outline(point, stats.SlamRadius * progress, BerneoxPalette.Ember, 0.6f);
+        SurvivalParticles.Current.Glow(point, stats.SlamRadius * 1.1f, BerneoxPalette.Ember, 0.35f * progress);
+    }
+
+    private void LandSlam()
+    {
+        slamAt = -1f;
+        nextAttackTime = Time.time + ZombieStats.AttackInterval;
+        busyUntil = Time.time + 0.55f;
+        Vector3 point = SlamPoint;
+        Vector3 offset = target.transform.position - point;
+        offset.y = 0f;
+        if (offset.magnitude <= stats.SlamRadius + targetBody.radius * 0.5f && obstacle == null) target.TakeDamage(stats.SlamDamage);
+        int count = Physics.OverlapSphereNonAlloc(point, stats.SlamRadius, Near, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        PrototypeShelterPiece last = null;
+        for (int i = 0; i < count; i++)
+        {
+            PrototypeShelterPiece piece = Near[i].GetComponentInParent<PrototypeShelterPiece>();
+            // The colliders of one piece come together, so this is enough not to hit it twice.
+            if (piece == null || piece == last) continue;
+            last = piece;
+            piece.TakeDamage(stats.SlamDamage * stats.StructureDamageMultiplier * SlamOnShelter);
+        }
+        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Shock(point, stats.SlamRadius);
+        BerneoxSound.PlayAt(Sfx.Slam, point, Kind == ZombieKind.Colossus ? 1f : 0.75f);
+        float distance = (target.transform.position - point).magnitude;
+        PrototypeFollowCamera.Shake(Mathf.Clamp01(1.2f - distance / 16f) * (Kind == ZombieKind.Colossus ? 0.4f : 0.22f));
+    }
+
+    /// <summary>Runners crouch for a moment and jump forward when the player is just out of reach.</summary>
+    private bool UpdateLunge(float gap, bool busy)
+    {
+        if (Kind != ZombieKind.Runner || busy) return false;
+        if (lungeFrom >= 0f)
+        {
+            float passed = Time.time - lungeFrom;
+            if (passed < LungeWarning) return false;
+            if (passed < LungeWarning + LungeSeconds && gap > 0.1f) return true;
+            lungeFrom = -1f;
+            return false;
+        }
+        if (Time.time < nextLunge || gap < LungeNearest || gap > LungeFarthest || obstacle != null || strikeAt >= 0f || !target.IsAlive) return false;
+        if (!IsWayOpen()) return false;
+        nextLunge = Time.time + LungeInterval;
+        lungeFrom = Time.time;
+        return false;
+    }
+
+    // ---- Finding the way ------------------------------------------------------------------------
+
+    private bool IsWayOpen()
+    {
+        SurvivalWorld world = SurvivalWorld.Current;
+        Vector3 from = transform.position, to = target.transform.position;
+        return world == null || world.Ways.IsOpen(from.x, from.z, to.x, to.z);
+    }
+
+    /// <summary>Straight on when nothing stands between them, and otherwise the way around the houses.</summary>
+    private Vector3 FindWay(Vector3 direction, float distance)
+    {
+        if (distance < 2f || IsWayOpen()) return direction;
+        Vector3 from = transform.position;
+        return SurvivalWorld.Current.Ways.TryDirection(from.x, from.z, out float x, out float z) ? new Vector3(x, 0f, z) : direction;
     }
 
     private PrototypeShelterPiece FindPieceAhead(Vector3 direction, float distance)
@@ -142,7 +281,7 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
         return nearest;
     }
 
-    /// <summary>Straight to the player when the way is clear, otherwise the smallest detour that is.</summary>
+    /// <summary>The wanted way when it is clear, otherwise the smallest detour that is.</summary>
     private Vector3 ChooseDirection(Vector3 direction)
     {
         for (int i = 0; i < DetourAngles.Length; i++)
@@ -200,28 +339,55 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
         progressTime = Time.time;
     }
 
-    public void TakeDamage(float damage, Vector3 hitOrigin, float push)
+    // ---- Being hit ------------------------------------------------------------------------------
+
+    public void TakeDamage(float damage, Vector3 hitOrigin, float push, bool heavy = false)
     {
         if (IsDefeated || damage <= 0f) return;
-        health -= damage;
+        Health -= damage;
+        LastBlowHeavy = heavy;
         Vector3 knockback = transform.position - hitOrigin;
         knockback.y = 0f;
-        if (knockback.sqrMagnitude > 0.001f && Kind != ZombieKind.Brute) hitImpulse = knockback.normalized * push;
-        if (health > 0f)
+        knockback.Normalize();
+        bool isHeavyBody = Kind == ZombieKind.Brute || Kind == ZombieKind.Colossus;
+        if (!isHeavyBody) hitImpulse = knockback * push;
+        if (SurvivalParticles.Current != null)
+            SurvivalParticles.Current.Blow(transform.position - knockback * BodyRadius * 0.6f + Vector3.up * 0.25f * transform.localScale.y, knockback, heavy);
+        director.ReportHit(this, damage, heavy);
+        if (Health > 0f)
         {
+            if (heavy && !isHeavyBody && !IsRising)
+            {
+                // A heavy blow interrupts whatever it was about to do.
+                busyUntil = Time.time + StaggerSeconds;
+                strikeAt = lungeFrom = -1f;
+            }
             Hurt?.Invoke();
             return;
         }
 
         IsDefeated = true;
+        IsRising = false;
         controller.enabled = false;
         recycleAt = Time.time + FallSeconds;
         Fell?.Invoke();
         BerneoxSound.PlayAt(Sfx.ZombieFall, transform.position, 0.8f);
-        ItemId drop = Random.value < 0.5f ? ItemId.Scrap : Random.value < 0.6f ? ItemId.Wood : ItemId.Food;
+        LeaveLoot();
+        director.ReportDefeated(this);
+    }
+
+    private void LeaveLoot()
+    {
         Vector3 ground = transform.position;
         ground.y = 0f;
+        if (Kind == ZombieKind.Colossus)
+        {
+            PrototypeResourcePickup.SpawnLoot(ground + new Vector3(0.9f, 0f, 0.4f), ItemId.Food, 3);
+            PrototypeResourcePickup.SpawnLoot(ground + new Vector3(-0.8f, 0f, 0.5f), ItemId.Scrap, 8);
+            PrototypeResourcePickup.SpawnLoot(ground + new Vector3(0f, 0f, -0.9f), ItemId.Wood, 8);
+            return;
+        }
+        ItemId drop = Random.value < 0.5f ? ItemId.Scrap : Random.value < 0.6f ? ItemId.Wood : ItemId.Food;
         PrototypeResourcePickup.SpawnLoot(ground, drop, drop == ItemId.Food ? 1 : Random.Range(1, 4));
-        director.ReportDefeated(this);
     }
 }

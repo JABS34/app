@@ -192,7 +192,7 @@ namespace UnityEngine
             Material m = new Material((Shader)null) { name = Text(e, "m_Name") };
             foreach (Dictionary<string, object> color in (IList)saved["m_Colors"])
                 if (color.TryGetValue("_BaseColor", out object value)) m.color = Tint(value);
-                else if (color.TryGetValue("_EmissionColor", out value) && e.Data["m_ValidKeywords"] is IList keys && keys.Contains("_EMISSION")) m.emission = Tint(value);
+                else if (color.TryGetValue("_EmissionColor", out value) && e.Data["m_ValidKeywords"] is IList keys && keys.Contains("_EMISSION")) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Tint(value)); }
             foreach (Dictionary<string, object> map in (IList)saved["m_TexEnvs"])
                 if (map.TryGetValue("_BaseMap", out object value) && ((Dictionary<string, object>)((Dictionary<string, object>)value)["m_Texture"]).TryGetValue("guid", out object guid))
                 {
@@ -233,8 +233,8 @@ namespace UnityEngine
             RenderSettings.fogEndDistance = Number(e, "m_LinearFogEnd");
             RenderSettings.ambientMode = (Rendering.AmbientMode)(int)Number(e, "m_AmbientMode");
             RenderSettings.ambientLight = Tint(e.Data["m_AmbientSkyColor"]);
-            RenderSettings.ambientEquator = Tint(e.Data["m_AmbientEquatorColor"]);
-            RenderSettings.ambientGround = Tint(e.Data["m_AmbientGroundColor"]);
+            RenderSettings.ambientEquatorColor = Tint(e.Data["m_AmbientEquatorColor"]);
+            RenderSettings.ambientGroundColor = Tint(e.Data["m_AmbientGroundColor"]);
         }
 
         private static string Text(Entry e, string key) => e.Data[key] as string ?? string.Empty;

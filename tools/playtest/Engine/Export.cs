@@ -44,8 +44,11 @@ namespace UnityEngine
             if (Math.Abs(turn) > 0.01f || Math.Abs(scale - 1f) > 0.001f) style.Append($"transform-origin:{F(at.pivot.x * 100f)}% {F(100f - at.pivot.y * 100f)}%;transform:rotate({F(-turn)}deg) scale({F(scale)});");
             if (at.TryGetComponent(out CanvasGroup group)) style.Append($"opacity:{F(group.alpha)};");
             if (at.TryGetComponent(out RectMask2D _)) style.Append("overflow:hidden;");
+            // The only mask of the game is a circle.
+            bool hidden = at.TryGetComponent(out Mask mask) && !mask.showMaskGraphic;
+            if (mask is object) style.Append("overflow:hidden;border-radius:50%;");
             string content = string.Empty, kind = string.Empty;
-            if (at.TryGetComponent(out Graphic graphic) && graphic.enabled)
+            if (at.TryGetComponent(out Graphic graphic) && graphic.enabled && !hidden)
             {
                 Color tint = graphic.color;
                 Selectable owner = at.GetComponentInParent<Selectable>();
@@ -55,6 +58,7 @@ namespace UnityEngine
                     tint = new Color(tint.r * off.r, tint.g * off.g, tint.b * off.b, tint.a * off.a);
                 }
                 if (graphic is Image image) Picture(style, image, tint, folder);
+                else if (graphic is RawImage raw) style.Append($"background:url({Save((Texture2D)raw.texture, folder)}) center/100% 100% no-repeat;");
                 else if (graphic is Text text) { kind = " class=t"; content = Words(style, text, tint); }
                 else content = Shape(graphic, at.rect, tint);
             }
@@ -160,7 +164,7 @@ namespace UnityEngine
                     lights.Add(new { type = light.type.ToString(), color = C(light.color), light.intensity, light.range, position = V(light.transform.position), forward = V(light.transform.forward) });
                 if (!o.TryGetComponent(out Renderer renderer) || !renderer.enabled) continue;
                 Material m = renderer.sharedMaterial;
-                object material = m is null ? null : new { onlyShadow = renderer.shadowCastingMode == Rendering.ShadowCastingMode.ShadowsOnly, m.name, color = C(m.color), emission = C(m.emission), m.texture, m.tiling };
+                object material = m is null ? null : new { onlyShadow = renderer.shadowCastingMode == Rendering.ShadowCastingMode.ShadowsOnly, m.name, color = C(m.color), emission = C(m.emission), m.texture, m.tiling, flash = renderer.block?.GetValueOrDefault("_Flash") ?? 0f };
                 if (renderer.model != null)
                 {
                     Transform grip = o.transform.parent;
@@ -179,7 +183,11 @@ namespace UnityEngine
                 if (key == null && !shapes.TryGetValue(shape, out key))
                 {
                     shapes[shape] = key = "mesh" + shapes.Count;
-                    shapeData[key] = new { vertices = shape.vertices.Select(V).ToArray(), shape.triangles };
+                    shapeData[key] = new
+                    {
+                        vertices = shape.vertices.Select(V).ToArray(), shape.triangles, colors = shape.colors?.Select(C).ToArray(), forms = shape.forms?.Select(V).ToArray(),
+                        parts = shape.parts?.Select(p => new { p.mesh.model, matrix = p.transform.Rows }).ToArray()
+                    };
                 }
                 meshes.Add(new { o.name, shape = key, matrix = M(o.transform), material });
             }
@@ -188,11 +196,15 @@ namespace UnityEngine
                 width = Screen.width, height = Screen.height,
                 camera = camera is null ? null : new { camera.fieldOfView, position = V(camera.transform.position), forward = V(camera.transform.forward), up = V(camera.transform.up), background = C(camera.backgroundColor) },
                 fog = new { on = RenderSettings.fog, color = C(RenderSettings.fogColor), start = RenderSettings.fogStartDistance, end = RenderSettings.fogEndDistance },
-                ambient = RenderSettings.ambientMode == Rendering.AmbientMode.Trilight ? new[] { C(RenderSettings.ambientLight), C(RenderSettings.ambientEquator), C(RenderSettings.ambientGround) } : new[] { C(RenderSettings.ambientLight), C(RenderSettings.ambientLight), C(RenderSettings.ambientLight) },
-                shapes = shapeData, meshes, models, lights
+                ambient = RenderSettings.ambientMode == Rendering.AmbientMode.Trilight ? new[] { C(RenderSettings.ambientLight), C(RenderSettings.ambientEquatorColor), C(RenderSettings.ambientGroundColor) } : new[] { C(RenderSettings.ambientLight), C(RenderSettings.ambientLight), C(RenderSettings.ambientLight) },
+                shapes = shapeData, meshes, models, lights,
+                globals = Shader.Globals.ToDictionary(g => g.Key, g => new[] { g.Value.x, g.Value.y, g.Value.z, g.Value.w }),
+                sky = camera is object && camera.clearFlags == CameraClearFlags.Skybox && RenderSettings.skybox ? Values(RenderSettings.skybox) : null,
+                ground = SurvivalWorld.Current ? new { map = Save(SurvivalWorld.Current.Map, Path.GetDirectoryName(path)), values = Values(BerneoxModels.GetMaterial("Ground")) } : null
             };
             File.WriteAllText(path, JsonSerializer.Serialize(data));
         }
+        private static Dictionary<string, object> Values(Material m) => m.values.ToDictionary(v => v.Key, v => v.Value is Color c ? C(c) : v.Value);
         private static float[] V(Vector3 v) => new[] { v.x, v.y, v.z };
         private static float[] C(Color c) => new[] { c.r, c.g, c.b, c.a };
         private static float[] M(Transform t) { var m = t.Matrix; return new[] { m.M11, m.M21, m.M31, m.M41, m.M12, m.M22, m.M32, m.M42, m.M13, m.M23, m.M33, m.M43 }; }

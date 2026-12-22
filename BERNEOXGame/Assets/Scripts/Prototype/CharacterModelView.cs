@@ -7,6 +7,21 @@ public sealed class CharacterModelView : MonoBehaviour
 {
     private const float Fade = 0.16f;
     private const float FeetOffset = -1f;
+    private const float FlashSeconds = 0.14f;
+    // Moment of the clip in which the fists touch the ground.
+    private const float BruteSlamContact = 0.4f, ColossusSlamContact = 0.52f;
+    private const float DirtInterval = 0.16f;
+
+    private static readonly int FlashId = Shader.PropertyToID("_Flash");
+    // Every kind has several bodies, so a horde is not a crowd of twins.
+    private static readonly Dictionary<ZombieKind, string[]> Looks = new Dictionary<ZombieKind, string[]>
+    {
+        { ZombieKind.Walker, new[] { "Zombie_Walker", "Zombie_Walker_B", "Zombie_Walker_C", "Zombie_Walker_D" } },
+        { ZombieKind.Runner, new[] { "Zombie_Runner", "Zombie_Runner_B" } },
+        { ZombieKind.Brute, new[] { "Zombie_Brute", "Zombie_Brute_B" } },
+        { ZombieKind.Colossus, new[] { "Zombie_Colossus" } }
+    };
+    private static int nextLook;
 
     private readonly Dictionary<string, Animation> bodies = new Dictionary<string, Animation>();
     private CharacterController controller;
@@ -17,6 +32,12 @@ public sealed class CharacterModelView : MonoBehaviour
     private GameObject heldItem;
     private string gait;
     private bool down;
+    private bool secondSwing;
+    private Renderer[] skins;
+    private MaterialPropertyBlock paint;
+    private Color flashColor;
+    private float flash;
+    private float nextDirt;
 
     /// <summary>Replaces the primitive rig of a character. Returns false when the model is not in the project.</summary>
     public static bool TryAttach(GameObject character)
@@ -41,6 +62,8 @@ public sealed class CharacterModelView : MonoBehaviour
             Show("Zombie_Walker");
             zombie.Activated += OnActivated;
             zombie.AttackStarted += PlayAttack;
+            zombie.SlamStarted += PlaySlam;
+            zombie.Roared += PlayRoar;
             zombie.Hurt += PlayHit;
             zombie.Fell += PlayFall;
             return;
@@ -51,6 +74,7 @@ public sealed class CharacterModelView : MonoBehaviour
         PrototypePlayerHealth health = GetComponent<PrototypePlayerHealth>();
         health.Damaged += PlayHit;
         health.Defeated += PlayFall;
+        GetComponent<PrototypePlayerController>().Dodged += PlayDodge;
         GetComponent<PrototypePickupInteractor>().Interacted += OnInteracted;
         RefreshHeldItem();
     }
@@ -58,7 +82,9 @@ public sealed class CharacterModelView : MonoBehaviour
     private void OnActivated()
     {
         down = false;
-        Show("Zombie_" + zombie.Kind);
+        string[] looks = Looks[zombie.Kind];
+        Show(looks[nextLook++ % looks.Length]);
+        if (zombie.IsRising) PlayGesture("Rise");
     }
 
     private void Show(string model)
@@ -68,6 +94,8 @@ public sealed class CharacterModelView : MonoBehaviour
         body.transform.parent.gameObject.SetActive(true);
         body.Stop();
         gait = null;
+        skins = body.GetComponentsInChildren<Renderer>(true);
+        EndFlash();
     }
 
     private Animation Create(string model)
@@ -84,8 +112,10 @@ public sealed class CharacterModelView : MonoBehaviour
             string name = state.name;
             bool gaitClip = name == "Idle" || name == "Walk" || name == "Run";
             state.wrapMode = gaitClip ? WrapMode.Loop : name == "Die" ? WrapMode.ClampForever : WrapMode.Once;
-            state.layer = gaitClip ? 0 : name == "Die" ? 2 : 1;
-            // Gestures use the upper body only, so the legs keep walking underneath.
+            // The hammering of the heavy ones, the roll, the roar and the climb need the whole body.
+            bool whole = name == "Rise" || name == "Roar" || name == "Dodge" || name == "Attack2" && (model.Contains("Brute") || model.Contains("Colossus"));
+            state.layer = gaitClip ? 0 : name == "Die" ? 3 : whole ? 2 : 1;
+            // Other gestures use the upper body only, so the legs keep walking underneath.
             if (state.layer == 1 && spine != null) state.AddMixingTransform(spine, true);
         }
         return player;
@@ -93,7 +123,15 @@ public sealed class CharacterModelView : MonoBehaviour
 
     private void Update()
     {
+        if (flash > 0f) UpdateFlash();
         if (down) return;
+        if (zombie != null && zombie.IsRising && Time.time >= nextDirt && SurvivalParticles.Current != null)
+        {
+            nextDirt = Time.time + DirtInterval;
+            Vector3 feet = transform.position;
+            feet.y = 0f;
+            SurvivalParticles.Current.Dig(feet, transform.localScale.x);
+        }
         Vector3 velocity = controller.enabled ? controller.velocity : Vector3.zero;
         velocity.y = 0f;
         float speed = velocity.magnitude / transform.localScale.x;
@@ -110,14 +148,55 @@ public sealed class CharacterModelView : MonoBehaviour
         state.speed = next == "Idle" ? 1f : Mathf.Clamp(speed / reference, 0.6f, 1.7f);
     }
 
-    private void PlayAttack() => PlayGesture(combat != null && combat.Stats.IsRanged ? "Shoot" : "Attack");
-    private void PlayHit() => PlayGesture("Hit");
+    private void PlayAttack()
+    {
+        if (combat != null)
+        {
+            PlayGesture(combat.Stats.IsRanged ? "Shoot" : combat.ComboStep == 2 ? "Attack2" : "Attack");
+            return;
+        }
+        // The second gesture of the heavy ones is their slam, which has its own warning.
+        secondSwing = !secondSwing && zombie.Kind != ZombieKind.Brute && zombie.Kind != ZombieKind.Colossus;
+        PlayGesture(secondSwing ? "Attack2" : "Attack");
+    }
+
+    private void PlaySlam() => PlayGesture("Attack2", (zombie.Kind == ZombieKind.Colossus ? ColossusSlamContact : BruteSlamContact) / ZombieStats.SlamWarning);
+    private void PlayRoar() => PlayGesture("Roar");
+    private void PlayDodge() => PlayGesture("Dodge");
+
+    private void PlayHit()
+    {
+        bool heavy = zombie != null && zombie.LastBlowHeavy;
+        flashColor = zombie == null ? BerneoxPalette.Ember : heavy ? BerneoxPalette.Lantern : Color.white;
+        flash = 1f;
+        // Whoever is hammering or climbing out of the ground does not stop for a light blow.
+        if (zombie == null || !zombie.IsRising && (heavy || zombie.Kind == ZombieKind.Walker || zombie.Kind == ZombieKind.Runner)) PlayGesture("Hit");
+    }
+
+    private void UpdateFlash()
+    {
+        flash -= Time.deltaTime / FlashSeconds;
+        if (flash <= 0f) { EndFlash(); return; }
+        if (paint == null) paint = new MaterialPropertyBlock();
+        flashColor.a = flash * 0.7f;
+        paint.SetColor(FlashId, flashColor);
+        foreach (Renderer skin in skins) skin.SetPropertyBlock(paint);
+    }
+
+    private void EndFlash()
+    {
+        flash = 0f;
+        // Without its own values a body is drawn together with the others again.
+        foreach (Renderer skin in skins) skin.SetPropertyBlock(null);
+    }
+
     private void OnInteracted(SurvivalInteractable target) =>
         PlayGesture(target is ResourceNode node && node.Resource != ItemId.Food && node.Resource != ItemId.Fiber ? "Attack" : "Interact");
 
-    private void PlayGesture(string clip)
+    private void PlayGesture(string clip, float speed = 1f)
     {
         if (down || body[clip] == null) return;
+        body[clip].speed = speed;
         body.Rewind(clip);
         body.CrossFade(clip, 0.07f);
     }
@@ -125,6 +204,7 @@ public sealed class CharacterModelView : MonoBehaviour
     private void PlayFall()
     {
         down = true;
+        if (zombie != null) { flashColor = Color.white; flash = 1f; }
         if (body["Die"] != null) body.CrossFade("Die", 0.1f);
     }
 

@@ -87,7 +87,7 @@ namespace Berneox.Playtest
 
         // ---- Moving -----------------------------------------------------------------------------
 
-        private Vector3 Clear(Vector3 wanted)
+        private Vector3 Clear(Vector3 wanted, float reach = 1.5f)
         {
             if (Time.time > sideUntil) { sideUntil = Time.time + 2.5f; side = -side; }
             foreach (float angle in new[] { 0f, 30f, 60f, 95f, 130f })
@@ -95,7 +95,7 @@ namespace Berneox.Playtest
                 {
                     Vector3 way = Quaternion.Euler(0f, angle * s, 0f) * wanted;
                     RaycastHit[] hits = new RaycastHit[8];
-                    int n = Physics.SphereCastNonAlloc(Here + Vector3.up * -0.2f, 0.42f, way, hits, 1.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    int n = Physics.SphereCastNonAlloc(Here + Vector3.up * -0.2f, 0.42f, way, hits, angle == 0f ? reach : 1.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                     bool free = true;
                     for (int i = 0; i < n; i++) if (!(hits[i].collider is CharacterController) && hits[i].collider.GetComponent<PrototypeZombieEnemy>() is null && hits[i].normal.y < 0.7f) free = false;
                     if (free) return way;
@@ -109,17 +109,29 @@ namespace Berneox.Playtest
             Vector3 gap = target - Here;
             gap.y = 0f;
             if (gap.magnitude <= range) { Halt(); return true; }
-            Steer(gap.magnitude < 2.2f ? gap : Clear(gap.normalized));
+            Steer(Clear(gap.normalized, Math.Clamp(gap.magnitude - range, 0.05f, 1.5f)));
             return false;
         }
         public bool WalkTo(Vector3 target, float range, float limit)
         {
             Vector3 mark = Here;
-            float markTime = Time.time;
+            float markTime = Time.time, closest = float.MaxValue, closerSince = Time.time, aroundUntil = 0f, aroundSide = 1f;
+            Vector3 around = Vector3.zero;
             for (float t = 0f; t < limit; t += Step)
             {
-                if (Approach(target, range)) return true;
+                if (Time.time < aroundUntil) Steer(Clear(around));
+                else if (Approach(target, range)) return true;
                 World.Tick(Step);
+                // Pacing in front of a wall: walk along it for a while, each time to the other side.
+                if (Time.time - closerSince > 3f && Time.time > aroundUntil)
+                {
+                    aroundSide = -aroundSide;
+                    around = Quaternion.Euler(0f, 90f * aroundSide, 0f) * new Vector3(target.x - Here.x, 0f, target.z - Here.z).normalized;
+                    aroundUntil = closerSince = Time.time + 0.9f;
+                    closest = float.MaxValue;
+                }
+                float left = new Vector2(target.x - Here.x, target.z - Here.z).magnitude;
+                if (left < closest - 0.3f) { closest = left; closerSince = Time.time; }
                 if ((Here - mark).magnitude > 0.7f) { mark = Here; markTime = Time.time; }
                 LongestStill = Math.Max(LongestStill, Time.time - markTime);
                 if (Session.Horde.HordeActive || !Session.Player.IsAlive) break;

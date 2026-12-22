@@ -15,7 +15,9 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     private static readonly ItemId[] FallbackOrder = { ItemId.Axe, ItemId.Bat, ItemId.Hammer, ItemId.Knife, ItemId.Bow };
     private static readonly RaycastHit[] Hits = new RaycastHit[12];
 
+    private readonly StrikeCombo combo = new StrikeCombo();
     private CharacterController body;
+    private PrototypePlayerController movement;
     private float nextAttackTime;
     private float strikeAt = -1f;
     private bool held;
@@ -29,12 +31,20 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     /// <summary>True from the start of a blow until it lands: the body holds its aim meanwhile.</summary>
     public bool IsStriking => strikeAt >= 0f;
 
+    /// <summary>Position of the current blow in its chain, from 1 to 3. The third one is heavy.</summary>
+    public int ComboStep => combo.Step;
+    public bool IsHeavyBlow => combo.IsHeavy && !Stats.IsRanged;
+
     public event Action Attacked;
     public event Action<int> HitConfirmed;
     public event Action EquipmentChanged;
     public event Action<Vector3, Vector3> ArrowShot;
 
-    private void Awake() => body = GetComponent<CharacterController>();
+    private void Awake()
+    {
+        body = GetComponent<CharacterController>();
+        movement = GetComponent<PrototypePlayerController>();
+    }
 
     public void SetHeld(bool value) => held = value;
 
@@ -66,7 +76,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     public void Attack()
     {
         SurvivalSession session = SurvivalSession.Current;
-        if (session == null || Time.timeScale <= 0f || Time.time < nextAttackTime) return;
+        if (session == null || Time.timeScale <= 0f || Time.time < nextAttackTime || movement.IsDodging) return;
         if (Stats.IsRanged && session.Backpack.GetAmount(ItemId.Arrow) == 0)
         {
             nextAttackTime = Time.time + 0.6f;
@@ -76,6 +86,8 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         }
         nextAttackTime = Time.time + Stats.Cooldown;
         strikeAt = Time.time + StrikeDelay;
+        if (Stats.IsRanged) combo.Break();
+        else combo.Next(Time.time, Stats.Cooldown);
         FaceNearestZombie(session);
         Attacked?.Invoke();
     }
@@ -96,10 +108,12 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
             if (distance - zombie.BodyRadius - body.radius > Stats.Reach) continue;
             if (distance > 0.05f && Vector3.Dot(transform.forward, offset / distance) < ArcThreshold) continue;
             if (IsBehindShelter(offset, distance)) continue;
-            zombie.TakeDamage(Stats.Damage, transform.position, 2.4f);
+            zombie.TakeDamage(Stats.Damage * (IsHeavyBlow ? StrikeCombo.HeavyDamage : 1f), transform.position,
+                2.4f * (IsHeavyBlow ? StrikeCombo.HeavyPush : 1f), IsHeavyBlow);
             hits++;
         }
         if (hits == 0) return;
+        PrototypeFollowCamera.Shake(IsHeavyBlow ? 0.11f : 0.045f);
         HitConfirmed?.Invoke(hits);
         Wear(session);
     }
@@ -187,5 +201,6 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     {
         held = false;
         strikeAt = -1f;
+        combo.Break();
     }
 }

@@ -164,6 +164,7 @@ namespace UnityEngine.UI
     }
     public class GraphicRaycaster : Behaviour { }
     public class RectMask2D : Behaviour { }
+    public class Mask : Behaviour { public bool showMaskGraphic { get; set; } = true; }
     public class Graphic : MonoBehaviour
     {
         public virtual Color color { get; set; } = Color.white;
@@ -196,6 +197,7 @@ namespace UnityEngine.UI
         public bool preserveAspect { get; set; }
         public float pixelsPerUnitMultiplier { get; set; } = 1f;
     }
+    public class RawImage : MaskableGraphic { public Texture texture { get; set; } }
     public class Text : MaskableGraphic
     {
         public string text { get; set; } = string.Empty;
@@ -207,6 +209,8 @@ namespace UnityEngine.UI
         public VerticalWrapMode verticalOverflow { get; set; }
         public bool supportRichText { get; set; }
         public float lineSpacing { get; set; } = 1f;
+        /// <summary>About as wide as Barlow Semi Condensed writes it.</summary>
+        public float preferredWidth => (text ?? string.Empty).Length * fontSize * 0.46f;
     }
     public class Shadow : MonoBehaviour { public Color effectColor { get; set; } public Vector2 effectDistance { get; set; } }
     public class Outline : Shadow { }

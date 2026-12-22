@@ -224,12 +224,12 @@ namespace UnityEngine
             Vector3 min = b.min, max = b.max;
             return min.x <= high.x && max.x >= low.x && min.y <= high.y && max.y >= low.y && min.z <= high.z && max.z >= low.z;
         }
-        private static bool Skips(Collider c, QueryTriggerInteraction triggers) => c.isTrigger && triggers == QueryTriggerInteraction.Ignore;
+        private static bool Skips(Collider c, int mask, QueryTriggerInteraction triggers) => (mask & 1 << c.gameObject.layer) == 0 || c.isTrigger && triggers == QueryTriggerInteraction.Ignore;
 
         public static bool CheckSphere(Vector3 p, float radius, int mask, QueryTriggerInteraction triggers)
         {
             foreach (Collider c in Near(new Bounds(p, Vector3.one * radius * 2f)))
-                if (!Skips(c, triggers) && (p - c.Closest(p)).sqrMagnitude < radius * radius) return true;
+                if (!Skips(c, mask, triggers) && (p - c.Closest(p)).sqrMagnitude < radius * radius) return true;
             return false;
         }
         public static int RaycastNonAlloc(Vector3 origin, Vector3 direction, RaycastHit[] hits, float distance, int mask, QueryTriggerInteraction triggers) =>
@@ -242,7 +242,7 @@ namespace UnityEngine
             int count = 0;
             foreach (Collider c in Near(area))
             {
-                if (Skips(c, triggers) || count == hits.Length) continue;
+                if (Skips(c, mask, triggers) || count == hits.Length) continue;
                 float t = 0f;
                 for (int i = 0; i < 64 && t <= distance; i++)
                 {
@@ -259,13 +259,20 @@ namespace UnityEngine
             }
             return count;
         }
+        public static int OverlapSphereNonAlloc(Vector3 center, float radius, Collider[] results, int mask, QueryTriggerInteraction triggers)
+        {
+            int count = 0;
+            foreach (Collider c in Near(new Bounds(center, Vector3.one * radius * 2f)))
+                if (count < results.Length && !Skips(c, mask, triggers) && (center - c.Closest(center)).sqrMagnitude < radius * radius) results[count++] = c;
+            return count;
+        }
         public static int OverlapBoxNonAlloc(Vector3 center, Vector3 half, Collider[] results, Quaternion turn, int mask, QueryTriggerInteraction triggers)
         {
             float reach = half.magnitude;
             int count = 0;
             foreach (Collider c in Near(new Bounds(center, Vector3.one * reach * 2f)))
             {
-                if (Skips(c, triggers) || count == results.Length) continue;
+                if (Skips(c, mask, triggers) || count == results.Length) continue;
                 // Alternating projections meet at a common point when the two convex solids overlap.
                 Vector3 p = center;
                 bool meets = false;

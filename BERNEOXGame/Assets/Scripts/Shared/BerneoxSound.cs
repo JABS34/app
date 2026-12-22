@@ -6,6 +6,7 @@ public enum Sfx
 {
     Tap, Denied, Pickup, Step, Chop, Rock, Rustle, Metal, TreeFall, Craft, Build, Repair, Dismantle, Door,
     WoodHit, WoodBreak, Swing, Arrow, Hit, Hurt, Eat, Zombie, ZombieFall, HordeStart, HordeCleared, Defeat,
+    Dodge, Slam, Emerge, Roar, Discover,
     ReflexGood, ReflexWrong, ReflexLate, ReflexLevel, ReflexEnd,
     CardFlip, CardPair, CardMiss, LevelWon, TimeUp, Tick
 }
@@ -19,6 +20,7 @@ public sealed class BerneoxSound : MonoBehaviour
     public const string HubMusic = "Music_Hub";
     public const string HordeMusic = "Music_Horde";
     public const string NightAmbience = "Ambience_Night";
+    public const string DayAmbience = "Ambience_Day";
 
     private const string Folder = "BERNEOX/Audio/";
     private const int Voices = 12;

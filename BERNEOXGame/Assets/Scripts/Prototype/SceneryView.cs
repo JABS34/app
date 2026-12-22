@@ -8,8 +8,9 @@ using UnityEngine.Rendering;
 /// </summary>
 public sealed class SceneryView : MonoBehaviour
 {
-    private const int DetailLayer = 8;
-    private const float DetailDistance = 38f;
+    /// <summary>Things that stop being drawn a little before the haze hides them.</summary>
+    public const int DetailLayer = 8;
+    private const float DetailDistance = 42f;
     private const float DetailSize = 1.6f;
     // Trees in front of the survivor must stay visible while they are being cut.
     private const float ClearBeforePlayer = 2.6f;

@@ -16,6 +16,7 @@ public sealed class SurvivalSounds : MonoBehaviour
     private Vector3 lastPosition;
     private float walked;
     private float nextVoice;
+    private bool evening;
 
     private void Start()
     {
@@ -27,6 +28,9 @@ public sealed class SurvivalSounds : MonoBehaviour
         session.Player.Defeated += OnDefeated;
         session.Horde.HordeStarted += OnHordeStarted;
         session.Horde.HordeCleared += OnHordeCleared;
+        session.Horde.BossArrived += OnBossArrived;
+        session.Movement.Dodged += OnDodged;
+        SurvivalWorld.Current.Places.PlaceFound += OnPlaceFound;
         PlayCalm();
     }
 
@@ -43,9 +47,11 @@ public sealed class SurvivalSounds : MonoBehaviour
             session.Player.Damaged -= OnDamaged;
             session.Player.Defeated -= OnDefeated;
         }
+        if (session.Movement != null) session.Movement.Dodged -= OnDodged;
         if (session.Horde == null) return;
         session.Horde.HordeStarted -= OnHordeStarted;
         session.Horde.HordeCleared -= OnHordeCleared;
+        session.Horde.BossArrived -= OnBossArrived;
     }
 
     private void Update()
@@ -62,15 +68,31 @@ public sealed class SurvivalSounds : MonoBehaviour
             BerneoxSound.Play(Sfx.Step, 0.22f, 0.12f);
         }
 
+        if (!session.Horde.HordeActive && ForestSky.Night > 0.2f != evening) PlayCalm();
+
         IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
         if (zombies.Count == 0 || Time.time < nextVoice) return;
         nextVoice = Time.time + Random.Range(QuietestVoice, BusiestVoice) / Mathf.Sqrt(Mathf.Min(zombies.Count, 6));
         // Heard from its place, a groan warns of the side a zombie comes from.
         PrototypeZombieEnemy speaker = zombies[Random.Range(0, zombies.Count)];
-        BerneoxSound.PlayAt(Sfx.Zombie, speaker.transform.position, speaker.Kind == ZombieKind.Brute ? 0.95f : 0.7f, 0.15f);
+        BerneoxSound.PlayAt(Sfx.Zombie, speaker.transform.position, speaker.Kind == ZombieKind.Brute || speaker.Kind == ZombieKind.Colossus ? 0.95f : 0.7f, 0.15f);
     }
 
-    private static void PlayCalm() => BerneoxSound.SetLoops(null, 0f, BerneoxSound.NightAmbience, 0.5f);
+    /// <summary>Birds by day; crickets as soon as the evening falls.</summary>
+    private void PlayCalm()
+    {
+        evening = ForestSky.Night > 0.2f && !session.Horde.HordeActive;
+        BerneoxSound.SetLoops(null, 0f, evening ? BerneoxSound.NightAmbience : BerneoxSound.DayAmbience, 0.5f);
+    }
+
+    private static void OnDodged() => BerneoxSound.Play(Sfx.Dodge, 0.6f, 0.08f);
+    private static void OnPlaceFound(Landmark place) => BerneoxSound.Play(Sfx.Discover, 0.7f, 0f);
+
+    private static void OnBossArrived(PrototypeZombieEnemy boss)
+    {
+        BerneoxSound.Play(Sfx.Roar, 1f, 0f);
+        PrototypeFollowCamera.Shake(0.3f);
+    }
 
     private void OnAttacked()
     {
@@ -84,7 +106,7 @@ public sealed class SurvivalSounds : MonoBehaviour
         if (session.Player.IsAlive) BerneoxSound.Play(Sfx.Hurt, 0.9f);
     }
 
-    private static void OnDefeated()
+    private void OnDefeated()
     {
         BerneoxSound.Play(Sfx.Defeat, 0.8f, 0f);
         PlayCalm();
@@ -96,7 +118,7 @@ public sealed class SurvivalSounds : MonoBehaviour
         BerneoxSound.SetLoops(BerneoxSound.HordeMusic, 0.45f, BerneoxSound.NightAmbience, 0.25f);
     }
 
-    private static void OnHordeCleared(int round)
+    private void OnHordeCleared(int round)
     {
         BerneoxSound.Play(Sfx.HordeCleared, 0.7f, 0f);
         PlayCalm();

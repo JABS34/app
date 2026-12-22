@@ -38,7 +38,11 @@ namespace UnityEngine
         public override int GetHashCode() => x * 397 ^ y;
     }
 
-    public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
+    public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
+        public static Vector4 zero => new Vector4();
+        public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0f);
+        public static implicit operator Vector4(Color c) => new Vector4(c.r, c.g, c.b, c.a);
+    }
 
     public struct Vector3 : IEquatable<Vector3>
     {
@@ -65,6 +69,14 @@ namespace UnityEngine
         public static float Distance(Vector3 a, Vector3 b) => (a - b).magnitude;
         public static Vector3 Scale(Vector3 a, Vector3 b) => new Vector3(a.x * b.x, a.y * b.y, a.z * b.z);
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => a + (b - a) * Mathf.Clamp01(t);
+        public static Vector3 Slerp(Vector3 a, Vector3 b, float t)
+        {
+            float dot = Mathf.Clamp(Dot(a.normalized, b.normalized), -1f, 1f), angle = MathF.Acos(dot);
+            if (angle < 0.001f || angle > 3.14f) return Lerp(a, b, t);
+            t = Mathf.Clamp01(t);
+            Vector3 way = (a.normalized * MathF.Sin((1f - t) * angle) + b.normalized * MathF.Sin(t * angle)) / MathF.Sin(angle);
+            return way * (a.magnitude + (b.magnitude - a.magnitude) * t);
+        }
         public static Vector3 ClampMagnitude(Vector3 v, float max) => v.sqrMagnitude > max * max ? v.normalized * max : v;
         public static Vector3 MoveTowards(Vector3 a, Vector3 b, float step)
         {
@@ -261,6 +273,8 @@ namespace UnityEngine
             t = Mathf.Clamp01(t);
             return new Color(x.r + (y.r - x.r) * t, x.g + (y.g - x.g) * t, x.b + (y.b - x.b) * t, x.a + (y.a - x.a) * t);
         }
+        public Color linear => new Color(Linear(r), Linear(g), Linear(b), a);
+        private static float Linear(float v) => v <= 0.04045f ? v / 12.92f : MathF.Pow((v + 0.055f) / 1.055f, 2.4f);
         public static Color operator *(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, c.a * k);
         public static bool operator ==(Color x, Color y) => x.r == y.r && x.g == y.g && x.b == y.b && x.a == y.a;
         public static bool operator !=(Color x, Color y) => !(x == y);
@@ -317,6 +331,15 @@ namespace UnityEngine
         private static System.Random source = new System.Random(1);
         public static void InitState(int seed) => source = new System.Random(seed);
         public static float value => (float)source.NextDouble();
+        public static Vector3 insideUnitSphere
+        {
+            get
+            {
+                Vector3 v;
+                do v = new Vector3(Range(-1f, 1f), Range(-1f, 1f), Range(-1f, 1f)); while (v.sqrMagnitude > 1f);
+                return v;
+            }
+        }
         public static float Range(float a, float b) => a + (b - a) * value;
         public static int Range(int a, int b) => a >= b ? a : source.Next(a, b);
         public static Vector2 insideUnitCircle { get { float a = value * 6.2832f, r = MathF.Sqrt(value); return new Vector2(MathF.Cos(a) * r, MathF.Sin(a) * r); } }

@@ -11,7 +11,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|reflex|memory|trivia|soak|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|tour|reflex|memory|trivia|soak|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -43,6 +43,7 @@ namespace Berneox.Playtest
                 else if (session == "reflex") Reflex(seed);
                 else if (session == "memory") Memory();
                 else if (session == "trivia") Trivia();
+                else if (session == "tour") Tour();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else Soak();
             }
@@ -472,7 +473,7 @@ namespace Berneox.Playtest
             {
                 s.Movement.Teleport(wall + new Vector3(0f, s.Player.transform.position.y, -0.6f));
                 s.Player.transform.rotation = Quaternion.identity;
-                zombie.Activate(s.Horde, s.Player, ZombieKind.Walker, 1f, wall + new Vector3(0f, zombie.transform.position.y, 0.6f));
+                zombie.Activate(s.Horde, s.Player, ZombieKind.Walker, 1f, wall + new Vector3(0f, zombie.transform.position.y, 0.6f), false);
                 if (!closed) foreach (PrototypeShelterPiece piece in UnityEngine.Object.FindObjectsByType<PrototypeShelterPiece>()) piece.TakeDamage(1000f);
                 player.Wait(0.1f);
                 bool hit = false;
@@ -538,6 +539,62 @@ namespace Berneox.Playtest
             player.Gather(ItemId.Food, 2);
             if (!Hurried(s, 10f)) player.Tap("Start Horde");
             for (float t = 0f; t < 20f && !s.Horde.HordeActive; t += 0.5f) player.Wait(0.5f);
+        }
+
+        /// <summary>A walk with a camera: every structure, the hours of the day and the guardian of the fifth horde.</summary>
+        private static void Tour()
+        {
+            Enter();
+            SurvivalSession s = SurvivalSession.Current;
+            foreach (Landmark place in ForestPlan.Landmarks)
+            {
+                Quaternion turn = Quaternion.Euler(0f, place.Spot.Turn, 0f);
+                Vector3 door = new Vector3(place.Spot.X, 0f, place.Spot.Z) + turn * new Vector3(1.2f, 0f, place.Radius + 1.6f);
+                bool Stands() => SurvivalWorld.Current.Ways.IsFree(door.x, door.z) && ForestPlan.PlaceAt(door.x, door.z, 4f) == place;
+                for (int step = 1; !Stands() && step < 60; step++) door += turn * Vector3.forward * (step % 2 == 0 ? step : -step) * 0.35f;
+                Expect(Stands(), "se puede llegar a " + place.Name);
+                s.Movement.Teleport(door + Vector3.up * 1.05f);
+                s.Player.transform.rotation = turn * Quaternion.Euler(0f, 180f, 0f);
+                Camera.main.GetComponent<PrototypeFollowCamera>().SetTarget(s.Player.transform);
+                player.Wait(0.6f);
+                Expect(SurvivalWorld.Current.Places.IsFound(place), "se descubre " + place.Name);
+                Shoot("tour_" + place.Spot.Model);
+            }
+            SearchSpot spot = SurvivalWorld.Current.Places.Searches[0];
+            Expect(player.WalkTo(spot.transform.position, spot.InteractionRange - 0.3f, 60f), "se llega a donde se registra");
+            Vector3 camp = SurvivalWorld.YardCenter + new Vector3(3f, 0f, 9f);
+            foreach (float left in new[] { 45f, 14f, 3f })
+            {
+                while (s.Horde.Cycle.TimeToNextHorde > left && !s.Horde.HordeActive) player.Wait(0.5f);
+                s.Movement.Teleport(camp + Vector3.up * 1.05f);
+                player.Wait(0.4f);
+                Shoot("tour_hora_" + left);
+            }
+            for (int round = 1; round <= 5; round++)
+            {
+                if (Player.Shows("Start Horde")) player.Tap("Start Horde");
+                while (!s.Horde.HordeActive) player.Wait(0.1f);
+                if (round == 5) break;
+                while (s.Horde.HordeActive)
+                {
+                    foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies.ToArray()) z.TakeDamage(1000f, s.Player.transform.position, 0f);
+                    player.Wait(0.3f);
+                }
+                if (round == 1) { player.Wait(2f); Shoot("tour_amanece"); }
+            }
+            s.Backpack.TryAdd(ItemId.Axe, 1);
+            s.Combat.Equip(ItemId.Axe);
+            while (s.Horde.Boss == null) player.Wait(0.1f);
+            player.Wait(1f); Shoot("tour_jefe_llega");
+            Action slam = null;
+            bool struck = false;
+            slam = () => struck = true;
+            s.Horde.Boss.SlamStarted += slam;
+            for (float t = 0f; t < 40f && !struck && s.Player.IsAlive; t += 0.1f) { s.Player.Heal(100); player.Wait(0.1f); }
+            Expect(struck, "el Coloso golpea el suelo");
+            player.Wait(0.5f); Shoot("tour_jefe_avisa");
+            player.Tap("Dodge"); player.Wait(0.1f); Shoot("tour_jefe_esquivar");
+            player.Wait(1f); Shoot("tour_jefe_golpe");
         }
 
         /// <summary>Loose objects in the air, and how much the camera draws from the start.</summary>

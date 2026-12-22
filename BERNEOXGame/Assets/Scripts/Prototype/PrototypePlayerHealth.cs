@@ -12,6 +12,8 @@ public sealed class PrototypePlayerHealth : MonoBehaviour
     public float CurrentHealth => Vitals.Health;
     public bool IsAlive => Vitals.IsAlive;
     public bool IsHurt => Vitals.IsHurt;
+    /// <summary>True while the campfire heals, between hordes.</summary>
+    public bool IsByTheFire { get; private set; }
 
     public event Action<float, float> HealthChanged;
     public event Action Damaged;
@@ -22,9 +24,14 @@ public sealed class PrototypePlayerHealth : MonoBehaviour
     private void Update()
     {
         SurvivalSession session = SurvivalSession.Current;
-        bool underRoof = session != null && session.Shelter.IsUnderRoof(transform.position);
-        if (Vitals.Tick(Time.deltaTime, underRoof)) HealthChanged?.Invoke(CurrentHealth, maximumHealth);
+        IsByTheFire = session != null && !session.Horde.HordeActive && SurvivalWorld.IsByTheFire(transform.position);
+        float healing = IsByTheFire ? SurvivorVitals.CampfireHealingInterval
+            : session != null && session.Shelter.IsUnderRoof(transform.position) ? SurvivorVitals.ShelterHealingInterval : 0f;
+        if (Vitals.Tick(Time.deltaTime, healing)) HealthChanged?.Invoke(CurrentHealth, maximumHealth);
     }
+
+    /// <summary>Nothing hurts for a moment.</summary>
+    public void Protect(float seconds) => Vitals.Protect(seconds);
 
     public void TakeDamage(float damage)
     {

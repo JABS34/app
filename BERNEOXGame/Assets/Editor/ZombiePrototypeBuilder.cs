@@ -20,7 +20,7 @@ public static class ZombiePrototypeBuilder
             EditorUtility.DisplayDialog("Prototipo listo", "Se abrió la escena ZombiePrototype existente sin modificarla.", "Aceptar");
             return;
         }
-        if (!EditorUtility.DisplayDialog("Crear prototipo", "Se creará la escena ZombiePrototype con bosque, recursos recolectables, árboles talables y rondas de zombis. SampleScene y el inicio BERNEOX se conservarán.", "Crear", "Cancelar")) return;
+        if (!EditorUtility.DisplayDialog("Crear prototipo", "Se creará la escena ZombiePrototype con el jugador, el banco de trabajo y las rondas de zombis. El bosque se levanta al empezar la partida. SampleScene y el inicio BERNEOX se conservarán.", "Crear", "Cancelar")) return;
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         scene.name = "ZombiePrototype";
@@ -28,12 +28,12 @@ public static class ZombiePrototypeBuilder
 
         var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = "Ground_Prototype";
-        ground.transform.localScale = new Vector3(8f, 1f, 8f);
+        ground.transform.localScale = new Vector3(20f, 1f, 20f);
         ground.GetComponent<Renderer>().sharedMaterial = CreateMaterial("GroundMaterial", new Color(0.24f, 0.29f, 0.25f));
 
         var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         player.name = "Player_Prototype";
-        player.transform.position = new Vector3(0f, 1f, 0f);
+        player.transform.SetPositionAndRotation(new Vector3(-3f, 1f, -16.5f), Quaternion.Euler(0f, 180f, 0f));
         player.GetComponent<Renderer>().sharedMaterial = CreateMaterial("PlayerMaterial", new Color(0.16f, 0.48f, 0.72f));
         Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
         CharacterController playerController = player.AddComponent<CharacterController>();
@@ -71,21 +71,13 @@ public static class ZombiePrototypeBuilder
         zombieTemplate.name = "Zombie_Wave_Template";
         zombieTemplate.SetActive(false);
         hordeDirector.Initialize(playerHealth, zombieTemplate);
-        new GameObject("Survival Session", typeof(SurvivalSession), typeof(SurvivalWorld), typeof(PrototypeApocalypseMotion));
-        PrototypeResourcePickup.Spawn(new Vector3(2f, 0f, 1.5f), ItemId.Wood, 3);
-        PrototypeResourcePickup.Spawn(new Vector3(-2f, 0f, 2f), ItemId.Scrap, 1);
-        PrototypeResourcePickup.Spawn(new Vector3(-1f, 0f, 3f), ItemId.Stone, 3);
-        PrototypeResourcePickup.Spawn(new Vector3(1f, 0f, 3.5f), ItemId.Fiber, 4);
-        PrototypeResourcePickup.Spawn(new Vector3(0f, 0f, 4f), ItemId.Food, 1);
-        CreateCraftingStation(new Vector3(3f, 0f, 7f), CreateMaterial("WorkbenchMaterial", new Color(0.38f, 0.23f, 0.15f)));
-        Material treeBark = CreateMaterial("TreeBark", new Color(0.30f, 0.17f, 0.12f));
-        Material treeCanopy = CreateMaterial("TreeCanopy", new Color(0.15f, 0.32f, 0.2f));
-        CreateTree(new Vector3(-22f, 0f, 5f), treeBark, treeCanopy);
-        CreateTree(new Vector3(21f, 0f, 7f), treeBark, treeCanopy);
-        CreateTree(new Vector3(-26f, 0f, 17f), treeBark, treeCanopy);
-        CreateTree(new Vector3(24f, 0f, 18f), treeBark, treeCanopy);
-        CreateTree(new Vector3(-30f, 0f, 3f), treeBark, treeCanopy);
-        CreateTree(new Vector3(30f, 0f, 8f), treeBark, treeCanopy);
+        new GameObject("Survival Session", typeof(SurvivalSession), typeof(SurvivalWorld));
+        PrototypeResourcePickup.Spawn(new Vector3(-1.2f, 0f, -17.8f), ItemId.Wood, 3);
+        PrototypeResourcePickup.Spawn(new Vector3(-5.6f, 0f, -15.2f), ItemId.Scrap, 1);
+        PrototypeResourcePickup.Spawn(new Vector3(-4.7f, 0f, -13.9f), ItemId.Stone, 3);
+        PrototypeResourcePickup.Spawn(new Vector3(-1.4f, 0f, -14.2f), ItemId.Fiber, 4);
+        PrototypeResourcePickup.Spawn(new Vector3(-3.1f, 0f, -13.2f), ItemId.Food, 1);
+        CreateCraftingStation(new Vector3(-7.5f, 0f, -19f), CreateMaterial("WorkbenchMaterial", new Color(0.38f, 0.23f, 0.15f)));
         new GameObject("Scene Orientation").AddComponent<BerneoxSceneOrientation>().SetOrientation(ScreenOrientation.LandscapeLeft);
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
         PlayerSettings.allowedAutorotateToPortrait = true;
@@ -93,14 +85,13 @@ public static class ZombiePrototypeBuilder
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
 
-        ZombiePrototypeVisualUpgrade.UpgradeScene(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);
         var buildScenes = new List<EditorBuildSettingsScene>();
         foreach (EditorBuildSettingsScene existing in EditorBuildSettings.scenes)
             if (existing.path != ScenePath) buildScenes.Add(existing);
         buildScenes.Add(new EditorBuildSettingsScene(ScenePath, true));
         EditorBuildSettings.scenes = buildScenes.ToArray();
-        EditorUtility.DisplayDialog("Prototipo creado", "ZombiePrototype incluye un bosque nocturno denso, puesto abandonado, vehículo destruido, personaje articulado, zombis visibles, recursos con modelos propios y el ciclo de supervivencia. En Play, muévete con WASD/joystick, ataca con Espacio, interactúa con E y abre la mochila con I. La primera horda es provisional; después hay tres minutos de preparación.", "Aceptar");
+        EditorUtility.DisplayDialog("Prototipo creado", "ZombiePrototype está lista. El bosque, sus casas y sus animales aparecen al pulsar Play. Muévete con WASD o el joystick, ataca con Espacio, esquiva con C, interactúa con E y abre la mochila con I.", "Aceptar");
     }
 
     private static GameObject CreateZombie(int index, Vector3 position, Material bodyMaterial,
@@ -129,22 +120,6 @@ public static class ZombiePrototypeBuilder
 
         zombie.AddComponent<PrototypeZombieEnemy>();
         return zombie;
-    }
-
-    private static GameObject CreateTree(Vector3 position, Material barkMaterial, Material canopyMaterial)
-    {
-        GameObject tree = new GameObject("Resource_Tree");
-        tree.transform.position = position;
-        CapsuleCollider trunkCollider = tree.AddComponent<CapsuleCollider>();
-        trunkCollider.center = new Vector3(0f, 2.1f, 0f);
-        trunkCollider.height = 4.2f;
-        trunkCollider.radius = 0.48f;
-        Transform visuals = new GameObject("Tree Visuals").transform;
-        visuals.SetParent(tree.transform, false);
-        CreatePart(PrimitiveType.Cylinder, "Trunk", visuals, new Vector3(0f, 2f, 0f), new Vector3(0.42f, 2f, 0.42f), barkMaterial);
-        CreatePart(PrimitiveType.Sphere, "Canopy", visuals, new Vector3(0f, 4.4f, 0f), new Vector3(3.2f, 3f, 3.2f), canopyMaterial);
-        CreatePart(PrimitiveType.Sphere, "Canopy Crown", visuals, new Vector3(0f, 5.8f, 0f), new Vector3(2.2f, 2.3f, 2.2f), canopyMaterial);
-        return tree;
     }
 
     private static GameObject CreateCraftingStation(Vector3 position, Material material)

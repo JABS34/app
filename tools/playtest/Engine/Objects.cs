@@ -52,6 +52,7 @@ namespace UnityEngine
 
     public sealed class GameObject : Object
     {
+        public static GameObject Find(string name) => World.Objects.FirstOrDefault(o => o.name == name && o.activeInHierarchy);
         internal readonly List<Component> components = new List<Component>();
         internal bool selfActive = true;
         internal bool persistent;
@@ -185,6 +186,7 @@ namespace UnityEngine
         public void StopAllCoroutines() { foreach (Coroutine c in World.Coroutines) if (c.owner == this) c.done = true; }
     }
 
+    public enum Space { World, Self }
     public class Transform : Component, IEnumerable
     {
         internal readonly List<Transform> children = new List<Transform>();
@@ -218,6 +220,7 @@ namespace UnityEngine
         public Vector3 forward { get => rotation * Vector3.forward; set => rotation = Quaternion.LookRotation(value); }
         public Vector3 right => rotation * Vector3.right;
         public Vector3 up => rotation * Vector3.up;
+        public void Rotate(float x, float y, float z, Space space = Space.Self) { if (space == Space.Self) localRotation *= Quaternion.Euler(x, y, z); else rotation = Quaternion.Euler(x, y, z) * rotation; }
         public void SetLocalPositionAndRotation(Vector3 p, Quaternion r) { localPosition = p; localRotation = r; }
         public void SetPositionAndRotation(Vector3 p, Quaternion r) { position = p; rotation = r; }
         public Vector3 InverseTransformDirection(Vector3 v) => Quaternion.Inverse(rotation) * v;

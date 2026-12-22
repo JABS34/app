@@ -4,7 +4,7 @@ using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Everything the thumbs reach: movement, attack, interact, sprint and the quickbar.</summary>
+/// <summary>Everything the thumbs reach: movement, attack, interact, sprint, dodge and the quickbar.</summary>
 public sealed class HudControls : IDisposable
 {
     private const int QuickSlots = 6;
@@ -21,6 +21,9 @@ public sealed class HudControls : IDisposable
     private readonly Image cooldown;
     private readonly GameObject interactButton;
     private readonly Text interactLabel;
+    private readonly Image interactIcon;
+    private readonly Image dodgeIcon;
+    private readonly Image dodgeWait;
     private readonly QuickSlot[] slots = new QuickSlot[QuickSlots];
     private SurvivalInteractable shownTarget;
     private string shownVerb;
@@ -51,11 +54,21 @@ public sealed class HudControls : IDisposable
         cooldown.fillOrigin = (int)Image.Origin360.Top;
         CreateAction(cluster, "Sprint", "run", BerneoxPalette.Night.WithAlpha(0.82f), BerneoxPalette.Mist, -164f, 4f, 92f, session.Movement.SetSprintHeld);
 
+        Image dodge = CreateAction(cluster, "Dodge", "dodge", BerneoxPalette.Night.WithAlpha(0.82f), BerneoxPalette.Mist, -2f, 156f, 92f, OnDodge);
+        dodgeIcon = dodge.transform.GetChild(0).GetComponent<Image>();
+        dodgeWait = BerneoxUi.CreateImage(dodge.transform, "Stamina", BerneoxUi.Ring, BerneoxPalette.Violet);
+        dodgeWait.rectTransform.Fill();
+        dodgeWait.type = Image.Type.Filled;
+        dodgeWait.fillMethod = Image.FillMethod.Radial360;
+        dodgeWait.fillOrigin = (int)Image.Origin360.Top;
+
         Image interact = CreateAction(cluster, "Interact", "hand", BerneoxPalette.Lantern, BerneoxPalette.Night, -124f, 116f, 112f, session.Interactor.SetHeld);
         interactButton = interact.gameObject;
         RectTransform picture = (RectTransform)interact.transform.GetChild(0);
-        picture.anchorMin = new Vector2(0.3f, 0.42f);
-        picture.anchorMax = new Vector2(0.7f, 0.82f);
+        picture.anchorMin = new Vector2(0.26f, 0.38f);
+        picture.anchorMax = new Vector2(0.74f, 0.86f);
+        interactIcon = picture.GetComponent<Image>();
+        interactIcon.preserveAspect = true;
         interactLabel = BerneoxUi.CreateText(interact.transform, "Verb", string.Empty, 20, BerneoxPalette.Night, TextAnchor.MiddleCenter, UiWeight.SemiBold);
         interactLabel.rectTransform.Place(0.5f, 0f, 0f, 18f, 112f, 26f);
         interactButton.SetActive(false);
@@ -80,9 +93,9 @@ public sealed class HudControls : IDisposable
 
         Image horde = BerneoxUi.CreatePanel(area, "Start Horde", BerneoxPalette.Night.WithAlpha(0.82f), 20f);
         hordeButton = horde.gameObject;
-        horde.rectTransform.Place(1f, 1f, -292f, -20f, 136f, 76f);
+        horde.rectTransform.Place(1f, 1f, -292f, -20f, 170f, 76f);
         BerneoxUi.CreateIcon(horde.transform, "moon", BerneoxPalette.Ember).rectTransform.Place(0f, 0.5f, 14f, 0f, 32f, 32f);
-        BerneoxUi.CreateText(horde.transform, "Label", "Horda\nya", 21, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold)
+        BerneoxUi.CreateText(horde.transform, "Label", "Horda ya", 24, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold)
             .rectTransform.Fill(54f, 0f, 6f, 0f);
         BerneoxUi.MakeButton(horde, () => session.Horde.StartNow());
 
@@ -112,6 +125,10 @@ public sealed class HudControls : IDisposable
         float readiness = session.Combat.Readiness;
         cooldown.fillAmount = readiness;
         cooldown.enabled = readiness < 1f;
+        // The ring fills with the strength that a roll needs.
+        float strength = Mathf.Clamp01(session.Movement.CurrentStamina / PrototypePlayerController.DodgeCost);
+        dodgeWait.fillAmount = strength;
+        dodgeIcon.color = BerneoxPalette.Mist.WithAlpha(strength < 1f ? 0.4f : 1f);
         // Offered only while there is a wait worth skipping.
         bool canSkip = !building && !session.Horde.HordeActive && session.Horde.Cycle.TimeToNextHorde > SkipThreshold;
         if (hordeButton.activeSelf != canSkip) hordeButton.SetActive(canSkip);
@@ -122,7 +139,17 @@ public sealed class HudControls : IDisposable
         shownTarget = target;
         shownVerb = verb;
         interactButton.SetActive(target != null);
-        if (target != null) interactLabel.text = verb;
+        if (target == null) return;
+        interactLabel.text = verb;
+        string icon = target.Icon;
+        interactIcon.SetIcon(icon);
+        // Drawn things keep their colours; the plain symbols take the colour of the text.
+        interactIcon.color = icon.StartsWith("Item_", StringComparison.Ordinal) ? Color.white : BerneoxPalette.Night;
+    }
+
+    private void OnDodge(bool pressed)
+    {
+        if (pressed) session.Movement.TryDodge();
     }
 
     private void Use(ItemId item)

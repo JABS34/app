@@ -1,0 +1,315 @@
+using System.Collections.Generic;
+using Berneox.Survival;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+/// <summary>
+/// Smoke, embers, fireflies, falling leaves, chips and dust. All of them are squares of a single mesh,
+/// which is one draw call however many there are.
+/// </summary>
+[DefaultExecutionOrder(60)]
+public sealed class SurvivalParticles : MonoBehaviour
+{
+    private const int Limit = 340;
+    private const int MarkLimit = 48;
+    private const int Quads = Limit + MarkLimit;
+    private const float SmokeRange = 48f;
+    private const float FireRange = 34f;
+    private const float HintRange = 15f;
+    private const float Soft = 0f, Leaf = 1f, Ring = 2f;
+
+    private static readonly Color Soil = Linear(0x6B5238), Dirt = Linear(0xA48B68), Smoke = Linear(0xB9B4C4), Spore = Linear(0x9FC46A);
+    private static readonly Color Bark = Linear(0x9A6B3E), Splinter = Linear(0xD9B27C), Stone = Linear(0xAEB2BE), Blade = Linear(0x8FB350), Spark = Linear(0xFFB45C);
+    private static readonly Color Ember = Linear(0xFF8A3C), Firefly = Linear(0xD8FF8A), White = Color.white;
+    private static readonly Color[] Leaves = { Linear(0xD98A3A), Linear(0xC9A23C), Linear(0xA8582E), Linear(0x8FA23C) };
+
+    private readonly Particle[] particles = new Particle[Limit];
+    private readonly Mark[] marks = new Mark[MarkLimit];
+    private readonly Vector3[] corners = new Vector3[Quads * 4];
+    private readonly Color[] colors = new Color[Quads * 4];
+    private readonly List<Vector3> shapes = new List<Vector3>(Quads * 4);
+    private int live;
+    private int markCount;
+    private int drawn;
+    private Mesh mesh;
+    private MeshRenderer view;
+    private Transform eye;
+    private float nextSmoke, nextEmber, nextFirefly, nextLeaf;
+
+    public static SurvivalParticles Current { get; private set; }
+
+    private void Awake()
+    {
+        Material paint = BerneoxModels.GetMaterial("Spark");
+        if (paint == null)
+        {
+            // Without its shader the squares would be opaque; the run is complete without them.
+            enabled = false;
+            return;
+        }
+        Current = this;
+        var triangles = new int[Quads * 6];
+        for (int i = 0, t = 0; i < Quads; i++)
+        {
+            int a = i * 4;
+            triangles[t++] = a; triangles[t++] = a + 1; triangles[t++] = a + 2;
+            triangles[t++] = a; triangles[t++] = a + 2; triangles[t++] = a + 3;
+            shapes.Add(new Vector3(-1f, -1f, 0f)); shapes.Add(new Vector3(-1f, 1f, 0f)); shapes.Add(new Vector3(1f, 1f, 0f)); shapes.Add(new Vector3(1f, -1f, 0f));
+        }
+        mesh = new Mesh { name = "Particles", vertices = corners, colors = colors, triangles = triangles };
+        mesh.MarkDynamic();
+        GameObject holder = new GameObject("Particles");
+        holder.transform.SetParent(transform, false);
+        holder.AddComponent<MeshFilter>().sharedMesh = mesh;
+        view = holder.AddComponent<MeshRenderer>();
+        view.sharedMaterial = paint;
+        view.shadowCastingMode = ShadowCastingMode.Off;
+        view.receiveShadows = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (Current == this) Current = null;
+        if (mesh != null) Destroy(mesh);
+    }
+
+    // ---- What the game asks for -----------------------------------------------------------------
+
+    /// <summary>A blow that lands: dry leaves and spores fly off, nothing else.</summary>
+    public void Blow(Vector3 at, Vector3 away, bool heavy)
+    {
+        int count = heavy ? 12 : 7;
+        for (int i = 0; i < count; i++)
+            Add(at + Random.insideUnitSphere * 0.15f, away * Random.Range(1.2f, 3.4f) + Random.insideUnitSphere * 1.8f + Vector3.up * 1.4f,
+                Random.Range(0.35f, 0.7f), 0.09f, 0.05f, i % 3 == 0 ? Spore : Leaves[Random.Range(0, Leaves.Length)], 1f, Leaf, 6.5f);
+        for (int i = 0; i < 3; i++) Add(at, away * 0.6f + Random.insideUnitSphere * 0.7f, 0.4f, 0.16f, 0.5f, Spore * 0.8f, 0.5f, Soft, -0.4f);
+        Add(at, Vector3.zero, heavy ? 0.2f : 0.13f, heavy ? 0.5f : 0.3f, heavy ? 1.1f : 0.6f, heavy ? Spark : White * 0.8f, 0f, heavy ? Ring : Soft, 0f);
+    }
+
+    /// <summary>Bits of what is being worked.</summary>
+    public void Chips(Vector3 at, ItemId item)
+    {
+        Color color = item == ItemId.Wood ? Bark : item == ItemId.Stone ? Stone : item == ItemId.Scrap ? Spark : Blade;
+        for (int i = 0; i < 7; i++)
+            Add(at + Random.insideUnitSphere * 0.2f, Random.insideUnitSphere * 1.7f + Vector3.up * 1.9f, Random.Range(0.35f, 0.65f), 0.07f, 0.04f,
+                item == ItemId.Wood && i % 2 == 0 ? Splinter : color, item == ItemId.Scrap ? 0f : 1f, item == ItemId.Stone || item == ItemId.Scrap ? Soft : Leaf, 8f);
+    }
+
+    /// <summary>Leaves that fall when a tree comes down.</summary>
+    public void Shed(Vector3 at)
+    {
+        for (int i = 0; i < 16; i++)
+            Add(at + new Vector3(Random.Range(-1.4f, 1.4f), Random.Range(0.5f, 2.6f), Random.Range(-1.4f, 1.4f)), Random.insideUnitSphere * 1.2f, Random.Range(0.9f, 1.8f),
+                0.1f, 0.08f, i % 2 == 0 ? Blade : Leaves[i % Leaves.Length], 1f, Leaf, 1.6f);
+    }
+
+    /// <summary>Earth thrown up by whoever climbs out of it.</summary>
+    public void Dig(Vector3 at, float size)
+    {
+        for (int i = 0; i < 5; i++)
+            Add(at + new Vector3(Random.Range(-0.4f, 0.4f), 0.05f, Random.Range(-0.4f, 0.4f)) * size, new Vector3(Random.Range(-1f, 1f), Random.Range(1.6f, 3.2f), Random.Range(-1f, 1f)),
+                Random.Range(0.4f, 0.7f), 0.11f * size, 0.07f * size, Soil, 1f, Soft, 9f);
+        Dust(at, 2, size);
+    }
+
+    public void Dust(Vector3 at, int count, float size)
+    {
+        for (int i = 0; i < count; i++)
+            Add(at + new Vector3(Random.Range(-0.3f, 0.3f), 0.1f, Random.Range(-0.3f, 0.3f)) * size, new Vector3(Random.Range(-0.6f, 0.6f), 0.35f, Random.Range(-0.6f, 0.6f)) * size,
+                Random.Range(0.45f, 0.8f), 0.14f * size, 0.55f * size, Dirt, 0.3f, Soft, -0.2f);
+    }
+
+    public void Sparkle(Vector3 at, Color color)
+    {
+        for (int i = 0; i < 9; i++)
+            Add(at + Random.insideUnitSphere * 0.25f, Random.insideUnitSphere * 1.1f + Vector3.up * 1.2f, Random.Range(0.4f, 0.8f), 0.07f, 0.02f, color.linear, 0f, Soft, 1.4f);
+    }
+
+    /// <summary>The wave of a blow against the ground.</summary>
+    public void Shock(Vector3 at, float radius)
+    {
+        at.y = 0.06f;
+        Add(at, Vector3.zero, 0.5f, radius * 0.4f, radius * 1.15f, Dirt, 0.6f, Ring, 0f, true);
+        for (int i = 0; i < 14; i++)
+        {
+            Vector3 way = Quaternion.Euler(0f, i * 360f / 14f, 0f) * Vector3.forward;
+            Add(at + way * radius * 0.5f, way * 3.2f + Vector3.up * 1.4f, Random.Range(0.5f, 0.8f), 0.25f, 0.9f, Dirt, 0.55f, Soft, 1.2f);
+        }
+    }
+
+    /// <summary>A ring on the ground for this frame only: call it while it has to be seen.</summary>
+    public void Outline(Vector3 at, float radius, Color color, float level) => AddMark(at, radius, color.linear * level, 0f, Ring);
+
+    /// <summary>A soft pool of light on the ground for this frame only.</summary>
+    public void Glow(Vector3 at, float radius, Color color, float level) => AddMark(at, radius, color.linear * level, 0f, Soft);
+
+    // ---- What happens by itself -----------------------------------------------------------------
+
+    private void Update()
+    {
+        SurvivalSession session = SurvivalSession.Current;
+        if (session == null || SurvivalWorld.Current == null || Time.deltaTime <= 0f) return;
+        if (eye == null && Camera.main != null) eye = Camera.main.transform;
+        Vector3 player = session.Player.transform.position;
+        Fire(player);
+        Hints(session, player);
+        if (!BerneoxPreferences.ReducedMotion) Air(session, player);
+    }
+
+    private void Fire(Vector3 player)
+    {
+        float time = Time.time;
+        Vector3 fire = new Vector3(ForestPlan.FireX, 0.5f, ForestPlan.FireZ);
+        if ((fire - player).sqrMagnitude < FireRange * FireRange && time >= nextEmber)
+        {
+            nextEmber = time + Random.Range(0.08f, 0.2f);
+            Add(fire + Random.insideUnitSphere * 0.25f, new Vector3(Random.Range(-0.3f, 0.5f), Random.Range(1.1f, 2f), Random.Range(-0.3f, 0.5f)), Random.Range(0.9f, 1.7f),
+                0.045f, 0.015f, Ember, 0f, Soft, -0.3f);
+            if (Random.value < 0.4f) Add(fire + Vector3.up * 0.7f, new Vector3(0.25f, 0.9f, 0.2f), 2.6f, 0.3f, 1.3f, Smoke * 0.55f, 0.22f, Soft, -0.05f);
+        }
+        if (time < nextSmoke) return;
+        nextSmoke = time + 0.32f;
+        foreach (Vector3 chimney in SurvivalWorld.Current.Places.Chimneys)
+            if ((chimney - player).sqrMagnitude < SmokeRange * SmokeRange)
+                Add(chimney, new Vector3(0.35f + Random.Range(-0.1f, 0.1f), 0.85f, 0.25f), 4.2f, 0.35f, 1.9f, Smoke * Mathf.Lerp(0.95f, 0.4f, ForestSky.Night), 0.42f, Soft, -0.02f);
+    }
+
+    /// <summary>What can be picked up or searched glows softly when it is near. Nothing floats.</summary>
+    private void Hints(SurvivalSession session, Vector3 player)
+    {
+        float beat = BerneoxPreferences.ReducedMotion ? 0.75f : 0.65f + 0.25f * Mathf.Sin(Time.time * 3.2f);
+        foreach (SurvivalInteractable item in SurvivalInteractable.All)
+        {
+            bool loot = item is PrototypeResourcePickup;
+            if (!loot && !(item is SearchSpot search && search.IsFull)) continue;
+            Vector3 place = item.transform.position;
+            if ((place - player).sqrMagnitude > HintRange * HintRange) continue;
+            place.y = 0.05f;
+            Color color = loot ? PrototypeResourcePickup.GetResourceColor(((PrototypeResourcePickup)item).Item) : BerneoxPalette.Lantern;
+            bool chosen = session.Interactor.Target == item;
+            Glow(place, loot ? 0.75f : 0.9f, color, beat * 0.5f);
+            Outline(place, loot ? 0.62f : 0.8f, color, chosen ? 0.9f : beat * 0.45f);
+        }
+    }
+
+    private void Air(SurvivalSession session, Vector3 player)
+    {
+        float time = Time.time, night = ForestSky.Night;
+        if (night < 0.4f && time >= nextLeaf)
+        {
+            nextLeaf = time + Random.Range(0.12f, 0.4f);
+            Vector3 at = player + new Vector3(Random.Range(-13f, 9f), Random.Range(3.5f, 6f), Random.Range(-13f, 9f));
+            Add(at, new Vector3(Random.Range(0.4f, 1.1f), -0.75f, Random.Range(0.2f, 0.7f)), 6f, 0.075f, 0.075f, Leaves[Random.Range(0, Leaves.Length)], 1f, Leaf, 0f);
+        }
+        // Pollen in the light by day, fireflies when it goes away.
+        if (time < nextFirefly) return;
+        nextFirefly = time + (night > 0.2f ? 0.16f : 0.3f);
+        Vector3 near = player + new Vector3(Random.Range(-12f, 12f), Random.Range(0.4f, 2.4f), Random.Range(-12f, 12f));
+        Vector3 drift = new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(-0.1f, 0.2f), Random.Range(-0.35f, 0.35f));
+        if (night > 0.2f) Add(near, drift, Random.Range(2.5f, 4.5f), 0.07f, 0.07f, Firefly * (session.Horde.HordeActive ? 0.5f : 1.1f), 0f, Soft, 0f);
+        else Add(near, drift * 0.6f, 5f, 0.028f, 0.028f, White * 0.55f, 0f, Soft, 0f);
+    }
+
+    // ---- The mesh -------------------------------------------------------------------------------
+
+    private void Add(Vector3 position, Vector3 velocity, float life, float from, float to, Color color, float cover, float shape, float weight, bool flat = false)
+    {
+        if (mesh == null || live >= Limit) return;
+        particles[live++] = new Particle
+        {
+            Position = position, Velocity = velocity, Life = life, From = from, To = to, Color = color, Cover = cover, Shape = shape, Weight = weight, Flat = flat,
+            Angle = shape == Leaf ? Random.value * 6.28f : 0f, Spin = shape == Leaf ? Random.Range(-5f, 5f) : 0f
+        };
+    }
+
+    private void AddMark(Vector3 at, float radius, Color color, float cover, float shape)
+    {
+        if (mesh == null || markCount >= MarkLimit) return;
+        marks[markCount++] = new Mark { Position = at, Radius = radius, Color = color, Cover = cover, Shape = shape };
+    }
+
+    private void LateUpdate()
+    {
+        if (eye == null) { markCount = 0; return; }
+        float delta = Time.deltaTime;
+        for (int i = live - 1; i >= 0; i--)
+        {
+            ref Particle p = ref particles[i];
+            p.Age += delta;
+            if (p.Age >= p.Life) { p = particles[--live]; continue; }
+            p.Velocity += Vector3.down * p.Weight * delta;
+            p.Position += p.Velocity * delta;
+            if (p.Weight > 0f && p.Position.y < 0.04f) { p.Position.y = 0.04f; p.Velocity = Vector3.zero; p.Spin = 0f; }
+            p.Angle += p.Spin * delta;
+        }
+
+        int quad = 0;
+        for (int i = 0; i < markCount; i++, quad++)
+        {
+            Mark mark = marks[i];
+            // Slightly different heights keep rings that overlap from flickering.
+            Vector3 center = mark.Position + Vector3.up * (0.02f + i * 0.0015f);
+            Put(quad, center, Vector3.right * mark.Radius, Vector3.forward * mark.Radius, mark.Color, mark.Cover, mark.Shape);
+        }
+        markCount = 0;
+        Vector3 right = eye.right, up = eye.up;
+        for (int i = 0; i < live; i++, quad++)
+        {
+            ref Particle p = ref particles[i];
+            float t = p.Age / p.Life, size = Mathf.Lerp(p.From, p.To, t);
+            float level = Mathf.Min(1f, t * 8f) * Mathf.Min(1f, (1f - t) * 2.5f);
+            Vector3 a = p.Flat ? Vector3.right : right, b = p.Flat ? Vector3.forward : up;
+            if (p.Shape == Leaf)
+            {
+                float cos = Mathf.Cos(p.Angle), sin = Mathf.Sin(p.Angle);
+                Vector3 turned = a * cos + b * sin;
+                b = (b * cos - a * sin) * 1.6f;
+                // Turning over shows the leaf thin and wide.
+                a = turned * (0.35f + 0.65f * Mathf.Abs(Mathf.Sin(p.Angle * 1.7f + 1f)));
+            }
+            Put(quad, p.Position, a * size, b * size, p.Color * level, p.Cover * level, p.Shape);
+        }
+        int last = quad;
+        for (; quad < drawn; quad++) Put(quad, Vector3.zero, Vector3.zero, Vector3.zero, Color.clear, 0f, Soft);
+        drawn = last;
+        mesh.vertices = corners;
+        mesh.colors = colors;
+        mesh.SetUVs(0, shapes);
+        mesh.bounds = new Bounds(eye.position, Vector3.one * 160f);
+        view.enabled = last > 0;
+    }
+
+    private void Put(int quad, Vector3 center, Vector3 right, Vector3 up, Color color, float cover, float shape)
+    {
+        int i = quad * 4;
+        corners[i] = center - right - up;
+        corners[i + 1] = center - right + up;
+        corners[i + 2] = center + right + up;
+        corners[i + 3] = center + right - up;
+        // Colour is already multiplied by how much it covers; without cover it only adds light.
+        if (cover > 0f) { color.r *= cover; color.g *= cover; color.b *= cover; }
+        color.a = cover;
+        colors[i] = colors[i + 1] = colors[i + 2] = colors[i + 3] = color;
+        shapes[i] = new Vector3(-1f, -1f, shape);
+        shapes[i + 1] = new Vector3(-1f, 1f, shape);
+        shapes[i + 2] = new Vector3(1f, 1f, shape);
+        shapes[i + 3] = new Vector3(1f, -1f, shape);
+    }
+
+    private static Color Linear(int rgb) => BerneoxPalette.Hex(rgb).linear;
+
+    private struct Particle
+    {
+        public Vector3 Position, Velocity;
+        public Color Color;
+        public float Age, Life, From, To, Cover, Shape, Weight, Angle, Spin;
+        public bool Flat;
+    }
+
+    private struct Mark
+    {
+        public Vector3 Position;
+        public Color Color;
+        public float Radius, Cover, Shape;
+    }
+}

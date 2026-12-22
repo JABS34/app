@@ -11,7 +11,7 @@ namespace UnityEngine
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
     public enum FilterMode { Point, Bilinear, Trilinear }
     public enum TextureWrapMode { Repeat, Clamp, Mirror }
-    public enum TextureFormat { Alpha8 = 1, RGBA32 = 4 }
+    public enum TextureFormat { Alpha8 = 1, RGB24 = 3, RGBA32 = 4 }
     public enum SpriteMeshType { FullRect, Tight }
     public enum LightType { Spot, Directional, Point }
     public enum LightShadows { None, Hard, Soft }
@@ -26,7 +26,20 @@ namespace UnityEngine
     {
         public Vector3[] vertices { get; set; } = new Vector3[0];
         public int[] triangles { get; set; } = new int[0];
+        public Vector3[] normals { get; set; }
+        public Color[] colors { get; set; }
+        public Vector2[] uv { get; set; }
         internal PrimitiveType? kind;
+        /// <summary>Name of the imported model this shape belongs to: its points are only known in Blender.</summary>
+        internal string model;
+        internal List<CombineInstance> parts;
+        public Bounds bounds { get; set; }
+        public int vertexCount => model != null ? 900 : parts != null ? parts.Sum(p => p.mesh.vertexCount) : vertices.Length;
+        internal List<Vector3> forms;
+        public void SetUVs(int channel, List<Vector3> values) => forms = values;
+        public void MarkDynamic() { }
+        public void UploadMeshData(bool noLongerReadable) { }
+        public void CombineMeshes(CombineInstance[] items, bool mergeSubMeshes, bool useMatrices) => parts = new List<CombineInstance>(items);
         public void RecalculateNormals() { }
         public void RecalculateBounds() { }
         internal static Mesh Builtin(PrimitiveType type) => new Mesh { name = type.ToString(), kind = type };
@@ -48,6 +61,21 @@ namespace UnityEngine
             }
         }
     }
+    public struct CombineInstance { public Mesh mesh { get; set; } public Matrix4x4 transform { get; set; } }
+    public struct Matrix4x4
+    {
+        internal Vector3 position, scale;
+        internal Quaternion rotation;
+        public static Matrix4x4 TRS(Vector3 position, Quaternion rotation, Vector3 scale) => new Matrix4x4 { position = position, rotation = rotation, scale = scale };
+        internal float[] Rows
+        {
+            get
+            {
+                Vector3 x = rotation * new Vector3(scale.x, 0f, 0f), y = rotation * new Vector3(0f, scale.y, 0f), z = rotation * new Vector3(0f, 0f, scale.z);
+                return new[] { x.x, y.x, z.x, position.x, x.y, y.y, z.y, position.y, x.z, y.z, z.z, position.z };
+            }
+        }
+    }
     public class MeshFilter : Component
     {
         private Mesh shape;
@@ -60,34 +88,60 @@ namespace UnityEngine
         }
     }
 
-    public class Shader : Object { public static Shader Find(string name) => new Shader { name = name }; }
+    public class Shader : Object
+    {
+        private static readonly List<string> Names = new List<string>();
+        internal static readonly Dictionary<string, Vector4> Globals = new Dictionary<string, Vector4>();
+        public bool isSupported => true;
+        public static Shader Find(string name) => new Shader { name = name };
+        public static int PropertyToID(string name)
+        {
+            if (!Names.Contains(name)) Names.Add(name);
+            return Names.IndexOf(name);
+        }
+        internal static string NameOf(int id) => Names[id];
+        public static void SetGlobalVector(int id, Vector4 value) => Globals[NameOf(id)] = value;
+    }
     public class Material : Object
     {
-        public Color color { get; set; } = Color.white;
-        internal Color emission = Color.clear;
+        // What the file of the material, or a script, says about each property of its shader.
+        internal Dictionary<string, object> values = new Dictionary<string, object>();
+        internal bool emits;
         internal string texture;
         internal float tiling = 1f;
-        public Material(Shader shader) { }
-        public Material(Material from) { color = from.color; emission = from.emission; texture = from.texture; tiling = from.tiling; name = from.name; }
-        public bool HasProperty(string property) => property == "_BaseColor" || property == "_Color" || property == "_EmissionColor";
-        public void EnableKeyword(string keyword) { }
-        public void SetColor(string property, Color value) { if (property == "_EmissionColor") emission = value; else color = value; }
+        public Shader shader { get; private set; }
+        public Color color { get => Get("_BaseColor", Color.white); set => values["_BaseColor"] = value; }
+        internal Color emission => emits ? Get("_EmissionColor", Color.clear) : Color.clear;
+        public Material(Shader shader) { this.shader = shader; }
+        public Material(Material from) { shader = from.shader; values = new Dictionary<string, object>(from.values); emits = from.emits; texture = from.texture; tiling = from.tiling; name = from.name; }
+        private Color Get(string property, Color fallback) => values.TryGetValue(property, out object v) && v is Color c ? c : fallback;
+        public bool HasProperty(string property) => property == "_BaseColor" || property == "_Color" || property == "_EmissionColor" || property == "_MapTex" && name == "Ground" || values.ContainsKey(property);
+        public void EnableKeyword(string keyword) => emits |= keyword == "_EMISSION";
+        public void SetColor(string property, Color value) => values[property == "_Color" ? "_BaseColor" : property] = value;
+        public void SetColor(int id, Color value) => SetColor(Shader.NameOf(id), value);
+        public void SetFloat(string property, float value) => values[property] = value;
+        public void SetFloat(int id, float value) => values[Shader.NameOf(id)] = value;
+        public void SetTexture(string property, Texture value) => values[property] = value;
 
         internal static Material Read(string path)
         {
             string text = File.ReadAllText(path);
-            Material m = new Material((Shader)null) { name = Path.GetFileNameWithoutExtension(path) };
-            m.color = ReadColor(text, "_BaseColor", Color.white);
-            m.emission = text.Contains("_EMISSION") ? ReadColor(text, "_EmissionColor", Color.clear) : Color.clear;
+            Material m = new Material(new Shader()) { name = Path.GetFileNameWithoutExtension(path) };
+            foreach (Match c in Regex.Matches(text, @"- (_\w+): \{r: ([-\d.e]+), g: ([-\d.e]+), b: ([-\d.e]+), a: ([-\d.e]+)"))
+                m.values[c.Groups[1].Value] = new Color(float.Parse(c.Groups[2].Value), float.Parse(c.Groups[3].Value), float.Parse(c.Groups[4].Value), float.Parse(c.Groups[5].Value));
+            foreach (Match c in Regex.Matches(text, @"- (_\w+): ([-\d.e]+)\n")) m.values[c.Groups[1].Value] = float.Parse(c.Groups[2].Value);
+            m.emits = text.Contains("_EMISSION");
             Match map = Regex.Match(text, @"- _BaseMap:\s+m_Texture: \{fileID: \d+, guid: (\w+), type: 3\}\s+m_Scale: \{x: ([\d.]+)");
             if (map.Success) { m.texture = SceneFile.PathOf(map.Groups[1].Value); m.tiling = float.Parse(map.Groups[2].Value); }
             return m;
         }
-        private static Color ReadColor(string text, string name, Color fallback)
-        {
-            Match c = Regex.Match(text, "- " + name + @": \{r: ([-\d.e]+), g: ([-\d.e]+), b: ([-\d.e]+), a: ([-\d.e]+)");
-            return c.Success ? new Color(float.Parse(c.Groups[1].Value), float.Parse(c.Groups[2].Value), float.Parse(c.Groups[3].Value), float.Parse(c.Groups[4].Value)) : fallback;
-        }
+    }
+    public class MaterialPropertyBlock
+    {
+        internal Dictionary<string, float> values = new Dictionary<string, float>();
+        public void SetFloat(int id, float value) => values[Shader.NameOf(id)] = value;
+        public void SetColor(int id, Color value) => values[Shader.NameOf(id)] = value.a;
+        public void Clear() => values.Clear();
     }
 
     public class Renderer : Component
@@ -98,13 +152,16 @@ namespace UnityEngine
         public Material sharedMaterial { get; set; }
         public Material material { get => sharedMaterial = new Material(sharedMaterial); set => sharedMaterial = value; }
         internal string model;
+        internal Dictionary<string, float> block;
+        public void SetPropertyBlock(MaterialPropertyBlock from) => block = from is null ? null : new Dictionary<string, float>(from.values);
+        public Bounds localBounds { get; set; }
         /// <summary>Box around the mesh in the world. Imported models only report where they stand.</summary>
         public Bounds bounds
         {
             get
             {
                 Mesh mesh = GetComponent<MeshFilter>()?.sharedMesh;
-                if (!mesh) return new Bounds(transform.position, Vector3.zero);
+                if (!mesh || mesh.model != null || mesh.parts != null) return new Bounds(transform.position, Vector3.zero);
                 Vector3 low = Vector3.one * float.MaxValue, high = -low, center = mesh.LocalBounds.center, half = mesh.LocalBounds.size * 0.5f;
                 if (mesh.vertices != null && mesh.vertices.Length > 0)
                     foreach (Vector3 v in mesh.vertices) { Vector3 p = transform.TransformPoint(v); low = Vector3.Min(low, p); high = Vector3.Max(high, p); }
@@ -205,8 +262,16 @@ namespace UnityEngine
     {
         internal Color32[] pixels;
         internal string path;
-        public Texture2D(int width, int height, TextureFormat format = TextureFormat.RGBA32, bool mipChain = true) { this.width = width; this.height = height; }
+        public Texture2D(int width, int height, TextureFormat format = TextureFormat.RGBA32, bool mipChain = true, bool linear = false) { this.width = width; this.height = height; }
         public void SetPixels32(Color32[] colors) => pixels = colors;
+        public void SetPixels(Color[] colors) => pixels = colors.Select(c => (Color32)c).ToArray();
+        public Color GetPixelBilinear(float u, float v)
+        {
+            float x = Mathf.Clamp(u * width - 0.5f, 0f, width - 1.001f), y = Mathf.Clamp(v * height - 0.5f, 0f, height - 1.001f);
+            int i = (int)x, j = (int)y;
+            Color at(int column, int row) => pixels[row * width + column];
+            return Color.Lerp(Color.Lerp(at(i, j), at(i + 1, j), x - i), Color.Lerp(at(i, j + 1), at(i + 1, j + 1), x - i), y - j);
+        }
         public void Apply(bool updateMipmaps = true, bool makeNoLongerReadable = false) { }
     }
     public class Sprite : Object
@@ -255,6 +320,13 @@ namespace UnityEngine
             string text = Encoding.Latin1.GetString(File.ReadAllBytes(file));
             prefab = new GameObject(Path.GetFileName(path)) { selfActive = false };   // Its parts must never wake up.
             prefab.AddComponent<MeshRenderer>().model = prefab.name;
+            prefab.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = prefab.name, model = prefab.name };
+            if (text.Contains("_LOD1\0\u0001Model"))
+            {
+                GameObject simple = new GameObject(prefab.name + "_LOD1");
+                simple.transform.SetParent(prefab.transform, false);
+                simple.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = simple.name, model = simple.name };
+            }
             // Only the bones that the scripts look for by name.
             foreach (string bone in new[] { "Spine", "Grip" })
                 if (text.Contains(bone + "\0\u0001Model")) new GameObject(bone).transform.SetParent(prefab.transform, false);
@@ -310,7 +382,10 @@ namespace UnityEngine
         public static float fogEndDistance { get; set; }
         public static Rendering.AmbientMode ambientMode { get; set; }
         public static Color ambientLight { get; set; }
-        internal static Color ambientEquator, ambientGround;
+        public static Color ambientSkyColor { get => ambientLight; set => ambientLight = value; }
+        public static Color ambientEquatorColor { get; set; }
+        public static Color ambientGroundColor { get; set; }
+        public static Material skybox { get; set; }
     }
 }
 namespace UnityEngine.Rendering

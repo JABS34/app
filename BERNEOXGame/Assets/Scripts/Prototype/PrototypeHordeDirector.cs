@@ -8,36 +8,42 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
 {
     private const float NearestSpawn = 20f;
     private const float FarthestSpawn = 28f;
+    // Some climb out of the ground, closer but never on top of the player or inside the shelter.
+    private const float RisingShare = 0.45f;
+    private const float NearestRise = 11f;
+    private const float FarthestRise = 17f;
+    private const float YardMargin = 2.5f;
     private const int SpawnAttempts = 14;
 
     [SerializeField, Min(0f)] private float firstHordeDelay = 120f;
     [SerializeField, Min(1f)] private float preparationInterval = 180f;
     [SerializeField] private PrototypePlayerHealth player;
     [SerializeField] private GameObject zombieTemplate;
-    [SerializeField] private PrototypeZombieEnemy[] dormantZombies;
 
     private readonly List<PrototypeZombieEnemy> active = new List<PrototypeZombieEnemy>();
     private readonly Stack<PrototypeZombieEnemy> pool = new Stack<PrototypeZombieEnemy>();
     private readonly List<float> approachAngles = new List<float>();
     private HordeCycle cycle;
-    private int nextDormant;
 
     public HordeCycle Cycle => cycle ?? (cycle = new HordeCycle(firstHordeDelay, preparationInterval));
     public IReadOnlyList<PrototypeZombieEnemy> ActiveZombies => active;
     public int Round => Cycle.Round;
     public bool HordeActive => Cycle.Phase == HordePhase.Horde;
     public int ZombiesDefeated => Cycle.Defeated;
+    /// <summary>The guardian while it stands, or null.</summary>
+    public PrototypeZombieEnemy Boss { get; private set; }
 
     public event Action<int> HordeStarted;
     public event Action<int> HordeCleared;
+    public event Action<PrototypeZombieEnemy> BossArrived;
+    /// <summary>A zombie was hit: how much, and whether it was a heavy blow.</summary>
+    public event Action<PrototypeZombieEnemy, float, bool> ZombieHit;
 
     public void Initialize(PrototypePlayerHealth playerHealth, GameObject template)
     {
         player = playerHealth;
         zombieTemplate = template;
     }
-
-    public void SetDormantZombies(PrototypeZombieEnemy[] zombies) => dormantZombies = zombies;
 
     private void Awake()
     {
@@ -70,23 +76,31 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     public void ReportDefeated(PrototypeZombieEnemy zombie)
     {
         active.Remove(zombie);
+        if (Boss == zombie) Boss = null;
         Cycle.ReportDefeated();
     }
 
+    public void ReportHit(PrototypeZombieEnemy zombie, float damage, bool heavy) => ZombieHit?.Invoke(zombie, damage, heavy);
+
     /// <summary>Gives a trapped zombie another way in, so a round can always be finished.</summary>
-    public Vector3 PickSpawnPoint(float height)
+    public Vector3 PickSpawnPoint(float height) => PickPoint(height, NearestSpawn, FarthestSpawn);
+
+    private Vector3 PickPoint(float height, float nearest, float farthest)
     {
         Vector3 center = player.transform.position;
-        Vector3 fallback = center + Vector3.forward * NearestSpawn;
+        Vector3 fallback = center + Vector3.forward * nearest;
         for (int attempt = 0; attempt < SpawnAttempts; attempt++)
         {
             float angle = approachAngles.Count > 0 && attempt < SpawnAttempts / 2
                 ? approachAngles[UnityEngine.Random.Range(0, approachAngles.Count)] + UnityEngine.Random.Range(-14f, 14f)
                 : UnityEngine.Random.Range(0f, 360f);
             Vector3 direction = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
-            Vector3 point = center + direction * UnityEngine.Random.Range(NearestSpawn, FarthestSpawn);
+            Vector3 point = center + direction * UnityEngine.Random.Range(nearest, farthest);
             point.y = height;
-            if (!SurvivalWorld.IsInside(point)) continue;
+            if (!SurvivalWorld.IsInside(point) || SurvivalWorld.Current != null && !SurvivalWorld.Current.Ways.IsFree(point.x, point.z)) continue;
+            Vector3 fromYard = point - SurvivalWorld.YardCenter;
+            fromYard.y = 0f;
+            if (fromYard.magnitude < SurvivalWorld.YardRadius + YardMargin) continue;
             fallback = point;
             if (!Physics.CheckSphere(point + Vector3.up * 0.3f, 0.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 return point;
@@ -109,16 +123,20 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     private void Release(ZombieKind kind)
     {
         PrototypeZombieEnemy zombie = null;
-        while (zombie == null && dormantZombies != null && nextDormant < dormantZombies.Length)
-            zombie = dormantZombies[nextDormant++];
-        // The sleepers already standing in the forest wake up where the player can see them.
-        bool wakesInPlace = zombie != null;
         while (zombie == null && pool.Count > 0) zombie = pool.Pop();
         if (zombie == null) zombie = Instantiate(zombieTemplate).GetComponent<PrototypeZombieEnemy>();
 
-        Vector3 position = wakesInPlace ? zombie.transform.position : PickSpawnPoint(zombieTemplate.transform.position.y);
+        bool isBoss = kind == ZombieKind.Colossus;
+        bool rises = !isBoss && UnityEngine.Random.value < RisingShare;
+        // The origin of a body is a metre above its feet, and larger bodies are taller.
+        float height = zombieTemplate.transform.position.y + (PrototypeZombieEnemy.SizeOf(kind) - 1f);
+        Vector3 position = rises ? PickPoint(height, NearestRise, FarthestRise) : PickSpawnPoint(height);
         zombie.gameObject.SetActive(true);
-        zombie.Activate(this, player, kind, Cycle.HealthMultiplier, position);
+        zombie.Activate(this, player, kind, Cycle.HealthMultiplier, position, rises);
         active.Add(zombie);
+        if (rises) BerneoxSound.PlayAt(Sfx.Emerge, position, 0.7f);
+        if (!isBoss) return;
+        Boss = zombie;
+        BossArrived?.Invoke(zombie);
     }
 }

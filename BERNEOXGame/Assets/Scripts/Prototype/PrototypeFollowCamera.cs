@@ -20,6 +20,9 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     [SerializeField, Min(0.05f)] private float collisionRadius = 0.25f;
     [SerializeField, Min(0f)] private float collisionPadding = 0.18f;
 
+    private const float ShakeSeconds = 0.32f;
+    private static float shake;
+
     private float yaw;
     private float targetYaw;
     private float targetPitch;
@@ -27,6 +30,12 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     private int activeFinger = -1;
     private Vector2 previousMousePosition;
     private bool mouseDragging;
+
+    /// <summary>A short knock, in metres. It does nothing for whoever asked for less motion.</summary>
+    public static void Shake(float strength)
+    {
+        if (!BerneoxPreferences.ReducedMotion) shake = Mathf.Max(shake, strength);
+    }
 
     public void SetTarget(Transform newTarget)
     {
@@ -40,6 +49,7 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
 
     private void Awake()
     {
+        shake = 0f;
         if (target == null)
         {
             PrototypePlayerController player = FindAnyObjectByType<PrototypePlayerController>();
@@ -69,13 +79,18 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
             1f / Mathf.Max(0.1f, followSmooth));
         Vector3 aim = focus - transform.position;
         if (aim.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(aim, Vector3.up);
+        if (shake <= 0.001f) return;
+        // Only the look is moved: the position keeps following the survivor.
+        float time = Time.time * 31f;
+        transform.rotation *= Quaternion.Euler((Mathf.PerlinNoise(time, 0.2f) - 0.5f) * shake * 16f, (Mathf.PerlinNoise(0.7f, time) - 0.5f) * shake * 16f, 0f);
+        shake = Mathf.MoveTowards(shake, 0f, shake * Time.deltaTime / ShakeSeconds * 3f);
     }
 
     private float FindClearDistance(Vector3 origin, Vector3 direction)
     {
         float result = distance;
         int count = Physics.SphereCastNonAlloc(origin, collisionRadius, direction, Hits, distance,
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            Physics.DefaultRaycastLayers & ~(1 << ForestGround.WaterLayer), QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
             if (BlocksView(Hits[i].collider))
                 result = Mathf.Min(result, Mathf.Max(0.65f, Hits[i].distance - collisionPadding));

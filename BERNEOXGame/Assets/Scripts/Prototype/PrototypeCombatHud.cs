@@ -15,6 +15,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
 
     private SurvivalSession session;
     private HudStatus status;
+    private HudWorld world;
     private HudControls controls;
     private HudBuildBar buildBar;
     private HudBackpack backpack;
@@ -36,6 +37,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         vignette.rectTransform.Fill();
         RectTransform safe = BerneoxUi.CreateSafeArea(canvas);
 
+        world = new HudWorld(safe, session);
         status = new HudStatus(safe, session, vignette);
         controls = new HudControls(safe, session, OpenBackpack, ToggleBuilding);
         buildBar = new HudBuildBar(safe, session, () => session.Shelter.End());
@@ -58,6 +60,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (session != null && session.Player != null) session.Player.Defeated -= OnDefeated;
         controls?.Dispose();
         status?.Dispose();
+        world?.Dispose();
         backpack?.Dispose();
         buildBar?.Dispose();
         Time.timeScale = 1f;
@@ -66,6 +69,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     private void Update()
     {
         status.Tick();
+        world.Tick();
         menus.Tick();
         if (!IsPaused)
         {

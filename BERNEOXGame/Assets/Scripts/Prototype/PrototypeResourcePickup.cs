@@ -15,6 +15,9 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
     public ItemId Item => resourceType;
     public override string Verb => "Recoger";
     public override float RepeatSeconds => 0.25f;
+    public override string Icon => HudFormat.Icon(resourceType);
+    public override string Label => ItemCatalog.Get(resourceType).Name + (amount > 1 ? " x" + amount : string.Empty);
+    public override float LabelHeight => 0.75f;
 
     public override void Interact(SurvivalSession session)
     {

@@ -17,6 +17,13 @@ public abstract class SurvivalInteractable : MonoBehaviour
     /// <summary>Word on the contextual button, e.g. "Talar".</summary>
     public abstract string Verb { get; }
 
+    /// <summary>Picture on the contextual button: what is obtained, or a hand.</summary>
+    public virtual string Icon => "hand";
+
+    /// <summary>Name shown over it while it is within reach. Null for what needs no name.</summary>
+    public virtual string Label => null;
+    public virtual float LabelHeight => 1.1f;
+
     /// <summary>Seconds between actions while the button stays pressed. Zero acts once per press.</summary>
     public virtual float RepeatSeconds => 0f;
 
