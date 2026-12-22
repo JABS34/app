@@ -1,21 +1,39 @@
 # BERNEOX
 
-Aplicación Android de videojuegos en etapa inicial. El documento maestro está en `docs/BERNEOX final 2.docx`.
+Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. El primero es Zombie Survival. La referencia de producto es `docs/BERNEOX final 2.docx`.
 
-## Estado
+## Dónde está cada cosa
 
-El proyecto Unity 6.6.5f1 está en `BERNEOXGame/`, con plantilla Universal 3D y soporte Android instalado. Ya se añadieron los primeros scripts del prototipo Zombie Survival: movimiento, joystick táctil y cámara provisional. La escena base de Unity se conserva.
+| Ruta | Contenido |
+| --- | --- |
+| `BERNEOXGame/` | Proyecto de Unity. Abre primero `Assets/Scenes/BERNEOXHub.unity`. |
+| `BERNEOXGame/Assets/Scripts/Core/` | Reglas del juego sin dependencias de Unity, con pruebas. |
+| `art/` | Fuentes de los modelos, texturas e iconos, y cómo exportarlos. |
+| `tools/core-tests/` | Pruebas de las reglas fuera de Unity. |
+| `tools/playtest/` | Partidas simuladas fuera de Unity. |
+| `docs/PROGRESS.md` | Qué funciona, qué se comprobó y qué falta. |
+| `docs/PROTOTIPO_ZOMBIE.md` | Cómo se juega Zombie Survival y sus cifras provisionales. |
+| `docs/DECISIONES_PENDIENTES.md` | Decisiones de producto que bloquean trabajo. |
+| `docs/juegos/` | Especificaciones propuestas de los otros juegos. |
+
+## Comprobaciones sin Unity
+
+Necesitan el SDK de .NET 8:
+
+```bash
+dotnet test tools/core-tests
+```
+
+```bash
+dotnet run -c Release --project tools/playtest -- run 1
+```
+
+Dentro de Unity, las mismas pruebas de reglas aparecen en `Window > General > Test Runner`, pestaña EditMode.
 
 ## Decisiones confirmadas
 
-- Android como plataforma inicial; Unity 6 y C#.
-- Zombie Survival será el primer juego, en 3D y horizontal, con joystick en pantalla.
-- Firebase para servicios en la nube; AdMob para monetización.
-- COINS será una moneda virtual interna, sin retiro ni conversión a dinero.
-- Recompensas y otras operaciones críticas se validarán en el servidor.
-
-## Estado actual
-
-La escena inicial de BERNEOX ya está configurada como primera escena. La pantalla principal y el catálogo son un prototipo runtime con apertura animada, tema claro/oscuro y objetos 3D. El Editor de Unity aún debe activarse para revisar la vista previa.
-
-La perspectiva elegida para Zombie Survival es tercera persona detrás del personaje. Su escena incluye controles, zombis de prueba, vida y ataque cuerpo a cuerpo; cámara, valores y HUD todavía deben comprobarse. Consulta [docs/PROGRESS.md](docs/PROGRESS.md) para el estado detallado y [docs/PROTOTIPO_ZOMBIE.md](docs/PROTOTIPO_ZOMBIE.md) para cómo crear la escena.
+- Android primero; Unity 6 y C#.
+- Zombie Survival en 3D y horizontal, con cámara detrás del personaje y joystick en pantalla.
+- Firebase para los servicios en la nube y AdMob para los anuncios. Ninguno está integrado.
+- COINS es una moneda interna: no se retira ni se canjea por dinero, tarjetas o criptomonedas.
+- Las recompensas y los resultados críticos se validan en el servidor antes de dar COINS.

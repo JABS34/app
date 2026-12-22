@@ -1,20 +1,55 @@
-# Zombie Survival: primer prototipo
+# Zombie Survival
 
-El prototipo incluye movimiento provisional en tercera persona detrás del personaje, joystick táctil circular, vida, un botón contextual y un ciclo de hordas. El pase visual añade iluminación nocturna con niebla, bosque de pinos y árboles muertos, un refugio abandonado, un vehículo accidentado, un campamento con brasas y vegetación secundaria. El personaje y los zombis usan cuerpos articulados con movimiento procedural ligero; tres zombis están visibles mientras el jugador se prepara y pasan a ser la primera horda. Los materiales del suelo tienen modelos propios para madera, piedra, fibra, chatarra y comida. Estos modelos son de prototipo y deben revisarse en Unity y en un teléfono Android.
+Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona sin conexión. Todas las cifras son provisionales salvo los 3 minutos entre hordas.
 
-El control del jugador ahora suaviza la aceleración y el frenado. En móvil, mantén `CORRER` mientras mueves el joystick para esprintar; en computadora, mantén `Shift`. La resistencia disminuye al correr y se recupera después de dejar de hacerlo. Arrastra en el lado derecho de la pantalla para mover la cámara; en computadora, arrastra con el botón derecho. La cámara sigue al superviviente con suavizado y evita atravesar obstáculos. La animación procedural responde a la velocidad, diferencia caminar de correr y acompaña el ataque, los impactos y la derrota. Los golpes hacen retroceder brevemente a los zombis. Una marca breve en el centro confirma cuando un golpe alcanza a un zombi.
+## Controles
 
-Se preparó un segundo pase visual acumulativo para acercar el escenario a una aldea rural abandonada: dos casas con tejados hundidos, ventanas tapiadas y ladrillo expuesto; un puesto de control derruido; asfalto agrietado, vallas rotas, señales y postes; texturas procedurales de yeso, madera, ladrillo, hormigón, barro y asfalto; hierba seca oscilante, ceniza suspendida, humo y luces que parpadean. También añade un hacha sujeta a la mochila y una animación de zombi más encorvada. Unity debe salir del modo Play para aplicar y guardar este pase en `ZombiePrototype`.
+| Acción | En el teléfono | En el ordenador |
+| --- | --- | --- |
+| Moverse | Joystick izquierdo | WASD o flechas |
+| Mirar | Arrastrar por el lado derecho | Arrastrar con el botón derecho |
+| Atacar | Botón grande; se puede mantener | Espacio |
+| Recoger, talar, reparar, abrir | Botón amarillo, cuando aparece | E |
+| Correr | Mantener el botón de correr | Mayús |
+| Mochila | Botón de la mochila | I |
+| Construir y girar | Botones Construir y girar | B y R |
+| Pausa o volver | Botón de pausa o gesto de volver | Escape |
 
-El pase siguiente añade una capa normal de barro para dar relieve visual al suelo sin crear desniveles que dificulten caminar o construir; un pozo y una torre de agua de granja con colisiones; árboles frutales de copa ancha y árboles secos; y colisiones para los troncos. El HUD incorpora una barra rápida de cinco espacios, selección táctil o con las teclas `1`–`5`, selección del arma al elegir cuchillo, bate o hacha y accesos con icono para mochila y construcción. El joystick conserva su tamaño visible, pero acepta el toque en una zona más amplia y muestra capas de apoyo y control.
+## Una partida
 
-El poblado está construido con geometría y texturas procedurales como prototipo: todavía no usa edificios, personaje o zombis de un paquete realista con esqueletos y animaciones capturadas. Para aproximarse más a la referencia de DayZ hará falta sustituir gradualmente estas piezas por modelos 3D riggeados y materiales de producción, verificando su licencia, rendimiento y compatibilidad con Android.
+1. Hay 120 s para reunir material antes de la primera horda. «Horda ya» la adelanta.
+2. La primera horda tiene 3 zombis. En la tercera aparecen corredores y en la quinta, brutos. Desde la sexta también aumenta su resistencia.
+3. Al derrotar al último zombi empiezan 3 minutos de preparación.
+4. La partida acaba al perder toda la vida. El resumen muestra tiempo, horda, zombis, recursos y puntos: 10 por zombi, 100 por horda superada y 1 por segundo.
 
-Al comenzar, el jugador tiene 60 segundos de preparación (provisional); la primera horda tiene tres zombis de prueba. Tras derrotar la horda, hay 3 minutos hasta la siguiente. Cada ronda suma dos enemigos y aumenta provisionalmente su resistencia y velocidad. Durante la preparación se pueden recoger del suelo madera, piedra, fibra, chatarra y comida; también se pueden talar árboles con tres golpes para obtener madera. Acércate al recurso y pulsa `RECOGER`, al árbol pulsa `TALAR`, o junto a la mesa pulsa `FABRICAR`; en computadora usa `E`. Si te acercas a una pieza dañada durante la preparación, el botón contextual cambia a `REPARAR`; cuesta 2 de madera y restaura hasta 50 puntos de vida. Una barra pequeña aparece sobre la pieza dañada cuando el jugador está cerca. Durante una horda, los zombis que encuentran paredes o barricadas en su camino las golpean hasta destruirlas. El botón vuelve a `ATACAR` cuando no hay nada que interactuar. La mochila tiene 12 espacios, con pilas de recursos de hasta 30; si un objeto no cabe, permanece en el mundo. Ábrela con el botón `MOCHILA` o con `I`. En la mesa provisional se fabrican el bate (6 madera, 2 fibra) y el hacha (4 madera, 3 piedra, 2 fibra). Al fabricarlos se equipan automáticamente; el bate causa 18 de daño con alcance 1,4 y el hacha 28 de daño con alcance 1,3; el hacha da el doble de madera al talar. El botón `CONSTRUIR` permite al jugador colocar paredes (8 madera) y barricadas (4 madera) entre hordas: elige la pieza, toca el terreno para mover la vista previa, gírala con `ROTAR` o `R` y confirma con `COLOCAR` o `Enter`. No se permite colocar piezas sobre objetos u otras piezas. Los precios, salud y costo de reparación son provisionales. Las cifras y costos del documento son provisionales. El inventario es local de la sesión y no se guarda entre partidas. Los tamaños de horda, espera inicial y dificultad son provisionales; el intervalo entre hordas está confirmado. Cámara y HUD aún deben validarse en Unity y Android. La herramienta de editor crea una escena nueva `ZombiePrototype` y configura orientación horizontal, conservando `SampleScene` y el inicio BERNEOX.
+Las partidas no dan COINS. Los récords se guardan en el dispositivo, también si Android cierra la aplicación en segundo plano.
 
-Para crear la escena en Unity: espera a que termine de importar los scripts y usa el menú `BERNEOX > Crear escena de prototipo Zombie Survival`. En la escena, pulsa Play. En computadora se mueve con WASD/flechas, ataca con Espacio, interactúa con `E`, abre la mochila con `I` y pausa o vuelve atrás con `Escape`; en móvil se usan el joystick y los botones en pantalla. El botón `PAUSA` ofrece continuar, reiniciar o volver al catálogo, con confirmación antes de perder la partida. La mochila y la mesa pausan la partida mientras están abiertas. La mesa solo se puede usar durante la preparación, entre hordas.
+## Fabricación
 
-La pantalla al terminar la partida muestra la ronda alcanzada, los zombis derrotados y el tiempo sobrevivido. No asigna COINS: las recompensas no se implementan hasta que exista validación de servidor. La perspectiva elegida es tercera persona detrás del personaje. La altura, distancia y suavizado de cámara, velocidad, consumo de resistencia y duración de animación siguen siendo valores provisionales. Los enemigos, el combate y la interfaz son prototipos funcionales sujetos a revisión visual; la pausa y el resumen de partida requieren revisión en Unity, y el juego todavía necesita validación en Android. Unity se detuvo al mostrar sus términos de software antes de guardar el pase V6. El generador ya está corregido para reparar la escena parcial; después de aceptar esos términos en Unity, deja que la escena `ZombiePrototype` termine de abrirse para que guarde la actualización.
+| Objeto | Materiales | Lugar |
+| --- | --- | --- |
+| Cuchillo | 2 piedra, 1 madera, 1 fibra | Mochila |
+| Bate | 6 madera, 2 fibra | Mochila |
+| 5 flechas | 1 madera, 1 piedra | Mochila |
+| Hacha | 4 madera, 3 piedra, 2 fibra | Banco |
+| Martillo | 3 madera, 4 piedra, 2 chatarra | Banco |
+| Arco | 5 madera, 4 fibra | Banco |
+
+Las armas se gastan y se reparan por la mitad de sus materiales. El hacha da el doble de madera y el martillo repara más. «Soltar» deja el objeto en el suelo, con su desgaste.
+
+## Construcción
+
+Se construye entre hordas, dentro del claro marcado.
+
+| Pieza | Materiales | Condición |
+| --- | --- | --- |
+| Pared | 8 madera | |
+| Pared con hueco | 7 madera | |
+| Puerta | 5 madera, 1 chatarra | Una pared con hueco |
+| Techo | 6 madera, 2 fibra | Dos paredes debajo |
+| Barricada | 4 madera | |
+
+La vista previa verde indica que la pieza cabe y la roja que no, con el motivo escrito. Quitar una pieza devuelve la mitad del material. Reparar cuesta 2 de madera. Bajo techo se recupera vida poco a poco. Las paredes y las puertas cerradas detienen los golpes de ambos lados; por encima de una barricada sí se puede golpear.
 
 ## Modalidad de supervivencia acordada
 
@@ -24,6 +59,5 @@ Zombie Survival será una partida de supervivencia en un bosque nocturno organiz
 - Cada ronda posterior será gradualmente más difícil, elevando la presión sin volver la partida injusta. La progresión puede aumentar la cantidad o resistencia de los zombis y se calibrará jugando.
 - La exploración y la recolección son actividades centrales, no solo matar zombis. Los materiales del concepto incluyen madera, piedra, fibra, chatarra y comida.
 - Los zombis pueden dañar el refugio; construir, reforzar y reparar deben ser decisiones útiles para sobrevivir.
-- El jugador confirmó 3 minutos desde el final de una horda hasta el inicio de la siguiente. La espera inicial sugerida por el documento maestro es de 60 segundos y sigue provisional.
+- El jugador confirmó 3 minutos desde el final de una horda hasta el inicio de la siguiente. La espera inicial es provisional: el documento maestro sugiere 60 segundos y el juego usa 120.
 
-El ciclo de rondas, los objetos de recolección en el suelo, la tala básica, la mochila, la fabricación de bate/hacha, la colocación modular de piezas de refugio, el ataque de zombis a las piezas y su reparación ya están incluidos en el generador de escena. El prototipo no tiene guardado persistente y las cifras de balance aún son provisionales.
