@@ -1,6 +1,6 @@
 # Arte de BERNEOX
 
-Los modelos, texturas, iconos y sonidos son originales y se generan con los programas de esta carpeta. La única pieza externa es la tipografía Barlow Semi Condensed, con licencia SIL Open Font License; su texto está en `BERNEOXGame/Assets/Resources/BERNEOX/Fonts/OFL.txt`.
+Los modelos, texturas, iconos y sonidos son originales y se generan con los programas de esta carpeta. Las únicas piezas externas son las tipografías Barlow Semi Condensed y Londrina Solid, con licencia SIL Open Font License; sus textos están en `BERNEOXGame/Assets/Resources/BERNEOX/Fonts/`.
 
 ## Fuentes
 
@@ -9,12 +9,13 @@ Los modelos, texturas, iconos y sonidos son originales y se generan con los prog
 | `blender/atlas.py` | Textura compartida, brillo y grano del suelo |
 | `blender/shapes.py` | Piezas básicas de modelado |
 | `blender/nature.py` | Árboles, arbustos, hierba, rocas y plantas |
-| `blender/structures.py` | Las 17 estructuras del bosque y los objetos del campamento |
+| `blender/structures.py` | Las 17 estructuras del bosque, los objetos del campamento y los rincones del inicio (`Hub_`) |
 | `blender/animals.py` | Ciervo, zorro, conejo, cuervo y búho |
 | `blender/props.py` | Objetos, refugio y banco |
 | `blender/characters.py` | Superviviente, zombis, jefe, esqueletos y animaciones |
 | `blender/build.py` | Exportación a Unity |
 | `icons/build_icons.js` | Símbolos de la interfaz |
+| `icon/build_icon.js` | Icono de la aplicación: fondo y figura para Android, y las versiones redonda y simple |
 | `audio/build_audio.py` | Efectos, músicas y ambiente, sintetizados sin grabaciones |
 
 ## Exportar
@@ -31,13 +32,17 @@ Los símbolos necesitan Node.js y Playwright con Chromium:
 node art/icons/build_icons.js
 ```
 
+```bash
+node art/icon/build_icon.js
+```
+
 Los sonidos necesitan Python con numpy. `check` mide además volumen, cortes y uniones:
 
 ```bash
 python art/audio/build_audio.py check
 ```
 
-Los archivos llegan a `BERNEOXGame/Assets/Resources/BERNEOX/`. Al volver a Unity se importan solos con las reglas de `Assets/Editor/BerneoxAssetImport.cs`.
+Los archivos llegan a `BERNEOXGame/Assets/Resources/BERNEOX/`, y el icono de la aplicación a `BERNEOXGame/Assets/Art/Icon/`. Al volver a Unity se importan solos con las reglas de `Assets/Editor/BerneoxAssetImport.cs`.
 
 ## Convenciones
 

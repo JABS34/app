@@ -238,7 +238,7 @@ public sealed partial class BerneoxHubController
         });
         if (showingMore)
         {
-            AddParagraph(page, ref top, 154f, "BERNEOX no pide datos personales ni usa internet. Los récords y estos ajustes se guardan solo en este dispositivo.");
+            AddParagraph(page, ref top, 154f, "BERNEOX no pide datos personales ni usa internet. Los récords y estos ajustes se guardan en tu dispositivo.");
             Button reset = BerneoxUi.CreateButton(page, confirmingReset ? "Toca otra vez para borrarlos" : "Borrar mis récords",
                 confirmingReset ? theme.Alert : theme.Raised, confirmingReset ? theme.Background : theme.Text, ResetRecords, 44, 36f);
             ((RectTransform)reset.transform).Row(top, 132f, Margin, Margin);

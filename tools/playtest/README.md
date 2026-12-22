@@ -8,9 +8,10 @@ dotnet run -c Release --project tools/playtest -- run 1
 
 | Sesión | Qué hace |
 | --- | --- |
-| `catalog` | Recorre el catálogo y los ajustes |
+| `catalog` | La apertura, los cinco rincones deslizando el dedo, el reto, las medallas, los ajustes y las pantallas cortas y de tableta |
 | `run` | Una visita completa, del catálogo a la derrota y vuelta |
 | `cases` | Situaciones que fallaron una vez |
+| `zombies` | Se encuentra con cada clase de zombi y comprueba lo que hace |
 | `reflex` | Dos partidas de Reflex, con pausas, fallos y récords |
 | `memory` | Los seis primeros niveles de Memory, con pausa y tiempo agotado, y uno sin límite |
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |

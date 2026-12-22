@@ -9,12 +9,13 @@ using UnityEngine;
 public sealed class BerneoxAssetImport : AssetPostprocessor
 {
     private const string Root = "Assets/Resources/BERNEOX/";
+    private const string IconRoot = "Assets/Art/Icon/";
 
     // Share of the screen height at which a tree changes to its simple version and then disappears in the fog.
     private const float SimpleTreeHeight = 0.18f;
     private const float HiddenTreeHeight = 0.055f;
 
-    public override uint GetVersion() => 3;
+    public override uint GetVersion() => 4;
 
     private bool IsRigged
     {
@@ -77,6 +78,16 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
 
     private void OnPreprocessTexture()
     {
+        if (assetPath.StartsWith(IconRoot))
+        {
+            // Unity scales these for each launcher when it builds, so they stay as they were drawn.
+            TextureImporter drawing = (TextureImporter)assetImporter;
+            drawing.npotScale = TextureImporterNPOTScale.None;
+            drawing.mipmapEnabled = false;
+            drawing.alphaIsTransparency = true;
+            drawing.textureCompression = TextureImporterCompression.Uncompressed;
+            return;
+        }
         if (!assetPath.StartsWith(Root)) return;
         TextureImporter importer = (TextureImporter)assetImporter;
         bool icon = assetPath.StartsWith(Root + "Icons/");

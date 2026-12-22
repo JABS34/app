@@ -107,8 +107,13 @@ public sealed class HubStage : MonoBehaviour
     public void Show(string game, bool atOnce)
     {
         if (!corners.TryGetValue(game, out Corner next)) return;
-        if (current != null && current != next) current.Leave();
+        if (current != null && current != next)
+        {
+            current.Leave();
+            current.SetLit(false);
+        }
         current = next;
+        current.SetLit(true);
         if (!atOnce && !BerneoxPreferences.ReducedMotion) return;
         eye = current.Eye;
         aim = current.Aim;
@@ -327,6 +332,7 @@ public sealed class HubStage : MonoBehaviour
     private abstract class Corner
     {
         protected Transform Root;
+        private readonly List<Light> lights = new List<Light>();
 
         public Vector3 Eye { get; private set; }
         public Vector3 Aim { get; private set; }
@@ -347,6 +353,20 @@ public sealed class HubStage : MonoBehaviour
         }
 
         protected abstract void Furnish();
+        /// <summary>Its lights only count while it is the chosen one: a phone draws few at a time.</summary>
+        public void SetLit(bool lit)
+        {
+            foreach (Light light in lights) light.enabled = lit;
+        }
+
+        protected Light Glow(Vector3 position, Color color, float range)
+        {
+            Light light = AddLight(Root, position, color, range, 0f);
+            light.enabled = false;
+            lights.Add(light);
+            return light;
+        }
+
         /// <summary>Called every frame while it is the chosen one.</summary>
         public virtual void Live(SurvivalParticles sparks, float time, bool still, float night) { }
         public virtual void Leave() { }
@@ -411,7 +431,7 @@ public sealed class HubStage : MonoBehaviour
                 dark[i] = Place(holder, "Hub_Lantern_Off", Vector3.zero, i * 40f, size)?.gameObject;
                 if (lit[i] != null) lit[i].SetActive(false);
             }
-            glow = AddLight(Root, Vector3.up * 1.6f, BerneoxPalette.Lantern, 7f, 0f);
+            glow = Glow(Vector3.up * 1.6f, BerneoxPalette.Lantern, 7f);
             Choose(2);
         }
 
@@ -438,8 +458,6 @@ public sealed class HubStage : MonoBehaviour
             }
             sparks.Eye(Root.TransformPoint(Spot(chosen)), 0.16f, BerneoxPalette.Lantern, Mathf.Max(0.3f, night));
         }
-
-        public override void Leave() => glow.intensity = 0f;
     }
 
     /// <summary>Memory: stones that show their sign two at a time.</summary>
@@ -496,7 +514,7 @@ public sealed class HubStage : MonoBehaviour
             Place(Root, "Hub_Books", new Vector3(0f, 0.55f, 0f), 0f, 0.92f);
             owl = Stand(Root, "Animal_Owl", new Vector3(0f, 1.32f, 0f), 0f, 2.1f, 0f);
             Place(Root, "Prop_Signpost", new Vector3(-1.5f, 0f, -1.4f), 200f, 0.95f);
-            candle = AddLight(Root, new Vector3(-0.75f, 1.2f, 0.6f), BerneoxPalette.Lantern, 5f, 0f);
+            candle = Glow(new Vector3(-0.75f, 1.2f, 0.6f), BerneoxPalette.Lantern, 5f);
         }
 
         public override void Live(SurvivalParticles sparks, float time, bool still, float night)
@@ -505,8 +523,6 @@ public sealed class HubStage : MonoBehaviour
             // It looks at one side and the other, as if waiting for an answer.
             if (owl != null && !still) owl.localRotation = Quaternion.Euler(0f, 16f * Mathf.Clamp(Mathf.Sin(time * 0.8f) * 3f, -1f, 1f), 0f);
         }
-
-        public override void Leave() => candle.intensity = 0f;
     }
 
     /// <summary>¿Qué prefieres?: two doors, and light behind both.</summary>
@@ -520,8 +536,8 @@ public sealed class HubStage : MonoBehaviour
         {
             Place(Root, "Hub_Door_Warm", new Vector3(0.88f, 0f, 0f), -10f, 0.86f);
             Place(Root, "Hub_Door_Cold", new Vector3(-0.88f, 0f, 0f), 10f, 0.86f);
-            warm = AddLight(Root, new Vector3(0.8f, 1.3f, 1.1f), BerneoxPalette.Lantern, 5f, 0f);
-            cold = AddLight(Root, new Vector3(-0.8f, 1.3f, 1.1f), BerneoxPalette.Hex(0x7CF0D8), 5f, 0f);
+            warm = Glow(new Vector3(0.8f, 1.3f, 1.1f), BerneoxPalette.Lantern, 5f);
+            cold = Glow(new Vector3(-0.8f, 1.3f, 1.1f), BerneoxPalette.Hex(0x7CF0D8), 5f);
         }
 
         public override void Live(SurvivalParticles sparks, float time, bool still, float night)
@@ -531,7 +547,5 @@ public sealed class HubStage : MonoBehaviour
             warm.intensity = (2.4f + sway) * level;
             cold.intensity = (2.4f - sway) * level;
         }
-
-        public override void Leave() => warm.intensity = cold.intensity = 0f;
     }
 }
