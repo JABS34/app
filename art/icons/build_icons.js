@@ -1,5 +1,5 @@
 // Draws the interface glyphs as white PNG files of 128 px, or 256 px for the large symbols of
-// Reflex. Unity tints them at runtime.
+// Reflex and Memory. Unity tints them at runtime.
 // Usage: node art/icons/build_icons.js   (needs Playwright with Chromium)
 const { chromium } = require('playwright');
 const path = require('path');
@@ -31,18 +31,35 @@ const glyphs = {
   game_memory: `<rect x="7" y="15" width="25" height="35" rx="5" fill="#fff" transform="rotate(-9 19 32)"/><rect x="33" y="13" width="24" height="35" rx="5" ${line} transform="rotate(9 45 31)"/>`,
   game_trivia: `<path ${line} stroke-width="9" d="M20 21c0-8 5-13 13-13s13 5 13 12c0 10-13 10-13 21"/><circle cx="33" cy="55" r="5.5" fill="#fff"/>`,
   game_choices: `<path ${line} d="M32 58V38L14 24M32 38l18-14"/><path fill="#fff" d="M6 10l18 3L12 30zM58 10l-18 3 12 17z"/>`,
+  next: `<path ${line} stroke-width="8" d="M26 12l20 20-20 20"/>`,
   back: `<path ${line} stroke-width="8" d="M38 12L18 32l20 20"/>`,
   reflex_signal: '<path fill="#fff" fill-rule="evenodd" d="M32 2a30 30 0 1 0 0 60 30 30 0 0 0 0-60zm0 10a20 20 0 1 1 0 40 20 20 0 0 1 0-40z"/><circle cx="32" cy="32" r="12" fill="#fff"/>',
   reflex_triangle: '<path fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round" d="M32 9l25 44H7z"/>',
   reflex_cross: '<path fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" d="M14 14l36 36M50 14L14 50"/>',
-  reflex_square: '<rect x="8" y="8" width="48" height="48" rx="8" fill="none" stroke="#fff" stroke-width="12"/>'
+  reflex_square: '<rect x="8" y="8" width="48" height="48" rx="8" fill="none" stroke="#fff" stroke-width="12"/>',
+  // Drawings of Memory: fifteen outlines that can be told apart without colour.
+  memory_moon: '<path fill="#fff" d="M42 6a28 28 0 1 0 17 39A24 24 0 0 1 42 6z"/>',
+  memory_star: '<path fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M32 5l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 25l20-2z"/>',
+  memory_fir: '<path fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round" d="M32 4l14 18h-7l13 16h-8l12 14H8l12-14h-8l13-16h-7z"/><path fill="#fff" d="M27 52h10v10H27z"/>',
+  memory_mushroom: '<path fill="#fff" fill-rule="evenodd" d="M4 34C4 17 16 6 32 6s28 11 28 28c0 3-2 5-5 5H9c-3 0-5-2-5-5zm15-9a5 5 0 1 0 .1 0zm15-10a5 5 0 1 0 .1 0zm12 11a4 4 0 1 0 .1 0z"/><path fill="#fff" d="M24 42h16l3 15c0 3-2 5-5 5H26c-3 0-5-2-5-5z"/>',
+  memory_flame: '<path fill="#fff" fill-rule="evenodd" d="M34 2c2 13 20 20 20 38 0 13-10 22-22 22S10 53 10 40c0-9 5-14 9-21 1 5 3 8 7 9 1-9 1-18 8-26zM32 36c-3 6-8 8-8 13a8 8 0 0 0 16 0c0-5-5-7-8-13z"/>',
+  memory_key: '<path fill="#fff" fill-rule="evenodd" d="M18 16a16 16 0 1 0 15 21h7v9h9v-9h4v7h8V27H33a16 16 0 0 0-15-11zm0 10a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/>',
+  memory_leaf: '<path fill="#fff" d="M58 6C30 4 8 16 8 38c0 6 2 10 4 13 6-14 16-23 30-29-13 9-22 20-27 36l6 2c1-4 2-7 4-10 24 4 36-16 33-44z"/>',
+  memory_fish: '<path fill="#fff" fill-rule="evenodd" d="M4 32c8-13 18-18 29-16 7 1 12 5 16 9l12-9c-3 11-3 21 0 32l-12-9c-4 4-9 8-16 9C22 50 12 45 4 32zm15-6a4 4 0 1 0 .1 0z"/>',
+  memory_cabin: '<path fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M4 32L32 8l28 24z"/><path fill="#fff" fill-rule="evenodd" d="M12 36h40v23H12zm15 7v16h11V43z"/><path fill="#fff" d="M44 9h8v13h-8z"/>',
+  memory_cloud: '<path fill="#fff" transform="translate(3 4) scale(.88)" d="M17 52a14 14 0 0 1-1-28 18 18 0 0 1 34-3 15.500 15.500 0 0 1-2 31z"/>',
+  memory_umbrella: `<path fill="#fff" d="M4 34C5 17 17 7 32 7s27 10 28 27c-3-4-8-4-11 0-4-5-12-5-17 0-5-5-13-5-17 0-3-4-8-4-11 0z"/><path ${line} d="M32 32v20c0 7 11 7 11 0"/>`,
+  memory_bell: '<path fill="#fff" d="M28 7a4 4 0 0 1 8 0c10 2 15 9 15 20 0 10 2 15 7 20v3H6v-3c5-5 7-10 7-20 0-11 5-18 15-20zM24 53h16a8 8 0 0 1-16 0z"/>',
+  memory_bolt: '<path fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round" d="M38 3L12 36h16l-5 25 28-35H34z"/>',
+  memory_crown: '<path fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M6 16l14 13L32 9l12 20 14-13-6 31H12z"/><path fill="#fff" d="M10 52h44v7H10z"/>',
+  memory_cat: '<path fill="#fff" fill-rule="evenodd" stroke="#fff" stroke-width="3" stroke-linejoin="round" d="M9 6l14 11c6-2 12-2 18 0L55 6c3 14 3 22 2 31-2 14-12 22-25 22S9 51 7 37C6 28 6 20 9 6zm12 24a5 5 0 1 0 .1 0zm22 0a5 5 0 1 0 .1 0zM27 45l5 5 5-5z"/>'
 };
 
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 128, height: 128 } });
   for (const [name, body] of Object.entries(glyphs)) {
-    const size = name.startsWith('reflex_') ? 256 : 128;
+    const size = /^(reflex|memory)_/.test(name) ? 256 : 128;
     await page.setViewportSize({ width: size, height: size });
     await page.setContent(`<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64">${body}</svg>`);
     await page.screenshot({ path: path.join(out, name + '.png'), omitBackground: true });

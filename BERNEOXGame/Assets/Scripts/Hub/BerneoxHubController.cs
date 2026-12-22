@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Berneox.Memory;
 using Berneox.Reflex;
 using Berneox.Survival;
 using UnityEngine;
@@ -30,7 +31,8 @@ public sealed class BerneoxHubController : MonoBehaviour
     private RectTransform canvas;
     private RectTransform content;
     private Page page = Page.Games;
-    private bool profileOfReflex;
+    /// <summary>Game whose records the profile shows.</summary>
+    private BerneoxGame profile;
     private bool confirmingReset;
     private bool leaving;
     private bool skipOpening;
@@ -51,7 +53,7 @@ public sealed class BerneoxHubController : MonoBehaviour
         Time.timeScale = 1f;
         SurvivalSession.RecoverUnfinishedRun();
         BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f);
-        profileOfReflex = selected.Id == "reflex";
+        profile = selected.IsPlayable ? selected : BerneoxCatalog.Games[0];
 
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
         stage.Build();
@@ -232,22 +234,25 @@ public sealed class BerneoxHubController : MonoBehaviour
     {
         AddHeading(parent, 150f, "Tu perfil");
         RectTransform tabs = BerneoxUi.CreateRect(parent, "Tabs").Row(262f, 116f, Margin, Margin);
-        AddTab(tabs, 0, "Zombie Survival", false);
-        AddTab(tabs, 1, "Reflex", true);
-        float top = profileOfReflex ? BuildReflexProfile(parent, 414f) : BuildSurvivalProfile(parent, 414f);
+        List<BerneoxGame> playable = new List<BerneoxGame>();
+        foreach (BerneoxGame game in BerneoxCatalog.Games) if (game.IsPlayable) playable.Add(game);
+        for (int i = 0; i < playable.Count; i++) AddTab(tabs, i, playable.Count, playable[i]);
+        float top = profile.Id == "reflex" ? BuildReflexProfile(parent, 414f)
+            : profile.Id == "memory" ? BuildMemoryProfile(parent, 414f)
+            : BuildSurvivalProfile(parent, 414f);
         AddSubheading(parent, top, "COINS");
         AddParagraph(parent, top + 64f, 150f, "Aún no se pueden ganar. Serán monedas internas, sin canje por dinero, y llegarán cuando el servidor valide los resultados.");
     }
 
-    private void AddTab(RectTransform tabs, int column, string label, bool reflex)
+    private void AddTab(RectTransform tabs, int column, int count, BerneoxGame game)
     {
-        bool active = profileOfReflex == reflex;
-        Button tab = BerneoxUi.CreateButton(tabs, label, active ? theme.Selected : theme.Raised, active ? theme.Text : theme.Dim, () =>
+        bool active = profile == game;
+        Button tab = BerneoxUi.CreateButton(tabs, game.Title, active ? theme.Selected : theme.Raised, active ? theme.Text : theme.Dim, () =>
         {
-            profileOfReflex = reflex;
+            profile = game;
             Rebuild();
-        }, 40, 32f);
-        ((RectTransform)tab.transform).Column(column, 2, 20f);
+        }, 38, 32f);
+        ((RectTransform)tab.transform).Column(column, count, 20f);
     }
 
     private float BuildSurvivalProfile(RectTransform parent, float top)
@@ -281,6 +286,30 @@ public sealed class BerneoxHubController : MonoBehaviour
             top += 440f;
         }
         return top;
+    }
+
+    private float BuildMemoryProfile(RectTransform parent, float top)
+    {
+        MemoryRecords records = MemoryScreen.LoadRecords();
+        AddFigures(parent, top, records.timed.highestLevel.ToString(), "Nivel más alto con límite", records.relaxed.highestLevel.ToString(), "Nivel más alto sin límite");
+        top += 244f;
+        AddSubheading(parent, top, "Mejor tiempo y menos fallos");
+        top += 76f;
+        AddRecordRow(parent, ref top, "Tablero", "Con límite", "Sin límite", theme.Dim);
+        for (int i = 0; i < MemoryLevels.Sizes.Length; i++)
+            AddRecordRow(parent, ref top, MemoryLevels.Sizes[i].ToString(), Describe(records.timed.sizes[i]), Describe(records.relaxed.sizes[i]), theme.Text);
+        return top + 40f;
+    }
+
+    private static string Describe(MemorySizeRecord best) =>
+        best.timesSolved == 0 ? "–" : MemoryScreen.Clock(best.bestMilliseconds) + ", " + MemoryScreen.Mistakes(best.fewestMistakes).ToLowerInvariant();
+
+    private void AddRecordRow(RectTransform parent, ref float top, string name, string first, string second, Color ink)
+    {
+        BerneoxUi.CreateText(parent, "Name", name, 40, ink, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(top, 72f, Margin, 760f);
+        BerneoxUi.CreateText(parent, "First", first, 38, ink).rectTransform.Row(top, 72f, 330f, 400f);
+        BerneoxUi.CreateText(parent, "Second", second, 38, ink).rectTransform.Row(top, 72f, 700f, 40f);
+        top += 72f;
     }
 
     /// <summary>A row of tiles, given as pairs of value and name.</summary>
@@ -357,6 +386,7 @@ public sealed class BerneoxHubController : MonoBehaviour
         {
             SurvivalSession.DeleteRecords();
             ReflexScreen.DeleteRecords();
+            MemoryScreen.DeleteRecords();
         }
         confirmingReset = !confirmingReset;
         Rebuild();

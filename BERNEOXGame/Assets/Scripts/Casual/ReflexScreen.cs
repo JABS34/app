@@ -49,50 +49,27 @@ public sealed class ReflexScreen : CasualGameScreen
 
     protected override void BuildStart(RectTransform page)
     {
-        AddRule(page, 196f, "Toca la señal", "Cuanto antes, más puntos.", ReflexSymbol.Signal);
-        AddRule(page, 446f, "Deja pasar el resto", "Son señales falsas.", ReflexSymbol.Triangle, ReflexSymbol.Cross, ReflexSymbol.Square);
-        BerneoxUi.CreateText(page, "Lives", "Tienes 3 vidas. Con 10 aciertos seguidos, los puntos valen el doble.", 38, Theme.Dim, TextAnchor.UpperLeft)
-            .rectTransform.Row(700f, 110f, Margin, Margin);
+        AddRule(page, 196f, "Toca la señal", "Cuanto antes, más puntos.", SignalColor, Icon(ReflexSymbol.Signal));
+        AddRule(page, 446f, "Deja pasar el resto", "Son señales falsas.", ColorOf(ReflexSymbol.Cross),
+            Icon(ReflexSymbol.Triangle), Icon(ReflexSymbol.Cross), Icon(ReflexSymbol.Square));
+        AddParagraph(page, 700f, 110f, "Tienes 3 vidas. Con 10 aciertos seguidos, los puntos valen el doble.");
 
-        BerneoxUi.CreateText(page, "Pace", "Ritmo", 48, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(838f, 62f, Margin, Margin);
+        AddHeading(page, 838f, "Ritmo");
         RectTransform modes = BerneoxUi.CreateRect(page, "Modes").Row(920f, 200f, Margin, Margin);
-        AddMode(modes, 0, ReflexMode.Normal, "Cada vez más rápido");
-        AddMode(modes, 1, ReflexMode.Calm, "Más tiempo, sin acelerar");
+        AddChoice(modes, 0, Name(ReflexMode.Normal), "Cada vez más rápido", mode == ReflexMode.Normal, () => Choose(ReflexMode.Normal));
+        AddChoice(modes, 1, Name(ReflexMode.Calm), "Más tiempo, sin acelerar", mode == ReflexMode.Calm, () => Choose(ReflexMode.Calm));
 
         ReflexModeRecords best = LoadRecords().For(mode);
-        string record = best.gamesPlayed == 0 ? "Aún no has jugado con este ritmo."
-            : "Tu récord: " + best.bestScore + " puntos" + (best.bestReactionMs > 0 ? ", " + best.bestReactionMs + " ms de media." : ".");
-        BerneoxUi.CreateText(page, "Record", record, 38, Theme.Dim).rectTransform.Row(1146f, 60f, Margin, Margin);
+        AddParagraph(page, 1146f, 60f, best.gamesPlayed == 0 ? "Aún no has jugado con este ritmo."
+            : "Tu récord: " + best.bestScore + " puntos" + (best.bestReactionMs > 0 ? ", " + best.bestReactionMs + " ms de media." : "."));
         AddActions(page, "Empezar", Begin);
     }
 
-    private void AddRule(RectTransform page, float top, string title, string detail, params ReflexSymbol[] symbols)
+    private void Choose(ReflexMode option)
     {
-        RectTransform row = BerneoxUi.CreatePanel(page, title, Theme.Raised, 36f).rectTransform.Row(top, 226f, Margin, Margin);
-        BerneoxUi.CreateText(row, "Title", title, 48, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(54f, 60f, 40f, 440f);
-        BerneoxUi.CreateText(row, "Detail", detail, 36, Theme.Dim).rectTransform.Row(118f, 50f, 40f, 440f);
-        float size = symbols.Length == 1 ? 158f : 108f;
-        for (int i = 0; i < symbols.Length; i++)
-            BerneoxUi.CreateIcon(row, Icon(symbols[i]), ColorOf(symbols[i]))
-                .rectTransform.Place(1f, 0.5f, -40f - (symbols.Length - 1 - i) * (size + 24f), 0f, size, size);
-    }
-
-    private void AddMode(RectTransform row, int column, ReflexMode option, string detail)
-    {
-        bool active = mode == option;
-        Image tile = BerneoxUi.CreatePanel(row, Name(option), active ? Theme.Selected : Theme.Raised, 36f);
-        tile.rectTransform.Column(column, 2, 24f);
-        BerneoxUi.CreateText(tile.transform, "Name", Name(option), 46, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(38f, 58f, 34f, 100f);
-        BerneoxUi.CreateText(tile.transform, "Detail", detail, 34, Theme.Dim).rectTransform.Row(102f, 48f, 34f, 10f);
-        // The chosen one also carries a mark: colour alone would not be enough.
-        if (active) BerneoxUi.CreateIcon(tile.transform, "check", Theme.AccentText).rectTransform.Place(1f, 1f, -30f, -36f, 60f, 60f);
-        BerneoxUi.MakeButton(tile, () =>
-        {
-            mode = option;
-            PlayerPrefs.SetInt(ModeKey, option == ReflexMode.Calm ? 1 : 0);
-            PlayerPrefs.Save();
-            Refresh();
-        });
+        mode = option;
+        PlayerPrefs.SetInt(ModeKey, option == ReflexMode.Calm ? 1 : 0);
+        PlayerPrefs.Save();
     }
 
     private Color ColorOf(ReflexSymbol symbol) => symbol == ReflexSymbol.Signal ? SignalColor : Theme.AccentText;
@@ -215,21 +192,12 @@ public sealed class ReflexScreen : CasualGameScreen
 
         RectTransform upper = BerneoxUi.CreateRect(page, "Upper").Row(372f, 230f, Margin, Margin);
         RectTransform lower = BerneoxUi.CreateRect(page, "Lower").Row(626f, 230f, Margin, Margin);
-        AddFigure(upper, 0, result.hits == 0 ? "–" : result.averageReactionMs + " ms", "Reacción media", ReflexRecordKind.Reaction);
-        AddFigure(upper, 1, result.Accuracy + " %", "Precisión", ReflexRecordKind.Accuracy);
-        AddFigure(lower, 0, result.bestStreak.ToString(), "Mejor racha", ReflexRecordKind.Streak);
-        AddFigure(lower, 1, result.mistakes.ToString(), "Fallos", ReflexRecordKind.None);
-        BerneoxUi.CreateText(page, "Note", "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados.", 36, Theme.Dim, TextAnchor.UpperLeft)
-            .rectTransform.Row(894f, 110f, Margin, Margin);
+        AddFigure(upper, 0, result.hits == 0 ? "–" : result.averageReactionMs + " ms", "Reacción media", beaten.HasFlag(ReflexRecordKind.Reaction));
+        AddFigure(upper, 1, result.Accuracy + " %", "Precisión", beaten.HasFlag(ReflexRecordKind.Accuracy));
+        AddFigure(lower, 0, result.bestStreak.ToString(), "Mejor racha", beaten.HasFlag(ReflexRecordKind.Streak));
+        AddFigure(lower, 1, result.mistakes.ToString(), "Fallos", false);
+        AddCoinsNote(page, 894f);
         AddActions(page, "Jugar otra vez", Begin, "Volver al catálogo", Leave);
-    }
-
-    private void AddFigure(RectTransform row, int column, string value, string label, ReflexRecordKind kind)
-    {
-        Image tile = BerneoxUi.CreateFigure(row, value, label, Theme);
-        tile.rectTransform.Column(column, 2, 24f);
-        if (kind != ReflexRecordKind.None && beaten.HasFlag(kind))
-            BerneoxUi.CreateText(tile.transform, "Record", "Récord", 34, Theme.Good, TextAnchor.MiddleRight, UiWeight.SemiBold).rectTransform.Row(140f, 50f, 260f, 30f);
     }
 
     /// <summary>One square of the board: a symbol, or for a moment what just happened there.</summary>

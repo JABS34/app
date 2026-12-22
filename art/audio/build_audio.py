@@ -170,6 +170,18 @@ def effects():
     yield "ReflexEnd_1", at(1.3, *[(s, bell(note(n), .9, .5)) for n, s in [("D5", 0), ("B4", .16), ("G4", .32), ("D5", .48)]])
 
 
+def quick_games():
+    """Sounds added later. They are made after the loops, so the earlier files stay as they were."""
+    for i, f in enumerate([1500, 1250], 1):
+        t = span(.1)
+        yield f"CardFlip_{i}", noise(len(t), f * .6, f * 3) * np.interp(t, [0, .02, .1], [0, 1, 0]) ** 2 + .5 * at(.1, (.045, knock(420 + 30 * i, .05, .3)))
+    yield "CardPair_1", at(.5, (0, bell(659, .3, .55)), (.09, bell(988, .4, .55)))
+    yield "CardMiss_1", at(.3, (0, bell(294, .16, .55, .5)), (.1, bell(277, .2, .5, .5)))
+    yield "LevelWon_1", at(1.3, *[(s, bell(note(n), .8, .45)) for n, s in [("G4", 0), ("B4", .1), ("D5", .2), ("G5", .32), ("B5", .32)]])
+    yield "TimeUp_1", at(1.1, *[(s, bell(note(n), .6, .55, .6)) for n, s in [("E4", 0), ("Eb4", .2), ("B3", .42)]])
+    yield "Tick_1", knock(980, .07, .15)
+
+
 # ---- Loops -----------------------------------------------------------------------------------
 
 def pad(f, seconds):
@@ -256,6 +268,7 @@ def main():
     check = "check" in sys.argv[1:]
     made = [(name, write(name, finish(signal), .8), False) for name, signal in effects()]
     made += [(name, write(name, build(), .6), True) for name, build in (("Music_Hub", hub_music), ("Music_Horde", horde_music), ("Ambience_Night", night))]
+    made += [(name, write(name, finish(signal), .8), False) for name, signal in quick_games()]
     print(len(made), "files,", round(sum(len(s) for _, s, _ in made) * 2 / 1e6, 1), "MB in", OUT)
     if not check:
         return

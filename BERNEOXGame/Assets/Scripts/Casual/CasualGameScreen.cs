@@ -35,8 +35,12 @@ public abstract class CasualGameScreen : MonoBehaviour
     protected abstract void BuildResults(RectTransform page);
     /// <summary>Called every frame while the game runs, never during a pause.</summary>
     protected abstract void Advance();
+    /// <summary>Called every frame until the results appear, so that the last movement can end.</summary>
+    protected virtual void Animate() { }
     /// <summary>The pause is about to cover the game: hide whatever would give an advantage.</summary>
     protected abstract void Suspend();
+    /// <summary>The pause is over and the game is in sight again.</summary>
+    protected virtual void Resumed() { }
     /// <summary>The player leaves or starts again before the end.</summary>
     protected abstract void Abandon();
 
@@ -69,6 +73,7 @@ public abstract class CasualGameScreen : MonoBehaviour
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) GoBack();
         if (stage == Stage.Playing && !IsPaused) Advance();
+        if (stage == Stage.Playing || stage == Stage.Ending) Animate();
         if (stage != Stage.Ending || Time.unscaledTime < resultsAt) return;
         stage = Stage.Results;
         BuildResults(NewPage());
@@ -136,7 +141,11 @@ public abstract class CasualGameScreen : MonoBehaviour
         pause.SetActive(true);
     }
 
-    private void Resume() => pause.SetActive(false);
+    private void Resume()
+    {
+        pause.SetActive(false);
+        Resumed();
+    }
 
     private void BuildDialogs()
     {
@@ -193,6 +202,50 @@ public abstract class CasualGameScreen : MonoBehaviour
     }
 
     // ---- Pieces for the pages ------------------------------------------------------------
+
+    protected void AddHeading(RectTransform parent, float top, string text) =>
+        BerneoxUi.CreateText(parent, "Heading " + text, text, 48, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(top, 62f, Margin, Margin);
+
+    protected void AddParagraph(RectTransform parent, float top, float height, string text) =>
+        BerneoxUi.CreateText(parent, "Paragraph", text, 38, Theme.Dim, TextAnchor.UpperLeft).rectTransform.Row(top, height, Margin, Margin);
+
+    /// <summary>A rule in words with the symbols it talks about.</summary>
+    protected void AddRule(RectTransform parent, float top, string title, string detail, Color tint, params string[] icons)
+    {
+        RectTransform row = BerneoxUi.CreatePanel(parent, title, Theme.Raised, 36f).rectTransform.Row(top, 226f, Margin, Margin);
+        BerneoxUi.CreateText(row, "Title", title, 48, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(54f, 60f, 40f, 440f);
+        BerneoxUi.CreateText(row, "Detail", detail, 36, Theme.Dim).rectTransform.Row(118f, 50f, 40f, 440f);
+        float size = icons.Length == 1 ? 158f : 108f;
+        for (int i = 0; i < icons.Length; i++)
+            BerneoxUi.CreateIcon(row, icons[i], tint).rectTransform.Place(1f, 0.5f, -40f - (icons.Length - 1 - i) * (size + 24f), 0f, size, size);
+    }
+
+    /// <summary>One of two ways to play. Choosing it draws the start page again.</summary>
+    protected void AddChoice(RectTransform row, int column, string name, string detail, bool active, Action choose)
+    {
+        Image tile = BerneoxUi.CreatePanel(row, name, active ? Theme.Selected : Theme.Raised, 36f);
+        tile.rectTransform.Column(column, 2, 24f);
+        BerneoxUi.CreateText(tile.transform, "Name", name, 46, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(38f, 58f, 34f, 100f);
+        BerneoxUi.CreateText(tile.transform, "Detail", detail, 34, Theme.Dim).rectTransform.Row(102f, 48f, 34f, 10f);
+        // The chosen one also carries a mark: colour alone would not be enough.
+        if (active) BerneoxUi.CreateIcon(tile.transform, "check", Theme.AccentText).rectTransform.Place(1f, 1f, -30f, -36f, 60f, 60f);
+        BerneoxUi.MakeButton(tile, () =>
+        {
+            choose();
+            ShowStart();
+        });
+    }
+
+    protected void AddFigure(RectTransform row, int column, string value, string label, bool isRecord)
+    {
+        Image tile = BerneoxUi.CreateFigure(row, value, label, Theme);
+        tile.rectTransform.Column(column, 2, 24f);
+        if (isRecord)
+            BerneoxUi.CreateText(tile.transform, "Record", "Récord", 34, Theme.Good, TextAnchor.MiddleRight, UiWeight.SemiBold).rectTransform.Row(140f, 50f, 260f, 30f);
+    }
+
+    protected void AddCoinsNote(RectTransform parent, float top) =>
+        AddParagraph(parent, top, 110f, "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados.");
 
     /// <summary>Main and secondary actions, at the bottom where the thumb reaches.</summary>
     protected void AddActions(RectTransform parent, string main, Action onMain, string secondary = null, Action onSecondary = null)

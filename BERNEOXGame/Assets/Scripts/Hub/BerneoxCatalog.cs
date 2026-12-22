@@ -33,7 +33,7 @@ public static class BerneoxCatalog
         new BerneoxGame("reflex", "Reflex", "Velocidad y precisión",
             "Toca la señal en cuanto aparezca. Sin conexión.", "game_reflex", "Reflex"),
         new BerneoxGame("memory", "Memory", "Memoria y patrones",
-            "Encuentra las parejas en tableros cada vez mayores.", "game_memory"),
+            "Tableros cada vez mayores. Sin conexión.", "game_memory", "Memory"),
         new BerneoxGame("trivia", "Trivia", "Preguntas para aprender",
             "Preguntas con respuesta explicada, por temas.", "game_trivia"),
         new BerneoxGame("choices", "¿Qué prefieres?", "Decisiones para compartir",

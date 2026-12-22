@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using Berneox.Memory;
 using Berneox.Reflex;
 using Berneox.Survival;
 using UnityEngine;
@@ -9,7 +10,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|reflex|soak|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|reflex|memory|soak|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -29,7 +30,7 @@ namespace Berneox.Playtest
             try
             {
                 // Even seeds of the portrait sessions use a short phone and the light theme.
-                bool small = seed % 2 == 0 && (session == "catalog" || session == "reflex");
+                bool small = seed % 2 == 0 && (session == "catalog" || session == "reflex" || session == "memory");
                 Screen.Resize(1080, small ? 1920 : 2340, small ? 0f : 90f);
                 BerneoxPreferences.DarkTheme = !small;
                 World.Boot("BERNEOXHub");
@@ -37,6 +38,7 @@ namespace Berneox.Playtest
                 else if (session == "run") Run();
                 else if (session == "cases") Cases();
                 else if (session == "reflex") Reflex(seed);
+                else if (session == "memory") Memory();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else Soak();
             }
@@ -72,12 +74,15 @@ namespace Berneox.Playtest
             player.Wait(0.4f); Shoot("cat_1_apertura");
             player.Wait(2.5f); Shoot("cat_2_juegos");
             foreach (string game in new[] { "Reflex", "Memory" }) player.Tap(game);
+            Expect(Player.Shows("Jugar"), "Memory ofrece Jugar");
+            player.Swipe("Memory", -500f); player.Tap("Trivia");
             Expect(!Player.Shows("Jugar"), "un juego en planes no ofrece Jugar");
             Shoot("cat_3_en_planes");
             player.Tap("Perfil"); Shoot("cat_4_perfil");
             player.Tap("Reflex"); Shoot("cat_4_perfil_reflex");
+            player.Tap("Memory"); Shoot("cat_4_perfil_memory");
             player.Tap("Ajustes"); player.Tap("Tema oscuro"); Shoot("cat_5_ajustes_claro");
-            player.Tap("Juegos"); player.Tap("Zombie Survival"); Shoot("cat_6_juegos_claro");
+            player.Tap("Juegos"); player.Swipe("Trivia", 500f); player.Tap("Zombie Survival"); Shoot("cat_6_juegos_claro");
             player.Tap("Ajustes"); player.Tap("Tema oscuro"); player.Tap("Movimiento reducido");
             Fingers.PressBack(); player.Wait(0.1f);
             Expect(Player.Shows("Jugar"), "atrás vuelve a los juegos");
@@ -158,6 +163,96 @@ namespace Berneox.Playtest
             player.Tap("Perfil");
             Shoot("run_11_perfil");
         }
+
+        /// <summary>The first six levels of Memory with a pause and a lost level, and then a game without limit.</summary>
+        private static void Memory()
+        {
+            player.Wait(3f);
+            player.Tap("Memory"); player.Tap("Jugar"); player.Wait(1f);
+            Expect(World.SceneName == "Memory", "Jugar abre Memory");
+            Shoot("memory_1_inicio");
+            player.Tap("Empezar"); player.Wait(2f);
+            MemoryGame game = MemoryRules();
+            Expect(game.Elapsed == 0.0, "el reloj espera a la primera carta");
+            Shoot("memory_2_nivel_1");
+
+            int other = Enumerable.Range(1, game.Size.Cards - 1).First(i => game.DrawingOf(i) != game.DrawingOf(0));
+            player.Tap("Card 1"); player.Wait(0.3f); player.Tap("Card " + (other + 1)); player.Wait(0.25f);
+            Expect(game.Phase == MemoryPhase.Comparing, "dos cartas distintas se comparan");
+            Shoot("memory_3_distintas");
+            player.Tap("Pause");
+            double stopped = game.Elapsed;
+            player.Wait(3f);
+            Expect(game.Elapsed == stopped && CardsInSight() == 0, "la pausa detiene el reloj y esconde las cartas");
+            Shoot("memory_4_pausa");
+            player.Tap("Continuar"); player.Wait(1.2f);
+            Expect(game[0] == MemoryCard.Down && game[other] == MemoryCard.Down && CardsInSight() == game.Size.Cards, "las cartas distintas se tapan");
+            SolveMemory(game);
+            player.Wait(0.5f);
+            Expect(CardWidths().All(w => w == 1f), "la última carta termina de girar");
+            Shoot("memory_5_ultima");
+            player.Wait(1f);
+            Expect(Player.Shows("Siguiente nivel"), "aparecen los resultados");
+            Shoot("memory_6_resultados");
+
+            for (int level = 2; level <= 5; level++)
+            {
+                player.Tap("Siguiente nivel"); player.Wait(0.3f);
+                game = MemoryRules();
+                Expect(game.Level == level && !game.Limit.HasValue, "nivel " + level + ", tablero de " + game.Size);
+                SolveMemory(game, level == 5);
+                player.Wait(1.5f);
+            }
+            player.Tap("Siguiente nivel"); player.Wait(0.3f);
+            game = MemoryRules();
+            Expect(game.Level == 6 && game.Limit == 42.0, "el nivel 6 tiene 42 segundos");
+            player.Tap("Card 1"); player.Wait(35f);
+            Shoot("memory_8_pocos_segundos");
+            player.Wait(9f);
+            Expect(game.Phase == MemoryPhase.TimeUp && Player.Shows("Repetir nivel"), "sin tiempo se pierde el nivel");
+            Shoot("memory_9_sin_tiempo");
+            Expect(MemoryScreen.LoadRecords().timed.highestLevel == 5, "un nivel perdido no cuenta");
+            player.Tap("Repetir nivel"); player.Wait(0.3f);
+            SolveMemory(MemoryRules());
+            player.Wait(1.5f);
+            Expect(MemoryScreen.LoadRecords().timed.highestLevel == 6, "el nivel 6 queda guardado");
+            Shoot("memory_10_resultado_con_limite");
+
+            Fingers.PressBack(); player.Wait(0.2f);
+            player.Tap("Nivel anterior"); player.Tap("Nivel anterior"); Shoot("memory_11_niveles");
+            player.Tap("Sin límite");
+            Expect(Player.Reads("Nivel 1"), "sin límite se empieza por el primer nivel");
+            BerneoxPreferences.ReducedMotion = true;
+            player.Tap("Empezar"); player.Wait(0.3f);
+            player.Tap("Card 1");
+            Expect(MemoryRules()[0] == MemoryCard.Up && CardWidths().All(w => w == 1f), "con movimiento reducido la carta no gira");
+            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Cancelar");
+            player.Tap("Continuar"); SolveMemory(MemoryRules()); player.Wait(1.5f);
+            player.Tap("Volver al catálogo"); player.Wait(1f);
+            Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Memory elegido");
+            Shoot("memory_12_catalogo");
+            player.Tap("Perfil"); Shoot("memory_13_perfil");
+            player.Tap("Ajustes"); player.Tap("Borrar mis récords"); player.Tap("Toca otra vez para borrarlos");
+            Expect(MemoryScreen.LoadRecords().timed.highestLevel == 0, "borrar los récords incluye Memory");
+        }
+        private static MemoryGame MemoryRules() => (MemoryGame)typeof(MemoryScreen).GetField("game", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+            .GetValue(UnityEngine.Object.FindAnyObjectByType<MemoryScreen>());
+        private static void SolveMemory(MemoryGame game, bool shoot = false)
+        {
+            for (int i = 0; i < game.Size.Cards; i++)
+            {
+                if (game[i] == MemoryCard.Solved) continue;
+                int partner = Enumerable.Range(0, game.Size.Cards).First(o => o != i && game.DrawingOf(o) == game.DrawingOf(i));
+                if (game[i] == MemoryCard.Down) player.Tap("Card " + (i + 1));
+                player.Tap("Card " + (partner + 1));
+                if (shoot && game.PairsFound == 9) { player.Wait(0.3f); Shoot("memory_7_nivel_5"); }
+            }
+            Expect(game.Phase == MemoryPhase.Won, "todas las parejas en " + game.Elapsed.ToString("0.0") + " s");
+        }
+        private static System.Collections.Generic.IEnumerable<Transform> CardBodies() =>
+            UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Image>().Where(i => i.name == "Body" && i.gameObject.activeInHierarchy).Select(i => i.transform);
+        private static int CardsInSight() => CardBodies().Count();
+        private static System.Collections.Generic.IEnumerable<float> CardWidths() => CardBodies().Select(b => b.localScale.x);
 
         /// <summary>Two games of Reflex: one played well with pauses in between, one left without touching.</summary>
         private static void Reflex(int seed)

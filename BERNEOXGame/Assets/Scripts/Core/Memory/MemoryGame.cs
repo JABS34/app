@@ -1,0 +1,160 @@
+using System;
+
+namespace Berneox.Memory
+{
+    public enum MemoryCard
+    {
+        Down,
+        Up,
+        Solved
+    }
+
+    public enum MemoryPhase
+    {
+        Playing,
+        /// <summary>Two different cards are shown for a moment. Touches have no effect.</summary>
+        Comparing,
+        Won,
+        TimeUp
+    }
+
+    /// <summary>One level of Memory: find every pair, before the time ends when there is a limit.</summary>
+    public sealed class MemoryGame
+    {
+        public const double CompareSeconds = 0.9;
+
+        private readonly int[] drawings;
+        private readonly MemoryCard[] cards;
+        private readonly bool[] seen;
+        private int first = -1;
+        private int second = -1;
+        private double compareLeft;
+
+        public MemoryGame(int level, bool timed, int seed)
+        {
+            Level = level;
+            Timed = timed;
+            Size = MemoryLevels.SizeOf(level);
+            Limit = MemoryLevels.LimitOf(level, timed);
+            drawings = Deal(Size.Pairs, new Random(seed));
+            cards = new MemoryCard[drawings.Length];
+            seen = new bool[drawings.Length];
+        }
+
+        public int Level { get; }
+        public bool Timed { get; }
+        public MemorySize Size { get; }
+        public double? Limit { get; }
+        public MemoryPhase Phase { get; private set; } = MemoryPhase.Playing;
+        /// <summary>Seconds since the first card was touched.</summary>
+        public double Elapsed { get; private set; }
+        public bool HasStarted { get; private set; }
+        public int PairsFound { get; private set; }
+        /// <summary>Failed pairs that could have been avoided by remembering a card already seen.</summary>
+        public int Mistakes { get; private set; }
+        public bool IsOver => Phase == MemoryPhase.Won || Phase == MemoryPhase.TimeUp;
+
+        public MemoryCard this[int card] => cards[card];
+        public int DrawingOf(int card) => drawings[card];
+
+        /// <summary>Raised for each card that changes, once the whole change is done.</summary>
+        public event Action<int> CardChanged;
+        /// <summary>Raised when a second card is shown, with whether it completed a pair.</summary>
+        public event Action<bool> PairTried;
+
+        public MemoryResult Result => new MemoryResult
+        {
+            level = Level,
+            timed = Timed,
+            won = Phase == MemoryPhase.Won,
+            milliseconds = (int)Math.Round(Elapsed * 1000.0),
+            mistakes = Mistakes
+        };
+
+        /// <summary>Call once per frame with the time played since the last one; nothing during a pause.</summary>
+        public void Tick(double seconds)
+        {
+            if (IsOver || !HasStarted) return;
+            Elapsed += seconds;
+            if (Limit.HasValue && Elapsed >= Limit.Value)
+            {
+                Elapsed = Limit.Value;
+                Phase = MemoryPhase.TimeUp;
+                return;
+            }
+            if (Phase != MemoryPhase.Comparing) return;
+            compareLeft -= seconds;
+            if (compareLeft > 0.0) return;
+            int a = first, b = second;
+            first = second = -1;
+            cards[a] = cards[b] = MemoryCard.Down;
+            Phase = MemoryPhase.Playing;
+            CardChanged?.Invoke(a);
+            CardChanged?.Invoke(b);
+        }
+
+        /// <summary>Turns a card. Returns false when the touch has no effect.</summary>
+        public bool Touch(int card)
+        {
+            if (Phase != MemoryPhase.Playing || cards[card] != MemoryCard.Down) return false;
+            HasStarted = true;
+            if (first < 0)
+            {
+                first = card;
+                cards[card] = MemoryCard.Up;
+                CardChanged?.Invoke(card);
+                return true;
+            }
+
+            int opened = first;
+            bool pair = drawings[opened] == drawings[card];
+            if (pair)
+            {
+                cards[opened] = cards[card] = MemoryCard.Solved;
+                first = -1;
+                PairsFound++;
+                if (PairsFound == Size.Pairs) Phase = MemoryPhase.Won;
+            }
+            else
+            {
+                if (seen[card] || seen[PartnerOf(opened)]) Mistakes++;
+                cards[card] = MemoryCard.Up;
+                second = card;
+                compareLeft = CompareSeconds;
+                Phase = MemoryPhase.Comparing;
+            }
+            seen[opened] = seen[card] = true;
+            CardChanged?.Invoke(opened);
+            CardChanged?.Invoke(card);
+            PairTried?.Invoke(pair);
+            return true;
+        }
+
+        private int PartnerOf(int card)
+        {
+            for (int i = 0; i < drawings.Length; i++)
+                if (i != card && drawings[i] == drawings[card]) return i;
+            throw new InvalidOperationException("Carta sin pareja");
+        }
+
+        private static int[] Deal(int pairs, Random random)
+        {
+            int[] all = new int[MemoryLevels.Drawings];
+            for (int i = 0; i < all.Length; i++) all[i] = i;
+            Shuffle(all, random);
+            int[] dealt = new int[pairs * 2];
+            for (int i = 0; i < dealt.Length; i++) dealt[i] = all[i / 2];
+            Shuffle(dealt, random);
+            return dealt;
+        }
+
+        private static void Shuffle(int[] items, Random random)
+        {
+            for (int i = items.Length - 1; i > 0; i--)
+            {
+                int other = random.Next(i + 1);
+                (items[i], items[other]) = (items[other], items[i]);
+            }
+        }
+    }
+}

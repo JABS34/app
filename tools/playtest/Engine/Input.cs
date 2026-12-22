@@ -108,7 +108,7 @@ namespace UnityEngine.InputSystem
             Ui.Handler<IPointerUpHandler>(f.Pressed.transform)?.OnPointerUp(f.Data);
             UnityEngine.UI.Graphic now = Ui.Hit(f.Position);
             UnityEngine.UI.Button button = Ui.Handler<UnityEngine.UI.Button>(f.Pressed.transform);
-            if (button is object && button.IsInteractable() && now is object && ReferenceEquals(Ui.Handler<UnityEngine.UI.Button>(now.transform), button)) button.onClick.Invoke();
+            if (f.Data.eligibleForClick && button is object && button.IsInteractable() && now is object && ReferenceEquals(Ui.Handler<UnityEngine.UI.Button>(now.transform), button)) button.onClick.Invoke();
         }
         public static bool IsDown(int id) => Down.ContainsKey(id);
         public static void PressBack() { Keyboard.current.escapeKey.wasPressedThisFrame = true; }

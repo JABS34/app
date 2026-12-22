@@ -94,7 +94,7 @@ namespace UnityEngine.EventSystems
     public interface IPointerDownHandler : IEventSystemHandler { void OnPointerDown(PointerEventData data); }
     public interface IPointerUpHandler : IEventSystemHandler { void OnPointerUp(PointerEventData data); }
     public interface IDragHandler : IEventSystemHandler { void OnDrag(PointerEventData data); }
-    public class PointerEventData { public int pointerId { get; set; } public Vector2 position { get; set; } public Vector2 delta { get; set; } public Camera pressEventCamera => null; }
+    public class PointerEventData { public int pointerId { get; set; } public Vector2 position { get; set; } public Vector2 delta { get; set; } public bool eligibleForClick { get; set; } = true; public Camera pressEventCamera => null; }
     public class BaseInputModule : MonoBehaviour { public virtual void Process() { } }
     public class PointerInputModule : BaseInputModule { public const int kMouseLeftId = -1; }
     public class EventSystem : MonoBehaviour
@@ -235,7 +235,7 @@ namespace UnityEngine.UI
         public class ButtonClickedEvent : UnityEvent { }
         public ButtonClickedEvent onClick { get; } = new ButtonClickedEvent();
     }
-    public class ScrollRect : MonoBehaviour
+    public class ScrollRect : MonoBehaviour, IDragHandler
     {
         public enum MovementType { Unrestricted, Elastic, Clamped }
         public class ScrollRectEvent : UnityEvent<Vector2> { }
@@ -245,8 +245,10 @@ namespace UnityEngine.UI
         public bool vertical { get; set; } = true;
         public MovementType movementType { get; set; }
         public ScrollRectEvent onValueChanged { get; } = new ScrollRectEvent();
-        internal void Drag(Vector2 pixels)
+        public void OnDrag(PointerEventData data)
         {
+            data.eligibleForClick = false;
+            Vector2 pixels = data.delta;
             float free = Math.Max(0f, content.Size.x - viewport.Size.x);
             content.anchoredPosition = new Vector2(Mathf.Clamp(content.anchoredPosition.x + pixels.x / content.CanvasFactor, -free, 0f), content.anchoredPosition.y);
             onValueChanged.Invoke(Vector2.zero);

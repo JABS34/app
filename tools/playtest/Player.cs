@@ -40,6 +40,7 @@ namespace Berneox.Playtest
 
         private static RectTransform Find(string name) => UnityEngine.Object.FindObjectsByType<Graphic>().Where(g => g.name == name && g.raycastTarget).Select(g => g.rectTransform).LastOrDefault();
         public static bool Shows(string name) => Find(name) is object;
+        public static bool Reads(string text) => UnityEngine.Object.FindObjectsByType<Text>().Any(t => t.text == text);
 
         /// <summary>Taps a control by name, and fails if the finger would land on something else.</summary>
         public void Tap(string name)
@@ -53,6 +54,15 @@ namespace Berneox.Playtest
             Wait(0.1f);
             if (hit != name) throw new InvalidOperationException("Al tocar " + name + " el dedo cae en " + (hit ?? "el mundo"));
             Counters["toques"] = Counters.GetValueOrDefault("toques") + 1;
+        }
+        /// <summary>Drags a finger sideways from a control, as when moving a list.</summary>
+        public void Swipe(string name, float pixels)
+        {
+            Vector2 at = Find(name).OnScreen.center;
+            Fingers.Press(Right, at);
+            for (int i = 1; i <= 12; i++) { Fingers.Move(Right, at + new Vector2(pixels * i / 12f, 0f)); World.Tick(Step); }
+            Fingers.Lift(Right);
+            Wait(0.1f);
         }
         public static void TapWorld(Vector2 at) { Fingers.Press(Right, at); World.Tick(Step); Fingers.Lift(Right); World.Tick(Step); }
 
