@@ -25,6 +25,11 @@ Recordings/
 Thumbs.db
 Desktop.ini
 
+# Rule tests that run outside Unity
+!/tools/core-tests/core-tests.csproj
+/tools/**/bin/
+/tools/**/obj/
+
 # Keep Unity package manifests, metadata, and project settings tracked.
 
 # Ignore incomplete projects from earlier setup attempts.

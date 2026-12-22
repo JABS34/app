@@ -1,0 +1,58 @@
+using System;
+
+namespace Berneox.Survival
+{
+    /// <summary>Outcome of one run. The score is a local figure: it never grants COINS.</summary>
+    [Serializable]
+    public struct RunResult
+    {
+        public int round;
+        public int zombiesDefeated;
+        public int secondsSurvived;
+        public int resourcesGathered;
+
+        /// <summary>10 per zombie, 100 per completed round before the last one reached, 1 per second.</summary>
+        public int Score => 10 * zombiesDefeated + 100 * Math.Max(0, round - 1) + secondsSurvived;
+    }
+
+    [Flags]
+    public enum RecordKind
+    {
+        None = 0,
+        Time = 1,
+        Round = 2,
+        Score = 4,
+        Zombies = 8
+    }
+
+    /// <summary>
+    /// Personal bests kept on this device only. They are not official records: the server
+    /// will own those once accounts exist.
+    /// </summary>
+    [Serializable]
+    public sealed class RunRecords
+    {
+        public int runsPlayed;
+        public int bestSeconds;
+        public int bestRound;
+        public int bestScore;
+        public int bestZombies;
+        public int totalZombies;
+        public int totalSeconds;
+
+        /// <summary>Stores a finished run and reports which bests it beat. The first run only sets the baseline.</summary>
+        public RecordKind Register(RunResult run)
+        {
+            bool hasBaseline = runsPlayed > 0;
+            RecordKind beaten = RecordKind.None;
+            if (run.secondsSurvived > bestSeconds) { bestSeconds = run.secondsSurvived; beaten |= RecordKind.Time; }
+            if (run.round > bestRound) { bestRound = run.round; beaten |= RecordKind.Round; }
+            if (run.Score > bestScore) { bestScore = run.Score; beaten |= RecordKind.Score; }
+            if (run.zombiesDefeated > bestZombies) { bestZombies = run.zombiesDefeated; beaten |= RecordKind.Zombies; }
+            runsPlayed++;
+            totalZombies += run.zombiesDefeated;
+            totalSeconds += run.secondsSurvived;
+            return hasBaseline ? beaten : RecordKind.None;
+        }
+    }
+}
