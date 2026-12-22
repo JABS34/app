@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the real game scripts on a small stand-in for the engine. See README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>Berneox.Playtest</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Fields that Unity fills from the scene, and hidden members of the stand-in. -->
+    <NoWarn>CS0649;CS0108;CS0114;CS0169;CS0414;CS0660;CS0661;CS0067;SYSLIB0050</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="Engine/*.cs" />
+    <Compile Include="../../BERNEOXGame/Assets/Scripts/**/*.cs" LinkBase="Game" />
+  </ItemGroup>
+</Project>

@@ -25,8 +25,9 @@ Recordings/
 Thumbs.db
 Desktop.ini
 
-# Rule tests that run outside Unity
+# Rule tests and simulated play sessions that run outside Unity
 !/tools/core-tests/core-tests.csproj
+!/tools/playtest/playtest.csproj
 /tools/**/bin/
 /tools/**/obj/
 

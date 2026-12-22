@@ -1,0 +1,264 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Berneox.Survival;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using Random = System.Random;
+
+namespace Berneox.Playtest
+{
+    /// <summary>
+    /// A simulated person. It looks at the state of the run to decide, but acts only with fingers on the
+    /// screen: if a button is covered, disabled or missing, the run gets stuck just as it would for anybody.
+    /// </summary>
+    public sealed class Player
+    {
+        private const int Left = 1, Right = 2, Look = 3;
+        private const float Step = 1f / 30f;
+
+        private readonly Random random;
+        private readonly Action<string> shoot;
+        private readonly Action<string> log;
+        private SurvivalInteractable goal;
+        private float goalSince;
+        private readonly Dictionary<SurvivalInteractable, float> avoided = new Dictionary<SurvivalInteractable, float>();
+        private float side = 1f, sideUntil;
+
+        public readonly Dictionary<string, int> Counters = new Dictionary<string, int>();
+        public float LongestStill { get; private set; }
+
+        public Player(int seed, Action<string> shoot, Action<string> log) { random = new Random(seed); this.shoot = shoot; this.log = log; }
+
+        private static SurvivalSession Session => SurvivalSession.Current;
+        private static Vector3 Here => Session.Player.transform.position;
+
+        // ---- Fingers ----------------------------------------------------------------------------
+
+        public void Wait(float seconds) { for (float t = 0f; t < seconds; t += Step) World.Tick(Step); }
+
+        private static RectTransform Find(string name) => UnityEngine.Object.FindObjectsByType<Graphic>().Where(g => g.name == name && g.raycastTarget).Select(g => g.rectTransform).LastOrDefault();
+        public static bool Shows(string name) => Find(name) is object;
+
+        /// <summary>Taps a control by name, and fails if the finger would land on something else.</summary>
+        public void Tap(string name)
+        {
+            RectTransform target = Find(name);
+            if (target is null) throw new InvalidOperationException("No está en pantalla: " + name);
+            Vector2 at = target.OnScreen.center;
+            string hit = Fingers.Press(Right, at);
+            Wait(0.08f);
+            Fingers.Lift(Right);
+            Wait(0.1f);
+            if (hit != name) throw new InvalidOperationException("Al tocar " + name + " el dedo cae en " + (hit ?? "el mundo"));
+            Counters["toques"] = Counters.GetValueOrDefault("toques") + 1;
+        }
+        public static void TapWorld(Vector2 at) { Fingers.Press(Right, at); World.Tick(Step); Fingers.Lift(Right); World.Tick(Step); }
+
+        private void Steer(Vector3 direction, float strength = 1f)
+        {
+            RectTransform pad = Find("Joystick");
+            if (pad is null) return;
+            Vector2 center = pad.OnScreen.center;
+            Vector3 local = Quaternion.Euler(0f, -Camera.main.transform.eulerAngles.y, 0f) * direction;
+            Vector2 at = center + new Vector2(local.x, local.z).normalized * pad.OnScreen.width * 0.42f * strength;
+            if (!Fingers.IsDown(Left)) Fingers.Press(Left, center);
+            Fingers.Move(Left, at);
+        }
+        private static void Halt() => Fingers.Lift(Left);
+        private void Hold(string name)
+        {
+            if (Fingers.IsDown(Right)) return;
+            RectTransform target = Find(name);
+            if (target is object) Fingers.Press(Right, target.OnScreen.center);
+        }
+        private static void Release() => Fingers.Lift(Right);
+
+        // ---- Moving -----------------------------------------------------------------------------
+
+        private Vector3 Clear(Vector3 wanted)
+        {
+            if (Time.time > sideUntil) { sideUntil = Time.time + 2.5f; side = -side; }
+            foreach (float angle in new[] { 0f, 30f, 60f, 95f, 130f })
+                foreach (float s in new[] { side, -side })
+                {
+                    Vector3 way = Quaternion.Euler(0f, angle * s, 0f) * wanted;
+                    RaycastHit[] hits = new RaycastHit[8];
+                    int n = Physics.SphereCastNonAlloc(Here + Vector3.up * -0.2f, 0.42f, way, hits, 1.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    bool free = true;
+                    for (int i = 0; i < n; i++) if (!(hits[i].collider is CharacterController) && hits[i].collider.GetComponent<PrototypeZombieEnemy>() is null && hits[i].normal.y < 0.7f) free = false;
+                    if (free) return way;
+                }
+            return -wanted;
+        }
+
+        /// <summary>One moment of walking. True once within range.</summary>
+        private bool Approach(Vector3 target, float range)
+        {
+            Vector3 gap = target - Here;
+            gap.y = 0f;
+            if (gap.magnitude <= range) { Halt(); return true; }
+            Steer(gap.magnitude < 2.2f ? gap : Clear(gap.normalized));
+            return false;
+        }
+        public bool WalkTo(Vector3 target, float range, float limit)
+        {
+            Vector3 mark = Here;
+            float markTime = Time.time;
+            for (float t = 0f; t < limit; t += Step)
+            {
+                if (Approach(target, range)) return true;
+                World.Tick(Step);
+                if ((Here - mark).magnitude > 0.7f) { mark = Here; markTime = Time.time; }
+                LongestStill = Math.Max(LongestStill, Time.time - markTime);
+                if (Session.Horde.HordeActive || !Session.Player.IsAlive) break;
+            }
+            Halt();
+            return false;
+        }
+
+        // ---- Gathering ----------------------------------------------------------------------------
+
+        private static ItemId? Gives(SurvivalInteractable i) => i is ResourceNode node ? node.Resource : i is PrototypeResourcePickup p ? p.Item : (ItemId?)null;
+
+        public void Gather(ItemId item, int target)
+        {
+            float limit = Time.time + 75f;
+            while (Session.Backpack.GetAmount(item) < target && Time.time < limit && !Session.Horde.HordeActive && Session.Player.IsAlive)
+            {
+                if (Session.Horde.Cycle.TimeToNextHorde < 12f) break;
+                goal = SurvivalInteractable.All.Where(i => i.IsAvailable(Session) && Gives(i) == item && !(avoided.TryGetValue(i, out float until) && until > Time.time))
+                    .OrderBy(i => (i.InteractionPoint - Here).sqrMagnitude).FirstOrDefault();
+                if (goal is null) { log("no queda " + item + " a la vista"); break; }
+                int before = Session.Backpack.GetAmount(item);
+                if (!WalkTo(goal.InteractionPoint, goal.InteractionRange - 0.5f, 25f)) { if (!Session.Horde.HordeActive) { avoided[goal] = Time.time + 60f; Count("destinos inalcanzables"); log($"no llego a {goal.name} en {goal.InteractionPoint} desde {Here}"); } continue; }
+                Wait(0.1f);
+                goalSince = Time.time;
+                while (goal && goal.IsAvailable(Session) && Time.time - goalSince < 9f && !Session.Horde.HordeActive && Session.Player.IsAlive)
+                {
+                    if (!Shows("Interact")) { World.Tick(Step); Release(); if (Time.time - goalSince > 1.5f) break; continue; }
+                    Hold("Interact");
+                    World.Tick(Step);
+                }
+                Release();
+                Wait(0.1f);
+                if (Session.Backpack.GetAmount(item) == before) { avoided[goal] = Time.time + 60f; Count("recolecciones fallidas"); log($"sin {item} tras trabajar {goal.name} en {goal.InteractionPoint}, objetivo {(Session.Interactor.Target ? Session.Interactor.Target.name : "ninguno")}"); }
+            }
+        }
+
+        private void Count(string key) => Counters[key] = Counters.GetValueOrDefault(key) + 1;
+
+        // ---- Crafting and building ------------------------------------------------------------------
+
+        public bool Craft(ItemId product, bool atBench = false)
+        {
+            if (atBench)
+            {
+                PrototypeCraftingStation bench = UnityEngine.Object.FindAnyObjectByType<PrototypeCraftingStation>();
+                if (!WalkTo(bench.transform.position, 2.1f, 40f)) return false;
+            }
+            Tap("Backpack");
+            Button button = UnityEngine.Object.FindObjectsByType<Image>().First(i => i.name == "Recipe " + product).GetComponentInChildren<Button>();
+            bool ready = button.IsInteractable();
+            int before = Session.Backpack.GetAmount(product);
+            if (ready)
+            {
+                Fingers.Press(Right, ((RectTransform)button.transform).OnScreen.center);
+                Wait(0.08f);
+                Fingers.Lift(Right);
+                Wait(0.1f);
+            }
+            shoot("mochila_" + product);
+            Tap("Close");
+            if (ready && Session.Backpack.GetAmount(product) <= before) throw new InvalidOperationException("Fabricar " + product + " no dio nada");
+            log((ready ? "fabricado " : "no se pudo fabricar ") + product);
+            return ready;
+        }
+
+        /// <summary>Places a piece with the ghost, walking to each slot as a person would.</summary>
+        public bool Place(string piece, Vector3 stand, Vector3 facing)
+        {
+            if (!WalkTo(stand, 0.4f, 40f)) return false;
+            Steer(facing, 0.4f);
+            Wait(0.2f);
+            Halt();
+            Wait(0.1f);
+            if (!Session.Shelter.IsBuilding) Tap("Build");
+            Tap(piece);
+            Wait(0.1f);
+            BuildState state = Session.Shelter.State;
+            int before = Session.Shelter.PieceCount;
+            if (Counters.GetValueOrDefault("vista " + piece) == 0) { Counters["vista " + piece] = 1; shoot("construir_" + piece.Replace(' ', '_').ToLowerInvariant() + (state == BuildState.Ready ? "" : "_bloqueado")); }
+            Tap("Place");
+            bool placed = Session.Shelter.PieceCount > before;
+            log((placed ? "colocado " : "sin colocar (" + state + ") ") + piece);
+            return placed;
+        }
+        /// <summary>Opens the door with the button and walks out through it.</summary>
+        public bool LeaveThrough(Vector3 door, Vector3 outward)
+        {
+            if (!WalkTo(door - outward * 0.9f, 0.3f, 10f)) return false;
+            Tap("Interact");
+            Wait(0.8f);
+            shoot("puerta_abierta");
+            for (float t = 0f; t < 3f && Vector3.Dot(Here - door, outward) < 1.2f; t += Step) { Steer(outward); World.Tick(Step); }
+            Halt();
+            return Vector3.Dot(Here - door, outward) >= 1f;
+        }
+        public void StopBuilding() { if (Session.Shelter.IsBuilding) Tap("Leave"); }
+
+        // ---- Fighting -----------------------------------------------------------------------------
+
+        private PrototypeZombieEnemy Nearest() => Session.Horde.ActiveZombies.OrderBy(z => (z.transform.position - Here).sqrMagnitude).FirstOrDefault();
+
+        /// <summary>Fights until the horde ends, the survivor falls or time runs out.</summary>
+        public void Fight(float limit, bool careless = false)
+        {
+            bool photographed = false;
+            float started = Time.time, nextMeal = 0f;
+            while (Session.Horde.HordeActive && Session.Player.IsAlive && Time.time - started < limit)
+            {
+                PrototypeZombieEnemy zombie = Nearest();
+                if (zombie is null) { Release(); Halt(); World.Tick(Step); continue; }
+                Vector3 gap = zombie.transform.position - Here;
+                gap.y = 0f;
+                float distance = gap.magnitude - zombie.BodyRadius - 0.38f, reach = Session.Combat.Stats.Reach;
+                if (!careless && Session.Player.CurrentHealth < 55f && Session.Backpack.GetAmount(ItemId.Food) > 0 && Time.time > nextMeal && distance > 2f) { Release(); Eat(); nextMeal = Time.time + 1f; }
+                if (careless) { Halt(); World.Tick(Step); continue; }
+                bool ready = Session.Combat.Readiness > 0.85f;
+                if (distance > reach * 0.85f) { Release(); Steer(Clear(gap.normalized)); }
+                else if (ready) { Steer(gap); Hold("Attack"); }
+                else { Release(); Steer(Clear(-gap.normalized)); }
+                World.Tick(Step);
+                if (!photographed && distance < 1.6f && Session.Horde.ActiveZombies.Count > 1) { photographed = true; shoot("horda_" + Session.Horde.Round); }
+            }
+            Release();
+            Halt();
+            if (Session.Horde.HordeActive && Session.Player.IsAlive)
+                foreach (PrototypeZombieEnemy z in Session.Horde.ActiveZombies)
+                    log($"queda {z.Kind} en {z.transform.position}, activo {z.isActiveAndEnabled}; yo en {Here} mirando {Session.Player.transform.forward}, alcance {Session.Combat.Stats.Reach}");
+        }
+        private void Eat()
+        {
+            foreach (Image slot in UnityEngine.Object.FindObjectsByType<Image>().Where(i => i.name == "Slot"))
+                if (slot.GetComponentsInChildren<Image>().Any(i => i.name == "Picture" && i.enabled && i.sprite is object && i.sprite.name == "Item_Food"))
+                {
+                    Fingers.Press(Right, slot.rectTransform.OnScreen.center);
+                    World.Tick(Step);
+                    Fingers.Lift(Right);
+                    World.Tick(Step);
+                    Count("comidas");
+                    return;
+                }
+        }
+        public void DragCamera(float pixels)
+        {
+            Vector2 at = new Vector2(Screen.width * 0.55f, Screen.height * 0.55f);
+            Fingers.Press(Look, at);
+            for (int i = 1; i <= 12; i++) { Fingers.Move(Look, at + new Vector2(pixels * i / 12f, 0f)); World.Tick(Step); }
+            Fingers.Lift(Look);
+            World.Tick(Step);
+        }
+    }
+}
