@@ -2,15 +2,18 @@ using System;
 
 namespace Berneox.Survival
 {
-    /// <summary>Player health rules: brief invulnerability, food, and slow recovery under a roof.</summary>
+    /// <summary>Player health rules: brief invulnerability, food, and slow recovery in a safe place.</summary>
     public sealed class SurvivorVitals
     {
         public const float FoodHealing = 20f;
         public const float InvulnerabilitySeconds = 0.5f;
+        /// <summary>Seconds per point under a roof, at any moment.</summary>
         public const float ShelterHealingInterval = 5f;
+        /// <summary>Seconds per point beside the campfire, while no horde is near.</summary>
+        public const float CampfireHealingInterval = 1.2f;
 
-        private float sinceLastHit = float.MaxValue;
-        private float shelterTimer;
+        private float protectedFor;
+        private float restTimer;
 
         public SurvivorVitals(float maximumHealth = 100f)
         {
@@ -25,12 +28,15 @@ namespace Berneox.Survival
 
         public bool TakeDamage(float damage)
         {
-            if (!IsAlive || damage <= 0f || sinceLastHit < InvulnerabilitySeconds) return false;
+            if (!IsAlive || damage <= 0f || protectedFor > 0f) return false;
             Health = Math.Max(0f, Health - damage);
-            sinceLastHit = 0f;
-            shelterTimer = 0f;
+            protectedFor = InvulnerabilitySeconds;
+            restTimer = 0f;
             return true;
         }
+
+        /// <summary>Nothing hurts for a moment, such as while the survivor rolls.</summary>
+        public void Protect(float seconds) => protectedFor = Math.Max(protectedFor, seconds);
 
         public bool Heal(float amount)
         {
@@ -39,18 +45,19 @@ namespace Berneox.Survival
             return true;
         }
 
-        /// <summary>Advances the timers. Returns true when shelter recovery healed a point.</summary>
-        public bool Tick(float deltaSeconds, bool underRoof)
+        /// <summary>Advances the timers. Returns true when resting healed a point.</summary>
+        /// <param name="healingInterval">Seconds per point where the survivor stands, or zero where nobody can rest.</param>
+        public bool Tick(float deltaSeconds, float healingInterval)
         {
-            if (sinceLastHit < float.MaxValue) sinceLastHit += deltaSeconds;
-            if (!underRoof || !IsHurt)
+            protectedFor = Math.Max(0f, protectedFor - deltaSeconds);
+            if (healingInterval <= 0f || !IsHurt)
             {
-                shelterTimer = 0f;
+                restTimer = 0f;
                 return false;
             }
-            shelterTimer += deltaSeconds;
-            if (shelterTimer < ShelterHealingInterval) return false;
-            shelterTimer -= ShelterHealingInterval;
+            restTimer += deltaSeconds;
+            if (restTimer < healingInterval) return false;
+            restTimer -= healingInterval;
             return Heal(1f);
         }
     }

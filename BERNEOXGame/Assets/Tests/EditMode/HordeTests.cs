@@ -53,7 +53,7 @@ namespace Berneox.Survival.Tests
             Assert.That(HordePlan.ForRound(2).Runners, Is.Zero);
             Assert.That(HordePlan.ForRound(3).Runners, Is.GreaterThan(0));
             Assert.That(HordePlan.ForRound(4).Brutes, Is.Zero);
-            Assert.That(HordePlan.ForRound(5).Brutes, Is.EqualTo(1));
+            Assert.That(HordePlan.ForRound(5).Bosses, Is.EqualTo(1));
             for (int round = 2; round <= 40; round++)
             {
                 int growth = HordePlan.ForRound(round).Total - HordePlan.ForRound(round - 1).Total;
@@ -70,11 +70,26 @@ namespace Berneox.Survival.Tests
             {
                 HordePlan plan = HordePlan.ForRound(round);
                 var counts = new Dictionary<ZombieKind, int>
-                    { { ZombieKind.Walker, 0 }, { ZombieKind.Runner, 0 }, { ZombieKind.Brute, 0 } };
+                    { { ZombieKind.Walker, 0 }, { ZombieKind.Runner, 0 }, { ZombieKind.Brute, 0 }, { ZombieKind.Colossus, 0 } };
                 for (int i = 0; i < plan.Total; i++) counts[plan.KindAt(i)]++;
                 Assert.That(counts[ZombieKind.Walker], Is.EqualTo(plan.Walkers), "round " + round);
                 Assert.That(counts[ZombieKind.Runner], Is.EqualTo(plan.Runners), "round " + round);
                 Assert.That(counts[ZombieKind.Brute], Is.EqualTo(plan.Brutes), "round " + round);
+                Assert.That(counts[ZombieKind.Colossus], Is.EqualTo(plan.Bosses), "round " + round);
+            }
+        }
+
+        [Test]
+        public void AColossusClosesEveryFifthRound()
+        {
+            for (int round = 1; round <= 30; round++)
+            {
+                HordePlan plan = HordePlan.ForRound(round);
+                Assert.That(plan.Bosses, Is.EqualTo(round % 5 == 0 ? 1 : 0), "round " + round);
+                if (plan.Bosses == 0) continue;
+                int entrance = 0;
+                while (plan.KindAt(entrance) != ZombieKind.Colossus) entrance++;
+                Assert.That(entrance, Is.InRange(plan.Total / 2, plan.Total - 2), "round " + round);
             }
         }
 

@@ -23,9 +23,9 @@ namespace Berneox.Survival.Tests
             var vitals = new SurvivorVitals();
             Assert.That(vitals.TakeDamage(20f), Is.True);
             Assert.That(vitals.TakeDamage(20f), Is.False);
-            vitals.Tick(0.4f, false);
+            vitals.Tick(0.4f, 0f);
             Assert.That(vitals.TakeDamage(20f), Is.False);
-            vitals.Tick(0.11f, false);
+            vitals.Tick(0.11f, 0f);
             Assert.That(vitals.TakeDamage(20f), Is.True);
             Assert.That(vitals.Health, Is.EqualTo(60f));
         }
@@ -35,9 +35,9 @@ namespace Berneox.Survival.Tests
         {
             var vitals = new SurvivorVitals();
             vitals.TakeDamage(10f);
-            for (int i = 0; i < 100; i++) vitals.Tick(0.1f, false);
+            for (int i = 0; i < 100; i++) vitals.Tick(0.1f, 0f);
             Assert.That(vitals.Health, Is.EqualTo(90f));
-            for (int i = 0; i < 155; i++) vitals.Tick(0.1f, true);
+            for (int i = 0; i < 155; i++) vitals.Tick(0.1f, SurvivorVitals.ShelterHealingInterval);
             Assert.That(vitals.Health, Is.EqualTo(93f));
         }
 
@@ -91,6 +91,17 @@ namespace Berneox.Survival.Tests
             Assert.That(records.bestZombies, Is.EqualTo(8));
             Assert.That(records.runsPlayed, Is.EqualTo(3));
             Assert.That(records.totalZombies, Is.EqualTo(18));
+        }
+
+        [Test]
+        public void NothingHurtsWhileRolling()
+        {
+            var vitals = new SurvivorVitals();
+            vitals.Protect(0.4f);
+            Assert.That(vitals.TakeDamage(30f), Is.False);
+            Assert.That(vitals.Health, Is.EqualTo(vitals.MaximumHealth));
+            vitals.Tick(0.5f, SurvivorVitals.ShelterHealingInterval);
+            Assert.That(vitals.TakeDamage(30f), Is.True);
         }
 
         [Test]
