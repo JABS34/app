@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// The hour of the forest follows the round: a clear day to gather, a golden evening that warns, a
-/// violet night for the horde and a new dawn for whoever survives it. It also moves the wind.
+/// The hour of the forest follows the round: a clear day to gather, a red evening that warns, a
+/// night of fog for the horde and a new dawn for whoever survives it. It also moves the wind.
 /// </summary>
 public sealed class ForestSky : MonoBehaviour
 {
@@ -46,28 +46,28 @@ public sealed class ForestSky : MonoBehaviour
     };
     private static readonly Mood Dusk = new Mood
     {
-        Sun = Rgb(0xFF7E5C), SunPower = 0.75f, SunPitch = 11f, SunYaw = 34f,
-        AmbientSky = Rgb(0x6A68A8), AmbientSide = Rgb(0x7F5F80), AmbientGround = Rgb(0x3E3440),
-        Top = Rgb(0x2C2E68), Middle = Rgb(0x8A5590), Horizon = Rgb(0xF27F62), Cloud = Rgb(0xC87894), Clouds = 0.7f, Halo = 0.95f, SunSize = 0.034f, Stars = 0.25f,
-        Fog = Rgb(0x7E5F88), FogStart = 13f, FogLength = 64f, FogMost = 0.95f, SunFog = Rgb(0xFF9068), SunFogAmount = 0.9f,
-        FarHills = Rgb(0x6B4F80), NearHills = Rgb(0x3E3458), Night = 0.45f, Wind = 1f
+        Sun = Rgb(0xE8603E), SunPower = 0.62f, SunPitch = 9f, SunYaw = 34f,
+        AmbientSky = Rgb(0x4C4A70), AmbientSide = Rgb(0x5E4048), AmbientGround = Rgb(0x2C2226),
+        Top = Rgb(0x14142E), Middle = Rgb(0x55304A), Horizon = Rgb(0xD8562F), Cloud = Rgb(0x8A3F46), Clouds = 0.8f, Halo = 0.95f, SunSize = 0.036f, Stars = 0.2f,
+        Fog = Rgb(0x4A3440), FogStart = 9f, FogLength = 48f, FogMost = 0.97f, SunFog = Rgb(0xE06A3C), SunFogAmount = 0.9f,
+        FarHills = Rgb(0x4A3040), NearHills = Rgb(0x261C28), Night = 0.5f, Wind = 1f
     };
     private static readonly Mood Horde = new Mood
     {
-        Sun = Rgb(0xA9B6FF), SunPower = 0.95f, SunPitch = 44f, SunYaw = -152f,
-        AmbientSky = Rgb(0x5A5FA8), AmbientSide = Rgb(0x4C4478), AmbientGround = Rgb(0x2C2840),
-        Top = Rgb(0x0F0F36), Middle = Rgb(0x2D2660), Horizon = Rgb(0x6E3A72), Cloud = Rgb(0x5A4A8C), Clouds = 0.6f, Halo = 0.6f, SunSize = 0.034f, Stars = 1f,
-        Fog = Rgb(0x3C2D5E), FogStart = 11f, FogLength = 52f, FogMost = 0.95f, SunFog = Rgb(0x8C6BC8), SunFogAmount = 0.7f,
-        FarHills = Rgb(0x2F2656), NearHills = Rgb(0x1D1A3C), Night = 1f, Wind = 1.25f
+        Sun = Rgb(0x9DB4E6), SunPower = 0.6f, SunPitch = 34f, SunYaw = -152f,
+        AmbientSky = Rgb(0x343D5C), AmbientSide = Rgb(0x2A2E44), AmbientGround = Rgb(0x191820),
+        Top = Rgb(0x04050B), Middle = Rgb(0x141B2C), Horizon = Rgb(0x38435C), Cloud = Rgb(0x1E2636), Clouds = 0.85f, Halo = 0.55f, SunSize = 0.044f, Stars = 0.35f,
+        Fog = Rgb(0x212838), FogStart = 6f, FogLength = 34f, FogMost = 0.985f, SunFog = Rgb(0x5A6A8E), SunFogAmount = 0.75f,
+        FarHills = Rgb(0x262E42), NearHills = Rgb(0x1A2030), Night = 1f, Wind = 1.35f
     };
     // The guardian of the forest brings its own light.
     private static readonly Mood BossNight = new Mood
     {
-        Sun = Rgb(0xA6E8C0), SunPower = 0.9f, SunPitch = 40f, SunYaw = -152f,
-        AmbientSky = Rgb(0x4C6E94), AmbientSide = Rgb(0x44606C), AmbientGround = Rgb(0x26342E),
-        Top = Rgb(0x0A1830), Middle = Rgb(0x1E3E56), Horizon = Rgb(0x4E8468), Cloud = Rgb(0x4C7C80), Clouds = 0.75f, Halo = 0.75f, SunSize = 0.04f, Stars = 0.7f,
-        Fog = Rgb(0x2A4650), FogStart = 11f, FogLength = 52f, FogMost = 0.95f, SunFog = Rgb(0x74C89C), SunFogAmount = 0.8f,
-        FarHills = Rgb(0x213C4C), NearHills = Rgb(0x14262E), Night = 1f, Wind = 1.6f
+        Sun = Rgb(0x9AD8A8), SunPower = 0.62f, SunPitch = 32f, SunYaw = -152f,
+        AmbientSky = Rgb(0x2E4844), AmbientSide = Rgb(0x283A34), AmbientGround = Rgb(0x161E1A),
+        Top = Rgb(0x030807), Middle = Rgb(0x10241E), Horizon = Rgb(0x34583F), Cloud = Rgb(0x1C342C), Clouds = 0.9f, Halo = 0.7f, SunSize = 0.05f, Stars = 0.2f,
+        Fog = Rgb(0x1C302A), FogStart = 6f, FogLength = 32f, FogMost = 0.985f, SunFog = Rgb(0x57906C), SunFogAmount = 0.8f,
+        FarHills = Rgb(0x223A30), NearHills = Rgb(0x162620), Night = 1f, Wind = 1.7f
     };
 
     private Light sun;

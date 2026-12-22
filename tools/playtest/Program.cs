@@ -12,7 +12,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|tour|reflex|memory|trivia|choices|soak|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|zombies|tour|reflex|memory|trivia|choices|soak|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -45,6 +45,7 @@ namespace Berneox.Playtest
                 else if (session == "memory") Memory();
                 else if (session == "trivia") Trivia();
                 else if (session == "choices") Choices();
+                else if (session == "zombies") Zombies();
                 else if (session == "tour") Tour();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else Soak();
@@ -625,6 +626,107 @@ namespace Berneox.Playtest
             if (s.Player.CurrentHealth < 70f) player.Rest(90f);
             if (!Hurried(s, 10f)) player.Tap("Start Horde");
             for (float t = 0f; t < 20f && !s.Horde.HordeActive; t += 0.5f) player.Wait(0.5f);
+        }
+
+        /// <summary>One of each kind, face to face: what it does, how it warns and what answers it.</summary>
+        private static void Zombies()
+        {
+            Enter();
+            SurvivalSession s = SurvivalSession.Current;
+            Vector3 stand = SurvivalWorld.YardCenter + new Vector3(0f, s.Player.transform.position.y, -2f);
+            player.Tap("Start Horde");
+            while (s.Horde.ActiveZombies.Count < 3) player.Wait(0.2f);
+            PrototypeZombieEnemy[] all = s.Horde.ActiveZombies.ToArray();
+            void Face(ZombieKind kind, float distance, bool lies = false, int who = 0, float side = 1.7f)
+            {
+                s.Movement.Teleport(stand);
+                s.Player.transform.rotation = Quaternion.identity;
+                s.Player.Heal(100f);
+                foreach (PrototypeZombieEnemy z in all) if (z != all[who]) z.enabled = false;
+                all[who].Activate(s.Horde, s.Player, kind, 1f, stand + new Vector3(side, PrototypeZombieEnemy.SizeOf(kind) - 1f, distance), false, lies);
+                Camera.main.GetComponent<PrototypeFollowCamera>().SetTarget(s.Player.transform);
+            }
+            void Away() { foreach (PrototypeZombieEnemy z in all) { z.enabled = false; z.transform.position = stand + new Vector3(30f, 0f, 30f); } }
+            bool Until(Func<bool> done, float limit) { for (float t = 0f; t < limit && !done(); t += 1f / 30f) player.Wait(1f / 30f); return done(); }
+            Away();
+            PrototypeZombieEnemy one = all[0];
+
+            bool leapt = false;
+            one.Lunged += () => leapt = true;
+            Face(ZombieKind.Runner, 9f); player.Wait(0.8f); Shoot("zombi_corredor");
+            Expect(Until(() => leapt, 6f), "el corredor salta");
+            player.Wait(0.5f); Shoot("zombi_corredor_salta");
+
+            Face(ZombieKind.Crawler, 5f); player.Wait(1f); Shoot("zombi_arrastrado");
+            Expect(one.IsLow && Until(() => s.Movement.IsGrabbed, 9f), "el arrastrado agarra el tobillo");
+            Shoot("zombi_arrastrado_agarra");
+            player.Tap("Dodge");
+            Expect(!s.Movement.IsGrabbed, "esquivar suelta el pie");
+
+            float health = 0f;
+            Face(ZombieKind.Bloater, 4f); player.Wait(0.6f); Shoot("zombi_hinchado");
+            Expect(Until(() => one.Swelling > 0f, 8f), "el hinchado avisa antes de estallar");
+            health = s.Player.CurrentHealth;
+            Expect(Until(() => one.Swelling > 0.75f, 3f) && s.Player.CurrentHealth == health, "hay tiempo para salir del círculo");
+            Shoot("zombi_hinchado_avisa");
+            Expect(Until(() => one.IsDefeated, 2f), "el hinchado estalla");
+            player.Wait(0.15f); Shoot("zombi_hinchado_estalla");
+            Expect(s.Player.CurrentHealth <= health - Burst.DamageToPlayer, "estallar al lado hace daño");
+            int left = s.Horde.Cycle.Active;
+            Expect(left == 2, "el que estalla cuenta como derrotado");
+            player.Wait(1.5f);
+            all = s.Horde.ActiveZombies.ToArray();
+            one = all[0];
+
+            Face(ZombieKind.Armed, 5f); player.Wait(1f); Shoot("zombi_armado");
+            float gap = 0f;
+            bool swung = false;
+            one.AttackStarted += () => { swung = true; gap = (one.transform.position - s.Player.transform.position).magnitude - one.BodyRadius - 0.38f; };
+            Expect(Until(() => swung, 9f) && gap > 0.7f, "el armado golpea desde más lejos: " + gap.ToString("0.0") + " m");
+            player.Wait(0.5f); Shoot("zombi_armado_golpea");
+            health = s.Player.CurrentHealth;
+            Expect(Until(() => s.Player.CurrentHealth < health, 3f), "el golpe llega");
+
+            Face(ZombieKind.Fallen, 7f, true); player.Wait(1f); Shoot("zombi_caido");
+            Vector3 there = one.transform.position;
+            player.Wait(4f);
+            Expect(one.IsLying && (one.transform.position - there).magnitude < 0.05f, "el caído no se mueve si nadie se acerca");
+            s.Movement.Teleport(stand + new Vector3(0f, 0f, 4.4f));
+            Expect(Until(() => !one.IsLying, 1f), "el caído se levanta al tenerte cerca");
+            player.Wait(0.4f); Shoot("zombi_caido_se_levanta");
+
+            Face(ZombieKind.Screamer, 9f);
+            Expect(Until(() => one.IsScreaming, 8f), "el gritón coge aire");
+            player.Wait(0.6f); Shoot("zombi_griton_avisa");
+            one.TakeDamage(5f, s.Player.transform.position, 1f);
+            Expect(!one.IsScreaming, "un golpe corta el grito");
+            left = s.Horde.Cycle.Active;
+            Expect(Until(() => s.Horde.Cycle.Active == left + Scream.Called, 14f), "el grito completo llama a dos más");
+            Expect(one.IsFurious, "y enfurece a los demás");
+            player.Wait(0.2f); Shoot("zombi_griton_grita");
+            foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies.ToArray()) if (z != one && z != all[1]) z.TakeDamage(1000f, stand, 0f);
+
+            typeof(HordeCycle).GetProperty("Round").SetValue(s.Horde.Cycle, 2);
+            Face(ZombieKind.Walker, 4.5f);
+            player.Wait(0.4f);
+            var tryLoseLeg = typeof(PrototypeZombieEnemy).GetMethod("TryLoseLeg", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Expect(Until(() => one.IsLow || (bool)tryLoseLeg.Invoke(one, null), 6f) && one.IsLow && !one.IsDefeated, "un caminante pierde la pierna y sigue");
+            player.Wait(0.35f); Shoot("zombi_sin_pierna_cae");
+            player.Wait(1.7f); Shoot("zombi_sin_pierna");
+            Expect(Until(() => s.Player.CurrentHealth < 100f, 12f), "arrastrándose todavía llega");
+
+            foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies.ToArray()) { z.enabled = true; while (!z.IsDefeated) z.TakeDamage(1000f, stand, 0f); }
+            Expect(!s.Horde.HordeActive, "la horda termina");
+            PrototypeZombieEnemy[] waiting = s.Horde.ActiveZombies.ToArray();
+            Expect(waiting.Length == Ambush.LurkersAfter(2) && waiting.All(z => z.IsLying), "después quedan " + waiting.Length + " cuerpos junto a las casas");
+            int defeated = s.Horde.ZombiesDefeated;
+            Vector3 body = waiting[0].transform.position;
+            s.Movement.Teleport(body + new Vector3(5f, 0f, 0f));
+            s.Player.transform.rotation = Quaternion.LookRotation(Vector3.left);
+            Camera.main.GetComponent<PrototypeFollowCamera>().SetTarget(s.Player.transform);
+            player.Wait(0.5f); Shoot("zombi_junto_a_una_casa");
+            while (!waiting[0].IsDefeated) waiting[0].TakeDamage(1000f, stand, 0f);
+            Expect(s.Horde.ZombiesDefeated == defeated + 1 && !s.Horde.HordeActive && s.Horde.Cycle.Active == 0, "cuenta en la partida sin tocar el reloj de la horda");
         }
 
         /// <summary>A walk with a camera: every structure, the hours of the day and the guardian of the fifth horde.</summary>

@@ -17,6 +17,9 @@ public sealed class SurvivalSounds : MonoBehaviour
     private float walked;
     private float nextVoice;
     private bool evening;
+    private bool hushed;
+    // The forest falls silent before the horn: whoever listens knows that they come.
+    private const float SilenceSeconds = 9f;
 
     private void Start()
     {
@@ -68,19 +71,43 @@ public sealed class SurvivalSounds : MonoBehaviour
             BerneoxSound.Play(Sfx.Step, 0.22f, 0.12f);
         }
 
-        if (!session.Horde.HordeActive && ForestSky.Night > 0.2f != evening) PlayCalm();
+        HordeCycle cycle = session.Horde.Cycle;
+        bool hush = cycle.Phase == HordePhase.Preparation && cycle.TimeToNextHorde <= SilenceSeconds;
+        if (hush != hushed || !session.Horde.HordeActive && !hush && ForestSky.Night > 0.2f != evening) PlayCalm(hush);
 
         IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
         if (zombies.Count == 0 || Time.time < nextVoice) return;
         nextVoice = Time.time + Random.Range(QuietestVoice, BusiestVoice) / Mathf.Sqrt(Mathf.Min(zombies.Count, 6));
         // Heard from its place, a groan warns of the side a zombie comes from.
         PrototypeZombieEnemy speaker = zombies[Random.Range(0, zombies.Count)];
-        BerneoxSound.PlayAt(Sfx.Zombie, speaker.transform.position, speaker.Kind == ZombieKind.Brute || speaker.Kind == ZombieKind.Colossus ? 0.95f : 0.7f, 0.15f);
+        if (speaker.IsLying || speaker.IsScreaming || speaker.Swelling > 0f) return;
+        BerneoxSound.PlayAt(VoiceOf(speaker), speaker.transform.position, speaker.Kind == ZombieKind.Brute || speaker.Kind == ZombieKind.Colossus ? 0.95f : 0.75f, 0.15f);
+    }
+
+    /// <summary>Each kind is known by its voice before it is seen.</summary>
+    private static Sfx VoiceOf(PrototypeZombieEnemy zombie)
+    {
+        if (zombie.IsLow) return Sfx.CrawlerVoice;
+        switch (zombie.Kind)
+        {
+            case ZombieKind.Runner: return Sfx.RunnerVoice;
+            case ZombieKind.Bloater: return Sfx.BloaterVoice;
+            case ZombieKind.Armed: return Sfx.ArmedVoice;
+            case ZombieKind.Screamer: return Sfx.ScreamerVoice;
+            default: return Sfx.Zombie;
+        }
     }
 
     /// <summary>Birds by day; crickets as soon as the evening falls.</summary>
-    private void PlayCalm()
+    private void PlayCalm(bool hush = false)
     {
+        hushed = hush;
+        if (hush)
+        {
+            BerneoxSound.SetLoops(null, 0f);
+            return;
+        }
+        if (session.Horde.HordeActive && session.Player.IsAlive) return;
         evening = ForestSky.Night > 0.2f && !session.Horde.HordeActive;
         BerneoxSound.SetLoops(null, 0f, evening ? BerneoxSound.NightAmbience : BerneoxSound.DayAmbience, 0.5f);
     }

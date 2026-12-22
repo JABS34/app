@@ -6,10 +6,12 @@ using UnityEngine;
 /// the shelter pieces in its way. The heavy ones announce their strongest blow on the ground.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
-public sealed class PrototypeZombieEnemy : MonoBehaviour
+public sealed partial class PrototypeZombieEnemy : MonoBehaviour
 {
-    private const float AttackGap = 0.55f;
     private const float StrikeDelay = 0.38f;
+    // A tool is heavier than a hand: its blow takes longer and is easier to see.
+    private const float ToolStrikeDelay = 0.58f;
+    private const float AxeChance = 0.2f;
     private const float FallSeconds = 2.2f;
     private const float WhiskerLength = 1.5f;
     private const float SenseInterval = 0.12f;
@@ -47,6 +49,7 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
     private Vector3 progressPoint;
     private float progressTime;
     private float recycleAt;
+    private float standingHeight;
 
     public ZombieKind Kind { get; private set; }
     public bool IsDefeated { get; private set; } = true;
@@ -67,10 +70,16 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
     /// <summary>Raised when the zombie enters play, new or reused.</summary>
     public event System.Action Activated;
 
-    private void Awake() => controller = GetComponent<CharacterController>();
+    private void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        standingHeight = controller.height;
+    }
 
+    /// <param name="rises">It climbs out of the ground.</param>
+    /// <param name="lies">It plays dead until somebody comes near.</param>
     public void Activate(PrototypeHordeDirector owner, PrototypePlayerHealth player, ZombieKind kind,
-        float healthMultiplier, Vector3 position, bool rises)
+        float healthMultiplier, Vector3 position, bool rises, bool lies = false)
     {
         director = owner;
         target = player;
@@ -92,6 +101,7 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
         nextLunge = Time.time + Random.Range(1f, 3f);
         detourSide = Random.value < 0.5f ? -1f : 1f;
         transform.localScale = Vector3.one * SizeOf(kind);
+        ResetTricks(lies);
         MoveTo(position);
         Vector3 facing = player.transform.position - position;
         facing.y = 0f;
@@ -113,6 +123,7 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
             case ZombieKind.Colossus: return 1.62f;
             case ZombieKind.Brute: return 1.28f;
             case ZombieKind.Runner: return 0.94f;
+            case ZombieKind.Bloater: return 1.08f;
             default: return 1f;
         }
     }
@@ -120,17 +131,23 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
     private void Update()
     {
         if (Time.timeScale <= 0f || target == null) return;
+        if (burstAt >= 0f) UpdateFuse();
         if (IsDefeated)
         {
-            if (director != null && Time.time >= recycleAt) director.Recycle(this);
+            if (director != null && burstAt < 0f && Time.time >= recycleAt) director.Recycle(this);
             return;
         }
 
         Vector3 towardPlayer = target.transform.position - transform.position;
         towardPlayer.y = 0f;
+        if (IsLying)
+        {
+            UpdateLying(towardPlayer.magnitude);
+            return;
+        }
         float gap = towardPlayer.magnitude - BodyRadius - targetBody.radius;
         Vector3 direction = towardPlayer.normalized;
-        bool canReachPlayer = gap <= AttackGap && target.IsAlive;
+        bool canReachPlayer = gap <= stats.Reach && target.IsAlive;
         bool busy = Time.time < busyUntil;
         if (IsRising && !busy) IsRising = false;
 
@@ -141,18 +158,27 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
             steering = ChooseDirection(FindWay(direction, towardPlayer.magnitude));
         }
 
+        if (Kind == ZombieKind.Bloater && !busy && target.IsAlive && (gap <= Burst.Trigger || obstacle != null)) LightFuse(Burst.Warning);
+        // Whoever is about to burst or is screaming does nothing else.
+        busy |= burstAt >= 0f || !busy && UpdateScream(gap);
         bool lunging = UpdateLunge(gap, busy);
-        bool attacking = !busy && !lunging && target.IsAlive && (canReachPlayer || obstacle != null);
+        bool attacking = !busy && !lunging && target.IsAlive && stats.Damage > 0f && (canReachPlayer || obstacle != null);
         bool striking = strikeAt >= 0f || slamAt >= 0f;
         bool moving = !busy && target.IsAlive && !attacking && !striking;
         Vector3 heading = attacking || lunging || steering.sqrMagnitude < 0.01f ? direction : steering;
+        if (moving && KeepsAway)
+        {
+            Vector3 retreat = KeepAway(steering.sqrMagnitude < 0.01f ? direction : steering, gap);
+            moving = retreat != Vector3.zero;
+            heading = moving ? retreat : direction;
+        }
         // Once the fists go up the blow does not follow the player any more.
         if (heading.sqrMagnitude > 0.001f && !busy && slamAt < 0f)
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(heading, Vector3.up), 8f * Time.deltaTime);
 
         verticalSpeed = controller.isGrounded && verticalSpeed < 0f ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
         float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.Speed : 0f;
-        Vector3 velocity = heading * pace + hitImpulse + Vector3.up * verticalSpeed;
+        Vector3 velocity = heading * (IsFurious ? pace * Scream.FuryPace : pace) + hitImpulse + Vector3.up * verticalSpeed;
         controller.Move(velocity * Time.deltaTime);
         hitImpulse = Vector3.MoveTowards(hitImpulse, Vector3.zero, 9f * Time.deltaTime);
 
@@ -176,7 +202,11 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
             strikeAt = -1f;
             // The blow lands a moment after the gesture, so stepping back in time avoids it.
             if (obstacle != null) obstacle.TakeDamage(stats.Damage * stats.StructureDamageMultiplier);
-            else if (gap <= AttackGap + 0.25f) target.TakeDamage(stats.Damage);
+            else if (gap <= stats.Reach + 0.25f)
+            {
+                target.TakeDamage(stats.Damage);
+                if (IsLow) GrabAnkle();
+            }
             return;
         }
         if (stats.SlamRadius > 0f && Time.time >= nextSlam && target.IsAlive && (gap <= SlamGap || obstacle != null))
@@ -188,7 +218,7 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
         }
         if (!attacking || Time.time < nextAttackTime) return;
         nextAttackTime = Time.time + ZombieStats.AttackInterval;
-        strikeAt = Time.time + StrikeDelay;
+        strikeAt = Time.time + (Kind == ZombieKind.Armed ? ToolStrikeDelay : StrikeDelay);
         AttackStarted?.Invoke();
     }
 
@@ -214,7 +244,16 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
         Vector3 offset = target.transform.position - point;
         offset.y = 0f;
         if (offset.magnitude <= stats.SlamRadius + targetBody.radius * 0.5f && obstacle == null) target.TakeDamage(stats.SlamDamage);
-        int count = Physics.OverlapSphereNonAlloc(point, stats.SlamRadius, Near, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        DamageShelter(point, stats.SlamRadius, stats.SlamDamage * stats.StructureDamageMultiplier * SlamOnShelter);
+        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Shock(point, stats.SlamRadius);
+        BerneoxSound.PlayAt(Sfx.Slam, point, Kind == ZombieKind.Colossus ? 1f : 0.75f);
+        float distance = (target.transform.position - point).magnitude;
+        PrototypeFollowCamera.Shake(Mathf.Clamp01(1.2f - distance / 16f) * (Kind == ZombieKind.Colossus ? 0.4f : 0.22f));
+    }
+
+    private static void DamageShelter(Vector3 point, float radius, float damage)
+    {
+        int count = Physics.OverlapSphereNonAlloc(point, radius, Near, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         PrototypeShelterPiece last = null;
         for (int i = 0; i < count; i++)
         {
@@ -222,12 +261,8 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
             // The colliders of one piece come together, so this is enough not to hit it twice.
             if (piece == null || piece == last) continue;
             last = piece;
-            piece.TakeDamage(stats.SlamDamage * stats.StructureDamageMultiplier * SlamOnShelter);
+            piece.TakeDamage(damage);
         }
-        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Shock(point, stats.SlamRadius);
-        BerneoxSound.PlayAt(Sfx.Slam, point, Kind == ZombieKind.Colossus ? 1f : 0.75f);
-        float distance = (target.transform.position - point).magnitude;
-        PrototypeFollowCamera.Shake(Mathf.Clamp01(1.2f - distance / 16f) * (Kind == ZombieKind.Colossus ? 0.4f : 0.22f));
     }
 
     /// <summary>Runners crouch for a moment and jump forward when the player is just out of reach.</summary>
@@ -246,6 +281,7 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
         if (!IsWayOpen()) return false;
         nextLunge = Time.time + LungeInterval;
         lungeFrom = Time.time;
+        Lunged?.Invoke();
         return false;
     }
 
@@ -346,6 +382,8 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
     public void TakeDamage(float damage, Vector3 hitOrigin, float push, bool heavy = false)
     {
         if (IsDefeated || damage <= 0f) return;
+        // Whoever strikes first at a body on the ground does not get surprised.
+        if (IsLying) Wake();
         Health -= damage;
         LastBlowHeavy = heavy;
         Vector3 knockback = transform.position - hitOrigin;
@@ -354,8 +392,9 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
         bool isHeavyBody = Kind == ZombieKind.Brute || Kind == ZombieKind.Colossus;
         if (!isHeavyBody) hitImpulse = knockback * push;
         if (SurvivalParticles.Current != null)
-            SurvivalParticles.Current.Blow(transform.position - knockback * BodyRadius * 0.6f + Vector3.up * 0.25f * transform.localScale.y, knockback, heavy);
+            SurvivalParticles.Current.Blow(transform.position - knockback * BodyRadius * 0.6f + Vector3.up * (IsLow ? -0.6f : 0.25f * transform.localScale.y), knockback, heavy);
         director.ReportHit(this, damage, heavy);
+        InterruptScream();
         if (Health > 0f)
         {
             if (heavy && !isHeavyBody && !IsRising)
@@ -368,14 +407,21 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
             return;
         }
 
+        if (TryLoseLeg()) return;
+        Collapse();
+        Fell?.Invoke();
+        BerneoxSound.PlayAt(Sfx.ZombieFall, transform.position, 0.8f);
+        if (Kind == ZombieKind.Bloater) LightFuse(Burst.WarningAfterFall);
+        director.ReportDefeated(this);
+    }
+
+    private void Collapse()
+    {
         IsDefeated = true;
         IsRising = false;
         controller.enabled = false;
         recycleAt = Time.time + FallSeconds;
-        Fell?.Invoke();
-        BerneoxSound.PlayAt(Sfx.ZombieFall, transform.position, 0.8f);
         LeaveLoot();
-        director.ReportDefeated(this);
     }
 
     private void LeaveLoot()
@@ -387,6 +433,11 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
             PrototypeResourcePickup.SpawnLoot(ground + new Vector3(0.9f, 0f, 0.4f), ItemId.Food, 3);
             PrototypeResourcePickup.SpawnLoot(ground + new Vector3(-0.8f, 0f, 0.5f), ItemId.Scrap, 8);
             PrototypeResourcePickup.SpawnLoot(ground + new Vector3(0f, 0f, -0.9f), ItemId.Wood, 8);
+            return;
+        }
+        if (Kind == ZombieKind.Armed && Random.value < AxeChance)
+        {
+            PrototypeResourcePickup.SpawnLoot(ground, ItemId.Axe, 1);
             return;
         }
         ItemId drop = Random.value < 0.5f ? ItemId.Scrap : Random.value < 0.6f ? ItemId.Wood : ItemId.Food;

@@ -125,8 +125,8 @@ class Stage:
         self.sun = Vector(TO_BLENDER @ np.array(self.globals["_BerneoxSunWay"][:3])) if "_BerneoxSunWay" in self.globals else None
 
     # -- materials ----------------------------------------------------------------------------
-    def finish(self, material, surface):
-        """BerneoxHaze over what a material already does."""
+    def finish(self, material, surface, shine=None, strength=0):
+        """BerneoxHaze over what a material already does. What shines goes through part of the haze."""
         output = next(n for n in material.node_tree.nodes if n.type == "OUTPUT_MATERIAL")
         if "_BerneoxFog" not in self.globals:
             material.node_tree.links.new(surface, output.inputs["Surface"])
@@ -147,7 +147,15 @@ class Stage:
         p.links.new(p.math("MULTIPLY", amount, ray.outputs["Is Camera Ray"]), mix.inputs[0])
         p.links.new(surface, mix.inputs[1])
         p.links.new(glow.outputs[0], mix.inputs[2])
-        p.links.new(mix.outputs[0], output.inputs["Surface"])
+        result = mix.outputs[0]
+        if shine is not None:
+            light, both = p.nodes.new("ShaderNodeEmission"), p.nodes.new("ShaderNodeAddShader")
+            p.links.new(shine, light.inputs["Color"])
+            p.set(light.inputs["Strength"], p.math("MULTIPLY", p.math("MULTIPLY", amount, ray.outputs["Is Camera Ray"]), strength))
+            p.links.new(result, both.inputs[0])
+            p.links.new(light.outputs[0], both.inputs[1])
+            result = both.outputs[0]
+        p.links.new(result, output.inputs["Surface"])
 
     def material(self, info):
         key = json.dumps(info, sort_keys=True)
@@ -189,17 +197,19 @@ class Stage:
         self.finish(material, shader.outputs[0])
         return material
 
-    def flashed(self, amount):
-        """The atlas while a body flashes because of a blow."""
+    def flashed(self, color):
+        """The atlas while a body flashes because of a blow, or swells before it bursts."""
+        amount = color[3]
         if amount < .02:
             return self.atlas
-        key = "flash %.2f" % amount
+        key = "flash %.2f %.2f %.2f %.2f" % tuple(color)
         if key not in self.materials:
             material = self.materials[key] = self.atlas.copy()
             p = Paint(material)
             output = next(n for n in p.nodes if n.type == "OUTPUT_MATERIAL")
             white, mix = p.nodes.new("ShaderNodeEmission"), p.nodes.new("ShaderNodeMixShader")
             mix.inputs[0].default_value = amount
+            white.inputs[0].default_value = (*linear(color)[:3], 1)
             before = output.inputs["Surface"].links[0].from_socket
             p.links.new(before, mix.inputs[1])
             p.links.new(white.outputs[0], mix.inputs[2])
@@ -361,7 +371,8 @@ class Stage:
         nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0
         night = self.globals.get("_BerneoxFog", (0, 0, 0, 1))[3]
         nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 2.2 * (.45 + .55 * night)
-        self.finish(self.atlas, nodes["Principled BSDF"].outputs[0])
+        glowing = nodes["Principled BSDF"].inputs["Emission Color"].links
+        self.finish(self.atlas, nodes["Principled BSDF"].outputs[0], glowing[0].from_socket if glowing else None, 2.6 * .55 * night * night)
         for info in data["meshes"]:
             parts = data["shapes"].get(info["shape"], {}).get("parts")
             if parts:
@@ -380,19 +391,21 @@ class Stage:
             matrix = place(info["matrix"], True)
             if not self.is_seen(matrix, 14):
                 continue
-            flash = info["material"]["flash"] if info["material"] else 0
+            flash = info["material"]["flash"] if info["material"] else (0, 0, 0, 0)
             if info["model"] in characters.CHARACTERS or info["model"] in animals.ANIMALS:
                 before = set(bpy.data.actions)
                 rig, mesh = characters.make(info["model"], self.atlas) if info["model"] in characters.CHARACTERS else animals.ANIMALS[info["model"]](self.atlas)
-                if flash > .02:
+                if flash[3] > .02:
                     mesh.data.materials[0] = self.flashed(flash)
                 clips = {a.name.split(".")[0]: a for a in bpy.data.actions if a not in before}
                 clip = clips[info["clip"] or "Idle"]
                 rig.animation_data.action = clip
                 length = clip.frame_end - clip.frame_start
                 at = info["time"] * characters.FPS
-                once = info["clip"] in ("Die", "Attack", "Attack2", "Heavy", "Shoot", "Interact", "Hit", "Rise", "Roar", "Slam", "Dodge")
+                once = info["clip"] not in (None, "Idle", "Walk", "Run", "Crawl", "CrawlIdle", "Lie") if info["model"] in characters.CHARACTERS else False
                 pose_at(rig, clip, clip.frame_start + (min(at, length) if once else at % length))
+                if info.get("legless"):
+                    rig.pose.bones["ShinR"].scale = (.001,) * 3
                 rig.matrix_world = matrix
                 rigs[tuple(round(v, 3) for v in info["matrix"])] = rig
             else:

@@ -138,9 +138,9 @@ namespace UnityEngine
     }
     public class MaterialPropertyBlock
     {
-        internal Dictionary<string, float> values = new Dictionary<string, float>();
-        public void SetFloat(int id, float value) => values[Shader.NameOf(id)] = value;
-        public void SetColor(int id, Color value) => values[Shader.NameOf(id)] = value.a;
+        internal Dictionary<string, Color> values = new Dictionary<string, Color>();
+        public void SetFloat(int id, float value) => values[Shader.NameOf(id)] = new Color(value, value, value, value);
+        public void SetColor(int id, Color value) => values[Shader.NameOf(id)] = value;
         public void Clear() => values.Clear();
     }
 
@@ -152,8 +152,8 @@ namespace UnityEngine
         public Material sharedMaterial { get; set; }
         public Material material { get => sharedMaterial = new Material(sharedMaterial); set => sharedMaterial = value; }
         internal string model;
-        internal Dictionary<string, float> block;
-        public void SetPropertyBlock(MaterialPropertyBlock from) => block = from is null ? null : new Dictionary<string, float>(from.values);
+        internal Dictionary<string, Color> block;
+        public void SetPropertyBlock(MaterialPropertyBlock from) => block = from is null ? null : new Dictionary<string, Color>(from.values);
         public Bounds localBounds { get; set; }
         /// <summary>Box around the mesh in the world. Imported models only report where they stand.</summary>
         public Bounds bounds
@@ -248,6 +248,7 @@ namespace UnityEngine
         }
         public void Rewind(string clip) { }
         public void Stop() { Main = Gesture = null; }
+        public void Stop(string clip) { if (Gesture == clip) Gesture = null; if (Main == clip) Main = null; }
         public IEnumerator GetEnumerator() => states.Values.ToArray().GetEnumerator();
     }
 
@@ -328,7 +329,7 @@ namespace UnityEngine
                 simple.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = simple.name, model = simple.name };
             }
             // Only the bones that the scripts look for by name.
-            foreach (string bone in new[] { "Spine", "Grip" })
+            foreach (string bone in new[] { "Spine", "Grip", "ShinR" })
                 if (text.Contains(bone + "\0\u0001Model")) new GameObject(bone).transform.SetParent(prefab.transform, false);
             if (text.Contains("AnimStack")) prefab.AddComponent<Animation>();
             World.Objects.Remove(prefab);

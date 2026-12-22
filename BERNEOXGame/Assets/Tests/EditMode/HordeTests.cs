@@ -69,14 +69,87 @@ namespace Berneox.Survival.Tests
             for (int round = 1; round <= 30; round++)
             {
                 HordePlan plan = HordePlan.ForRound(round);
-                var counts = new Dictionary<ZombieKind, int>
-                    { { ZombieKind.Walker, 0 }, { ZombieKind.Runner, 0 }, { ZombieKind.Brute, 0 }, { ZombieKind.Colossus, 0 } };
-                for (int i = 0; i < plan.Total; i++) counts[plan.KindAt(i)]++;
-                Assert.That(counts[ZombieKind.Walker], Is.EqualTo(plan.Walkers), "round " + round);
-                Assert.That(counts[ZombieKind.Runner], Is.EqualTo(plan.Runners), "round " + round);
-                Assert.That(counts[ZombieKind.Brute], Is.EqualTo(plan.Brutes), "round " + round);
-                Assert.That(counts[ZombieKind.Colossus], Is.EqualTo(plan.Bosses), "round " + round);
+                var counts = new int[ZombieCatalog.Kinds];
+                for (int i = 0; i < plan.Total; i++) counts[(int)plan.KindAt(i)]++;
+                int total = 0;
+                for (int kind = 0; kind < counts.Length; kind++)
+                {
+                    Assert.That(counts[kind], Is.EqualTo(plan.Count((ZombieKind)kind)), "round " + round + " " + (ZombieKind)kind);
+                    total += counts[kind];
+                }
+                Assert.That(total, Is.EqualTo(plan.Total));
+                Assert.That(plan.KindAt(0), Is.EqualTo(ZombieKind.Walker), "round " + round);
             }
+        }
+
+        [Test]
+        public void EveryRoundUpToTheSixthBringsSomebodyNew()
+        {
+            var known = new HashSet<ZombieKind>();
+            for (int round = 1; round <= 6; round++)
+            {
+                HordePlan plan = HordePlan.ForRound(round);
+                int before = known.Count;
+                for (int i = 0; i < plan.Total; i++) known.Add(plan.KindAt(i));
+                Assert.That(known.Count, Is.GreaterThan(before), "round " + round);
+            }
+            Assert.That(known.Count, Is.EqualTo(ZombieCatalog.Kinds));
+        }
+
+        [Test]
+        public void NoKindTakesOverAHordeNorArrivesInOneBlock()
+        {
+            for (int round = 6; round <= 40; round++)
+            {
+                HordePlan plan = HordePlan.ForRound(round);
+                Assert.That(plan.Walkers, Is.GreaterThanOrEqualTo(plan.Total * 0.2), "round " + round);
+                for (int i = 3; i < plan.Total; i++)
+                    if (plan.KindAt(i) != ZombieKind.Walker)
+                        Assert.That(plan.KindAt(i) == plan.KindAt(i - 1) && plan.KindAt(i) == plan.KindAt(i - 2), Is.False, "round " + round + " place " + i);
+            }
+        }
+
+        [Test]
+        public void WhoeverIsCalledByAScreamAlsoHasToFall()
+        {
+            var cycle = new HordeCycle(1f, 180f);
+            Assert.That(cycle.TryReinforce(), Is.False, "nobody comes during the preparation");
+            SecondsUntilHorde(cycle);
+            Release(cycle);
+            Assert.That(cycle.TryReinforce(), Is.True);
+            Assert.That(cycle.Remaining, Is.EqualTo(4));
+            for (int i = 0; i < 3; i++) cycle.ReportDefeated();
+            Assert.That(cycle.Phase, Is.EqualTo(HordePhase.Horde));
+            cycle.ReportDefeated();
+            Assert.That(cycle.Phase, Is.EqualTo(HordePhase.Preparation));
+            Assert.That(cycle.TryReinforce(), Is.False);
+        }
+
+        [Test]
+        public void EveryDangerCanBeOutrunFromTheMomentItIsSeen()
+        {
+            // The survivor walks at 4.5 m/s. Both bodies start next to each other.
+            const float walking = 4.5f;
+            Assert.That(Burst.Warning * walking, Is.GreaterThan(Burst.Radius));
+            Assert.That(Burst.WarningAfterFall * walking + 0.9f, Is.GreaterThan(Burst.Radius));
+            foreach (ZombieKind kind in System.Enum.GetValues(typeof(ZombieKind)))
+            {
+                Assert.That(ZombieStats.For(kind).Speed * Scream.FuryPace, Is.LessThan(walking), kind.ToString());
+                Assert.That(ZombieStats.SlamWarning * walking, Is.GreaterThan(ZombieStats.For(kind).SlamRadius), kind.ToString());
+                Assert.That(ZombieCatalog.Advice(kind), Is.Not.Empty);
+            }
+            Assert.That(ZombieStats.For(ZombieKind.Crawler).Speed, Is.LessThan(walking * Grab.Pace));
+        }
+
+        [Test]
+        public void OnlyWalkersLoseALegAndNeverInTheFirstRound()
+        {
+            Assert.That(LostLeg.Happens(ZombieKind.Walker, 2, 0f), Is.True);
+            Assert.That(LostLeg.Happens(ZombieKind.Walker, 2, LostLeg.Chance), Is.False);
+            Assert.That(LostLeg.Happens(ZombieKind.Walker, 1, 0f), Is.False);
+            Assert.That(LostLeg.Happens(ZombieKind.Crawler, 5, 0f), Is.False);
+            Assert.That(Ambush.LurkersAfter(0), Is.Zero);
+            Assert.That(Ambush.LurkersAfter(20), Is.EqualTo(4));
         }
 
         [Test]

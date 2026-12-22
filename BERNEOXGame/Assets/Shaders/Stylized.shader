@@ -103,9 +103,11 @@ Shader "BERNEOX/Stylized"
 
                 // Windows and lanterns wake up at night.
                 half3 glow = SAMPLE_TEXTURE2D(_GlowMap, sampler_GlowMap, input.uv).rgb;
-                color += glow * _GlowStrength * lerp(0.45h, 1.0h, (half)_BerneoxFog.w);
-                color = lerp(color, _Flash.rgb, _Flash.a);
-                return half4(BerneoxHaze(color, input.positionWS), 1.0h);
+                glow *= _GlowStrength * lerp(0.45h, 1.0h, (half)_BerneoxFog.w);
+                color = lerp(color + glow, _Flash.rgb, _Flash.a);
+                // Eyes and windows are the last thing that the haze hides.
+                half4 haze = BerneoxHazeAt(input.positionWS);
+                return half4(lerp(color, haze.rgb, haze.a) + glow * (haze.a * 0.55h * (half)_BerneoxFog.w), 1.0h);
             }
             ENDHLSL
         }

@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 public sealed class PrototypeFollowCamera : MonoBehaviour
 {
     [SerializeField] private Transform target;
-    [SerializeField, Min(0.25f)] private float distance = 6.6f;
+    [SerializeField, Min(0.25f)] private float distance = 5.8f;
     [SerializeField, Min(0.5f)] private float focusHeight = 1.45f;
     [SerializeField, Range(8f, 35f)] private float pitch = 19f;
     // Degrees turned when a finger crosses the full height of the screen, whatever its resolution.
@@ -20,6 +20,8 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     [SerializeField, Min(0.05f)] private float collisionRadius = 0.25f;
     [SerializeField, Min(0f)] private float collisionPadding = 0.18f;
 
+    // At night it comes closer: less forest in sight and more of what comes out of it.
+    private const float NightDistance = 0.9f;
     private const float ShakeSeconds = 0.32f;
     private static float shake;
 
@@ -88,8 +90,8 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
 
     private float FindClearDistance(Vector3 origin, Vector3 direction)
     {
-        float result = distance;
-        int count = Physics.SphereCastNonAlloc(origin, collisionRadius, direction, Hits, distance,
+        float result = distance * Mathf.Lerp(1f, NightDistance, ForestSky.Night);
+        int count = Physics.SphereCastNonAlloc(origin, collisionRadius, direction, Hits, result,
             Physics.DefaultRaycastLayers & ~(1 << ForestGround.WaterLayer), QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
             if (BlocksView(Hits[i].collider))

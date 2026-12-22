@@ -11545,7 +11545,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeFollowCamera
   target: {fileID: 1734128851}
-  distance: 6.6
+  distance: 5.8
   focusHeight: 1.45
   pitch: 19
   mouseSensitivity: 0.12

@@ -81,6 +81,7 @@ public sealed class SurvivalWorld : MonoBehaviour
         ForestLamps lamps = gameObject.AddComponent<ForestLamps>();
         gameObject.AddComponent<SurvivalParticles>();
         gameObject.AddComponent<ForestSky>();
+        gameObject.AddComponent<ForestDread>().Build(plan.Trees);
         Places = gameObject.AddComponent<ForestPlaces>();
         Places.Build(book, lamps, Ways, view);
         foreach (Spot tree in plan.Trees) Places.AddPerches(tree);

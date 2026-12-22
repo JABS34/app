@@ -7,6 +7,8 @@ public enum Sfx
     Tap, Denied, Pickup, Step, Chop, Rock, Rustle, Metal, TreeFall, Craft, Build, Repair, Dismantle, Door,
     WoodHit, WoodBreak, Swing, Arrow, Hit, Hurt, Eat, Zombie, ZombieFall, HordeStart, HordeCleared, Defeat,
     Dodge, Slam, Emerge, Roar, Discover,
+    RunnerVoice, CrawlerVoice, BloaterVoice, ArmedVoice, ScreamerVoice, Wake, Swell, Burst, Scream, LegLost, Grab,
+    Heartbeat, Twig, Whisper,
     ReflexGood, ReflexWrong, ReflexLate, ReflexLevel, ReflexEnd,
     CardFlip, CardPair, CardMiss, LevelWon, TimeUp, Tick
 }

@@ -11,14 +11,14 @@ using UnityEngine.Rendering;
 public sealed class SurvivalParticles : MonoBehaviour
 {
     private const int Limit = 340;
-    private const int MarkLimit = 48;
+    private const int MarkLimit = 64;
     private const int Quads = Limit + MarkLimit;
     private const float SmokeRange = 48f;
     private const float FireRange = 34f;
     private const float HintRange = 15f;
     private const float Soft = 0f, Leaf = 1f, Ring = 2f;
 
-    private static readonly Color Soil = Linear(0x6B5238), Dirt = Linear(0xA48B68), Smoke = Linear(0xB9B4C4), Spore = Linear(0x9FC46A);
+    private static readonly Color Soil = Linear(0x6B5238), Dirt = Linear(0xA48B68), Smoke = Linear(0xB9B4C4), Spore = Linear(0x9FC46A), Pollen = Linear(0xB9E04A);
     private static readonly Color Bark = Linear(0x9A6B3E), Splinter = Linear(0xD9B27C), Stone = Linear(0xAEB2BE), Blade = Linear(0x8FB350), Spark = Linear(0xFFB45C);
     private static readonly Color Ember = Linear(0xFF8A3C), Firefly = Linear(0xD8FF8A), White = Color.white;
     private static readonly Color[] Leaves = { Linear(0xD98A3A), Linear(0xC9A23C), Linear(0xA8582E), Linear(0x8FA23C) };
@@ -137,8 +137,38 @@ public sealed class SurvivalParticles : MonoBehaviour
         }
     }
 
+    /// <summary>A bloater that bursts: a cloud of spores, and nothing else.</summary>
+    public void Spores(Vector3 at, float radius)
+    {
+        at.y = 0.06f;
+        Add(at, Vector3.zero, 0.55f, radius * 0.3f, radius * 1.05f, Pollen, 0f, Ring, 0f, true);
+        Add(at + Vector3.up, Vector3.zero, 0.22f, radius * 0.4f, radius * 0.9f, Pollen, 0f, Soft, 0f);
+        for (int i = 0; i < 22; i++)
+        {
+            Vector3 way = Quaternion.Euler(Random.Range(-60f, 4f), i * 360f / 22f * 3f, 0f) * Vector3.forward;
+            Add(at + Vector3.up * 0.8f + way * 0.4f, way * Random.Range(1.4f, radius), Random.Range(0.9f, 1.9f), 0.35f, Random.Range(0.8f, 1.5f), i % 3 == 0 ? Pollen * 0.8f : Spore * 0.75f, 0.42f, Soft, 0.25f);
+        }
+        for (int i = 0; i < 26; i++)
+            Add(at + Vector3.up + Random.insideUnitSphere * 0.4f, Random.insideUnitSphere * 5.5f + Vector3.up * 2.4f, Random.Range(0.6f, 1.6f), 0.07f, 0.03f, Pollen, 0f, Soft, 4f);
+    }
+
+    /// <summary>The wave of a scream, which runs along the ground.</summary>
+    public void Wave(Vector3 at, float radius, Color color)
+    {
+        at.y = 0.06f;
+        for (int i = 0; i < 3; i++) Add(at, Vector3.zero, 0.5f + i * 0.28f, 0.4f, radius * (0.45f + i * 0.27f), color.linear * 0.8f, 0f, Ring, 0f, true);
+    }
+
     /// <summary>A ring on the ground for this frame only: call it while it has to be seen.</summary>
     public void Outline(Vector3 at, float radius, Color color, float level) => AddMark(at, radius, color.linear * level, 0f, Ring);
+
+    /// <summary>One eye in the dark, for this frame only. It faces the camera.</summary>
+    public void Eye(Vector3 at, float radius, Color color, float open)
+    {
+        if (open <= 0f) return;
+        AddMark(at, radius, color.linear * 2.4f, 0f, Soft, open);
+        AddMark(at, radius * 3.2f, color.linear * (0.16f * open), 0f, Soft, 1f);
+    }
 
     /// <summary>A soft pool of light on the ground for this frame only.</summary>
     public void Glow(Vector3 at, float radius, Color color, float level) => AddMark(at, radius, color.linear * level, 0f, Soft);
@@ -222,10 +252,11 @@ public sealed class SurvivalParticles : MonoBehaviour
         };
     }
 
-    private void AddMark(Vector3 at, float radius, Color color, float cover, float shape)
+    /// <param name="open">Zero for what lies on the ground; otherwise it faces the camera, this open.</param>
+    private void AddMark(Vector3 at, float radius, Color color, float cover, float shape, float open = 0f)
     {
         if (mesh == null || markCount >= MarkLimit) return;
-        marks[markCount++] = new Mark { Position = at, Radius = radius, Color = color, Cover = cover, Shape = shape };
+        marks[markCount++] = new Mark { Position = at, Radius = radius, Color = color, Cover = cover, Shape = shape, Open = open };
     }
 
     private void LateUpdate()
@@ -244,15 +275,20 @@ public sealed class SurvivalParticles : MonoBehaviour
         }
 
         int quad = 0;
+        Vector3 right = eye.right, up = eye.up;
         for (int i = 0; i < markCount; i++, quad++)
         {
             Mark mark = marks[i];
+            if (mark.Open > 0f)
+            {
+                Put(quad, mark.Position, right * mark.Radius, up * (mark.Radius * mark.Open), mark.Color, mark.Cover, mark.Shape);
+                continue;
+            }
             // Slightly different heights keep rings that overlap from flickering.
             Vector3 center = mark.Position + Vector3.up * (0.02f + i * 0.0015f);
             Put(quad, center, Vector3.right * mark.Radius, Vector3.forward * mark.Radius, mark.Color, mark.Cover, mark.Shape);
         }
         markCount = 0;
-        Vector3 right = eye.right, up = eye.up;
         for (int i = 0; i < live; i++, quad++)
         {
             ref Particle p = ref particles[i];
@@ -310,6 +346,6 @@ public sealed class SurvivalParticles : MonoBehaviour
     {
         public Vector3 Position;
         public Color Color;
-        public float Radius, Cover, Shape;
+        public float Radius, Cover, Shape, Open;
     }
 }

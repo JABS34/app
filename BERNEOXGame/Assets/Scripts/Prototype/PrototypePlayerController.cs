@@ -1,4 +1,5 @@
 using System;
+using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -29,6 +30,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
     private PrototypeMeleeAttack combat;
     private PrototypePlayerHealth health;
     private float dodgeStarted = -100f;
+    private float grabbedUntil;
     private Vector3 dodgeWay;
     private float verticalSpeed;
     private float currentPlanarSpeed;
@@ -47,6 +49,9 @@ public sealed class PrototypePlayerController : MonoBehaviour
     public bool IsDodging => Time.time - dodgeStarted < DodgeSeconds;
     public bool CanDodge => stamina >= DodgeCost && Time.time - dodgeStarted >= DodgeCooldown && controller.enabled && !combat.IsStriking;
 
+    /// <summary>True while somebody on the ground holds an ankle.</summary>
+    public bool IsGrabbed => Time.time < grabbedUntil;
+
     public event Action Dodged;
 
     private void Awake()
@@ -59,6 +64,14 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
     public void SetSprintHeld(bool held) => sprintHeld = held;
 
+    /// <summary>Hands around an ankle. False while a roll keeps the feet away from them.</summary>
+    public bool TryGrab(float seconds)
+    {
+        if (IsDodging) return false;
+        grabbedUntil = Time.time + seconds;
+        return true;
+    }
+
     /// <summary>Rolls where the joystick points, or straight ahead when it is at rest.</summary>
     public bool TryDodge()
     {
@@ -66,6 +79,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
         Vector3 way = CameraRelativeMove(ReadMovementInput());
         dodgeWay = way.sqrMagnitude > 0.04f ? way.normalized : transform.forward;
         dodgeStarted = Time.time;
+        grabbedUntil = 0f;
         lastSprintTime = Time.time;
         stamina -= DodgeCost;
         transform.rotation = Quaternion.LookRotation(dodgeWay, Vector3.up);
@@ -95,7 +109,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
         }
         bool hasMoveInput = move.sqrMagnitude > 0.001f;
         bool keyboardSprint = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
-        IsSprinting = (sprintHeld || keyboardSprint) && hasMoveInput && stamina > 0.1f && controller.isGrounded;
+        IsSprinting = (sprintHeld || keyboardSprint) && hasMoveInput && stamina > 0.1f && controller.isGrounded && !IsGrabbed;
 
         if (IsSprinting)
         {
@@ -117,7 +131,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
         if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = -2f;
         else verticalSpeed += Physics.gravity.y * Time.deltaTime;
-        float stride = currentPlanarSpeed * (striking ? StrikingPace : 1f);
+        float stride = currentPlanarSpeed * (striking ? StrikingPace : 1f) * (IsGrabbed ? Grab.Pace : 1f);
         Vector3 velocity = (hasMoveInput ? move * stride : Vector3.zero) + Vector3.up * verticalSpeed;
         controller.Move(velocity * Time.deltaTime);
 

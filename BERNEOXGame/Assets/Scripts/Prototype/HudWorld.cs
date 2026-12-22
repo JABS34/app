@@ -18,7 +18,7 @@ public sealed class HudWorld : IDisposable
     private const float NumberSeconds = 0.75f;
     private const float BannerSeconds = 2.9f;
     private const float WarningSeconds = 10f;
-    private const float HeadHeight = 1.15f;
+    private const float MeetingDistance = 15f;
 
     private readonly SurvivalSession session;
     private readonly SurvivalWorld world;
@@ -45,6 +45,7 @@ public sealed class HudWorld : IDisposable
     private int nextNumber;
     private float nextMapRefresh;
     private bool warned;
+    private readonly bool[] met = new bool[ZombieCatalog.Kinds];
     private float shownBoss;
     private Camera view;
 
@@ -171,17 +172,22 @@ public sealed class HudWorld : IDisposable
         camp.localRotation = upright;
 
         IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
-        for (int i = 0; i < dots.Length; i++)
+        int shown = 0;
+        for (int i = 0; i < zombies.Count && shown < dots.Length; i++)
         {
-            bool used = i < zombies.Count;
-            if (dots[i].gameObject.activeSelf != used) dots[i].gameObject.SetActive(used);
-            if (!used) continue;
+            // Whoever plays dead would not fool anybody with a red dot on top.
+            if (zombies[i].IsLying) continue;
             Vector3 at = zombies[i].transform.position;
+            if ((at - center).sqrMagnitude < MeetingDistance * MeetingDistance) Meet(zombies[i].Kind);
+            RectTransform dot = dots[shown++];
+            if (!dot.gameObject.activeSelf) dot.gameObject.SetActive(true);
             Vector2 point = ToMap(at.x, at.z, center);
-            dots[i].anchoredPosition = point.magnitude > edge + 6f ? point.normalized * (edge + 6f) : point;
+            dot.anchoredPosition = point.magnitude > edge + 6f ? point.normalized * (edge + 6f) : point;
             float size = zombies[i].Kind == ZombieKind.Colossus ? 20f : zombies[i].Kind == ZombieKind.Brute ? 13f : 9f;
-            dots[i].sizeDelta = new Vector2(size, size);
+            dot.sizeDelta = new Vector2(size, size);
         }
+        for (int i = shown; i < dots.Length; i++)
+            if (dots[i].gameObject.activeSelf) dots[i].gameObject.SetActive(false);
     }
 
     private static Vector2 ToMap(float x, float z, Vector3 center) => new Vector2(x - center.x, z - center.z) * PixelsPerMetre;
@@ -234,14 +240,32 @@ public sealed class HudWorld : IDisposable
 
     private void OnHordeStarted(int round)
     {
-        HordePlan plan = session.Horde.Cycle.Plan;
-        var who = new List<string> { Count(plan.Walkers, "caminante", "caminantes") };
-        if (plan.Runners > 0) who.Add(Count(plan.Runners, "corredor", "corredores"));
-        if (plan.Brutes > 0) who.Add(Count(plan.Brutes, "bruto", "brutos"));
-        if (plan.Bosses > 0) who.Add("el Coloso");
-        string last = who[who.Count - 1];
-        who.RemoveAt(who.Count - 1);
-        Announce("Horda " + round, who.Count == 0 ? last : string.Join(", ", who) + " y " + last, BerneoxPalette.Ember);
+        // Only the news: how many, and who had not come the last time.
+        HordePlan plan = session.Horde.Cycle.Plan, before = round > 1 ? HordePlan.ForRound(round - 1) : plan;
+        var news = new List<string>();
+        for (int kind = 0; kind < ZombieCatalog.Kinds; kind++)
+            if (plan.Count((ZombieKind)kind) > 0 && before.Count((ZombieKind)kind) == 0 && kind != (int)ZombieKind.Colossus) news.Add(ZombieCatalog.Name((ZombieKind)kind, 2));
+        if (plan.Bosses > 0) news.Add("el Coloso");
+        Announce("Horda " + round, plan.Total + " zombis" + (news.Count == 0 ? string.Empty : ", con " + Enumerate(news)), BerneoxPalette.Ember);
+    }
+
+    private static string Enumerate(List<string> words)
+    {
+        if (words.Count == 1) return words[0];
+        string last = words[words.Count - 1];
+        bool soft = last.StartsWith("i", StringComparison.Ordinal) || last.StartsWith("hi", StringComparison.Ordinal);
+        return string.Join(", ", words.GetRange(0, words.Count - 1)) + (soft ? " e " : " y ") + last;
+    }
+
+    /// <summary>The first time that one of a kind comes near, how to answer it. One at a time.</summary>
+    private void Meet(ZombieKind kind)
+    {
+        if (met[(int)kind] || Time.unscaledTime < bannerUntil) return;
+        met[(int)kind] = true;
+        // The Colossus has its own entrance.
+        if (kind == ZombieKind.Colossus) return;
+        string name = ZombieCatalog.Name(kind);
+        Announce(char.ToUpperInvariant(name[0]) + name.Substring(1), ZombieCatalog.Advice(kind), BerneoxPalette.Lantern);
     }
 
     private void OnHordeCleared(int round) => Announce("Amanece", "Superaste la horda " + round, BerneoxPalette.Moss);
@@ -252,8 +276,6 @@ public sealed class HudWorld : IDisposable
         if (session.Horde.HordeActive) return;
         Announce(place.Name, "Lugar " + world.Places.FoundCount + " de " + ForestPlan.Landmarks.Length, BerneoxPalette.Mist);
     }
-
-    private static string Count(int amount, string one, string many) => amount + " " + (amount == 1 ? one : many);
 
     private void TickBoss()
     {
@@ -279,7 +301,7 @@ public sealed class HudWorld : IDisposable
         number.Label.text = Mathf.RoundToInt(damage).ToString();
         number.Label.color = heavy ? BerneoxPalette.Lantern : BerneoxPalette.Mist;
         number.Label.fontSize = heavy ? 42 : 30;
-        number.Point = zombie.transform.position + new Vector3(UnityEngine.Random.Range(-0.35f, 0.35f), HeadHeight * zombie.transform.localScale.y, 0f);
+        number.Point = zombie.transform.position + new Vector3(UnityEngine.Random.Range(-0.35f, 0.35f), zombie.HeadHeight, 0f);
         number.Born = Time.time;
         number.Label.gameObject.SetActive(true);
     }

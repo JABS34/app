@@ -125,8 +125,8 @@ public sealed class HudStatus : IDisposable
         SetFill(staminaFill, session.Movement.CurrentStamina / session.Movement.MaximumStamina);
 
         damageFlash = Mathf.MoveTowards(damageFlash, 0f, Time.unscaledDeltaTime * 1.8f);
-        // Low health stays visible without blinking, which would be uncomfortable for some players.
-        float steady = target < 0.3f && session.Player.IsAlive ? 0.34f : 0f;
+        // Low health stays visible and only breathes with the heart, softly: blinking would be uncomfortable for some players.
+        float steady = target < 0.3f && session.Player.IsAlive ? 0.32f + (BerneoxPreferences.ReducedMotion ? 0f : 0.16f * ForestDread.Pulse) : 0f;
         vignette.color = BerneoxPalette.Ember.WithAlpha(Mathf.Max(steady, damageFlash * 0.62f));
 
         message.alpha = Mathf.MoveTowards(message.alpha, Time.unscaledTime < messageUntil ? 1f : 0f, Time.unscaledDeltaTime * 6f);
@@ -152,8 +152,9 @@ public sealed class HudStatus : IDisposable
 
         GuideStep step = SurvivalGuide.Next(session.Backpack, cycle, session.Shelter.PieceCount, session.Player.IsHurt);
         bool building = session.Shelter.IsBuilding;
-        SetText(goalTitle, building ? "Modo construcción" : step.Title);
-        SetText(goalDetail, building ? "Camina o toca el suelo para elegir el lugar" : step.Detail);
+        // During a horde the clock already says how many are left.
+        SetText(goalTitle, building ? "Modo construcción" : horde ? string.Empty : step.Title);
+        SetText(goalDetail, building ? "Camina o toca el suelo para elegir el lugar" : horde ? string.Empty : step.Detail);
     }
 
     private void RefreshResources()
@@ -190,7 +191,7 @@ public sealed class HudStatus : IDisposable
         Camera view = Camera.main;
         if (view != null)
             foreach (PrototypeZombieEnemy zombie in session.Horde.ActiveZombies)
-                if (!IsVisible(view, zombie.transform.position)) outOfView.Add(zombie);
+                if (!zombie.IsLying && !IsVisible(view, zombie.transform.position)) outOfView.Add(zombie);
         Vector3 origin = session.Player.transform.position;
         if (outOfView.Count > MarkerCount)
             outOfView.Sort((a, b) => (a.transform.position - origin).sqrMagnitude.CompareTo((b.transform.position - origin).sqrMagnitude));

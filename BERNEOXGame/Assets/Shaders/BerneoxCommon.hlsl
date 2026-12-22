@@ -33,7 +33,8 @@ float3 BerneoxSway(float3 positionWS, half4 data)
     return positionWS;
 }
 
-half3 BerneoxHaze(half3 color, float3 positionWS)
+/// rgb: colour of the haze there, a: how much of it covers what is behind.
+half4 BerneoxHazeAt(float3 positionWS)
 {
     float3 offset = positionWS - _WorldSpaceCameraPos.xyz;
     float apart = length(offset);
@@ -42,7 +43,13 @@ half3 BerneoxHaze(half3 color, float3 positionWS)
     amount *= amount * (3.0h - 2.0h * amount);
     half towards = (half)saturate(dot(offset / max(apart, 0.01), _BerneoxSunWay.xyz));
     half3 haze = lerp(_BerneoxFogColor.rgb, _BerneoxSunFog.rgb, towards * towards * towards * _BerneoxSunFog.a);
-    return lerp(color, haze, amount);
+    return half4(haze, amount);
+}
+
+half3 BerneoxHaze(half3 color, float3 positionWS)
+{
+    half4 haze = BerneoxHazeAt(positionWS);
+    return lerp(color, haze.rgb, haze.a);
 }
 
 #endif

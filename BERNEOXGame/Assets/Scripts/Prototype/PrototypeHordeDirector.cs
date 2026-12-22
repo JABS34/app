@@ -14,6 +14,8 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     private const float FarthestRise = 17f;
     private const float YardMargin = 2.5f;
     private const int SpawnAttempts = 14;
+    private const float LurkerDistance = 22f;
+    private const float LurkerNearest = 2.6f, LurkerFarthest = 4.6f;
 
     [SerializeField, Min(0f)] private float firstHordeDelay = 120f;
     [SerializeField, Min(1f)] private float preparationInterval = 180f;
@@ -22,14 +24,17 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
 
     private readonly List<PrototypeZombieEnemy> active = new List<PrototypeZombieEnemy>();
     private readonly Stack<PrototypeZombieEnemy> pool = new Stack<PrototypeZombieEnemy>();
+    // Those that wait by the houses. They do not belong to any horde.
+    private readonly HashSet<PrototypeZombieEnemy> lurkers = new HashSet<PrototypeZombieEnemy>();
     private readonly List<float> approachAngles = new List<float>();
     private HordeCycle cycle;
+    private int lurkersDefeated;
 
     public HordeCycle Cycle => cycle ?? (cycle = new HordeCycle(firstHordeDelay, preparationInterval));
     public IReadOnlyList<PrototypeZombieEnemy> ActiveZombies => active;
     public int Round => Cycle.Round;
     public bool HordeActive => Cycle.Phase == HordePhase.Horde;
-    public int ZombiesDefeated => Cycle.Defeated;
+    public int ZombiesDefeated => Cycle.Defeated + lurkersDefeated;
     /// <summary>The guardian while it stands, or null.</summary>
     public PrototypeZombieEnemy Boss { get; private set; }
 
@@ -77,10 +82,35 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     {
         active.Remove(zombie);
         if (Boss == zombie) Boss = null;
-        Cycle.ReportDefeated();
+        if (lurkers.Remove(zombie)) lurkersDefeated++;
+        else Cycle.ReportDefeated();
     }
 
     public void ReportHit(PrototypeZombieEnemy zombie, float damage, bool heavy) => ZombieHit?.Invoke(zombie, damage, heavy);
+
+    /// <summary>Everybody near a burst suffers it, and another bloater among them bursts in its turn.</summary>
+    public void Blast(PrototypeZombieEnemy source, Vector3 point)
+    {
+        // Backwards: a defeated zombie leaves the list while we walk it.
+        for (int i = active.Count - 1; i >= 0; i--)
+        {
+            if (i >= active.Count) continue;
+            PrototypeZombieEnemy zombie = active[i];
+            Vector3 offset = zombie.transform.position - point;
+            offset.y = 0f;
+            if (zombie == source || offset.magnitude > Burst.Radius + zombie.BodyRadius) continue;
+            zombie.TakeDamage(Burst.DamageToZombies, point, 3.4f, true);
+        }
+    }
+
+    /// <summary>A scream makes the others furious and brings more out of the ground.</summary>
+    public void AnswerScream(Vector3 point)
+    {
+        foreach (PrototypeZombieEnemy zombie in active)
+            if ((zombie.transform.position - point).magnitude <= Scream.Radius) zombie.Enrage(Scream.FurySeconds);
+        for (int i = 0; i < Scream.Called; i++)
+            if (Cycle.TryReinforce()) Spawn(ZombieKind.Walker, true);
+    }
 
     /// <summary>Gives a trapped zombie another way in, so a round can always be finished.</summary>
     public Vector3 PickSpawnPoint(float height) => PickPoint(height, NearestSpawn, FarthestSpawn);
@@ -118,25 +148,63 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
         HordeStarted?.Invoke(round);
     }
 
-    private void OnHordeCleared(int round) => HordeCleared?.Invoke(round);
+    private void OnHordeCleared(int round)
+    {
+        HordeCleared?.Invoke(round);
+        PlaceLurkers(Ambush.LurkersAfter(round));
+    }
+
+    /// <summary>Between hordes some lie beside the houses that are worth searching.</summary>
+    private void PlaceLurkers(int wanted)
+    {
+        if (SurvivalWorld.Current == null) return;
+        IReadOnlyList<SearchSpot> spots = SurvivalWorld.Current.Places.Searches;
+        for (int attempt = 0; attempt < SpawnAttempts * 2 && lurkers.Count < wanted && spots.Count > 0; attempt++)
+        {
+            Vector3 door = spots[UnityEngine.Random.Range(0, spots.Count)].transform.position;
+            Vector3 point = door + Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward * UnityEngine.Random.Range(LurkerNearest, LurkerFarthest);
+            point.y = zombieTemplate.transform.position.y;
+            if ((point - player.transform.position).magnitude < LurkerDistance || !SurvivalWorld.IsInside(point) || !SurvivalWorld.Current.Ways.IsFree(point.x, point.z)) continue;
+            bool crowded = false;
+            foreach (PrototypeZombieEnemy other in lurkers) crowded |= (other.transform.position - point).magnitude < LurkerDistance;
+            if (crowded || Physics.CheckSphere(point + Vector3.up * 0.3f, 0.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+            PrototypeZombieEnemy zombie = Take();
+            zombie.Activate(this, player, ZombieKind.Fallen, Cycle.HealthMultiplier, point, false, true);
+            zombie.transform.rotation = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
+            zombie.WaitForever();
+            active.Add(zombie);
+            lurkers.Add(zombie);
+        }
+    }
 
     private void Release(ZombieKind kind)
+    {
+        // Who has no legs to climb with, or pretends to be dead, was already there.
+        bool canRise = kind != ZombieKind.Colossus && kind != ZombieKind.Crawler && kind != ZombieKind.Fallen;
+        PrototypeZombieEnemy zombie = Spawn(kind, canRise && UnityEngine.Random.value < RisingShare);
+        if (kind != ZombieKind.Colossus) return;
+        Boss = zombie;
+        BossArrived?.Invoke(zombie);
+    }
+
+    private PrototypeZombieEnemy Spawn(ZombieKind kind, bool rises)
+    {
+        PrototypeZombieEnemy zombie = Take();
+        // The origin of a body is a metre above its feet, and larger bodies are taller.
+        float height = zombieTemplate.transform.position.y + (PrototypeZombieEnemy.SizeOf(kind) - 1f);
+        Vector3 position = rises ? PickPoint(height, NearestRise, FarthestRise) : PickSpawnPoint(height);
+        zombie.Activate(this, player, kind, Cycle.HealthMultiplier, position, rises, kind == ZombieKind.Fallen);
+        active.Add(zombie);
+        if (rises) BerneoxSound.PlayAt(Sfx.Emerge, position, 0.7f);
+        return zombie;
+    }
+
+    private PrototypeZombieEnemy Take()
     {
         PrototypeZombieEnemy zombie = null;
         while (zombie == null && pool.Count > 0) zombie = pool.Pop();
         if (zombie == null) zombie = Instantiate(zombieTemplate).GetComponent<PrototypeZombieEnemy>();
-
-        bool isBoss = kind == ZombieKind.Colossus;
-        bool rises = !isBoss && UnityEngine.Random.value < RisingShare;
-        // The origin of a body is a metre above its feet, and larger bodies are taller.
-        float height = zombieTemplate.transform.position.y + (PrototypeZombieEnemy.SizeOf(kind) - 1f);
-        Vector3 position = rises ? PickPoint(height, NearestRise, FarthestRise) : PickSpawnPoint(height);
         zombie.gameObject.SetActive(true);
-        zombie.Activate(this, player, kind, Cycle.HealthMultiplier, position, rises);
-        active.Add(zombie);
-        if (rises) BerneoxSound.PlayAt(Sfx.Emerge, position, 0.7f);
-        if (!isBoss) return;
-        Boss = zombie;
-        BossArrived?.Invoke(zombie);
+        return zombie;
     }
 }

@@ -21,6 +21,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     private float nextAttackTime;
     private float strikeAt = -1f;
     private bool held;
+    private PrototypeZombieEnemy aimed;
 
     /// <summary>Weapon in hand, or null when fighting bare-handed.</summary>
     public ItemId? Equipped { get; private set; } = ItemId.Knife;
@@ -134,7 +135,8 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         if (!session.Backpack.TrySpend(ItemId.Arrow, 1)) return;
         BerneoxSound.Play(Sfx.Arrow, 0.8f);
         Vector3 origin = transform.position + Vector3.up * 0.35f;
-        Vector3 direction = transform.forward;
+        // Whoever crawls is under a level shot, so the arrow goes down to it.
+        Vector3 direction = aimed != null && !aimed.IsDefeated ? (aimed.AimPoint - origin).normalized : transform.forward;
         int count = Physics.SphereCastNonAlloc(origin, 0.18f, direction, Hits, Stats.Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         float nearest = Stats.Reach;
         PrototypeZombieEnemy target = null;
@@ -184,6 +186,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         float minimumFacing = Stats.IsRanged ? 0.8f : -0.35f;
         float best = Stats.Reach + (Stats.IsRanged ? 0f : AssistMargin);
         Vector3 facing = Vector3.zero;
+        aimed = null;
         for (int i = 0; i < zombies.Count; i++)
         {
             Vector3 offset = zombies[i].transform.position - transform.position;
@@ -193,6 +196,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
             if (distance < 0.05f || gap > best || Vector3.Dot(transform.forward, offset / distance) < minimumFacing) continue;
             best = gap;
             facing = offset;
+            aimed = zombies[i];
         }
         if (facing.sqrMagnitude > 0f) transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
     }

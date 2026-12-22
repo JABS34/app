@@ -6,7 +6,7 @@ public sealed class SurvivorEffects : MonoBehaviour
     private const float ArrowSpeed = 46f;
     private static readonly Vector3 ArrowSize = new Vector3(0.04f, 0.04f, 0.8f);
 
-    private const float LanternPower = 2.4f;
+    private const float LanternPower = 4.2f;
     private const float DustInterval = 0.17f;
 
     private PrototypeMeleeAttack combat;
@@ -25,7 +25,7 @@ public sealed class SurvivorEffects : MonoBehaviour
         lantern.type = LightType.Point;
         lantern.color = BerneoxPalette.Lantern;
         lantern.intensity = 0f;
-        lantern.range = 9f;
+        lantern.range = 11f;
         lantern.shadows = LightShadows.None;
 
         arrow = BerneoxModels.CreateBox("Arrow in flight", null, Vector3.zero, ArrowSize, BerneoxModels.GetMaterial("Wood"));
@@ -45,7 +45,7 @@ public sealed class SurvivorEffects : MonoBehaviour
     private void Update()
     {
         // By day it would only cost battery.
-        lantern.intensity = LanternPower * Mathf.InverseLerp(0.1f, 0.8f, ForestSky.Night);
+        lantern.intensity = LanternPower * Mathf.InverseLerp(0.1f, 0.8f, ForestSky.Night) * Mathf.Lerp(0.45f, 1f, ForestDread.LampPower);
         lantern.enabled = lantern.intensity > 0f;
         if (Time.time >= nextDust && (movement.IsSprinting || movement.IsDodging)) Dust(1, 0.8f);
         if (!arrow.gameObject.activeSelf) return;
