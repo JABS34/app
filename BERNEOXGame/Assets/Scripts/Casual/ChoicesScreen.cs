@@ -76,7 +76,7 @@ public sealed class ChoicesScreen : CasualGameScreen
 
     protected override void BuildStart(RectTransform start)
     {
-        AddRule(start, 196f, "Quédate con una", "No hay respuestas malas.", Theme.AccentText, "game_choices");
+        AddRule(start, 196f, "Quédate con una", "No hay respuestas malas.", Theme.Highlight, "game_choices");
         AddParagraph(start, 446f, 60f, "Juega a solas o pásale el móvil a quien tengas al lado.");
 
         AddHeading(start, 544f, "Tema");
@@ -97,12 +97,12 @@ public sealed class ChoicesScreen : CasualGameScreen
         RectTransform row = BerneoxUi.CreateRect(topics, "Row").Row(place / 2 * 204f, 180f);
         Image tile = BerneoxUi.CreatePanel(row, name, active ? Theme.Selected : Theme.Raised, 36f);
         tile.rectTransform.Column(place % 2, 2, 24f);
-        BerneoxUi.CreateIcon(tile.transform, IconOf(topic), active ? Theme.Text : Theme.AccentText).rectTransform.Place(0f, 0.5f, 30f, 0f, 76f, 76f);
+        BerneoxUi.CreateIcon(tile.transform, IconOf(topic), active ? Theme.Text : Theme.Highlight).rectTransform.Place(0f, 0.5f, 30f, 0f, 76f, 76f);
         BerneoxUi.CreateText(tile.transform, "Name", name, 42, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(38f, 56f, 130f, 10f);
         BerneoxUi.CreateText(tile.transform, "Detail", topic == DilemmaCategories.All ? "Mezclados al azar" : "Vistas: " + Progress(records, topic), 33, Theme.Dim)
             .rectTransform.Row(96f, 46f, 130f, 10f);
         // The chosen one also carries a mark: colour alone would not be enough.
-        if (active) BerneoxUi.CreateIcon(tile.transform, "check", Theme.AccentText).rectTransform.Place(1f, 1f, -22f, -22f, 46f, 46f);
+        if (active) BerneoxUi.CreateIcon(tile.transform, "check", Theme.Highlight).rectTransform.Place(1f, 1f, -22f, -22f, 46f, 46f);
         BerneoxUi.MakeButton(tile, () =>
         {
             category = topic;
@@ -159,8 +159,8 @@ public sealed class ChoicesScreen : CasualGameScreen
         // Under the pause button and the text, so that nothing covers them while it moves.
         cards.SetSiblingIndex(0);
         string icon = IconOf(DilemmaCategories.IndexOf(game.Current.Dilemma.category));
-        upper = new Card(cards, "Upper", game.Current.Upper, icon, Theme.Accent, Theme.OnAccent, Theme, () => Choose(Choice.Upper));
-        lower = new Card(cards, "Lower", game.Current.Lower, icon, BerneoxPalette.Lantern, BerneoxPalette.Night, Theme, () => Choose(Choice.Lower));
+        upper = new Card(cards, "Upper", game.Current.Upper, icon, Theme.Cold, BerneoxPalette.Night, Theme, () => Choose(Choice.Upper));
+        lower = new Card(cards, "Lower", game.Current.Lower, icon, Theme.Warm, BerneoxPalette.Night, Theme, () => Choose(Choice.Lower));
         Image disc = BerneoxUi.CreateImage(cards, "Between", BerneoxUi.Circle, Theme.Background);
         disc.rectTransform.Place(0.5f, 0.5f, 0f, 0f, 124f, 124f);
         BerneoxUi.CreateText(disc.transform, "Or", "o", 60, Theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill(0f, 0f, 0f, 8f);
@@ -177,7 +177,7 @@ public sealed class ChoicesScreen : CasualGameScreen
         for (int i = 0; i < steps.Length; i++)
         {
             Choice choice = game.Turns[i].Choice;
-            steps[i].color = choice == Choice.Upper ? Theme.Accent : choice == Choice.Lower ? BerneoxPalette.Lantern : choice == Choice.Skipped ? Theme.Dim
+            steps[i].color = choice == Choice.Upper ? Theme.Cold : choice == Choice.Lower ? Theme.Warm : choice == Choice.Skipped ? Theme.Dim
                 : i == game.Index ? Theme.Selected : Theme.Raised;
         }
     }
@@ -235,11 +235,11 @@ public sealed class ChoicesScreen : CasualGameScreen
 
     protected override void BuildResults(RectTransform results)
     {
-        BerneoxUi.CreateText(results, "Title", "Tus elecciones", 84, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(56f, 100f, Margin, Margin);
+        BerneoxUi.CreateText(results, "Title", "Tus elecciones", 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(44f, 124f, Margin, Margin);
         int skipped = game.Count - game.Chosen;
         string detail = skipped == 0 ? "¿Coinciden con las de quien tienes al lado?" : skipped == game.Count ? "Esta vez las has saltado todas."
             : "Elegiste " + game.Chosen + " y saltaste " + skipped + ".";
-        BerneoxUi.CreateText(results, "Detail", detail, 42, Theme.AccentText, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(160f, 60f, Margin, Margin);
+        BerneoxUi.CreateText(results, "Detail", detail, 42, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(160f, 60f, Margin, Margin);
         bool large = BerneoxPreferences.LargeText;
         // The list takes the height between the title and the buttons, whatever the phone.
         RectTransform list = BerneoxUi.CreateRect(results, "List").Fill(Margin, 250f, Margin, 404f);
@@ -250,9 +250,9 @@ public sealed class ChoicesScreen : CasualGameScreen
             row.anchorMin = new Vector2(0f, 1f - (i + 1f) / game.Count);
             row.anchorMax = new Vector2(1f, 1f - (float)i / game.Count);
             row.offsetMin = row.offsetMax = Vector2.zero;
-            Image mark = BerneoxUi.CreateImage(row, "Mark", BerneoxUi.Circle, turn.Chosen == null ? Theme.Raised : turn.Choice == Choice.Upper ? Theme.Accent : BerneoxPalette.Lantern);
+            Image mark = BerneoxUi.CreateImage(row, "Mark", BerneoxUi.Circle, turn.Chosen == null ? Theme.Raised : turn.Choice == Choice.Upper ? Theme.Cold : Theme.Warm);
             mark.rectTransform.Place(0f, 0.5f, 0f, 0f, 64f, 64f);
-            BerneoxUi.CreateIcon(mark.transform, turn.Chosen == null ? "next" : "check", turn.Chosen == null ? Theme.Dim : turn.Choice == Choice.Upper ? Theme.OnAccent : BerneoxPalette.Night)
+            BerneoxUi.CreateIcon(mark.transform, turn.Chosen == null ? "next" : "check", turn.Chosen == null ? Theme.Dim : BerneoxPalette.Night)
                 .rectTransform.Fill(17f, 17f, 17f, 17f);
             BerneoxUi.CreateText(row, "Chosen", turn.Chosen ?? turn.Upper, large ? 44 : 40, turn.Chosen == null ? Theme.Dim : Theme.Text, TextAnchor.LowerLeft, UiWeight.SemiBold)
                 .rectTransform.Fill(92f, 0f, 0f, 52f);

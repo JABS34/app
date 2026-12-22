@@ -36,8 +36,8 @@ public sealed class HudMenus
         this.leave = leave;
 
         RectTransform card = BerneoxUi.CreateDialog(parent, "Pause", 520f, 676f, out pause);
-        BerneoxUi.CreateText(card, "Title", "Partida en pausa", 36, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(22f, 52f, 34f, 34f);
-        AddButton(card, 92f, "Continuar", BerneoxPalette.VioletDeep, resume);
+        BerneoxUi.CreateText(card, "Title", "Partida en pausa", 46, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(19f, 58f, 34f, 34f);
+        AddButton(card, 92f, "Continuar", BerneoxPalette.Flame, resume);
         AddButton(card, 184f, "Empezar de nuevo", BerneoxPalette.Raised, () => Ask("¿Empezar de nuevo?", "Empezar de nuevo", restart));
         AddButton(card, 276f, "Salir al catálogo", BerneoxPalette.Raised, () => Ask("¿Salir de la partida?", "Salir al catálogo", leave));
         BerneoxUi.CreateText(card, "Options", "Ajustes", 24, BerneoxPalette.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(372f, 34f, 34f, 34f);
@@ -86,7 +86,7 @@ public sealed class HudMenus
 
         int survived = run.hordesCleared;
         string title = survived == 0 ? "La primera horda pudo contigo" : survived == 1 ? "Superaste 1 horda" : "Superaste " + survived + " hordas";
-        BerneoxUi.CreateText(card, "Title", title, 40, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(26f, 56f, 40f, 40f);
+        BerneoxUi.CreateText(card, "Title", title, 50, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 60f, 40f, 40f);
         BerneoxUi.CreateText(card, "Score", run.Score + " puntos", 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(84f, 40f, 40f, 40f);
 
         AddFigure(card, 0, "clock", HudFormat.Clock(run.secondsSurvived), "Tiempo", beaten.HasFlag(RecordKind.Time));
@@ -97,7 +97,7 @@ public sealed class HudMenus
         string note = beaten.HasFlag(RecordKind.Score) ? "¡Nueva mejor puntuación en este dispositivo! " : string.Empty;
         BerneoxUi.CreateText(card, "Note", note + "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados.", 22, BerneoxPalette.Dim, TextAnchor.UpperLeft)
             .rectTransform.Row(344f, 64f, 40f, 40f);
-        Button again = BerneoxUi.CreateButton(card, "Jugar otra vez", BerneoxPalette.VioletDeep, BerneoxPalette.Mist, restart, 28);
+        Button again = BerneoxUi.CreateButton(card, "Jugar otra vez", BerneoxPalette.Flame, BerneoxPalette.Night, restart, 28);
         ((RectTransform)again.transform).Place(0f, 0f, 40f, 36f, 360f, 88f);
         Button exit = BerneoxUi.CreateButton(card, "Volver al catálogo", BerneoxPalette.Raised, BerneoxPalette.Mist, leave, 28);
         ((RectTransform)exit.transform).Place(1f, 0f, -40f, 36f, 360f, 88f);
@@ -126,7 +126,7 @@ public sealed class HudMenus
 
     private static Button AddButton(RectTransform card, float top, string label, Color color, Action action)
     {
-        Button button = BerneoxUi.CreateButton(card, label, color, BerneoxPalette.Mist, action);
+        Button button = BerneoxUi.CreateButton(card, label, color, color == BerneoxPalette.Flame ? BerneoxPalette.Night : BerneoxPalette.Mist, action);
         ((RectTransform)button.transform).Row(top, 76f, 34f, 34f);
         return button;
     }

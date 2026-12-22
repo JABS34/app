@@ -69,7 +69,7 @@ public sealed class HudBuildBar : IDisposable
         rotate.rectTransform.Place(1f, 0f, -58f, 184f, 92f, 92f);
         BerneoxUi.MakeButton(rotate, session.Shelter.Rotate);
 
-        Image leave = BerneoxUi.CreatePanel(area, "Leave", BerneoxPalette.Violet, 20f);
+        Image leave = BerneoxUi.CreatePanel(area, "Leave", BerneoxPalette.Selected, 20f);
         leave.rectTransform.Place(1f, 1f, -112f, -20f, 172f, 76f);
         BerneoxUi.CreateText(leave.transform, "Label", "Terminar", 24, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
         BerneoxUi.MakeButton(leave, close);
@@ -153,7 +153,7 @@ public sealed class HudBuildBar : IDisposable
     private void RefreshSelection()
     {
         foreach (KeyValuePair<ShelterPieceType, Image> tile in tiles)
-            tile.Value.color = tile.Key == session.Shelter.Selected ? BerneoxPalette.VioletDeep : BerneoxPalette.Night.WithAlpha(0.9f);
+            tile.Value.color = tile.Key == session.Shelter.Selected ? BerneoxPalette.Outline : BerneoxPalette.Night.WithAlpha(0.9f);
         shownState = null;
     }
 }

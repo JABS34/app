@@ -254,7 +254,10 @@ namespace UnityEngine.UI
             data.eligibleForClick = false;
             Vector2 pixels = data.delta;
             float free = Math.Max(0f, content.Size.x - viewport.Size.x);
-            content.anchoredPosition = new Vector2(Mathf.Clamp(content.anchoredPosition.x + pixels.x / content.CanvasFactor, -free, 0f), content.anchoredPosition.y);
+            Vector2 at = content.anchoredPosition;
+            if (horizontal) at.x = Mathf.Clamp(at.x + pixels.x / content.CanvasFactor, -free, 0f);
+            if (vertical) at.y = Mathf.Clamp(at.y + pixels.y / content.CanvasFactor, 0f, Math.Max(0f, content.Size.y - viewport.Size.y));
+            content.anchoredPosition = at;
             onValueChanged.Invoke(Vector2.zero);
         }
     }

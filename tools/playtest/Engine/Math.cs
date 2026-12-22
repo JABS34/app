@@ -9,6 +9,8 @@ namespace UnityEngine
         public Vector2(float x, float y) { this.x = x; this.y = y; }
         public static Vector2 zero => new Vector2();
         public static Vector2 one => new Vector2(1f, 1f);
+        public static Vector2 up => new Vector2(0f, 1f);
+        public static Vector2 right => new Vector2(1f, 0f);
         public float sqrMagnitude => x * x + y * y;
         public float magnitude => MathF.Sqrt(sqrMagnitude);
         public Vector2 normalized { get { float m = magnitude; return m > 1e-5f ? this / m : zero; } }
@@ -148,6 +150,11 @@ namespace UnityEngine
             }
         }
         public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
+        public static Quaternion RotateTowards(Quaternion a, Quaternion b, float degrees)
+        {
+            float apart = 2f * MathF.Acos(Math.Min(1f, MathF.Abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w))) * Mathf.Rad2Deg;
+            return apart < 0.001f ? b : Slerp(a, b, Math.Min(1f, degrees / apart));
+        }
         public static Quaternion Slerp(Quaternion a, Quaternion b, float t)
         {
             t = Mathf.Clamp01(t);
@@ -308,6 +315,7 @@ namespace UnityEngine
         public static float MoveTowards(float a, float b, float step) => Abs(b - a) <= step ? b : a + MathF.Sign(b - a) * step;
         public static float Repeat(float t, float length) => Clamp(t - MathF.Floor(t / length) * length, 0f, length);
         public static float DeltaAngle(float a, float b) { float d = Repeat(b - a, 360f); return d > 180f ? d - 360f : d; }
+        public static float Atan(float f) => MathF.Atan(f);
         public static float LerpAngle(float a, float b, float t) => a + DeltaAngle(a, b) * Clamp01(t);
         public static bool Approximately(float a, float b) => Abs(b - a) < Max(1e-6f * Max(Abs(a), Abs(b)), 1e-6f);
         public static float Sin(float v) => MathF.Sin(v);

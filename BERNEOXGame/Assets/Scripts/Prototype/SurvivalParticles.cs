@@ -173,13 +173,27 @@ public sealed class SurvivalParticles : MonoBehaviour
     /// <summary>A soft pool of light on the ground for this frame only.</summary>
     public void Glow(Vector3 at, float radius, Color color, float level) => AddMark(at, radius, color.linear * level, 0f, Soft);
 
+    /// <summary>Sparks and smoke of a campfire. Call it every frame.</summary>
+    public void Embers(Vector3 fire)
+    {
+        if (Time.time < nextEmber) return;
+        nextEmber = Time.time + Random.Range(0.08f, 0.2f);
+        Add(fire + Random.insideUnitSphere * 0.25f, new Vector3(Random.Range(-0.3f, 0.5f), Random.Range(1.1f, 2f), Random.Range(-0.3f, 0.5f)), Random.Range(0.9f, 1.7f),
+            0.045f, 0.015f, Ember, 0f, Soft, -0.3f);
+        if (Random.value < 0.4f) Add(fire + Vector3.up * 0.7f, new Vector3(0.25f, 0.9f, 0.2f), 2.6f, 0.3f, 1.3f, Smoke * 0.55f, 0.22f, Soft, -0.05f);
+    }
+
+    public void AddFirefly(Vector3 at) =>
+        Add(at, new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(-0.1f, 0.2f), Random.Range(-0.35f, 0.35f)), Random.Range(2.5f, 4.5f), 0.05f, 0.05f, Firefly, 0f, Soft, 0f);
+
     // ---- What happens by itself -----------------------------------------------------------------
 
     private void Update()
     {
-        SurvivalSession session = SurvivalSession.Current;
-        if (session == null || SurvivalWorld.Current == null || Time.deltaTime <= 0f) return;
         if (eye == null && Camera.main != null) eye = Camera.main.transform;
+        SurvivalSession session = SurvivalSession.Current;
+        // Without a run they only show what they are asked for: the start screen uses them too.
+        if (session == null || SurvivalWorld.Current == null || Time.deltaTime <= 0f) return;
         Vector3 player = session.Player.transform.position;
         Fire(player);
         Hints(session, player);
@@ -190,13 +204,7 @@ public sealed class SurvivalParticles : MonoBehaviour
     {
         float time = Time.time;
         Vector3 fire = new Vector3(ForestPlan.FireX, 0.5f, ForestPlan.FireZ);
-        if ((fire - player).sqrMagnitude < FireRange * FireRange && time >= nextEmber)
-        {
-            nextEmber = time + Random.Range(0.08f, 0.2f);
-            Add(fire + Random.insideUnitSphere * 0.25f, new Vector3(Random.Range(-0.3f, 0.5f), Random.Range(1.1f, 2f), Random.Range(-0.3f, 0.5f)), Random.Range(0.9f, 1.7f),
-                0.045f, 0.015f, Ember, 0f, Soft, -0.3f);
-            if (Random.value < 0.4f) Add(fire + Vector3.up * 0.7f, new Vector3(0.25f, 0.9f, 0.2f), 2.6f, 0.3f, 1.3f, Smoke * 0.55f, 0.22f, Soft, -0.05f);
-        }
+        if ((fire - player).sqrMagnitude < FireRange * FireRange) Embers(fire);
         if (time < nextSmoke) return;
         nextSmoke = time + 0.32f;
         foreach (Vector3 chimney in SurvivalWorld.Current.Places.Chimneys)

@@ -107,7 +107,7 @@ public abstract class CasualGameScreen : MonoBehaviour
         RectTransform content = NewPage();
         Button back = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(content, "Volver", "back", Theme.Raised, Theme.Text), Leave);
         ((RectTransform)back.transform).Place(0f, 1f, Margin - 8f, -30f, 112f, 112f);
-        BerneoxUi.CreateText(content, "Title", Title, 84, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(38f, 96f, 200f, Margin);
+        BerneoxUi.CreateText(content, "Title", Title, 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 124f, 200f, Margin);
         BuildStart(content);
     }
 
@@ -189,7 +189,7 @@ public abstract class CasualGameScreen : MonoBehaviour
 
     private Text AddCardTitle(RectTransform card, string text)
     {
-        Text title = BerneoxUi.CreateText(card, "Title", text, 60, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+        Text title = BerneoxUi.CreateText(card, "Title", text, 70, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display);
         title.rectTransform.Row(40f, 80f, 48f, 48f);
         return title;
     }
@@ -228,7 +228,7 @@ public abstract class CasualGameScreen : MonoBehaviour
         BerneoxUi.CreateText(tile.transform, "Name", name, 46, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(38f, 58f, 34f, 100f);
         BerneoxUi.CreateText(tile.transform, "Detail", detail, 34, Theme.Dim).rectTransform.Row(102f, 48f, 34f, 10f);
         // The chosen one also carries a mark: colour alone would not be enough.
-        if (active) BerneoxUi.CreateIcon(tile.transform, "check", Theme.AccentText).rectTransform.Place(1f, 1f, -30f, -36f, 60f, 60f);
+        if (active) BerneoxUi.CreateIcon(tile.transform, "check", Theme.Highlight).rectTransform.Place(1f, 1f, -30f, -36f, 60f, 60f);
         BerneoxUi.MakeButton(tile, () =>
         {
             choose();

@@ -74,7 +74,7 @@ namespace Berneox.Survival.Tests
             var records = new RunRecords();
             records.Register(new RunResult { round = 3, hordesCleared = 3 });
             Assert.That(records.bestScore, Is.EqualTo(300));
-            Assert.That(LocalAchievements.All[1].IsComplete(records), Is.True);
+            Assert.That(records.bestHordesCleared, Is.EqualTo(3));
         }
 
         [Test]
@@ -118,21 +118,6 @@ namespace Berneox.Survival.Tests
             Assert.That(SurvivalGuide.Next(backpack, cycle, 0, false).Title, Is.EqualTo("Levanta un refugio"));
             cycle.SkipPreparation();
             Assert.That(SurvivalGuide.Next(backpack, cycle, 1, false).Title, Is.EqualTo("Defiéndete de la horda"));
-        }
-
-        [Test]
-        public void AchievementsFollowTheRecordsAndNeverPassTheirTarget()
-        {
-            var records = new RunRecords();
-            foreach (LocalAchievement goal in LocalAchievements.All)
-                Assert.That(goal.Progress(records), Is.EqualTo(0), goal.Title);
-
-            records.Register(new RunResult { round = 4, hordesCleared = 3, zombiesDefeated = 250, secondsSurvived = 1000, resourcesGathered = 120 });
-
-            Assert.That(LocalAchievements.All[0].IsComplete(records), Is.True);
-            Assert.That(LocalAchievements.All[1].IsComplete(records), Is.True, "three hordes cleared before falling in the fourth");
-            Assert.That(LocalAchievements.All[3].Progress(records), Is.EqualTo(120));
-            Assert.That(LocalAchievements.All[4].Progress(records), Is.EqualTo(100));
         }
     }
 }

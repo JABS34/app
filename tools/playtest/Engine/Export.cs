@@ -18,10 +18,10 @@ namespace UnityEngine
         {
             Directory.CreateDirectory(folder);
             StringBuilder html = new StringBuilder();
-            string font(string w) => new Uri(Path.Combine(SceneFile.Assets, "Resources/BERNEOX/Fonts/BarlowSemiCondensed-" + w + ".ttf")).AbsoluteUri;
-            html.Append("<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:B;font-weight:400;src:url(").Append(font("Regular"))
-                .Append(")}@font-face{font-family:B;font-weight:600;src:url(").Append(font("SemiBold"))
-                .Append(")}html,body{margin:0;background:#17122b}#screen{position:relative;overflow:hidden;width:").Append(Screen.width).Append("px;height:").Append(Screen.height)
+            string font(string w) => new Uri(Path.Combine(SceneFile.Assets, "Resources/BERNEOX/Fonts/" + w + ".ttf")).AbsoluteUri;
+            html.Append("<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:B;font-weight:400;src:url(").Append(font("BarlowSemiCondensed-Regular"))
+                .Append(")}@font-face{font-family:B;font-weight:600;src:url(").Append(font("BarlowSemiCondensed-SemiBold")).Append(")}@font-face{font-family:B;font-weight:900;src:url(").Append(font("LondrinaSolid-Black"))
+                .Append(")}html,body{margin:0;background:#140f0b}#screen{position:relative;overflow:hidden;width:").Append(Screen.width).Append("px;height:").Append(Screen.height)
                 .Append("px;background-size:100% 100%}#screen div{position:absolute;box-sizing:border-box}.t{display:flex;font-family:B;line-height:1.2}</style><div id=screen data-frame=").Append(name).Append('>');
             foreach (Canvas canvas in Object.FindObjectsByType<Canvas>().OrderBy(c => c.sortingOrder))
             {
@@ -93,7 +93,7 @@ namespace UnityEngine
         {
             int column = (int)text.alignment % 3, row = (int)text.alignment / 3;
             string[] flex = { "flex-start", "center", "flex-end" }, align = { "left", "center", "right" };
-            style.Append($"font-size:{text.fontSize}px;font-weight:{(text.font && text.font.name.EndsWith("SemiBold") ? 600 : 400)};color:{Css(tint)};justify-content:{flex[column]};align-items:{flex[row]};text-align:{align[column]};");
+            style.Append($"font-size:{text.fontSize}px;font-weight:{(text.font && text.font.name.EndsWith("SemiBold") ? 600 : text.font && text.font.name.EndsWith("Black") ? 900 : 400)};color:{Css(tint)};justify-content:{flex[column]};align-items:{flex[row]};text-align:{align[column]};");
             style.Append(text.horizontalOverflow == HorizontalWrapMode.Overflow ? "white-space:pre;" : "white-space:pre-wrap;");
             if (text.TryGetComponent(out Outline outline))
             {
@@ -192,6 +192,7 @@ namespace UnityEngine
                 }
                 meshes.Add(new { o.name, shape = key, matrix = M(o.transform), material });
             }
+            Material floor = Object.FindObjectsByType<MeshRenderer>().Select(r => r.sharedMaterial).FirstOrDefault(m => m && m.values.TryGetValue("_MapTex", out object map) && map is Texture2D);
             object data = new
             {
                 width = Screen.width, height = Screen.height,
@@ -201,11 +202,11 @@ namespace UnityEngine
                 shapes = shapeData, meshes, models, lights,
                 globals = Shader.Globals.ToDictionary(g => g.Key, g => new[] { g.Value.x, g.Value.y, g.Value.z, g.Value.w }),
                 sky = camera is object && camera.clearFlags == CameraClearFlags.Skybox && RenderSettings.skybox ? Values(RenderSettings.skybox) : null,
-                ground = SurvivalWorld.Current ? new { map = Save(SurvivalWorld.Current.Map, Path.GetDirectoryName(path)), values = Values(BerneoxModels.GetMaterial("Ground")) } : null
+                ground = floor is null ? null : new { map = Save((Texture2D)floor.values["_MapTex"], Path.GetDirectoryName(path)), values = Values(floor) }
             };
             File.WriteAllText(path, JsonSerializer.Serialize(data));
         }
-        private static Dictionary<string, object> Values(Material m) => m.values.ToDictionary(v => v.Key, v => v.Value is Color c ? C(c) : v.Value);
+        private static Dictionary<string, object> Values(Material m) => m.values.Where(v => !(v.Value is Texture)).ToDictionary(v => v.Key, v => v.Value is Color c ? C(c) : v.Value);
         private static float[] V(Vector3 v) => new[] { v.x, v.y, v.z };
         private static float[] C(Color c) => new[] { c.r, c.g, c.b, c.a };
         private static float[] M(Transform t) { var m = t.Matrix; return new[] { m.M11, m.M21, m.M31, m.M41, m.M12, m.M22, m.M32, m.M42, m.M13, m.M23, m.M33, m.M43 }; }

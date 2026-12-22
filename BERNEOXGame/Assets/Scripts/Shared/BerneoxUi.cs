@@ -8,16 +8,18 @@ using UnityEngine.UI;
 public enum UiWeight
 {
     Regular,
-    SemiBold
+    SemiBold,
+    /// <summary>Letters cut as on a camp sign, only for titles.</summary>
+    Display
 }
 
 /// <summary>
-/// Small toolkit behind every BERNEOX screen: one typeface, one set of shapes and explicit
+/// Small toolkit behind every BERNEOX screen: two typefaces, one set of shapes and explicit
 /// positions. Building interfaces from code keeps them reviewable in plain diffs.
 /// </summary>
 public static class BerneoxUi
 {
-    private const string FontFolder = "BERNEOX/Fonts/BarlowSemiCondensed-";
+    private const string FontFolder = "BERNEOX/Fonts/";
     private const string IconFolder = "BERNEOX/Icons/";
     private const int ShapeSize = 128;
     private const int SliceBorder = 48;
@@ -212,7 +214,7 @@ public static class BerneoxUi
         ColorBlock colors = button.colors;
         colors.normalColor = colors.selectedColor = Color.white;
         colors.highlightedColor = new Color(1f, 1f, 1f, 0.94f);
-        colors.pressedColor = new Color(0.74f, 0.74f, 0.8f, 1f);
+        colors.pressedColor = new Color(0.76f, 0.74f, 0.72f, 1f);
         colors.disabledColor = new Color(1f, 1f, 1f, 0.42f);
         colors.fadeDuration = 0.07f;
         button.colors = colors;
@@ -284,7 +286,7 @@ public static class BerneoxUi
     private static Font GetFont(UiWeight weight)
     {
         if (Fonts.TryGetValue(weight, out Font font)) return font;
-        font = Resources.Load<Font>(FontFolder + weight);
+        font = Resources.Load<Font>(FontFolder + (weight == UiWeight.Display ? "LondrinaSolid-Black" : "BarlowSemiCondensed-" + weight));
         if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         Fonts[weight] = font;
         return font;

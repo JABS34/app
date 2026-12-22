@@ -72,7 +72,7 @@ public sealed class ReflexScreen : CasualGameScreen
         PlayerPrefs.Save();
     }
 
-    private Color ColorOf(ReflexSymbol symbol) => symbol == ReflexSymbol.Signal ? SignalColor : Theme.AccentText;
+    private Color ColorOf(ReflexSymbol symbol) => symbol == ReflexSymbol.Signal ? SignalColor : Theme.Highlight;
 
     // ---- Game ----------------------------------------------------------------------------
 
@@ -167,7 +167,7 @@ public sealed class ReflexScreen : CasualGameScreen
         score.text = game.Score.ToString();
         pace.text = mode == ReflexMode.Calm ? Name(mode) : "Nivel " + (game.Level + 1);
         streak.text = game.IsDoubling ? "Racha de " + game.Streak + ", puntos dobles" : game.Streak > 1 ? "Racha de " + game.Streak : string.Empty;
-        streak.color = game.IsDoubling ? Theme.AccentText : Theme.Dim;
+        streak.color = game.IsDoubling ? Theme.Highlight : Theme.Dim;
     }
 
     private ReflexRecordKind Register()
@@ -183,10 +183,10 @@ public sealed class ReflexScreen : CasualGameScreen
     protected override void BuildResults(RectTransform page)
     {
         ReflexResult result = game.Result;
-        string title = result.hits == 0 ? "Esta vez no hubo aciertos" : result.hits == 1 ? "1 acierto" : result.hits + " aciertos";
-        BerneoxUi.CreateText(page, "Title", title, 84, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(96f, 100f, Margin, Margin);
+        string title = result.hits == 0 ? "Ningún acierto" : result.hits == 1 ? "1 acierto" : result.hits + " aciertos";
+        BerneoxUi.CreateText(page, "Title", title, 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(84f, 124f, Margin, Margin);
         string points = result.score + " puntos, ritmo " + Name(result.mode).ToLowerInvariant();
-        BerneoxUi.CreateText(page, "Score", points, 48, Theme.AccentText, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
+        BerneoxUi.CreateText(page, "Score", points, 48, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
         if (beaten.HasFlag(ReflexRecordKind.Score))
             BerneoxUi.CreateText(page, "Best", "Es tu mejor puntuación en este dispositivo.", 38, Theme.Text).rectTransform.Row(272f, 56f, Margin, Margin);
 

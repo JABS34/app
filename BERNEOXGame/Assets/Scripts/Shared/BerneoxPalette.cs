@@ -1,21 +1,24 @@
 using UnityEngine;
 
-/// <summary>Colours of BERNEOX. Violet belongs to the brand; the rest carry one meaning each.</summary>
+/// <summary>Colours of BERNEOX: a campfire at night. Each one has a single meaning.</summary>
 public static class BerneoxPalette
 {
-    public static readonly Color Night = Hex(0x17122B);
-    public static readonly Color Raised = Hex(0x2A2144);
-    public static readonly Color Outline = Hex(0x4A3E72);
-    public static readonly Color Mist = Hex(0xEFEAFA);
-    public static readonly Color Dim = Hex(0xBDB2DB);
-    public static readonly Color Violet = Hex(0x8B5CF6);
-    public static readonly Color VioletDeep = Hex(0x6E35DD);
-    /// <summary>What the player can use or should do next.</summary>
+    public static readonly Color Night = Hex(0x140F0B);
+    public static readonly Color Raised = Hex(0x2A2019);
+    public static readonly Color Selected = Hex(0x4B3A2B);
+    public static readonly Color Outline = Hex(0x6B5643);
+    public static readonly Color Mist = Hex(0xF1E8D8);
+    public static readonly Color Dim = Hex(0xC2B29A);
+    /// <summary>Only for buttons that do the main thing, and for links. Text over it is Night.</summary>
+    public static readonly Color Flame = Hex(0xD0683F);
+    /// <summary>What the player can use or should do next, and what was won.</summary>
     public static readonly Color Lantern = Hex(0xFFC46B);
     /// <summary>Health, and anything that is allowed.</summary>
     public static readonly Color Moss = Hex(0x9BD48C);
+    /// <summary>Strength to run and dodge.</summary>
+    public static readonly Color Breath = Hex(0x8CC4C8);
     /// <summary>Danger, damage, and anything that is blocked.</summary>
-    public static readonly Color Ember = Hex(0xFF6B66);
+    public static readonly Color Ember = Hex(0xF2555A);
 
     public static Color WithAlpha(this Color color, float alpha) => new Color(color.r, color.g, color.b, alpha);
 

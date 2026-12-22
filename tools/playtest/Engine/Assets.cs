@@ -186,10 +186,12 @@ namespace UnityEngine
         public float intensity { get; set; } = 1f;
         public float range { get; set; } = 10f;
         public LightShadows shadows { get; set; }
+        public float shadowStrength { get; set; } = 1f;
     }
 
     public class Camera : Behaviour
     {
+        public int cullingMask { get; set; } = ~0;
         public static Camera main => World.Objects.Where(o => o.tag == "MainCamera" && o.activeInHierarchy).Select(o => o.GetComponent<Camera>()).FirstOrDefault(c => c);
         public float fieldOfView { get; set; } = 60f;
         public float nearClipPlane { get; set; } = 0.3f;
@@ -226,6 +228,7 @@ namespace UnityEngine
         public int layer { get; set; }
         public WrapMode wrapMode { get; set; }
         internal float startedAt = -1f;
+        public float time { get => Time.time - startedAt; set => startedAt = Time.time - value; }
         public void AddMixingTransform(Transform t, bool recursive) { if (!t) throw new ArgumentNullException(); }
     }
     public sealed class Animation : Behaviour, IEnumerable

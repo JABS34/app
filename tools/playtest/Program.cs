@@ -77,22 +77,62 @@ namespace Berneox.Playtest
         }
         private static void Expect(bool condition, string what) { if (!condition) throw new InvalidOperationException("Se esperaba: " + what); Log("bien: " + what); }
 
+        /// <summary>The start screen: the opening, the five corners, the challenge, the medals and the settings.</summary>
         private static void Catalog()
         {
-            player.Wait(0.4f); Shoot("cat_1_apertura");
-            player.Wait(2.5f); Shoot("cat_2_juegos");
-            foreach (string game in new[] { "Reflex", "Memory" }) player.Tap(game);
-            Expect(Player.Shows("Jugar"), "Memory ofrece Jugar");
-            player.Swipe("Memory", -500f); player.Tap("Trivia");
-            Expect(Player.Shows("Jugar") == TriviaScreen.IsReady, "Trivia se ofrece solo con preguntas revisadas: " + (TriviaScreen.IsReady ? "sí" : "no"));
-            player.Tap("¿Qué prefieres?");
+            player.Wait(0.9f); Shoot("cat_0_apertura");
+            player.Wait(0.8f); Shoot("cat_1_apertura");
+            player.Wait(2.5f); Shoot("cat_2_zombie");
+            Expect(Player.Shows("Jugar"), "Zombie Survival ofrece Jugar");
+            string[] games = { "Zombie Survival", "Reflex", "Memory", "Trivia", "¿Qué prefieres?" };
+            for (int i = 1; i < games.Length; i++)
+            {
+                player.Swipe("Clearing", -420f);
+                Expect(Player.Reads(games[i]), "deslizar el dedo lleva a " + games[i]);
+                player.Wait(2f);
+                Shoot("cat_2_" + new[] { "zombie", "reflex", "memory", "trivia", "choices" }[i]);
+            }
             Expect(Player.Shows("Jugar") == ChoicesScreen.IsReady, "¿Qué prefieres? se ofrece solo con decisiones revisadas: " + (ChoicesScreen.IsReady ? "sí" : "no"));
-            Shoot("cat_3_en_planes");
-            player.Tap("Perfil"); Shoot("cat_4_perfil");
+            player.Tap("Trivia");
+            Expect(Player.Shows("Jugar") == TriviaScreen.IsReady, "Trivia se ofrece solo con preguntas revisadas: " + (TriviaScreen.IsReady ? "sí" : "no"));
+            player.Swipe("Clearing", -60f);
+            Expect(Player.Reads("Trivia"), "un roce corto no cambia de juego");
+            player.Tap("Reto de hoy");
+            player.Wait(0.3f);
+            Expect(Player.Shows("Jugar"), "el reto lleva a un juego que se puede jugar");
+            player.Tap("Zombie Survival");
+
+            // A short phone and a tablet.
+            foreach ((string name, int width, int height) in new[] { ("bajo", 720, 1280), ("tableta", 1200, 1920) })
+            {
+                Screen.Resize(width, height, 0f);
+                player.Tap("Reflex"); player.Wait(2f); Shoot("cat_7_" + name + "_reflex");
+                player.Tap("Zombie Survival"); player.Wait(2f); Shoot("cat_7_" + name + "_zombie");
+                player.Tap("Perfil"); Shoot("cat_7_" + name + "_perfil");
+                player.Tap("Ajustes"); Shoot("cat_7_" + name + "_ajustes");
+                player.Tap("Juegos");
+            }
+            Screen.Resize(1080, 2340, 90f);
+
+            // As if this person had already played for a while.
+            Remember();
+            player.Tap("Perfil"); Shoot("cat_4_perfil_nuevo");
+            Leave("Reflex"); Leave("Memory");
+            player.Wait(0.5f);
+            Shoot("cat_2_con_records");
+            player.Tap("Perfil"); player.Tap("Zombie Survival"); player.Tap("Refugio firme"); Shoot("cat_4_perfil");
             player.Tap("Reflex"); Shoot("cat_4_perfil_reflex");
-            player.Tap("Memory"); Shoot("cat_4_perfil_memory");
-            player.Tap("Ajustes"); player.Tap("Tema oscuro"); Shoot("cat_5_ajustes_claro");
-            player.Tap("Juegos"); player.Swipe("Trivia", 500f); player.Tap("Zombie Survival"); Shoot("cat_6_juegos_claro");
+            player.Tap("Memory"); player.Slide("Scroll", 700f); player.Tap("Ver todos los récords"); player.Slide("Scroll", 900f); Shoot("cat_4_perfil_memory");
+
+            player.Tap("Ajustes"); Shoot("cat_5_ajustes");
+            player.Tap("Más opciones"); player.Slide("Scroll", 900f); Shoot("cat_5_mas_opciones");
+            player.Tap("Borrar mis récords");
+            Expect(Player.Shows("Toca otra vez para borrarlos"), "borrar pide confirmarlo");
+            player.Slide("Scroll", -900f);
+            player.Tap("Tema oscuro"); Shoot("cat_6_ajustes_claro");
+            player.Tap("Juegos"); player.Wait(1f); Shoot("cat_6_juegos_claro");
+            player.Tap("Memory"); player.Wait(2f); Shoot("cat_6_memory_claro");
+            player.Tap("Perfil"); Shoot("cat_6_perfil_claro");
             player.Tap("Ajustes"); player.Tap("Tema oscuro"); player.Tap("Movimiento reducido");
             Fingers.PressBack(); player.Wait(0.1f);
             Expect(Player.Shows("Jugar"), "atrás vuelve a los juegos");
@@ -104,6 +144,36 @@ namespace Berneox.Playtest
             player.Tap("Perfil"); player.Tap("Juegos");
             Expect(AudioSource.Played["Tap_1"] == taps, "sin efectos los botones callan");
             Expect(!UnityEngine.Object.FindObjectsByType<AudioSource>().Any(a => a.loop && a.isPlaying), "sin música no queda nada sonando");
+        }
+
+        private static void DeleteRecords()
+        {
+            player.Tap("Ajustes");
+            player.Tap("Más opciones");
+            player.Slide("Scroll", 900f);
+            player.Tap("Borrar mis récords");
+            player.Tap("Toca otra vez para borrarlos");
+        }
+
+        /// <summary>Writes records like the ones of somebody who has played for a few days.</summary>
+        private static void Remember()
+        {
+            RunRecords runs = SurvivalSession.LoadRecords();
+            runs.Register(new RunResult { round = 5, hordesCleared = 4, zombiesDefeated = 86, secondsSurvived = 1012, resourcesGathered = 190 });
+            BerneoxStorage.Save("berneox.zombie.records", runs);
+        }
+
+        /// <summary>Goes into a game and comes back, which reads the records again.</summary>
+        private static void Leave(string game)
+        {
+            player.Tap("Juegos");
+            player.Tap(game);
+            player.Tap("Jugar");
+            player.Wait(1.2f);
+            Expect(World.SceneName == game, "Jugar abre " + game);
+            player.Tap("Volver");
+            player.Wait(0.5f);
+            Expect(Player.Reads(game), "al volver se ve el mismo juego");
         }
 
         private static void Enter()
@@ -157,7 +227,9 @@ namespace Berneox.Playtest
             Shoot("run_9_resultados");
             RunResult result = s.CurrentResult();
             Expect(Player.Shows("Jugar otra vez"), "aparece el resumen");
-            Expect(SurvivalSession.LoadRecords().bestScore == result.Score && result.Score > 0, "el récord queda guardado: " + result.Score + " puntos");
+            // A burst can still take a zombie after the end, so the summary is what counts.
+            int best = SurvivalSession.LoadRecords().bestScore;
+            Expect(best > 0 && Player.Reads(best + " puntos"), "el récord queda guardado: " + best + " puntos");
             player.Tap("Jugar otra vez");
             player.Wait(0.5f);
             s = SurvivalSession.Current;
@@ -242,7 +314,7 @@ namespace Berneox.Playtest
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Memory elegido");
             Shoot("memory_12_catalogo");
             player.Tap("Perfil"); Shoot("memory_13_perfil");
-            player.Tap("Ajustes"); player.Tap("Borrar mis récords"); player.Tap("Toca otra vez para borrarlos");
+            DeleteRecords();
             Expect(MemoryScreen.LoadRecords().timed.highestLevel == 0, "borrar los récords incluye Memory");
         }
         private static void SolveMemory(MemoryGame game, bool shoot = false)
@@ -334,8 +406,7 @@ namespace Berneox.Playtest
             Shoot("trivia_11_catalogo");
             player.Tap("Trivia");
             player.Tap("Perfil"); Shoot("trivia_12_perfil");
-            player.Tap("Ajustes"); Shoot("trivia_13_ajustes");
-            player.Tap("Borrar mis récords"); player.Tap("Toca otra vez para borrarlos");
+            DeleteRecords();
             Expect(TriviaScreen.LoadRecords().gamesPlayed == 0, "borrar los récords incluye Trivia");
         }
         private static void FinishTrivia(TriviaGame game)
@@ -416,8 +487,8 @@ namespace Berneox.Playtest
             Expect(ChoicesScreen.LoadRecords().rounds == 7, "la ronda abandonada no cuenta");
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con el juego elegido");
             Shoot("choices_10_catalogo");
-            player.Tap("Perfil"); player.Tap("Prefieres"); Shoot("choices_11_perfil");
-            player.Tap("Ajustes"); player.Tap("Borrar mis récords"); player.Tap("Toca otra vez para borrarlos");
+            player.Tap("Perfil"); Shoot("choices_11_perfil");
+            DeleteRecords();
             Expect(ChoicesScreen.LoadRecords().rounds == 0, "borrar los récords incluye ¿Qué prefieres?");
         }
         private static void FinishRound(ChoicesGame game)

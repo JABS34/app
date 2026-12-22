@@ -64,6 +64,15 @@ namespace Berneox.Playtest
             Fingers.Lift(Right);
             Wait(0.1f);
         }
+        /// <summary>Moves a page up or down.</summary>
+        public void Slide(string name, float pixels)
+        {
+            Vector2 at = Find(name).OnScreen.center;
+            Fingers.Press(Right, at);
+            for (int i = 1; i <= 12; i++) { Fingers.Move(Right, at + new Vector2(0f, pixels * i / 12f)); World.Tick(Step); }
+            Fingers.Lift(Right);
+            Wait(0.1f);
+        }
         public static void TapWorld(Vector2 at) { Fingers.Press(Right, at); World.Tick(Step); Fingers.Lift(Right); World.Tick(Step); }
 
         private void Steer(Vector3 direction, float strength = 1f)

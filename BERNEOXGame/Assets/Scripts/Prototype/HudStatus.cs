@@ -57,7 +57,7 @@ public sealed class HudStatus : IDisposable
         healthText = BerneoxUi.CreateText(vitals, "Health", "100", 24, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
         healthText.rectTransform.Place(0f, 1f, 300f, 0f, 70f, 32f);
         BerneoxUi.CreateIcon(vitals, "run", BerneoxPalette.Dim).rectTransform.Place(0f, 1f, 4f, -36f, 24f, 24f);
-        staminaFill = CreateBar(vitals, 40f, -43f, 190f, 10f, BerneoxPalette.Violet, out _);
+        staminaFill = CreateBar(vitals, 40f, -43f, 190f, 10f, BerneoxPalette.Breath, out _);
 
         Image counts = BerneoxUi.CreatePanel(vitals, "Materials", BerneoxPalette.Night.WithAlpha(0.62f), 14f);
         counts.raycastTarget = false;
@@ -74,7 +74,7 @@ public sealed class HudStatus : IDisposable
         BerneoxUi.CreateImage(clock, "Moon Shadow", BerneoxUi.Circle, BerneoxPalette.Night.WithAlpha(0.88f)).rectTransform.Place(0.5f, 1f, -66f, 0f, 84f, 84f);
         moon = BerneoxUi.CreateRect(clock, "Moon").Place(0.5f, 1f, -66f, -8f, 68f, 68f).gameObject.AddComponent<MoonDial>();
         moon.raycastTarget = false;
-        BerneoxUi.CreateImage(clock, "Moon Rim", BerneoxUi.Ring, BerneoxPalette.Violet).rectTransform.Place(0.5f, 1f, -66f, 0f, 84f, 84f);
+        BerneoxUi.CreateImage(clock, "Moon Rim", BerneoxUi.Ring, BerneoxPalette.Outline).rectTransform.Place(0.5f, 1f, -66f, 0f, 84f, 84f);
         clockText = CreateShadowed(clock, "Clock", 40, BerneoxPalette.Mist, UiWeight.SemiBold);
         clockText.alignment = TextAnchor.MiddleLeft;
         clockText.rectTransform.Place(0.5f, 1f, 66f, -4f, 160f, 44f);

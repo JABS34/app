@@ -19,7 +19,7 @@ public sealed class MemoryScreen : CasualGameScreen
     // Dark enough for the pale face of the cards. They only help: the outline is what tells the drawings apart.
     private static readonly Color[] Inks =
     {
-        BerneoxPalette.VioletDeep, BerneoxPalette.Hex(0xA34F00), BerneoxPalette.Hex(0x2F6B2A), BerneoxPalette.Hex(0xB0246A), BerneoxPalette.Hex(0x1F5FA8)
+        BerneoxPalette.Hex(0x5B3FA8), BerneoxPalette.Hex(0xA34F00), BerneoxPalette.Hex(0x2F6B2A), BerneoxPalette.Hex(0xB0246A), BerneoxPalette.Hex(0x1F5FA8)
     };
 
     private MemoryGame game;
@@ -58,7 +58,7 @@ public sealed class MemoryScreen : CasualGameScreen
     protected override void BuildStart(RectTransform page)
     {
         MemoryModeRecords records = LoadRecords().For(timed);
-        AddRule(page, 196f, "Encuentra las parejas", "Toca dos cartas iguales.", Theme.AccentText, "memory_moon", "memory_moon");
+        AddRule(page, 196f, "Encuentra las parejas", "Toca dos cartas iguales.", Theme.Highlight, "memory_moon", "memory_moon");
         AddParagraph(page, 446f, 60f, "Equivocarte solo cuenta si ya habías visto la carta.");
 
         AddHeading(page, 544f, "Reloj");
@@ -190,12 +190,12 @@ public sealed class MemoryScreen : CasualGameScreen
     protected override void BuildResults(RectTransform page)
     {
         MemoryResult result = game.Result;
-        BerneoxUi.CreateText(page, "Title", result.won ? "Nivel " + level + " superado" : "Se acabó el tiempo", 84, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold)
-            .rectTransform.Row(96f, 100f, Margin, Margin);
+        BerneoxUi.CreateText(page, "Title", result.won ? "Nivel " + level + " superado" : "Se acabó el tiempo", 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display)
+            .rectTransform.Row(84f, 124f, Margin, Margin);
         string detail = result.won
             ? "Tablero de " + game.Size + (timed ? ", con límite" : ", sin límite")
             : "Encontraste " + game.PairsFound + " de " + game.Size.Pairs + " parejas";
-        BerneoxUi.CreateText(page, "Detail", detail, 48, Theme.AccentText, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
+        BerneoxUi.CreateText(page, "Detail", detail, 48, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
 
         RectTransform figures = BerneoxUi.CreateRect(page, "Figures").Row(330f, 230f, Margin, Margin);
         AddFigure(figures, 0, Clock(result.milliseconds), "Tiempo", beaten.HasFlag(MemoryRecordKind.Time));
@@ -272,7 +272,7 @@ public sealed class MemoryScreen : CasualGameScreen
             bool down = shown == MemoryCard.Down;
             surface.color = down ? theme.Selected : shown == MemoryCard.Solved ? theme.Solved : theme.Card;
             picture.SetIcon(down ? "game_memory" : drawing);
-            picture.color = down ? theme.Accent : ink;
+            picture.color = down ? theme.Highlight : ink;
             float inset = ((RectTransform)body.parent.parent).sizeDelta.x * (down ? 0.32f : 0.18f);
             picture.rectTransform.Fill(inset, inset, inset, inset);
         }

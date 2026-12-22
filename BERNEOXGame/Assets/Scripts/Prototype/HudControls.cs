@@ -38,14 +38,14 @@ public sealed class HudControls : IDisposable
         Image pad = BerneoxUi.CreateImage(area, "Joystick", BerneoxUi.Circle, BerneoxPalette.Night.WithAlpha(0.5f));
         pad.raycastTarget = true;
         pad.rectTransform.Place(0f, 0f, 34f, 30f, 216f, 216f);
-        BerneoxUi.CreateImage(pad.transform, "Rim", BerneoxUi.Ring, BerneoxPalette.Violet.WithAlpha(0.75f)).rectTransform.Fill();
-        Image knob = BerneoxUi.CreateImage(pad.transform, "Knob", BerneoxUi.Circle, BerneoxPalette.Violet);
+        BerneoxUi.CreateImage(pad.transform, "Rim", BerneoxUi.Ring, BerneoxPalette.Mist.WithAlpha(0.4f)).rectTransform.Fill();
+        Image knob = BerneoxUi.CreateImage(pad.transform, "Knob", BerneoxUi.Circle, BerneoxPalette.Mist.WithAlpha(0.72f));
         knob.rectTransform.Place(0.5f, 0.5f, 0f, 0f, 88f, 88f);
         pad.gameObject.AddComponent<PrototypeJoystick>().Configure(knob.rectTransform, 74f);
 
         RectTransform cluster = BerneoxUi.CreateRect(area, "Actions").Place(1f, 0f, -24f, 24f, 330f, 300f);
         actions = cluster.gameObject;
-        Image attack = CreateAction(cluster, "Attack", "attack", BerneoxPalette.VioletDeep, BerneoxPalette.Mist, 0f, 0f, 144f, session.Combat.SetHeld);
+        Image attack = CreateAction(cluster, "Attack", "attack", BerneoxPalette.Flame, BerneoxPalette.Mist, 0f, 0f, 144f, session.Combat.SetHeld);
         attackIcon = attack.transform.GetChild(0).GetComponent<Image>();
         cooldown = BerneoxUi.CreateImage(attack.transform, "Cooldown", BerneoxUi.Ring, BerneoxPalette.Mist);
         cooldown.rectTransform.Fill();
@@ -56,7 +56,7 @@ public sealed class HudControls : IDisposable
 
         Image dodge = CreateAction(cluster, "Dodge", "dodge", BerneoxPalette.Night.WithAlpha(0.82f), BerneoxPalette.Mist, -2f, 156f, 92f, OnDodge);
         dodgeIcon = dodge.transform.GetChild(0).GetComponent<Image>();
-        dodgeWait = BerneoxUi.CreateImage(dodge.transform, "Stamina", BerneoxUi.Ring, BerneoxPalette.Violet);
+        dodgeWait = BerneoxUi.CreateImage(dodge.transform, "Stamina", BerneoxUi.Ring, BerneoxPalette.Breath);
         dodgeWait.rectTransform.Fill();
         dodgeWait.type = Image.Type.Filled;
         dodgeWait.fillMethod = Image.FillMethod.Radial360;
@@ -78,7 +78,7 @@ public sealed class HudControls : IDisposable
         RectTransform bar = BerneoxUi.CreateRect(area, "Quickbar").Place(0.5f, 0f, -8f, 22f, step * (QuickSlots + 1), size);
         quickbar = bar.gameObject;
         for (int i = 0; i < QuickSlots; i++) slots[i] = new QuickSlot(bar, i * step, size, Use);
-        Image bag = BerneoxUi.CreatePanel(bar, "Backpack", BerneoxPalette.Violet, 16f);
+        Image bag = BerneoxUi.CreatePanel(bar, "Backpack", BerneoxPalette.Selected, 16f);
         bag.rectTransform.Place(0f, 0f, QuickSlots * step, 0f, size, size);
         BerneoxUi.CreateIcon(bag.transform, "backpack", BerneoxPalette.Mist).rectTransform.Fill(15f, 15f, 15f, 15f);
         BerneoxUi.MakeButton(bag, openBackpack);

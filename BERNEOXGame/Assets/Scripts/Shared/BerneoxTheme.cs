@@ -3,7 +3,15 @@ using UnityEngine;
 /// <summary>Colours of the portrait screens in the dark and light themes.</summary>
 public sealed class BerneoxTheme
 {
-    public Color Background, Raised, Selected, Text, Dim, Accent, AccentText, OnAccent, OnStage, Good, Alert;
+    /// <summary>Accent is only for the main button of each screen and for links.</summary>
+    public Color Accent, OnAccent;
+    /// <summary>What stands out without being a button: a figure, a streak, something that was won.</summary>
+    public Color Highlight;
+    public Color Background, Raised, Selected, Text, Dim, Good, Alert;
+    /// <summary>Links are smaller than buttons and need more contrast in the light theme.</summary>
+    public Color Link;
+    /// <summary>The two doors of ¿Qué prefieres? Night is the text over both.</summary>
+    public Color Warm, Cold;
     /// <summary>Face of a playing card, and the same once it is solved. Both are pale in both themes.</summary>
     public Color Card, Solved;
 
@@ -11,35 +19,39 @@ public sealed class BerneoxTheme
 
     public static readonly BerneoxTheme Dark = new BerneoxTheme
     {
+        Accent = BerneoxPalette.Flame,
+        OnAccent = BerneoxPalette.Night,
+        Link = BerneoxPalette.Hex(0xE58A62),
+        Highlight = BerneoxPalette.Lantern,
         Background = BerneoxPalette.Night,
         Raised = BerneoxPalette.Raised,
-        Selected = BerneoxPalette.Hex(0x44307A),
+        Selected = BerneoxPalette.Selected,
         Text = BerneoxPalette.Mist,
         Dim = BerneoxPalette.Dim,
-        Accent = BerneoxPalette.VioletDeep,
-        AccentText = BerneoxPalette.Hex(0xB79BFF),
-        OnAccent = BerneoxPalette.Mist,
-        OnStage = BerneoxPalette.Mist,
         Good = BerneoxPalette.Moss,
         Alert = BerneoxPalette.Ember,
+        Warm = BerneoxPalette.Lantern,
+        Cold = BerneoxPalette.Hex(0x86D6C6),
         Card = BerneoxPalette.Mist,
-        Solved = BerneoxPalette.Hex(0xBFE0B4)
+        Solved = BerneoxPalette.Hex(0xC6DFB2)
     };
 
     public static readonly BerneoxTheme Light = new BerneoxTheme
     {
-        Background = BerneoxPalette.Hex(0xF5F1FC),
-        Raised = BerneoxPalette.Hex(0xE6DDF6),
-        Selected = BerneoxPalette.Hex(0xCDBBF0),
-        Text = BerneoxPalette.Hex(0x261A3D),
-        Dim = BerneoxPalette.Hex(0x5A4C74),
-        Accent = BerneoxPalette.VioletDeep,
-        AccentText = BerneoxPalette.VioletDeep,
-        OnAccent = BerneoxPalette.Hex(0xFFFFFF),
-        OnStage = BerneoxPalette.Hex(0x261A3D),
-        Good = BerneoxPalette.Hex(0x3E6B33),
+        Accent = BerneoxPalette.Flame,
+        OnAccent = BerneoxPalette.Night,
+        Link = BerneoxPalette.Hex(0x9C4120),
+        Highlight = BerneoxPalette.Hex(0x8A4B12),
+        Background = BerneoxPalette.Mist,
+        Raised = BerneoxPalette.Hex(0xE2D5BE),
+        Selected = BerneoxPalette.Hex(0xCDBB9C),
+        Text = BerneoxPalette.Night,
+        Dim = BerneoxPalette.Hex(0x5E4E3C),
+        Good = BerneoxPalette.Hex(0x3B6630),
         Alert = BerneoxPalette.Hex(0xB3261E),
-        Card = BerneoxPalette.Hex(0xFFFFFF),
-        Solved = BerneoxPalette.Hex(0xD3EBCB)
+        Warm = BerneoxPalette.Hex(0xF2B65C),
+        Cold = BerneoxPalette.Hex(0x7CC7B8),
+        Card = BerneoxPalette.Hex(0xFFFBF2),
+        Solved = BerneoxPalette.Hex(0xD0E3BE)
     };
 }

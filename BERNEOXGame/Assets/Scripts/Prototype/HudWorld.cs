@@ -88,12 +88,12 @@ public sealed class HudWorld : IDisposable
         }
         camp = BerneoxUi.CreateIcon(compass, "fire", BerneoxPalette.Lantern).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 22f, 22f);
         survivor = BerneoxUi.CreateIcon(map, "marker", Color.white).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 20f, 20f);
-        BerneoxUi.CreateImage(map, "Rim", BerneoxUi.Ring, BerneoxPalette.Violet).rectTransform.Fill(-5f, -5f, -5f, -5f);
+        BerneoxUi.CreateImage(map, "Rim", BerneoxUi.Ring, BerneoxPalette.Outline).rectTransform.Fill(-5f, -5f, -5f, -5f);
 
         RectTransform words = BerneoxUi.CreateRect(area, "Banner").Place(0.5f, 1f, 0f, -196f, 760f, 104f);
         bannerRect = words;
-        bannerTitle = CreateOutlined(words, "Title", 50, BerneoxPalette.Mist);
-        bannerTitle.rectTransform.Row(4f, 60f);
+        bannerTitle = CreateOutlined(words, "Title", 56, BerneoxPalette.Mist, UiWeight.Display);
+        bannerTitle.rectTransform.Row(-4f, 70f);
         bannerDetail = CreateOutlined(words, "Detail", 25, BerneoxPalette.Lantern);
         bannerDetail.rectTransform.Row(64f, 32f);
         banner = words.gameObject.AddComponent<CanvasGroup>();
@@ -344,9 +344,9 @@ public sealed class HudWorld : IDisposable
         return true;
     }
 
-    private static Text CreateOutlined(Transform parent, string name, int size, Color color)
+    private static Text CreateOutlined(Transform parent, string name, int size, Color color, UiWeight weight = UiWeight.SemiBold)
     {
-        Text text = BerneoxUi.CreateText(parent, name, string.Empty, size, color, TextAnchor.MiddleCenter, UiWeight.SemiBold);
+        Text text = BerneoxUi.CreateText(parent, name, string.Empty, size, color, TextAnchor.MiddleCenter, weight);
         text.rectTransform.Place(0.5f, 0.5f, 0f, 0f, 160f, 50f);
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
         Outline outline = text.gameObject.AddComponent<Outline>();

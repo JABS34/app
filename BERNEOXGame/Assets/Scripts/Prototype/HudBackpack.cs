@@ -55,7 +55,7 @@ public sealed class HudBackpack : IDisposable
         selectionName.rectTransform.Row(0f, 36f);
         selectionDetail = BerneoxUi.CreateText(details, "Detail", string.Empty, 21, BerneoxPalette.Dim, TextAnchor.UpperLeft);
         selectionDetail.rectTransform.Row(38f, 54f);
-        useButton = BerneoxUi.CreateButton(details, "Usar", BerneoxPalette.VioletDeep, BerneoxPalette.Mist, UseSelected, 22);
+        useButton = BerneoxUi.CreateButton(details, "Usar", BerneoxPalette.Flame, BerneoxPalette.Night, UseSelected, 22);
         ((RectTransform)useButton.transform).Place(0f, 0f, 0f, 50f, (width - 16f) / 3f, 78f);
         useLabel = useButton.GetComponentInChildren<Text>();
         repairButton = BerneoxUi.CreateButton(details, "Reparar", BerneoxPalette.Raised, BerneoxPalette.Mist, RepairSelected, 22);
@@ -216,7 +216,7 @@ public sealed class HudBackpack : IDisposable
 
         public void Show(ItemStack stack, bool isSelected)
         {
-            frame.color = isSelected ? BerneoxPalette.VioletDeep : BerneoxPalette.Raised;
+            frame.color = isSelected ? BerneoxPalette.Outline : BerneoxPalette.Raised;
             if (stack.IsEmpty)
             {
                 picture.enabled = false;

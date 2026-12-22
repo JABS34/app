@@ -66,7 +66,7 @@ public sealed class TriviaScreen : CasualGameScreen
 
     protected override void BuildStart(RectTransform start)
     {
-        AddRule(start, 196f, "Elige la respuesta", "Diez preguntas al azar.", Theme.AccentText, "game_trivia");
+        AddRule(start, 196f, "Elige la respuesta", "Diez preguntas al azar.", Theme.Highlight, "game_trivia");
         AddParagraph(start, 446f, 60f, "Las difíciles y las rachas dan más puntos.");
 
         AddHeading(start, 544f, "Reloj");
@@ -112,7 +112,7 @@ public sealed class TriviaScreen : CasualGameScreen
             Image track = BerneoxUi.CreatePanel(page, "Track", Theme.Raised, 7f);
             track.raycastTarget = false;
             track.rectTransform.Row(254f, 14f, Margin, Margin);
-            Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", Theme.Accent, 7f);
+            Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", Theme.Highlight, 7f);
             fill.raycastTarget = false;
             timeLeft = fill.rectTransform.Fill();
         }
@@ -171,7 +171,7 @@ public sealed class TriviaScreen : CasualGameScreen
 
         string subject = TriviaCategories.Names[TriviaCategories.IndexOf(question.category)] + ", " + Difficulties[question.difficulty - 1]
             + ": " + TriviaGame.PointsFor(question.difficulty) + " puntos";
-        BerneoxUi.CreateText(card, "Subject", question.IsReviewed ? subject : subject + ". Sin revisar", 40, Theme.AccentText, TextAnchor.MiddleLeft, UiWeight.SemiBold)
+        BerneoxUi.CreateText(card, "Subject", question.IsReviewed ? subject : subject + ". Sin revisar", 40, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold)
             .rectTransform.Row(296f, 54f, Margin, Margin);
         BerneoxUi.CreateText(card, "Question", question.question, large ? 68 : 56, Theme.Text, TextAnchor.UpperLeft, UiWeight.SemiBold)
             .rectTransform.Row(362f, 340f, Margin, Margin);
@@ -219,9 +219,9 @@ public sealed class TriviaScreen : CasualGameScreen
 
     protected override void BuildResults(RectTransform results)
     {
-        BerneoxUi.CreateText(results, "Title", game.Hits + " de " + game.Count + (game.Hits == 1 ? " acierto" : " aciertos"), 84, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold)
-            .rectTransform.Row(96f, 100f, Margin, Margin);
-        BerneoxUi.CreateText(results, "Detail", timed ? "Partida con tiempo" : "Partida sin tiempo", 48, Theme.AccentText, TextAnchor.MiddleLeft, UiWeight.SemiBold)
+        BerneoxUi.CreateText(results, "Title", game.Hits + " de " + game.Count + (game.Hits == 1 ? " acierto" : " aciertos"), 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display)
+            .rectTransform.Row(84f, 124f, Margin, Margin);
+        BerneoxUi.CreateText(results, "Detail", timed ? "Partida con tiempo" : "Partida sin tiempo", 48, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold)
             .rectTransform.Row(204f, 64f, Margin, Margin);
         RectTransform figures = BerneoxUi.CreateRect(results, "Figures").Row(330f, 230f, Margin, Margin);
         AddFigure(figures, 0, game.Score.ToString(), "Puntos", beaten.HasFlag(TriviaRecordKind.Score));

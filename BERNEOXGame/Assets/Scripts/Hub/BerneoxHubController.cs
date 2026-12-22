@@ -1,9 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
-using Berneox.Choices;
-using Berneox.Memory;
-using Berneox.Reflex;
-using Berneox.Trivia;
+using Berneox.Progress;
 using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -11,16 +8,20 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Start screen of BERNEOX: opening, catalog, profile and settings. It works offline and
-/// keeps only preferences and personal records, on this device.
+/// Start screen of BERNEOX: a clearing at night with a campfire, where each game has its corner.
+/// Every page has a single main action; what is seldom needed stays folded until somebody asks for it.
+/// It works offline and keeps only preferences and personal records, on this device.
 /// </summary>
-public sealed class BerneoxHubController : MonoBehaviour
+public sealed partial class BerneoxHubController : MonoBehaviour
 {
     private const string Wordmark = "BERNEOX";
-    private const float LetterSpacing = 118f;
-    private const float NavigationHeight = 168f;
+    private const float NavigationHeight = 148f;
     private const float Margin = 56f;
-    private const float StageEdge = 0.4f;
+    private const float TokenSize = 132f;
+    private const float DailyTop = 140f;
+    private const float DailyHeight = 124f;
+    // Share of the screen that a finger must cross to go to the next game.
+    private const float SwipeShare = 0.16f;
 
     private static bool openingShown;
     /// <summary>Kept between scenes: coming back from a game shows that same game.</summary>
@@ -32,15 +33,17 @@ public sealed class BerneoxHubController : MonoBehaviour
     private HubStage stage;
     private RectTransform canvas;
     private RectTransform content;
+    private CanvasGroup contentGroup;
+    /// <summary>Title and lines of the selected game, which slide in when it changes.</summary>
+    private RectTransform words;
+    private CanvasGroup wordsGroup;
+    private float wordsSide;
     private Page page = Page.Games;
-    /// <summary>Game whose records the profile shows.</summary>
-    private BerneoxGame profile;
-    private bool confirmingReset;
+    private PlayerRecords records;
+    private DailyState daily;
+    private bool dailyJustDone;
     private bool leaving;
     private bool skipOpening;
-    private float tilesOffset;
-    private const float TileWidth = 304f;
-    private const float TileGap = 20f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState()
@@ -56,15 +59,16 @@ public sealed class BerneoxHubController : MonoBehaviour
         Application.targetFrameRate = 60;
         Time.timeScale = 1f;
         SurvivalSession.RecoverUnfinishedRun();
-        BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f);
+        records = PlayerProgress.Load();
+        daily = PlayerProgress.RefreshDaily(records, out dailyJustDone);
+        BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f, BerneoxSound.NightAmbience, 0.35f);
         profile = selected.IsPlayable ? selected : BerneoxCatalog.Games[0];
-        tilesOffset = OffsetToSee(selected);
 
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
         stage.Build();
-        stage.Show(selected.Id);
         canvas = BerneoxUi.CreateCanvas("BERNEOX Hub", new Vector2(1080f, 1920f), false, 10);
         Rebuild();
+        stage.Show(selected.Id, true);
         if (openingShown) return;
         openingShown = true;
         StartCoroutine(PlayOpening());
@@ -75,6 +79,15 @@ public sealed class BerneoxHubController : MonoBehaviour
         // Android sends its back gesture as Escape.
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && page != Page.Games) Open(Page.Games);
+        if (words == null) return;
+        // The scene fits between today's challenge and the title, on any shape of screen.
+        Rect safe = Screen.safeArea;
+        float unit = canvas.rect.height / Screen.height, tall = canvas.rect.height;
+        stage.ClearTop = 1f - 2f * ((Screen.height - safe.yMax) * unit + DailyTop + DailyHeight) / tall;
+        stage.ClearBottom = 2f * (safe.yMin * unit + words.offsetMax.y - 20f) / tall - 1f;
+        wordsSide = BerneoxPreferences.ReducedMotion ? 0f : Mathf.MoveTowards(wordsSide, 0f, Mathf.Max(0.6f, Mathf.Abs(wordsSide) * 9f) * Time.unscaledDeltaTime);
+        words.anchoredPosition = new Vector2(wordsSide * 90f, words.anchoredPosition.y);
+        wordsGroup.alpha = 1f - Mathf.Abs(wordsSide);
     }
 
     // ---- Structure -----------------------------------------------------------------------
@@ -82,69 +95,69 @@ public sealed class BerneoxHubController : MonoBehaviour
     private void Rebuild()
     {
         theme = BerneoxTheme.Current;
-        stage.ApplyTheme(theme.Background, BerneoxPreferences.DarkTheme);
+        stage.ApplyTheme(BerneoxPreferences.DarkTheme);
+        stage.IsHidden = page != Page.Games;
         if (content != null) Destroy(content.gameObject);
         content = BerneoxUi.CreateRect(canvas, "Content").Fill();
         content.SetSiblingIndex(0);
+        contentGroup = content.gameObject.AddComponent<CanvasGroup>();
+        words = null;
 
-        if (page == Page.Games)
+        if (page != Page.Games) BerneoxUi.CreateImage(content, "Ground", null, theme.Background).rectTransform.Fill();
+        else
         {
-            // Solid under the text, open above it, so the 3D scene shows through the upper part.
-            Image lower = BerneoxUi.CreateImage(content, "Lower Ground", null, theme.Background);
-            lower.rectTransform.anchorMin = Vector2.zero;
-            lower.rectTransform.anchorMax = new Vector2(1f, StageEdge);
-            lower.rectTransform.offsetMin = lower.rectTransform.offsetMax = Vector2.zero;
-            Image blend = BerneoxUi.CreateImage(content, "Blend", BerneoxUi.FadeUp, theme.Background);
-            blend.rectTransform.anchorMin = new Vector2(0f, StageEdge);
-            blend.rectTransform.anchorMax = new Vector2(1f, StageEdge);
-            blend.rectTransform.pivot = new Vector2(0.5f, 0f);
-            blend.rectTransform.sizeDelta = new Vector2(0f, 220f);
-            blend.rectTransform.anchoredPosition = Vector2.zero;
+            Shade("Lower Shade", BerneoxUi.FadeUp, 0f, 0.62f, 1f);
+            // The middle of the first one is already half open; the words need more under them.
+            Shade("Words Shade", BerneoxUi.FadeUp, 0f, 0.44f, 0.9f);
+            Shade("Upper Shade", BerneoxUi.FadeUp, 1f, 0.82f, 0.62f);
         }
-        else BerneoxUi.CreateImage(content, "Ground", null, theme.Background).rectTransform.Fill();
 
         RectTransform safe = BerneoxUi.CreateSafeArea(content);
-        BerneoxUi.CreateText(safe, "Wordmark", Wordmark, 58, page == Page.Games ? theme.OnStage : theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold)
-            .rectTransform.Row(34f, 80f, Margin, Margin);
         if (page == Page.Games) BuildGames(safe);
         else if (page == Page.Profile) BuildProfile(safe);
         else BuildSettings(safe);
         BuildNavigation(safe);
     }
 
+    /// <summary>The colour of the page over the scene, solid at one edge and gone at the other.</summary>
+    private void Shade(string name, Sprite sprite, float solid, float gone, float alpha)
+    {
+        Image shade = BerneoxUi.CreateImage(content, name, sprite, theme.Background.WithAlpha(alpha));
+        shade.rectTransform.anchorMin = new Vector2(0f, Mathf.Min(solid, gone));
+        shade.rectTransform.anchorMax = new Vector2(1f, Mathf.Max(solid, gone));
+        shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
+        if (solid > gone) shade.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
+    }
+
     private void Open(Page next)
     {
         if (leaving) return;
         page = next;
-        confirmingReset = false;
+        confirmingReset = showingMore = showingRecords = false;
+        scrolled = 0f;
+        chosenMedal = null;
         Rebuild();
     }
 
+    /// <summary>Three quiet words. The colour of the main action is not used here.</summary>
     private void BuildNavigation(RectTransform parent)
     {
-        Image bar = BerneoxUi.CreatePanel(parent, "Navigation", theme.Raised, 44f);
-        RectTransform rect = bar.rectTransform;
-        rect.anchorMin = Vector2.zero;
-        rect.anchorMax = new Vector2(1f, 0f);
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.offsetMin = new Vector2(Margin - 16f, 24f);
-        rect.offsetMax = new Vector2(16f - Margin, 24f + NavigationHeight);
-        AddDestination(rect, 0, "Juegos", "play", Page.Games);
-        AddDestination(rect, 1, "Perfil", "trophy", Page.Profile);
-        AddDestination(rect, 2, "Ajustes", "gear", Page.Settings);
+        RectTransform bar = BerneoxUi.CreateRect(parent, "Navigation");
+        PlaceRow(bar, 16f, NavigationHeight);
+        AddDestination(bar, 0, "Juegos", "play", Page.Games);
+        AddDestination(bar, 1, "Perfil", "trophy", Page.Profile);
+        AddDestination(bar, 2, "Ajustes", "gear", Page.Settings);
     }
 
     private void AddDestination(RectTransform bar, int index, string label, string icon, Page target)
     {
         bool active = page == target;
-        Image surface = BerneoxUi.CreatePanel(bar, label, active ? theme.Accent : theme.Raised, 36f);
-        surface.rectTransform.anchorMin = new Vector2(index / 3f, 0f);
-        surface.rectTransform.anchorMax = new Vector2((index + 1) / 3f, 1f);
-        surface.rectTransform.offsetMin = new Vector2(12f, 12f);
-        surface.rectTransform.offsetMax = new Vector2(-12f, -12f);
-        Color ink = active ? theme.OnAccent : theme.Dim;
-        BerneoxUi.CreateIcon(surface.transform, icon, ink).rectTransform.Place(0.5f, 1f, 0f, -18f, 58f, 58f);
-        BerneoxUi.CreateText(surface.transform, "Label", label, 36, ink, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Place(0.5f, 0f, 0f, 12f, 280f, 48f);
+        Image surface = BerneoxUi.CreatePanel(bar, label, Color.clear, 36f);
+        surface.rectTransform.Column(index, 3, 12f);
+        Color ink = active ? theme.Text : theme.Dim;
+        BerneoxUi.CreateIcon(surface.transform, icon, ink).rectTransform.Place(0.5f, 1f, 0f, -20f, 54f, 54f);
+        BerneoxUi.CreateText(surface.transform, "Label", label, 36, ink, TextAnchor.MiddleCenter, active ? UiWeight.SemiBold : UiWeight.Regular).rectTransform.Place(0.5f, 0f, 0f, 18f, 280f, 48f);
+        if (active) BerneoxUi.CreatePanel(surface.transform, "Here", theme.Text, 4f).rectTransform.Place(0.5f, 0f, 0f, 6f, 56f, 8f);
         BerneoxUi.MakeButton(surface, () => Open(target));
     }
 
@@ -152,77 +165,132 @@ public sealed class BerneoxHubController : MonoBehaviour
 
     private void BuildGames(RectTransform parent)
     {
-        const float tilesBottom = NavigationHeight + 56f;
-        const float tileHeight = 260f;
-        BuildTiles(parent, tilesBottom, tileHeight);
+        SwipeArea swipe = BerneoxUi.CreateImage(parent, "Clearing", null, Color.clear).gameObject.AddComponent<SwipeArea>();
+        ((RectTransform)swipe.transform).Fill();
+        swipe.GetComponent<Image>().raycastTarget = true;
+        swipe.Dragged += share => stage.Pull = Mathf.Clamp(share * 2f, -1f, 1f);
+        swipe.Released += share =>
+        {
+            stage.Pull = 0f;
+            if (Mathf.Abs(share) >= SwipeShare) Step(share < 0f ? 1 : -1);
+        };
 
-        float bottom = tilesBottom + tileHeight + 36f;
-        Button action = BerneoxUi.CreateButton(parent, selected.IsPlayable ? "Jugar" : "Todavía no se puede jugar",
-            selected.IsPlayable ? theme.Accent : theme.Raised, selected.IsPlayable ? theme.OnAccent : theme.Dim, Play, 52, 36f);
+        BerneoxUi.CreateText(parent, "Wordmark", Wordmark, 76, theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(30f, 92f, Margin, 400f);
+        BuildDaily(parent);
+
+        float bottom = NavigationHeight + 40f;
+        BuildTokens(parent, bottom);
+        bottom += TokenSize + 40f;
+        Button action = BerneoxUi.CreateButton(parent, selected.IsPlayable ? "Jugar" : "Todavía no disponible",
+            selected.IsPlayable ? theme.Accent : theme.Raised, selected.IsPlayable ? theme.OnAccent : theme.Dim, Play, 58, 40f);
         action.interactable = selected.IsPlayable;
-        PlaceRow((RectTransform)action.transform, bottom, 148f);
-        bottom += 148f + 34f;
-        Text detail = BerneoxUi.CreateText(parent, "Detail", selected.Detail, 36, theme.Dim, TextAnchor.LowerLeft);
-        PlaceRow(detail.rectTransform, bottom, 56f);
-        bottom += 60f;
-        Text summary = BerneoxUi.CreateText(parent, "Summary", selected.Summary, 42, theme.Text, TextAnchor.LowerLeft);
-        PlaceRow(summary.rectTransform, bottom, 60f);
-        bottom += 60f;
-        Text title = BerneoxUi.CreateText(parent, "Title", selected.Title, 92, theme.Text, TextAnchor.LowerLeft, UiWeight.SemiBold);
-        PlaceRow(title.rectTransform, bottom, 112f);
+        PlaceRow((RectTransform)action.transform, bottom, 156f);
+        bottom += 156f + 34f;
+
+        words = BerneoxUi.CreateRect(parent, "Words");
+        wordsGroup = words.gameObject.AddComponent<CanvasGroup>();
+        wordsGroup.blocksRaycasts = false;
+        PlaceRow(words, bottom, 300f);
+        BerneoxUi.CreateText(words, "Title", selected.Title, 156, theme.Text, TextAnchor.LowerLeft, UiWeight.Display).rectTransform.Row(0f, 190f);
+        BerneoxUi.CreateText(words, "Summary", selected.Summary, 44, theme.Text).rectTransform.Row(188f, 58f);
+        BerneoxUi.CreateText(words, "Best", selected.IsPlayable ? Hook(selected.Id) : "Sus textos están en revisión", 40, theme.Dim).rectTransform.Row(246f, 54f);
     }
 
-    /// <summary>How far the list must move for a tile to be whole on the screen.</summary>
-    private static float OffsetToSee(BerneoxGame game)
+    /// <summary>Five round tokens: every game at one touch, without competing with the main button.</summary>
+    private void BuildTokens(RectTransform parent, float bottom)
     {
-        int index = 0;
-        while (BerneoxCatalog.Games[index] != game) index++;
-        float end = Margin * 2f + (index + 1) * (TileWidth + TileGap) - TileGap;
-        return Mathf.Min(0f, 1080f - end);
-    }
-
-    private void BuildTiles(RectTransform parent, float bottom, float height)
-    {
-        const float width = TileWidth;
-        const float gap = TileGap;
-        RectTransform viewport = BerneoxUi.CreateRect(parent, "Catalog");
-        PlaceRow(viewport, bottom, height);
-        viewport.offsetMin = new Vector2(0f, viewport.offsetMin.y);
-        viewport.offsetMax = new Vector2(0f, viewport.offsetMax.y);
-        viewport.gameObject.AddComponent<RectMask2D>();
-        BerneoxUi.CreateImage(viewport, "Touch Area", null, Color.clear).rectTransform.Fill();
-        viewport.GetChild(0).GetComponent<Image>().raycastTarget = true;
-
-        float total = Margin * 2f + BerneoxCatalog.Games.Count * (width + gap) - gap;
-        RectTransform strip = BerneoxUi.CreateRect(viewport, "Strip").Place(0f, 0.5f, 0f, 0f, total, height);
-        for (int i = 0; i < BerneoxCatalog.Games.Count; i++)
+        RectTransform row = BerneoxUi.CreateRect(parent, "Tokens");
+        PlaceRow(row, bottom, TokenSize);
+        int count = BerneoxCatalog.Games.Count;
+        for (int i = 0; i < count; i++)
         {
             BerneoxGame game = BerneoxCatalog.Games[i];
             bool active = game == selected;
-            Image tile = BerneoxUi.CreatePanel(strip, game.Title, active ? theme.Selected : theme.Raised, 36f);
-            tile.rectTransform.Place(0f, 0f, Margin + i * (width + gap), 0f, width, height);
-            BerneoxUi.CreateIcon(tile.transform, game.Icon, game.IsPlayable || active ? theme.AccentText : theme.Dim).rectTransform.Place(0f, 1f, 26f, -24f, 92f, 92f);
-            BerneoxUi.CreateText(tile.transform, "Name", game.Title, 37, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(130f, 52f, 26f, 8f);
-            BerneoxUi.CreateText(tile.transform, "State", game.IsPlayable ? "Disponible" : "En planes", 33, game.IsPlayable ? theme.Good : theme.Dim)
-                .rectTransform.Row(182f, 48f, 26f, 8f);
-            BerneoxUi.MakeButton(tile, () => Select(game));
+            RectTransform cell = BerneoxUi.CreateRect(row, "Cell").Column(i, count, 0f);
+            Image token = BerneoxUi.CreateDisc(cell, game.Title, game.Icon, active ? theme.Text : theme.Raised.WithAlpha(0.88f),
+                active ? theme.Background : game.IsPlayable ? theme.Text : theme.Dim, 0.54f);
+            // The first and the last one touch the margins that the button and the title share.
+            float side = i / (count - 1f);
+            token.rectTransform.Place(side, 0.5f, 0f, 0f, TokenSize, TokenSize);
+            BerneoxUi.MakeButton(token, () => Select(game));
         }
-
-        ScrollRect scroll = viewport.gameObject.AddComponent<ScrollRect>();
-        scroll.content = strip;
-        scroll.viewport = viewport;
-        scroll.vertical = false;
-        scroll.movementType = ScrollRect.MovementType.Clamped;
-        // Rebuilding must not lose the place the player had scrolled to.
-        strip.anchoredPosition = new Vector2(tilesOffset, 0f);
-        scroll.onValueChanged.AddListener(_ => tilesOffset = strip.anchoredPosition.x);
     }
 
-    private void Select(BerneoxGame game)
+    /// <summary>Something to come back for. It leads to its game, and says how it is going.</summary>
+    private void BuildDaily(RectTransform parent)
     {
-        if (leaving) return;
+        DailyChallenge challenge = daily.Current;
+        if (challenge == null) return;
+        Image row = BerneoxUi.CreatePanel(parent, "Reto de hoy", theme.Raised.WithAlpha(0.86f), 32f);
+        row.rectTransform.Row(DailyTop, DailyHeight, Margin, Margin);
+        int progress = daily.Progress(records);
+        Image rim = BerneoxUi.CreateImage(row.transform, "Rim", BerneoxUi.Ring, theme.Selected);
+        rim.rectTransform.Place(0f, 0.5f, 18f, 0f, 92f, 92f);
+        Image done = BerneoxUi.CreateImage(row.transform, "Done", BerneoxUi.Ring, daily.done ? theme.Good : theme.Highlight);
+        done.rectTransform.Place(0f, 0.5f, 18f, 0f, 92f, 92f);
+        done.type = Image.Type.Filled;
+        done.fillMethod = Image.FillMethod.Radial360;
+        done.fillOrigin = (int)Image.Origin360.Top;
+        done.fillAmount = (float)progress / challenge.Target;
+        BerneoxUi.CreateIcon(row.transform, daily.done ? "check" : "fire", daily.done ? theme.Good : theme.Highlight).rectTransform.Place(0f, 0.5f, 40f, 0f, 48f, 48f);
+        BerneoxUi.CreateText(row.transform, "Name", daily.done ? dailyJustDone ? "¡Reto de hoy cumplido!" : "Reto de hoy cumplido" : "Reto de hoy", 36, theme.Dim)
+            .rectTransform.Row(16f, 44f, 132f, 210f);
+        BerneoxUi.CreateText(row.transform, "Text", daily.done ? "Mañana habrá otro" : challenge.Text, 42, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold)
+            .rectTransform.Row(58f, 52f, 132f, 170f);
+        BerneoxUi.CreateText(row.transform, "Count", daily.done ? Counted(daily.completed, "reto", "retos") : progress + " de " + challenge.Target, 38, theme.Dim, TextAnchor.MiddleRight, UiWeight.SemiBold)
+            .rectTransform.Row(0f, DailyHeight, 700f, 32f);
+        BerneoxUi.MakeButton(row, () => Select(BerneoxCatalog.Find(challenge.Game)));
+    }
+
+    /// <summary>One line with the mark to beat.</summary>
+    private string Hook(string game)
+    {
+        switch (game)
+        {
+            case "zombie":
+                RunRecords best = records.Survival;
+                if (best.runsPlayed == 0) return "Tu primera noche te espera";
+                return best.bestHordesCleared == 0 ? "Tu récord: " + HudFormat.Clock(best.bestSeconds) + " en pie"
+                    : "Tu récord: " + Counted(best.bestHordesCleared, "horda", "hordas") + ". ¿Llegas a la " + (best.bestHordesCleared + 1) + "?";
+            case "reflex":
+                int score = Mathf.Max(records.ReflexModes[0].bestScore, records.ReflexModes[1].bestScore);
+                return score == 0 ? "Aún sin récord que batir" : "Tu récord: " + Counted(score, "punto", "puntos");
+            case "memory":
+                int level = Mathf.Max(records.Memory.timed.highestLevel, records.Memory.relaxed.highestLevel);
+                return level == 0 ? "Empiezas por el nivel 1" : "Nivel " + level + " superado. Te espera el " + (level + 1);
+            case "trivia":
+                return records.Trivia.bestStreak == 0 ? "Aún sin racha que batir" : "Tu mejor racha: " + Counted(records.Trivia.bestStreak, "acierto", "aciertos");
+            default:
+                return records.Choices.rounds == 0 ? "Aquí no hay respuestas malas" : "Llevas " + Counted(records.Choices.rounds, "ronda", "rondas");
+        }
+    }
+
+    private static string Counted(int amount, string one, string many) => amount + " " + (amount == 1 ? one : many);
+
+    private static int IndexOf(BerneoxGame game)
+    {
+        int index = 0;
+        while (BerneoxCatalog.Games[index] != game) index++;
+        return index;
+    }
+
+    /// <summary>The next game around the fire.</summary>
+    private void Step(int way)
+    {
+        int count = BerneoxCatalog.Games.Count;
+        BerneoxSound.Play(Sfx.Tap, 0.35f);
+        Select(BerneoxCatalog.Games[(IndexOf(selected) + way + count) % count], way);
+    }
+
+    private void Select(BerneoxGame game) => Select(game, IndexOf(game) >= IndexOf(selected) ? 1 : -1);
+
+    private void Select(BerneoxGame game, int way)
+    {
+        if (leaving || game == selected) return;
         selected = game;
-        stage.Show(game.Id);
+        // The words answer at once; the camera takes its time.
+        wordsSide = way;
+        stage.Show(game.Id, false);
         Rebuild();
     }
 
@@ -237,254 +305,71 @@ public sealed class BerneoxHubController : MonoBehaviour
     {
         CanvasGroup cover = CreateCover();
         cover.alpha = 0f;
-        BerneoxUi.CreateText(cover.transform, "Loading", selected.Id == "zombie" ? "Preparando el bosque" : "Preparando " + selected.Title, 46, theme.Dim, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
-        yield return Fade(cover, 1f, 0.25f);
+        BerneoxUi.CreateText(cover.transform, "Loading", selected.Id == "zombie" ? "Entrando en el bosque" : selected.Title, 72, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display).rectTransform.Fill();
+        bool still = BerneoxPreferences.ReducedMotion;
+        const float length = 0.42f;
+        for (float time = 0f; time < length; time += Time.unscaledDeltaTime)
+        {
+            float t = time / length;
+            contentGroup.alpha = 1f - Mathf.Clamp01(t * 2f);
+            if (!still) stage.Approach = t * t;
+            cover.alpha = Mathf.InverseLerp(0.35f, 1f, t);
+            yield return null;
+        }
+        cover.alpha = 1f;
+        yield return null;
         yield return SceneManager.LoadSceneAsync(scene);
-    }
-
-    // ---- Profile -------------------------------------------------------------------------
-
-    private void BuildProfile(RectTransform parent)
-    {
-        AddHeading(parent, 150f, "Tu perfil");
-        RectTransform tabs = BerneoxUi.CreateRect(parent, "Tabs").Row(262f, 116f, Margin, Margin);
-        List<BerneoxGame> playable = new List<BerneoxGame>();
-        foreach (BerneoxGame game in BerneoxCatalog.Games) if (game.IsPlayable) playable.Add(game);
-        for (int i = 0; i < playable.Count; i++) AddTab(tabs, i, playable.Count, playable[i]);
-        float top = profile.Id == "reflex" ? BuildReflexProfile(parent, 414f)
-            : profile.Id == "memory" ? BuildMemoryProfile(parent, 414f)
-            : profile.Id == "trivia" ? BuildTriviaProfile(parent, 414f)
-            : profile.Id == "choices" ? BuildChoicesProfile(parent, 414f)
-            : BuildSurvivalProfile(parent, 414f);
-        AddSubheading(parent, top, "COINS");
-        AddParagraph(parent, top + 64f, 150f, "Aún no se pueden ganar. Serán monedas internas, sin canje por dinero, y llegarán cuando el servidor valide los resultados.");
-    }
-
-    private void AddTab(RectTransform tabs, int column, int count, BerneoxGame game)
-    {
-        bool active = profile == game;
-        Button tab = BerneoxUi.CreateButton(tabs, game.ShortTitle, active ? theme.Selected : theme.Raised, active ? theme.Text : theme.Dim, () =>
-        {
-            profile = game;
-            Rebuild();
-        }, 38, 32f);
-        ((RectTransform)tab.transform).Column(column, count, 20f);
-    }
-
-    private float BuildSurvivalProfile(RectTransform parent, float top)
-    {
-        RunRecords records = SurvivalSession.LoadRecords();
-        AddFigures(parent, top, HudFormat.Clock(records.bestSeconds), "Mejor tiempo", records.bestHordesCleared.ToString(), "Hordas superadas",
-            records.bestScore.ToString(), "Mejor puntuación");
-        top += 244f;
-        AddSubheading(parent, top, "Logros");
-        top += 70f;
-        foreach (LocalAchievement goal in LocalAchievements.All)
-        {
-            AddAchievement(parent, top, goal, records);
-            top += 142f;
-        }
-        return top + 10f;
-    }
-
-    private float BuildReflexProfile(RectTransform parent, float top)
-    {
-        ReflexRecords records = ReflexScreen.LoadRecords();
-        foreach (ReflexMode mode in new[] { ReflexMode.Normal, ReflexMode.Calm })
-        {
-            ReflexModeRecords best = records.For(mode);
-            AddSubheading(parent, top, "Ritmo " + ReflexScreen.Name(mode).ToLowerInvariant());
-            AddFigures(parent, top + 80f, best.bestScore.ToString(), "Mejor puntuación", best.bestReactionMs == 0 ? "–" : best.bestReactionMs + " ms", "Reacción media",
-                best.bestStreak.ToString(), "Mejor racha");
-            string detail = best.gamesPlayed == 0 ? "Aún no has jugado con este ritmo."
-                : best.bestAccuracy == 0 ? "La reacción y la precisión cuentan desde 10 aciertos en una partida." : "Mejor precisión: " + best.bestAccuracy + " %.";
-            AddParagraph(parent, top + 322f, 60f, detail);
-            top += 440f;
-        }
-        return top;
-    }
-
-    private float BuildMemoryProfile(RectTransform parent, float top)
-    {
-        MemoryRecords records = MemoryScreen.LoadRecords();
-        AddFigures(parent, top, records.timed.highestLevel.ToString(), "Nivel más alto con límite", records.relaxed.highestLevel.ToString(), "Nivel más alto sin límite");
-        top += 244f;
-        AddSubheading(parent, top, "Mejor tiempo y menos fallos");
-        top += 76f;
-        AddRecordRow(parent, ref top, "Tablero", "Con límite", "Sin límite", theme.Dim);
-        for (int i = 0; i < MemoryLevels.Sizes.Length; i++)
-            AddRecordRow(parent, ref top, MemoryLevels.Sizes[i].ToString(), Describe(records.timed.sizes[i]), Describe(records.relaxed.sizes[i]), theme.Text);
-        return top + 40f;
-    }
-
-    private float BuildTriviaProfile(RectTransform parent, float top)
-    {
-        TriviaRecords records = TriviaScreen.LoadRecords();
-        AddFigures(parent, top, records.bestTimedScore.ToString(), "Récord con tiempo", records.bestRelaxedScore.ToString(), "Récord sin tiempo",
-            records.bestStreak.ToString(), "Mejor racha");
-        top += 244f;
-        AddSubheading(parent, top, "Aciertos por tema");
-        top += 76f;
-        for (int i = 0; i < TriviaCategories.Count; i++)
-        {
-            int asked = records.asked[i];
-            AddRecordRow(parent, ref top, TriviaCategories.Names[i], asked == 0 ? "–" : records.hits[i] + " de " + asked,
-                asked == 0 ? string.Empty : Mathf.RoundToInt(records.hits[i] * 100f / asked) + " %", theme.Text);
-        }
-        return top + 40f;
-    }
-
-    private float BuildChoicesProfile(RectTransform parent, float top)
-    {
-        ChoicesRecords records = ChoicesScreen.LoadRecords();
-        int completed = 0;
-        foreach (int times in records.completed) completed += times;
-        AddFigures(parent, top, records.rounds.ToString(), "Rondas terminadas", completed.ToString(), "Temas completados");
-        top += 244f;
-        AddSubheading(parent, top, "Decisiones vistas");
-        top += 76f;
-        for (int i = 0; i < DilemmaCategories.Count; i++)
-        {
-            int times = records.completed[i];
-            AddRecordRow(parent, ref top, DilemmaCategories.Names[i], ChoicesScreen.Progress(records, i),
-                times == 0 ? string.Empty : times == 1 ? "1 vez entero" : times + " veces entero", theme.Text);
-        }
-        AddParagraph(parent, top + 20f, 60f, "Lo que eliges no se guarda.");
-        return top + 110f;
-    }
-
-    private static string Describe(MemorySizeRecord best) =>
-        best.timesSolved == 0 ? "–" : MemoryScreen.Clock(best.bestMilliseconds) + ", " + MemoryScreen.Mistakes(best.fewestMistakes).ToLowerInvariant();
-
-    private void AddRecordRow(RectTransform parent, ref float top, string name, string first, string second, Color ink)
-    {
-        BerneoxUi.CreateText(parent, "Name", name, 40, ink, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(top, 72f, Margin, 670f);
-        BerneoxUi.CreateText(parent, "First", first, 38, ink).rectTransform.Row(top, 72f, 420f, 350f);
-        BerneoxUi.CreateText(parent, "Second", second, 38, ink).rectTransform.Row(top, 72f, 740f, 40f);
-        top += 72f;
-    }
-
-    /// <summary>A row of tiles, given as pairs of value and name.</summary>
-    private void AddFigures(RectTransform parent, float top, params string[] pairs)
-    {
-        RectTransform row = BerneoxUi.CreateRect(parent, "Figures").Row(top, 220f, Margin, Margin);
-        for (int i = 0; i < pairs.Length; i += 2)
-            BerneoxUi.CreateFigure(row, pairs[i], pairs[i + 1], theme).rectTransform.Column(i / 2, pairs.Length / 2, 20f);
-    }
-
-    private void AddAchievement(RectTransform parent, float top, LocalAchievement goal, RunRecords records)
-    {
-        int progress = goal.Progress(records);
-        bool done = progress >= goal.Target;
-        RectTransform row = BerneoxUi.CreateRect(parent, goal.Title).Row(top, 130f, Margin, Margin);
-        Image badge = BerneoxUi.CreateImage(row, "Badge", BerneoxUi.Circle, done ? theme.Accent : theme.Raised);
-        badge.rectTransform.Place(0f, 0.5f, 0f, 0f, 96f, 96f);
-        BerneoxUi.CreateIcon(badge.transform, done ? "check" : "trophy", done ? theme.OnAccent : theme.Dim).rectTransform.Fill(24f, 24f, 24f, 24f);
-        BerneoxUi.CreateText(row, "Title", goal.Title, 40, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(4f, 50f, 124f, 190f);
-        BerneoxUi.CreateText(row, "Detail", goal.Detail, 33, theme.Dim).rectTransform.Row(52f, 44f, 124f, 190f);
-        BerneoxUi.CreateText(row, "Count", progress + " de " + goal.Target, 34, done ? theme.Good : theme.Dim, TextAnchor.MiddleRight, UiWeight.SemiBold)
-            .rectTransform.Row(4f, 50f, 600f, 0f);
-        Image track = BerneoxUi.CreatePanel(row, "Track", theme.Raised, 6f);
-        track.raycastTarget = false;
-        track.rectTransform.Row(106f, 12f, 124f, 0f);
-        if (progress == 0) return;
-        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", done ? theme.Good : theme.Accent, 6f);
-        fill.raycastTarget = false;
-        fill.rectTransform.Fill();
-        fill.rectTransform.anchorMax = new Vector2(Mathf.Max(0.02f, (float)progress / goal.Target), 1f);
-    }
-
-    // ---- Settings ------------------------------------------------------------------------
-
-    private void BuildSettings(RectTransform parent)
-    {
-        AddHeading(parent, 150f, "Ajustes");
-        AddParagraph(parent, 246f, 60f, "Se guardan solo en este dispositivo.");
-        float top = 326f;
-        AddToggle(parent, ref top, "Tema oscuro", "Descansa la vista de noche", BerneoxPreferences.DarkTheme, value => BerneoxPreferences.DarkTheme = value);
-        AddToggle(parent, ref top, "Movimiento reducido", "Quita la entrada animada y los balanceos", BerneoxPreferences.ReducedMotion, value => BerneoxPreferences.ReducedMotion = value);
-        AddToggle(parent, ref top, "Letra grande", "En Trivia y en ¿Qué prefieres?", BerneoxPreferences.LargeText, value => BerneoxPreferences.LargeText = value);
-        AddToggle(parent, ref top, "Efectos de sonido", "Golpes, avisos y botones", BerneoxPreferences.Effects, value => BerneoxPreferences.Effects = value);
-        AddToggle(parent, ref top, "Música y ambiente", "También los sonidos del bosque", BerneoxPreferences.Music, value => BerneoxPreferences.Music = value);
-
-        AddSubheading(parent, top + 24f, "Tus datos");
-        AddParagraph(parent, top + 94f, 104f, "BERNEOX no pide datos personales. Aquí solo hay récords y preferencias, y puedes borrar los récords cuando quieras.");
-        Button reset = BerneoxUi.CreateButton(parent, confirmingReset ? "Toca otra vez para borrarlos" : "Borrar mis récords",
-            confirmingReset ? BerneoxPalette.Ember : theme.Raised, confirmingReset ? BerneoxPalette.Night : theme.Text, ResetRecords, 42, 36f);
-        ((RectTransform)reset.transform).Row(top + 212f, 130f, Margin, Margin);
-        AddParagraph(parent, top + 366f, 60f, "BERNEOX " + Application.version + ", en desarrollo.");
-    }
-
-    private void AddToggle(RectTransform parent, ref float top, string title, string detail, bool value, System.Action<bool> change)
-    {
-        Image row = BerneoxUi.CreatePanel(parent, title, theme.Raised, 36f);
-        row.rectTransform.Row(top, 162f, Margin, Margin);
-        top += 180f;
-        BerneoxUi.CreateText(row.transform, "Title", title, 42, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(24f, 58f, 34f, 220f);
-        BerneoxUi.CreateText(row.transform, "Detail", detail, 33, theme.Dim).rectTransform.Row(82f, 50f, 34f, 190f);
-        Image track = BerneoxUi.CreatePanel(row.transform, "Switch", value ? theme.Accent : theme.Dim, 38f);
-        track.raycastTarget = false;
-        track.rectTransform.Place(1f, 0.5f, -34f, 0f, 136f, 76f);
-        BerneoxUi.CreateImage(track.transform, "Knob", BerneoxUi.Circle, theme.OnAccent).rectTransform.Place(value ? 1f : 0f, 0.5f, value ? -8f : 8f, 0f, 60f, 60f);
-        BerneoxUi.MakeButton(row, () =>
-        {
-            change(!value);
-            Rebuild();
-        });
-    }
-
-    private void ResetRecords()
-    {
-        if (confirmingReset)
-        {
-            SurvivalSession.DeleteRecords();
-            ReflexScreen.DeleteRecords();
-            MemoryScreen.DeleteRecords();
-            TriviaScreen.DeleteRecords();
-            ChoicesScreen.DeleteRecords();
-        }
-        confirmingReset = !confirmingReset;
-        Rebuild();
     }
 
     // ---- Opening -------------------------------------------------------------------------
 
+    /// <summary>In the dark, somebody lights the fire, and its light finds the name.</summary>
     private IEnumerator PlayOpening()
     {
-        CanvasGroup cover = CreateCover();
-        Button skip = BerneoxUi.MakeButton(cover.GetComponent<Image>(), () => skipOpening = true);
-        skip.transition = Selectable.Transition.None;
-        RectTransform row = BerneoxUi.CreateRect(cover.transform, "Letters").Place(0.5f, 0.55f, 0f, 0f, 900f, 200f);
-        var letters = new List<RectTransform>();
-        for (int i = 0; i < Wordmark.Length; i++)
-        {
-            Text letter = BerneoxUi.CreateText(row, "Letter " + Wordmark[i], Wordmark[i].ToString(), 168, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.SemiBold);
-            letters.Add(letter.rectTransform.Place(0.5f, 0.5f, 0f, 0f, 160f, 200f));
-        }
-        Text line = BerneoxUi.CreateText(cover.transform, "Line", "Un lugar, muchos juegos", 44, BerneoxPalette.Dim, TextAnchor.MiddleCenter);
-        line.rectTransform.Place(0.5f, 0.55f, 0f, -140f, 900f, 60f);
-        line.color = BerneoxPalette.Dim.WithAlpha(0f);
-
-        const float travel = 0.62f;
-        const float stagger = 0.07f;
         bool still = BerneoxPreferences.ReducedMotion;
-        float length = still ? 0.7f : travel + stagger * letters.Count + 0.5f;
+        contentGroup.alpha = 0f;
+        contentGroup.blocksRaycasts = false;
+        Image cover = BerneoxUi.CreateImage(canvas, "Opening", null, BerneoxPalette.Night);
+        cover.rectTransform.Fill();
+        CanvasGroup group = cover.gameObject.AddComponent<CanvasGroup>();
+        Button skip = BerneoxUi.MakeButton(cover, () => skipOpening = true);
+        skip.transition = Selectable.Transition.None;
+        Text name = BerneoxUi.CreateText(cover.transform, "Name", Wordmark, 230, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display);
+        name.rectTransform.Place(0.5f, 0.83f, 0f, 0f, 1000f, 270f);
+        Text line = BerneoxUi.CreateText(cover.transform, "Line", "Cinco juegos alrededor de una hoguera", 46, BerneoxPalette.Mist, TextAnchor.MiddleCenter);
+        line.rectTransform.Place(0.5f, 0.83f, 0f, -196f, 1000f, 60f);
+        name.color = line.color = BerneoxPalette.Mist.WithAlpha(0f);
+        stage.FireLevel = still ? 1f : 0f;
+
+        float length = still ? 0.9f : 2.5f;
+        bool crackled = false;
         for (float time = 0f; time < length && !skipOpening; time += Time.unscaledDeltaTime)
         {
-            for (int i = 0; i < letters.Count; i++)
+            float t = still ? 1f : Mathf.InverseLerp(0.35f, 1.25f, time);
+            if (t > 0f && !crackled)
             {
-                float target = (i - (letters.Count - 1) * 0.5f) * LetterSpacing;
-                // Outer letters start first, so both halves close towards the middle.
-                float delay = Mathf.Min(i, letters.Count - 1 - i) * stagger;
-                float t = still ? 1f : Mathf.Clamp01((time - delay) / travel);
-                float eased = 1f - Mathf.Pow(1f - t, 4f);
-                float side = i < letters.Count / 2 ? -1f : i > letters.Count / 2 ? 1f : i % 2 == 0 ? -1f : 1f;
-                letters[i].anchoredPosition = new Vector2(Mathf.LerpUnclamped(target + side * 1300f, target, eased), 0f);
+                crackled = true;
+                BerneoxSound.Play(Sfx.Craft, 0.4f);
             }
-            line.color = BerneoxPalette.Dim.WithAlpha(still ? 1f : Mathf.InverseLerp(travel, travel + 0.35f, time));
+            // A flare first, and then the fire settles.
+            if (!still) stage.FireLevel = Mathf.SmoothStep(0f, 1f, t) + 0.6f * Mathf.Sin(t * Mathf.PI);
+            cover.color = BerneoxPalette.Night.WithAlpha(1f - 0.85f * Mathf.SmoothStep(0f, 1f, t));
+            float lit = still ? 1f : Mathf.InverseLerp(0.7f, 1.4f, time);
+            name.color = Color.Lerp(BerneoxPalette.Flame, BerneoxPalette.Mist, lit).WithAlpha(lit);
+            line.color = BerneoxPalette.Mist.WithAlpha(still ? 1f : Mathf.InverseLerp(1.2f, 1.7f, time));
             yield return null;
         }
-        yield return Fade(cover, 0f, still ? 0.01f : 0.4f);
+        stage.FireLevel = 1f;
+        // Rebuilt by a touch or not, the page that is on screen now is the one that comes in.
+        contentGroup.blocksRaycasts = true;
+        const float fade = 0.35f;
+        for (float time = 0f; time < fade && !still; time += Time.unscaledDeltaTime)
+        {
+            group.alpha = 1f - time / fade;
+            contentGroup.alpha = time / fade;
+            yield return null;
+        }
+        contentGroup.alpha = 1f;
         Destroy(cover.gameObject);
     }
 
@@ -495,28 +380,6 @@ public sealed class BerneoxHubController : MonoBehaviour
         cover.rectTransform.Fill();
         return cover.gameObject.AddComponent<CanvasGroup>();
     }
-
-    private static IEnumerator Fade(CanvasGroup group, float target, float seconds)
-    {
-        float from = group.alpha;
-        for (float time = 0f; time < seconds; time += Time.unscaledDeltaTime)
-        {
-            group.alpha = Mathf.Lerp(from, target, time / seconds);
-            yield return null;
-        }
-        group.alpha = target;
-    }
-
-    // ---- Shared pieces -------------------------------------------------------------------
-
-    private void AddHeading(RectTransform parent, float top, string text) =>
-        BerneoxUi.CreateText(parent, text, text, 84, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(top, 96f, Margin, Margin);
-
-    private void AddSubheading(RectTransform parent, float top, string text) =>
-        BerneoxUi.CreateText(parent, text, text, 48, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(top, 62f, Margin, Margin);
-
-    private void AddParagraph(RectTransform parent, float top, float height, string text) =>
-        BerneoxUi.CreateText(parent, "Paragraph", text, 36, theme.Dim, TextAnchor.UpperLeft).rectTransform.Row(top, height, Margin, Margin);
 
     /// <summary>Full-width row inside the margins, measured up from the bottom edge.</summary>
     private static void PlaceRow(RectTransform rect, float bottom, float height)
