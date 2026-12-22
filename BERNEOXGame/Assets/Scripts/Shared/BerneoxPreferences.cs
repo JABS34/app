@@ -22,7 +22,7 @@ public static class BerneoxPreferences
         set => Save(ReducedMotionKey, value ? 1 : 0);
     }
 
-    /// <summary>Bigger letters where there is something to read, such as the questions of Trivia.</summary>
+    /// <summary>Bigger letters where there is something to read, such as in Trivia and ¿Qué prefieres?</summary>
     public static bool LargeText
     {
         get => PlayerPrefs.GetInt(LargeTextKey, 0) != 0;

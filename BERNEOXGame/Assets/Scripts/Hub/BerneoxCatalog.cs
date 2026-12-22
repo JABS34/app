@@ -43,6 +43,6 @@ public static class BerneoxCatalog
         new BerneoxGame("trivia", "Trivia", "Preguntas para aprender",
             "Siete temas, con respuesta explicada. Sin conexión.", "game_trivia", "Trivia", () => TriviaScreen.IsReady),
         new BerneoxGame("choices", "¿Qué prefieres?", "Decisiones para compartir",
-            "Elige entre dos opciones y comenta el resultado.", "game_choices")
+            "Dos opciones y ninguna mala. Sin conexión.", "game_choices", "Choices", () => ChoicesScreen.IsReady, "Prefieres")
     };
 }

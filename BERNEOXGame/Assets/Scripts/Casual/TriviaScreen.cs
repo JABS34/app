@@ -66,7 +66,7 @@ public sealed class TriviaScreen : CasualGameScreen
 
     protected override void BuildStart(RectTransform start)
     {
-        AddRule(start, 196f, "Elige la respuesta", "Diez preguntas al azar de siete temas.", Theme.AccentText, "game_trivia");
+        AddRule(start, 196f, "Elige la respuesta", "Diez preguntas al azar.", Theme.AccentText, "game_trivia");
         AddParagraph(start, 446f, 60f, "Las difíciles y las rachas dan más puntos.");
 
         AddHeading(start, 544f, "Reloj");

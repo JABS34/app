@@ -5,13 +5,14 @@ using System.Linq;
 using Berneox.Memory;
 using Berneox.Reflex;
 using Berneox.Survival;
+using Berneox.Choices;
 using Berneox.Trivia;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|tour|reflex|memory|trivia|soak|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|tour|reflex|memory|trivia|choices|soak|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -31,10 +32,10 @@ namespace Berneox.Playtest
             try
             {
                 // Even seeds of the portrait sessions use a short phone and the light theme.
-                bool small = seed % 2 == 0 && (session == "catalog" || session == "reflex" || session == "memory" || session == "trivia");
+                bool small = seed % 2 == 0 && (session == "catalog" || session == "reflex" || session == "memory" || session == "trivia" || session == "choices");
                 Screen.Resize(1080, small ? 1920 : 2340, small ? 0f : 90f);
                 BerneoxPreferences.DarkTheme = !small;
-                // The catalog is seen as in a release build, where Trivia only has reviewed questions.
+                // The catalog is seen as in a release build, where Trivia and ¿Qué prefieres? only have reviewed content.
                 UnityEngine.Debug.isDebugBuild = session != "catalog";
                 World.Boot("BERNEOXHub");
                 if (session == "catalog") Catalog();
@@ -43,6 +44,7 @@ namespace Berneox.Playtest
                 else if (session == "reflex") Reflex(seed);
                 else if (session == "memory") Memory();
                 else if (session == "trivia") Trivia();
+                else if (session == "choices") Choices();
                 else if (session == "tour") Tour();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else Soak();
@@ -83,7 +85,7 @@ namespace Berneox.Playtest
             player.Swipe("Memory", -500f); player.Tap("Trivia");
             Expect(Player.Shows("Jugar") == TriviaScreen.IsReady, "Trivia se ofrece solo con preguntas revisadas: " + (TriviaScreen.IsReady ? "sí" : "no"));
             player.Tap("¿Qué prefieres?");
-            Expect(!Player.Shows("Jugar"), "un juego en planes no ofrece Jugar");
+            Expect(Player.Shows("Jugar") == ChoicesScreen.IsReady, "¿Qué prefieres? se ofrece solo con decisiones revisadas: " + (ChoicesScreen.IsReady ? "sí" : "no"));
             Shoot("cat_3_en_planes");
             player.Tap("Perfil"); Shoot("cat_4_perfil");
             player.Tap("Reflex"); Shoot("cat_4_perfil_reflex");
@@ -341,6 +343,88 @@ namespace Berneox.Playtest
             {
                 player.Tap("Answer " + (game.RightAnswer + 1));
                 player.Tap(game.Index + 1 == game.Count ? "Ver resultados" : "Siguiente");
+            }
+            player.Wait(0.2f);
+        }
+
+        /// <summary>Rounds of ¿Qué prefieres? with every kind of answer, a whole subject, and the longest texts.</summary>
+        private static void Choices()
+        {
+            player.Wait(3f);
+            player.Tap("Memory"); player.Swipe("Memory", -500f); player.Tap("Trivia"); player.Tap("¿Qué prefieres?"); player.Tap("Jugar"); player.Wait(1f);
+            Expect(World.SceneName == "Choices", "Jugar abre ¿Qué prefieres?");
+            Shoot("choices_1_inicio");
+            player.Tap("Empezar"); player.Wait(0.5f);
+            ChoicesGame game = Rules<ChoicesScreen, ChoicesGame>();
+            string[] first = game.Turns.Select(t => t.Dilemma.id).ToArray();
+            Shoot("choices_2_decision");
+            player.Tap("Upper"); player.Wait(0.4f);
+            Expect(game.Turns[0].Chosen == game.Turns[0].Upper && Player.Reads(game.Turns[0].Chosen), "la elegida queda marcada");
+            Shoot("choices_3_elegida");
+            Expect(!Player.Shows("Lower"), "no se puede cambiar la elección");
+            player.Tap("Pause"); player.Wait(2f);
+            Expect(game.Index == 0, "la pausa no pasa a la siguiente");
+            player.Tap("Continuar"); player.Wait(1f);
+            Expect(game.Index == 1, "después llega otra decisión");
+            player.Tap("Lower"); player.Wait(0.4f); Shoot("choices_4_abajo"); player.Wait(0.7f);
+            player.Tap("Saltar"); player.Wait(0.8f);
+            Expect(game.Index == 3 && game.Turns[2].Choice == Choice.Skipped, "se puede saltar");
+            FinishRound(game);
+            Expect(game.Chosen == 9 && Player.Reads("Tus elecciones") && Player.Reads("Elegiste 9 y saltaste 1."), "aparece el resumen");
+            Shoot("choices_5_resumen");
+            Expect(ChoicesScreen.LoadRecords().rounds == 1, "la ronda queda contada");
+            player.Tap("Otra ronda"); player.Wait(0.3f);
+            game = Rules<ChoicesScreen, ChoicesGame>();
+            Expect(!game.Turns.Any(t => first.Contains(t.Dilemma.id)), "la segunda ronda no repite nada");
+            FinishRound(game);
+            Expect(Player.Reads("¿Coinciden con las de quien tienes al lado?"), "sin saltar ninguna cambia el resumen");
+
+            // A subject from the start to its end, and one round more.
+            Fingers.PressBack(); player.Wait(0.2f);
+            player.Tap("Comida"); Shoot("choices_6_tema");
+            for (int round = 0; round < 4; round++)
+            {
+                player.Tap(round == 0 ? "Empezar" : "Otra ronda"); player.Wait(0.3f);
+                game = Rules<ChoicesScreen, ChoicesGame>();
+                Expect(game.Turns.All(t => t.Dilemma.category == "comida"), "la ronda es solo de comida");
+                FinishRound(game);
+            }
+            Expect(ChoicesScreen.LoadRecords().completed[2] == 1, "el tema se completa una vez");
+
+            // Options with the greatest length that review.py admits.
+            const string words = "Encontrar extraordinarios laberintos subterráneos";
+            System.Collections.Generic.List<Dilemma> longest = Enumerable.Range(0, 150).Select(i => new Dilemma
+            {
+                id = "largo" + i, category = new[] { "superpoderes", "viajes", "comida", "imposibles", "vida" }[i % 5], first = words.Substring(0, 44), second = words.Substring(4, 44)
+            }).ToList();
+            System.Reflection.FieldInfo bank = typeof(ChoicesScreen).GetField("available", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            object real = bank.GetValue(null);
+            bank.SetValue(null, longest);
+            BerneoxPreferences.LargeText = true;
+            Fingers.PressBack(); player.Wait(0.2f);
+            player.Tap("Todos"); player.Tap("Empezar"); player.Wait(0.5f);
+            Shoot("choices_7_letra_grande");
+            game = Rules<ChoicesScreen, ChoicesGame>();
+            player.Tap("Lower"); player.Wait(0.4f); Shoot("choices_8_letra_grande_elegida"); player.Wait(0.7f);
+            player.Tap("Saltar"); player.Wait(0.8f);
+            FinishRound(game);
+            Shoot("choices_9_letra_grande_resumen");
+            bank.SetValue(null, real);
+            player.Tap("Otra ronda"); player.Wait(0.3f);
+            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(1f);
+            Expect(ChoicesScreen.LoadRecords().rounds == 7, "la ronda abandonada no cuenta");
+            Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con el juego elegido");
+            Shoot("choices_10_catalogo");
+            player.Tap("Perfil"); player.Tap("Prefieres"); Shoot("choices_11_perfil");
+            player.Tap("Ajustes"); player.Tap("Borrar mis récords"); player.Tap("Toca otra vez para borrarlos");
+            Expect(ChoicesScreen.LoadRecords().rounds == 0, "borrar los récords incluye ¿Qué prefieres?");
+        }
+        private static void FinishRound(ChoicesGame game)
+        {
+            while (!game.IsFinished)
+            {
+                player.Tap(game.Index % 2 == 0 ? "Upper" : "Lower");
+                player.Wait(0.9f);
             }
             player.Wait(0.2f);
         }

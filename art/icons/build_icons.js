@@ -36,6 +36,13 @@ const glyphs = {
   game_memory: `<rect x="7" y="15" width="25" height="35" rx="5" fill="#fff" transform="rotate(-9 19 32)"/><rect x="33" y="13" width="24" height="35" rx="5" ${line} transform="rotate(9 45 31)"/>`,
   game_trivia: `<path ${line} stroke-width="9" d="M20 21c0-8 5-13 13-13s13 5 13 12c0 10-13 10-13 21"/><circle cx="33" cy="55" r="5.5" fill="#fff"/>`,
   game_choices: `<path ${line} d="M32 58V38L14 24M32 38l18-14"/><path fill="#fff" d="M6 10l18 3L12 30zM58 10l-18 3 12 17z"/>`,
+  // Subjects of ¿Qué prefieres?
+  choice_all: '<circle cx="19" cy="19" r="12" fill="#fff"/><rect x="35" y="8" width="22" height="22" rx="5" fill="#fff"/><path fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M19 37l11 19H8z"/><path fill="#fff" d="M46 34l4 8 9 1-6 7 1 9-8-4-8 4 1-9-6-7 9-1z"/>',
+  choice_superpoderes: '<path fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round" d="M38 4L12 36h16l-5 24 28-34H34z"/>',
+  choice_viajes: `<circle cx="32" cy="32" r="25" ${line}/><path fill="#fff" fill-rule="evenodd" stroke="#fff" stroke-width="2" stroke-linejoin="round" d="M46 18L37 37 18 46l9-19zM32 28a4 4 0 1 0 .1 0z"/>`,
+  choice_comida: '<path fill="#fff" d="M32 19c-5-4-22-5-22 14 0 13 9 26 16 26 3 0 4-1 6-1s3 1 6 1c7 0 16-13 16-26 0-19-17-18-22-14z"/><path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" d="M32 16c0-5 2-9 6-11"/>',
+  choice_imposibles: `<path ${line} stroke-width="7" d="M32 32c-5-7-10-11-16-11a11 11 0 0 0 0 22c6 0 11-4 16-11s10-11 16-11a11 11 0 0 1 0 22c-6 0-11-4-16-11z"/>`,
+  choice_vida: `<path fill="#fff" d="M9 24h36v18c0 8-5 14-13 14H22C14 56 9 50 9 42z"/><path ${line} d="M46 29h4a7 7 0 0 1 0 15h-5"/><path ${line} stroke-width="5" d="M19 8c-3 4 3 5 0 9M32 8c-3 4 3 5 0 9"/>`,
   next: `<path ${line} stroke-width="8" d="M26 12l20 20-20 20"/>`,
   back: `<path ${line} stroke-width="8" d="M38 12L18 32l20 20"/>`,
   reflex_signal: '<path fill="#fff" fill-rule="evenodd" d="M32 2a30 30 0 1 0 0 60 30 30 0 0 0 0-60zm0 10a20 20 0 1 1 0 40 20 20 0 0 1 0-40z"/><circle cx="32" cy="32" r="12" fill="#fff"/>',

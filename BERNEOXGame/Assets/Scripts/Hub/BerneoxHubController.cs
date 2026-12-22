@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Berneox.Choices;
 using Berneox.Memory;
 using Berneox.Reflex;
 using Berneox.Trivia;
@@ -253,6 +254,7 @@ public sealed class BerneoxHubController : MonoBehaviour
         float top = profile.Id == "reflex" ? BuildReflexProfile(parent, 414f)
             : profile.Id == "memory" ? BuildMemoryProfile(parent, 414f)
             : profile.Id == "trivia" ? BuildTriviaProfile(parent, 414f)
+            : profile.Id == "choices" ? BuildChoicesProfile(parent, 414f)
             : BuildSurvivalProfile(parent, 414f);
         AddSubheading(parent, top, "COINS");
         AddParagraph(parent, top + 64f, 150f, "Aún no se pueden ganar. Serán monedas internas, sin canje por dinero, y llegarán cuando el servidor valide los resultados.");
@@ -332,6 +334,25 @@ public sealed class BerneoxHubController : MonoBehaviour
         return top + 40f;
     }
 
+    private float BuildChoicesProfile(RectTransform parent, float top)
+    {
+        ChoicesRecords records = ChoicesScreen.LoadRecords();
+        int completed = 0;
+        foreach (int times in records.completed) completed += times;
+        AddFigures(parent, top, records.rounds.ToString(), "Rondas terminadas", completed.ToString(), "Temas completados");
+        top += 244f;
+        AddSubheading(parent, top, "Decisiones vistas");
+        top += 76f;
+        for (int i = 0; i < DilemmaCategories.Count; i++)
+        {
+            int times = records.completed[i];
+            AddRecordRow(parent, ref top, DilemmaCategories.Names[i], ChoicesScreen.Progress(records, i),
+                times == 0 ? string.Empty : times == 1 ? "1 vez entero" : times + " veces entero", theme.Text);
+        }
+        AddParagraph(parent, top + 20f, 60f, "Lo que eliges no se guarda.");
+        return top + 110f;
+    }
+
     private static string Describe(MemorySizeRecord best) =>
         best.timesSolved == 0 ? "–" : MemoryScreen.Clock(best.bestMilliseconds) + ", " + MemoryScreen.Mistakes(best.fewestMistakes).ToLowerInvariant();
 
@@ -382,7 +403,7 @@ public sealed class BerneoxHubController : MonoBehaviour
         float top = 326f;
         AddToggle(parent, ref top, "Tema oscuro", "Descansa la vista de noche", BerneoxPreferences.DarkTheme, value => BerneoxPreferences.DarkTheme = value);
         AddToggle(parent, ref top, "Movimiento reducido", "Quita la entrada animada y los balanceos", BerneoxPreferences.ReducedMotion, value => BerneoxPreferences.ReducedMotion = value);
-        AddToggle(parent, ref top, "Letra grande", "En las preguntas de Trivia y sus respuestas", BerneoxPreferences.LargeText, value => BerneoxPreferences.LargeText = value);
+        AddToggle(parent, ref top, "Letra grande", "En Trivia y en ¿Qué prefieres?", BerneoxPreferences.LargeText, value => BerneoxPreferences.LargeText = value);
         AddToggle(parent, ref top, "Efectos de sonido", "Golpes, avisos y botones", BerneoxPreferences.Effects, value => BerneoxPreferences.Effects = value);
         AddToggle(parent, ref top, "Música y ambiente", "También los sonidos del bosque", BerneoxPreferences.Music, value => BerneoxPreferences.Music = value);
 
@@ -420,6 +441,7 @@ public sealed class BerneoxHubController : MonoBehaviour
             ReflexScreen.DeleteRecords();
             MemoryScreen.DeleteRecords();
             TriviaScreen.DeleteRecords();
+            ChoicesScreen.DeleteRecords();
         }
         confirmingReset = !confirmingReset;
         Rebuild();
