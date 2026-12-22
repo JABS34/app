@@ -1,0 +1,634 @@
+{
+  "questions": [
+    {
+      "id": "cultura-01",
+      "category": "cultura",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cuál es el océano más grande del mundo?",
+      "answers": [
+        "Pacífico",
+        "Atlántico",
+        "Índico",
+        "Ártico"
+      ],
+      "explanation": "Ocupa unos 163 millones de km² y contiene más de la mitad del agua libre de la Tierra.",
+      "source": "NOAA",
+      "url": "https://oceanservice.noaa.gov/facts/biggestocean.html",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "cultura-02",
+      "category": "cultura",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cuál es el país más grande del mundo por superficie?",
+      "answers": [
+        "Rusia",
+        "Canadá",
+        "China",
+        "Estados Unidos"
+      ],
+      "explanation": "Mide unos 17,1 millones de km². Canadá, el segundo, mide casi 10 millones.",
+      "source": "Nations Online Project",
+      "url": "https://www.nationsonline.org/oneworld/countries_by_area.htm",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "cultura-03",
+      "category": "cultura",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Cuál es la capital de Australia?",
+      "answers": [
+        "Canberra",
+        "Sídney",
+        "Melbourne",
+        "Perth"
+      ],
+      "explanation": "Se eligió un lugar nuevo porque Sídney y Melbourne competían por ser la capital.",
+      "source": "National Capital Authority (Australia)",
+      "url": "https://www.nca.gov.au/education/canberras-history/siting-and-naming-canberra",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "cultura-04",
+      "category": "cultura",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Quién escribió «Cien años de soledad»?",
+      "answers": [
+        "Gabriel García Márquez",
+        "Mario Vargas Llosa",
+        "Julio Cortázar",
+        "Isabel Allende"
+      ],
+      "explanation": "La novela se publicó en 1967. Su autor, colombiano, recibió el Nobel de Literatura en 1982.",
+      "source": "Premio Nobel",
+      "url": "https://www.nobelprize.org/prizes/literature/1982/press-release/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "cultura-05",
+      "category": "cultura",
+      "difficulty": 3,
+      "age": 13,
+      "question": "¿En qué ciudad está la sede central de la UNESCO?",
+      "answers": [
+        "París",
+        "Ginebra",
+        "Nueva York",
+        "Roma"
+      ],
+      "explanation": "Está en la plaza de Fontenoy. La UNESCO se ocupa de la educación, la ciencia y la cultura.",
+      "source": "UNESCO",
+      "url": "https://www.unesco.org/en/about-us/practical-info",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "tecnologia-01",
+      "category": "tecnologia",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Qué componente ejecuta las instrucciones de los programas?",
+      "answers": [
+        "El procesador (CPU)",
+        "El disco",
+        "La pantalla",
+        "La batería"
+      ],
+      "explanation": "La CPU lee cada instrucción de la memoria, la descifra, la ejecuta y guarda el resultado.",
+      "source": "Arm",
+      "url": "https://www.arm.com/glossary/cpu",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "tecnologia-02",
+      "category": "tecnologia",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cuántos bits tiene un byte?",
+      "answers": [
+        "8",
+        "4",
+        "10",
+        "16"
+      ],
+      "explanation": "Con 8 bits se pueden representar 256 valores distintos.",
+      "source": "NIST",
+      "url": "https://csrc.nist.gov/glossary/term/byte",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "tecnologia-03",
+      "category": "tecnologia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Quién inventó la World Wide Web?",
+      "answers": [
+        "Tim Berners-Lee",
+        "Bill Gates",
+        "Steve Jobs",
+        "Alan Turing"
+      ],
+      "explanation": "La propuso en 1989, cuando trabajaba en el CERN, para compartir información entre científicos.",
+      "source": "CERN",
+      "url": "https://home.cern/science/computing/the-birth-of-the-web/short-history-web/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "tecnologia-04",
+      "category": "tecnologia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Qué lenguaje da estructura al contenido de una página web?",
+      "answers": [
+        "HTML",
+        "CSS",
+        "SQL",
+        "Python"
+      ],
+      "explanation": "HTML marca qué es un título, un párrafo o un enlace. CSS decide su aspecto.",
+      "source": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/es/docs/Learn_web_development/Core/Structuring_content/Basic_HTML_syntax",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "tecnologia-05",
+      "category": "tecnologia",
+      "difficulty": 3,
+      "age": 13,
+      "question": "¿En qué año se envió el primer mensaje por ARPANET, la red anterior a internet?",
+      "answers": [
+        "1969",
+        "1959",
+        "1979",
+        "1989"
+      ],
+      "explanation": "Fue el 29 de octubre, desde la universidad UCLA. El sistema falló y solo llegaron dos letras: «LO».",
+      "source": "ICANN",
+      "url": "https://www.icann.org/en/blogs/details/the-first-message-transmission-29-10-2019-en",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "ciencia-01",
+      "category": "ciencia",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cuál es el planeta más grande del sistema solar?",
+      "answers": [
+        "Júpiter",
+        "Saturno",
+        "Neptuno",
+        "La Tierra"
+      ],
+      "explanation": "Tiene más del doble de masa que todos los demás planetas juntos.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/jupiter/jupiter-facts/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "ciencia-02",
+      "category": "ciencia",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Qué gas toman las plantas del aire para hacer la fotosíntesis?",
+      "answers": [
+        "Dióxido de carbono",
+        "Oxígeno",
+        "Nitrógeno",
+        "Helio"
+      ],
+      "explanation": "Con ese gas, agua y luz fabrican azúcares, y liberan oxígeno.",
+      "source": "National Geographic",
+      "url": "https://education.nationalgeographic.org/resource/photosynthesis/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "ciencia-03",
+      "category": "ciencia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Cuál es el símbolo químico del oro?",
+      "answers": [
+        "Au",
+        "Ag",
+        "Or",
+        "Go"
+      ],
+      "explanation": "Viene de «aurum», su nombre en latín. Ag es el símbolo de la plata.",
+      "source": "Royal Society of Chemistry",
+      "url": "https://periodic-table.rsc.org/element/79/gold",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "ciencia-04",
+      "category": "ciencia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Cuántos huesos suele tener una persona adulta?",
+      "answers": [
+        "206",
+        "106",
+        "306",
+        "406"
+      ],
+      "explanation": "Son 80 en el eje del cuerpo, como el cráneo y la columna, y 126 en las extremidades y sus uniones.",
+      "source": "Instituto Nacional del Cáncer (EE. UU.)",
+      "url": "https://training.seer.cancer.gov/anatomy/skeletal/divisions/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "ciencia-05",
+      "category": "ciencia",
+      "difficulty": 3,
+      "age": 13,
+      "question": "¿Qué unidad mide la cantidad de sustancia en el Sistema Internacional?",
+      "answers": [
+        "El mol",
+        "La candela",
+        "El kelvin",
+        "El pascal"
+      ],
+      "explanation": "Un mol contiene 6,02214076 × 10²³ entidades, como átomos o moléculas.",
+      "source": "BIPM",
+      "url": "https://www.bipm.org/en/si-base-units/mole",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "historia-01",
+      "category": "historia",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿En qué año llegó Cristóbal Colón a América por primera vez?",
+      "answers": [
+        "1492",
+        "1392",
+        "1592",
+        "1810"
+      ],
+      "explanation": "Su expedición llegó el 12 de octubre a una isla de las actuales Bahamas.",
+      "source": "Biblioteca del Congreso (EE. UU.)",
+      "url": "https://www.loc.gov/item/today-in-history/october-12/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "historia-02",
+      "category": "historia",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Qué civilización construyó Machu Picchu?",
+      "answers": [
+        "La inca",
+        "La maya",
+        "La azteca",
+        "La romana"
+      ],
+      "explanation": "Se construyó en el siglo XV, en los Andes del actual Perú, a 2430 metros de altitud.",
+      "source": "UNESCO",
+      "url": "https://whc.unesco.org/en/list/274/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "historia-03",
+      "category": "historia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿En qué año cayó el Muro de Berlín?",
+      "answers": [
+        "1989",
+        "1979",
+        "1991",
+        "1961"
+      ],
+      "explanation": "Se abrió la noche del 9 de noviembre. Había dividido la ciudad desde 1961.",
+      "source": "Ciudad de Berlín",
+      "url": "https://www.berlin.de/en/history/8482223-8619314-the-fall-of-the-wall-and-reunification.en.html",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "historia-04",
+      "category": "historia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Dónde empezó la Revolución Industrial?",
+      "answers": [
+        "En Gran Bretaña",
+        "En Francia",
+        "En Alemania",
+        "En Estados Unidos"
+      ],
+      "explanation": "Comenzó a mediados del siglo XVIII, con el algodón, el carbón y la máquina de vapor.",
+      "source": "National Geographic",
+      "url": "https://education.nationalgeographic.org/resource/industrialization-labor-and-life/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "historia-05",
+      "category": "historia",
+      "difficulty": 3,
+      "age": 13,
+      "question": "¿En qué año aceptó el rey Juan de Inglaterra la Carta Magna?",
+      "answers": [
+        "1215",
+        "1066",
+        "1314",
+        "1492"
+      ],
+      "explanation": "El acuerdo, que limitaba el poder del rey, se alcanzó el 15 de junio en Runnymede, cerca de Windsor.",
+      "source": "Archivos Nacionales (Reino Unido)",
+      "url": "https://www.nationalarchives.gov.uk/explore-the-collection/explore-by-time-period/medieval/magna-carta/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "entretenimiento-01",
+      "category": "entretenimiento",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cómo se llama el vaquero de «Toy Story»?",
+      "answers": [
+        "Woody",
+        "Buzz Lightyear",
+        "Rex",
+        "Slinky"
+      ],
+      "explanation": "Es el juguete favorito de Andy hasta que llega Buzz Lightyear. La película se estrenó en 1995.",
+      "source": "Pixar",
+      "url": "https://www.pixar.com/toy-story",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "entretenimiento-02",
+      "category": "entretenimiento",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cuántas cuerdas tiene una guitarra clásica?",
+      "answers": [
+        "6",
+        "4",
+        "5",
+        "8"
+      ],
+      "explanation": "Hacia 1600 llevaba cinco cuerdas dobles. La de seis simples se hizo popular en el siglo XIX.",
+      "source": "Yamaha",
+      "url": "https://www.yamaha.com/en/musical_instrument_guide/classical_guitar/structure/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "entretenimiento-03",
+      "category": "entretenimiento",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Qué estudio hizo la película «El viaje de Chihiro»?",
+      "answers": [
+        "Studio Ghibli",
+        "Pixar",
+        "Toei Animation",
+        "DreamWorks"
+      ],
+      "explanation": "La dirigió Hayao Miyazaki y ganó el Óscar a la mejor película de animación.",
+      "source": "British Film Institute",
+      "url": "https://www.bfi.org.uk/features/where-begin-with-studio-ghibli",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "entretenimiento-04",
+      "category": "entretenimiento",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Qué grupo grabó «Bohemian Rhapsody»?",
+      "answers": [
+        "Queen",
+        "The Beatles",
+        "Pink Floyd",
+        "ABBA"
+      ],
+      "explanation": "La escribió Freddie Mercury. Salió en 1975, en el disco «A Night at the Opera».",
+      "source": "Biblioteca del Congreso (EE. UU.)",
+      "url": "https://www.loc.gov/static/programs/national-recording-preservation-board/documents/Bohemian-Rhapsody_Breithaupt.pdf",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "entretenimiento-05",
+      "category": "entretenimiento",
+      "difficulty": 3,
+      "age": 13,
+      "question": "¿Qué hermanos proyectaron sus películas ante el público de París en diciembre de 1895?",
+      "answers": [
+        "Los Lumière",
+        "Los Pathé",
+        "Los Warner",
+        "Los Wright"
+      ],
+      "explanation": "Fue la primera sesión de pago de su cinematógrafo, el día 28 en el Grand Café.",
+      "source": "Institut Lumière",
+      "url": "https://www.institut-lumiere.org/musee-lumiere-fr",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "videojuegos-01",
+      "category": "videojuegos",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿De qué color es la gorra de Mario?",
+      "answers": [
+        "Roja",
+        "Verde",
+        "Azul",
+        "Amarilla"
+      ],
+      "explanation": "La gorra verde es la de su hermano Luigi.",
+      "source": "Nintendo",
+      "url": "https://mario.nintendo.com/ca/characters/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "videojuegos-02",
+      "category": "videojuegos",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿En qué juego caen piezas que hay que encajar para completar líneas?",
+      "answers": [
+        "Tetris",
+        "Pac-Man",
+        "Pong",
+        "Space Invaders"
+      ],
+      "explanation": "Lo creó Alekséi Pázhitnov en 1984.",
+      "source": "Tetris",
+      "url": "https://tetris.com/about",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "videojuegos-03",
+      "category": "videojuegos",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Qué estudio creó «Minecraft»?",
+      "answers": [
+        "Mojang",
+        "Epic Games",
+        "Rovio",
+        "Valve"
+      ],
+      "explanation": "Nació en Estocolmo. Microsoft anunció su compra en 2014 y hoy se llama Mojang Studios.",
+      "source": "Minecraft",
+      "url": "https://www.minecraft.net/en-us/article/meet-mojang-studios",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "videojuegos-04",
+      "category": "videojuegos",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Cómo se llama el héroe de «The Legend of Zelda: Breath of the Wild»?",
+      "answers": [
+        "Link",
+        "Zelda",
+        "Ganon",
+        "Mario"
+      ],
+      "explanation": "Zelda es la princesa. Link despierta sin memoria tras dormir cien años.",
+      "source": "Nintendo",
+      "url": "https://zelda.nintendo.com/breath-of-the-wild/features/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "videojuegos-05",
+      "category": "videojuegos",
+      "difficulty": 3,
+      "age": 13,
+      "question": "¿En qué año salió a la venta la primera PlayStation en Japón?",
+      "answers": [
+        "1994",
+        "1990",
+        "1997",
+        "2000"
+      ],
+      "explanation": "Fue el 3 de diciembre, a un precio de 39 800 yenes.",
+      "source": "Sony",
+      "url": "https://www.sony.com/en/SonyInfo/CorporateInfo/History/SonyHistory/2-09.html",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "deportes-01",
+      "category": "deportes",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cuántos jugadores, como máximo, puede tener en el campo un equipo de fútbol?",
+      "answers": [
+        "11",
+        "9",
+        "10",
+        "12"
+      ],
+      "explanation": "Uno de ellos es el portero. Con menos de siete, el partido no puede empezar ni seguir.",
+      "source": "IFAB",
+      "url": "https://www.theifab.com/laws/latest/the-players/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "deportes-02",
+      "category": "deportes",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cuántos aros tiene el símbolo olímpico?",
+      "answers": [
+        "5",
+        "4",
+        "6",
+        "7"
+      ],
+      "explanation": "Representan la unión de los cinco continentes. Ningún color corresponde a un continente concreto.",
+      "source": "Comité Olímpico Internacional",
+      "url": "https://www.olympics.com/ioc/faq/olympic-symbol-and-identity/what-is-the-meaning-of-the-olympic-rings",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "deportes-03",
+      "category": "deportes",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Cuántos kilómetros tiene, aproximadamente, un maratón?",
+      "answers": [
+        "42",
+        "21",
+        "35",
+        "50"
+      ],
+      "explanation": "Son exactamente 42,195 km, la distancia oficial desde 1921.",
+      "source": "World Athletics",
+      "url": "https://www.worldathletics.org/en/disciplines/road-running/marathon",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "deportes-04",
+      "category": "deportes",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Qué país ganó el primer Mundial masculino de fútbol, en 1930?",
+      "answers": [
+        "Uruguay",
+        "Argentina",
+        "Brasil",
+        "Italia"
+      ],
+      "explanation": "Jugaba en casa. Ganó la final a Argentina por 4 a 2, en Montevideo.",
+      "source": "FIFA",
+      "url": "https://www.fifa.com/en/tournaments/mens/worldcup/uruguay-1930",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "deportes-05",
+      "category": "deportes",
+      "difficulty": 3,
+      "age": 13,
+      "question": "¿A qué altura está la red en el voleibol masculino?",
+      "answers": [
+        "2,43 m",
+        "2,05 m",
+        "2,63 m",
+        "3,05 m"
+      ],
+      "explanation": "En el femenino está a 2,24 m. La altura se mide en el centro de la pista.",
+      "source": "FIVB",
+      "url": "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf",
+      "reviewer": "",
+      "reviewedOn": ""
+    }
+  ]
+}

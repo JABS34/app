@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Berneox.Memory;
 using Berneox.Reflex;
+using Berneox.Trivia;
 using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -37,6 +38,8 @@ public sealed class BerneoxHubController : MonoBehaviour
     private bool leaving;
     private bool skipOpening;
     private float tilesOffset;
+    private const float TileWidth = 304f;
+    private const float TileGap = 20f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState()
@@ -54,6 +57,7 @@ public sealed class BerneoxHubController : MonoBehaviour
         SurvivalSession.RecoverUnfinishedRun();
         BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f);
         profile = selected.IsPlayable ? selected : BerneoxCatalog.Games[0];
+        tilesOffset = OffsetToSee(selected);
 
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
         stage.Build();
@@ -167,10 +171,19 @@ public sealed class BerneoxHubController : MonoBehaviour
         PlaceRow(title.rectTransform, bottom, 112f);
     }
 
+    /// <summary>How far the list must move for a tile to be whole on the screen.</summary>
+    private static float OffsetToSee(BerneoxGame game)
+    {
+        int index = 0;
+        while (BerneoxCatalog.Games[index] != game) index++;
+        float end = Margin * 2f + (index + 1) * (TileWidth + TileGap) - TileGap;
+        return Mathf.Min(0f, 1080f - end);
+    }
+
     private void BuildTiles(RectTransform parent, float bottom, float height)
     {
-        const float width = 304f;
-        const float gap = 20f;
+        const float width = TileWidth;
+        const float gap = TileGap;
         RectTransform viewport = BerneoxUi.CreateRect(parent, "Catalog");
         PlaceRow(viewport, bottom, height);
         viewport.offsetMin = new Vector2(0f, viewport.offsetMin.y);
@@ -239,6 +252,7 @@ public sealed class BerneoxHubController : MonoBehaviour
         for (int i = 0; i < playable.Count; i++) AddTab(tabs, i, playable.Count, playable[i]);
         float top = profile.Id == "reflex" ? BuildReflexProfile(parent, 414f)
             : profile.Id == "memory" ? BuildMemoryProfile(parent, 414f)
+            : profile.Id == "trivia" ? BuildTriviaProfile(parent, 414f)
             : BuildSurvivalProfile(parent, 414f);
         AddSubheading(parent, top, "COINS");
         AddParagraph(parent, top + 64f, 150f, "Aún no se pueden ganar. Serán monedas internas, sin canje por dinero, y llegarán cuando el servidor valide los resultados.");
@@ -247,7 +261,7 @@ public sealed class BerneoxHubController : MonoBehaviour
     private void AddTab(RectTransform tabs, int column, int count, BerneoxGame game)
     {
         bool active = profile == game;
-        Button tab = BerneoxUi.CreateButton(tabs, game.Title, active ? theme.Selected : theme.Raised, active ? theme.Text : theme.Dim, () =>
+        Button tab = BerneoxUi.CreateButton(tabs, game.ShortTitle, active ? theme.Selected : theme.Raised, active ? theme.Text : theme.Dim, () =>
         {
             profile = game;
             Rebuild();
@@ -301,14 +315,31 @@ public sealed class BerneoxHubController : MonoBehaviour
         return top + 40f;
     }
 
+    private float BuildTriviaProfile(RectTransform parent, float top)
+    {
+        TriviaRecords records = TriviaScreen.LoadRecords();
+        AddFigures(parent, top, records.bestTimedScore.ToString(), "Récord con tiempo", records.bestRelaxedScore.ToString(), "Récord sin tiempo",
+            records.bestStreak.ToString(), "Mejor racha");
+        top += 244f;
+        AddSubheading(parent, top, "Aciertos por tema");
+        top += 76f;
+        for (int i = 0; i < TriviaCategories.Count; i++)
+        {
+            int asked = records.asked[i];
+            AddRecordRow(parent, ref top, TriviaCategories.Names[i], asked == 0 ? "–" : records.hits[i] + " de " + asked,
+                asked == 0 ? string.Empty : Mathf.RoundToInt(records.hits[i] * 100f / asked) + " %", theme.Text);
+        }
+        return top + 40f;
+    }
+
     private static string Describe(MemorySizeRecord best) =>
         best.timesSolved == 0 ? "–" : MemoryScreen.Clock(best.bestMilliseconds) + ", " + MemoryScreen.Mistakes(best.fewestMistakes).ToLowerInvariant();
 
     private void AddRecordRow(RectTransform parent, ref float top, string name, string first, string second, Color ink)
     {
-        BerneoxUi.CreateText(parent, "Name", name, 40, ink, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(top, 72f, Margin, 760f);
-        BerneoxUi.CreateText(parent, "First", first, 38, ink).rectTransform.Row(top, 72f, 330f, 400f);
-        BerneoxUi.CreateText(parent, "Second", second, 38, ink).rectTransform.Row(top, 72f, 700f, 40f);
+        BerneoxUi.CreateText(parent, "Name", name, 40, ink, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(top, 72f, Margin, 670f);
+        BerneoxUi.CreateText(parent, "First", first, 38, ink).rectTransform.Row(top, 72f, 420f, 350f);
+        BerneoxUi.CreateText(parent, "Second", second, 38, ink).rectTransform.Row(top, 72f, 740f, 40f);
         top += 72f;
     }
 
@@ -351,6 +382,7 @@ public sealed class BerneoxHubController : MonoBehaviour
         float top = 326f;
         AddToggle(parent, ref top, "Tema oscuro", "Descansa la vista de noche", BerneoxPreferences.DarkTheme, value => BerneoxPreferences.DarkTheme = value);
         AddToggle(parent, ref top, "Movimiento reducido", "Quita la entrada animada y los balanceos", BerneoxPreferences.ReducedMotion, value => BerneoxPreferences.ReducedMotion = value);
+        AddToggle(parent, ref top, "Letra grande", "En las preguntas de Trivia y sus respuestas", BerneoxPreferences.LargeText, value => BerneoxPreferences.LargeText = value);
         AddToggle(parent, ref top, "Efectos de sonido", "Golpes, avisos y botones", BerneoxPreferences.Effects, value => BerneoxPreferences.Effects = value);
         AddToggle(parent, ref top, "Música y ambiente", "También los sonidos del bosque", BerneoxPreferences.Music, value => BerneoxPreferences.Music = value);
 
@@ -387,6 +419,7 @@ public sealed class BerneoxHubController : MonoBehaviour
             SurvivalSession.DeleteRecords();
             ReflexScreen.DeleteRecords();
             MemoryScreen.DeleteRecords();
+            TriviaScreen.DeleteRecords();
         }
         confirmingReset = !confirmingReset;
         Rebuild();

@@ -5,12 +5,13 @@ using System.Linq;
 using Berneox.Memory;
 using Berneox.Reflex;
 using Berneox.Survival;
+using Berneox.Trivia;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|reflex|memory|soak|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|reflex|memory|trivia|soak|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -30,15 +31,18 @@ namespace Berneox.Playtest
             try
             {
                 // Even seeds of the portrait sessions use a short phone and the light theme.
-                bool small = seed % 2 == 0 && (session == "catalog" || session == "reflex" || session == "memory");
+                bool small = seed % 2 == 0 && (session == "catalog" || session == "reflex" || session == "memory" || session == "trivia");
                 Screen.Resize(1080, small ? 1920 : 2340, small ? 0f : 90f);
                 BerneoxPreferences.DarkTheme = !small;
+                // The catalog is seen as in a release build, where Trivia only has reviewed questions.
+                UnityEngine.Debug.isDebugBuild = session != "catalog";
                 World.Boot("BERNEOXHub");
                 if (session == "catalog") Catalog();
                 else if (session == "run") Run();
                 else if (session == "cases") Cases();
                 else if (session == "reflex") Reflex(seed);
                 else if (session == "memory") Memory();
+                else if (session == "trivia") Trivia();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else Soak();
             }
@@ -76,6 +80,8 @@ namespace Berneox.Playtest
             foreach (string game in new[] { "Reflex", "Memory" }) player.Tap(game);
             Expect(Player.Shows("Jugar"), "Memory ofrece Jugar");
             player.Swipe("Memory", -500f); player.Tap("Trivia");
+            Expect(Player.Shows("Jugar") == TriviaScreen.IsReady, "Trivia se ofrece solo con preguntas revisadas: " + (TriviaScreen.IsReady ? "sí" : "no"));
+            player.Tap("¿Qué prefieres?");
             Expect(!Player.Shows("Jugar"), "un juego en planes no ofrece Jugar");
             Shoot("cat_3_en_planes");
             player.Tap("Perfil"); Shoot("cat_4_perfil");
@@ -172,7 +178,7 @@ namespace Berneox.Playtest
             Expect(World.SceneName == "Memory", "Jugar abre Memory");
             Shoot("memory_1_inicio");
             player.Tap("Empezar"); player.Wait(2f);
-            MemoryGame game = MemoryRules();
+            MemoryGame game = Rules<MemoryScreen, MemoryGame>();
             Expect(game.Elapsed == 0.0, "el reloj espera a la primera carta");
             Shoot("memory_2_nivel_1");
 
@@ -198,13 +204,13 @@ namespace Berneox.Playtest
             for (int level = 2; level <= 5; level++)
             {
                 player.Tap("Siguiente nivel"); player.Wait(0.3f);
-                game = MemoryRules();
+                game = Rules<MemoryScreen, MemoryGame>();
                 Expect(game.Level == level && !game.Limit.HasValue, "nivel " + level + ", tablero de " + game.Size);
                 SolveMemory(game, level == 5);
                 player.Wait(1.5f);
             }
             player.Tap("Siguiente nivel"); player.Wait(0.3f);
-            game = MemoryRules();
+            game = Rules<MemoryScreen, MemoryGame>();
             Expect(game.Level == 6 && game.Limit == 42.0, "el nivel 6 tiene 42 segundos");
             player.Tap("Card 1"); player.Wait(35f);
             Shoot("memory_8_pocos_segundos");
@@ -213,7 +219,7 @@ namespace Berneox.Playtest
             Shoot("memory_9_sin_tiempo");
             Expect(MemoryScreen.LoadRecords().timed.highestLevel == 5, "un nivel perdido no cuenta");
             player.Tap("Repetir nivel"); player.Wait(0.3f);
-            SolveMemory(MemoryRules());
+            SolveMemory(Rules<MemoryScreen, MemoryGame>());
             player.Wait(1.5f);
             Expect(MemoryScreen.LoadRecords().timed.highestLevel == 6, "el nivel 6 queda guardado");
             Shoot("memory_10_resultado_con_limite");
@@ -225,9 +231,9 @@ namespace Berneox.Playtest
             BerneoxPreferences.ReducedMotion = true;
             player.Tap("Empezar"); player.Wait(0.3f);
             player.Tap("Card 1");
-            Expect(MemoryRules()[0] == MemoryCard.Up && CardWidths().All(w => w == 1f), "con movimiento reducido la carta no gira");
+            Expect(Rules<MemoryScreen, MemoryGame>()[0] == MemoryCard.Up && CardWidths().All(w => w == 1f), "con movimiento reducido la carta no gira");
             player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Cancelar");
-            player.Tap("Continuar"); SolveMemory(MemoryRules()); player.Wait(1.5f);
+            player.Tap("Continuar"); SolveMemory(Rules<MemoryScreen, MemoryGame>()); player.Wait(1.5f);
             player.Tap("Volver al catálogo"); player.Wait(1f);
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Memory elegido");
             Shoot("memory_12_catalogo");
@@ -235,8 +241,6 @@ namespace Berneox.Playtest
             player.Tap("Ajustes"); player.Tap("Borrar mis récords"); player.Tap("Toca otra vez para borrarlos");
             Expect(MemoryScreen.LoadRecords().timed.highestLevel == 0, "borrar los récords incluye Memory");
         }
-        private static MemoryGame MemoryRules() => (MemoryGame)typeof(MemoryScreen).GetField("game", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-            .GetValue(UnityEngine.Object.FindAnyObjectByType<MemoryScreen>());
         private static void SolveMemory(MemoryGame game, bool shoot = false)
         {
             for (int i = 0; i < game.Size.Cards; i++)
@@ -254,6 +258,91 @@ namespace Berneox.Playtest
         private static int CardsInSight() => CardBodies().Count();
         private static System.Collections.Generic.IEnumerable<float> CardWidths() => CardBodies().Select(b => b.localScale.x);
 
+        /// <summary>A game of Trivia with every kind of answer, two more to look for repeated questions, and the longest texts.</summary>
+        private static void Trivia()
+        {
+            player.Wait(3f);
+            player.Tap("Memory"); player.Swipe("Memory", -500f); player.Tap("Trivia"); player.Tap("Jugar"); player.Wait(1f);
+            Expect(World.SceneName == "Trivia", "Jugar abre Trivia");
+            Shoot("trivia_1_inicio");
+            player.Tap("Empezar"); player.Wait(0.5f);
+            TriviaGame game = Rules<TriviaScreen, TriviaGame>();
+            string[] first = game.Questions.Select(q => q.id).ToArray();
+            Shoot("trivia_2_pregunta");
+            player.Tap("Pause");
+            double stopped = game.SecondsLeft;
+            player.Wait(3f);
+            Expect(game.SecondsLeft == stopped && !Player.Shows("Answer 1") && !Player.Reads(game.Question.question), "la pausa detiene el reloj y esconde la pregunta");
+            player.Tap("Continuar");
+            player.Tap("Answer " + (game.RightAnswer + 1));
+            Expect(game.Score == 100 && Player.Reads("¡Correcto! +100 puntos") && Player.Reads(game.Question.explanation), "un acierto suma y se explica");
+            Shoot("trivia_3_acierto");
+            Expect(!Player.Shows("Answer 1"), "no se puede cambiar la respuesta");
+            player.Tap("Siguiente");
+            player.Tap("Answer " + ((game.RightAnswer + 1) % 4 + 1));
+            Expect(game.Score == 100 && Player.Reads("No es correcto"), "un fallo no suma");
+            Shoot("trivia_4_fallo");
+            player.Tap("Siguiente"); player.Wait(16f); Shoot("trivia_5_pocos_segundos"); player.Wait(4.5f);
+            Expect(game.Phase == TriviaPhase.Explaining && Player.Reads("Se acabó el tiempo"), "sin tiempo se pasa a la explicación");
+            Shoot("trivia_6_sin_tiempo");
+            player.Tap("Siguiente");
+            FinishTrivia(game);
+            Expect(game.Hits == 8 && Player.Reads("8 de 10 aciertos"), "aparecen los resultados: " + game.Score + " puntos");
+            Shoot("trivia_7_resultados");
+            TriviaRecords saved = TriviaScreen.LoadRecords();
+            Expect(saved.bestTimedScore == game.Score && saved.asked.Sum() == 10, "el récord queda guardado");
+
+            string[][] later = new string[2][];
+            for (int i = 0; i < 2; i++)
+            {
+                player.Tap("Jugar otra vez"); player.Wait(0.3f);
+                game = Rules<TriviaScreen, TriviaGame>();
+                later[i] = game.Questions.Select(q => q.id).ToArray();
+                FinishTrivia(game);
+            }
+            Expect(first.Concat(later[0]).Concat(later[1]).Distinct().Count() == 30, "tres partidas seguidas no repiten ninguna pregunta");
+            Expect(game.Score == 1750, "todo bien son 1750 puntos");
+            Shoot("trivia_8_record");
+
+            // A bank whose texts all have the greatest length that review.py admits.
+            string words = "Nombre muy largo que ocupa mucho espacio para comprobar que cabe entero en la pantalla sin cortarse nunca y sin salirse";
+            System.Collections.Generic.List<TriviaQuestion> longest = Enumerable.Range(0, 30).Select(i => new TriviaQuestion
+            {
+                id = "largo" + i, category = i % 2 == 0 ? "entretenimiento" : "cultura", difficulty = i < 12 ? 1 : i < 24 ? 2 : 3,
+                question = "¿" + words.Substring(0, 88) + "?", explanation = words.Substring(0, 110),
+                answers = Enumerable.Range(0, 4).Select(a => words.Substring(a * 7, 27) + a).ToArray()
+            }).ToList();
+            System.Reflection.FieldInfo bank = typeof(TriviaScreen).GetField("available", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            object real = bank.GetValue(null);
+            bank.SetValue(null, longest);
+            BerneoxPreferences.LargeText = true;
+            Fingers.PressBack(); player.Wait(0.2f);
+            player.Tap("Sin tiempo"); player.Tap("Empezar"); player.Wait(30f);
+            game = Rules<TriviaScreen, TriviaGame>();
+            Expect(game.Phase == TriviaPhase.Asking, "sin tiempo se puede pensar");
+            Shoot("trivia_9_letra_grande");
+            player.Tap("Answer " + ((game.RightAnswer + 1) % 4 + 1)); Shoot("trivia_10_letra_grande_fallo");
+            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(1f);
+            bank.SetValue(null, real);
+            Expect(TriviaScreen.LoadRecords().gamesPlayed == 3, "la partida abandonada no cuenta");
+            Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Trivia elegido");
+            Shoot("trivia_11_catalogo");
+            player.Tap("Trivia");
+            player.Tap("Perfil"); Shoot("trivia_12_perfil");
+            player.Tap("Ajustes"); Shoot("trivia_13_ajustes");
+            player.Tap("Borrar mis récords"); player.Tap("Toca otra vez para borrarlos");
+            Expect(TriviaScreen.LoadRecords().gamesPlayed == 0, "borrar los récords incluye Trivia");
+        }
+        private static void FinishTrivia(TriviaGame game)
+        {
+            while (game.Phase != TriviaPhase.Finished)
+            {
+                player.Tap("Answer " + (game.RightAnswer + 1));
+                player.Tap(game.Index + 1 == game.Count ? "Ver resultados" : "Siguiente");
+            }
+            player.Wait(0.2f);
+        }
+
         /// <summary>Two games of Reflex: one played well with pauses in between, one left without touching.</summary>
         private static void Reflex(int seed)
         {
@@ -262,7 +351,7 @@ namespace Berneox.Playtest
             Expect(World.SceneName == "Reflex", "Jugar abre Reflex");
             Shoot("reflex_1_inicio");
             player.Tap("Empezar");
-            ReflexGame game = Rules();
+            ReflexGame game = Rules<ReflexScreen, ReflexGame>();
             Expect(UntilWave(game) >= 0, "aparece la primera señal");
             Shoot("reflex_2_senal");
             Expect(Icons() == 1, "se ve un solo símbolo");
@@ -301,13 +390,13 @@ namespace Berneox.Playtest
 
             Fingers.PressBack(); player.Wait(0.1f);
             player.Tap("Tranquilo"); player.Tap("Empezar");
-            game = Rules();
+            game = Rules<ReflexScreen, ReflexGame>();
             Expect(game.Mode == ReflexMode.Calm, "el ritmo elegido se aplica");
             player.Tap("Cell " + (UntilWave(game) + 1));
             player.Tap("Pause"); player.Tap("Salir al catálogo"); Shoot("reflex_9_confirmar"); player.Tap("Cancelar");
             player.Tap("Empezar de nuevo"); player.Tap("Aceptar");
             Expect(ReflexScreen.LoadRecords().calm.gamesPlayed == 1, "la partida abandonada también cuenta");
-            game = Rules();
+            game = Rules<ReflexScreen, ReflexGame>();
             while (game.Phase != ReflexPhase.Finished) player.Wait(0.1f);
             player.Wait(1.5f);
             Expect(game.Score == 0 && Player.Shows("Jugar otra vez"), "sin tocar nada la partida acaba sola");
@@ -317,8 +406,10 @@ namespace Berneox.Playtest
             Shoot("reflex_11_catalogo");
             player.Tap("Perfil"); Shoot("reflex_12_perfil");
         }
-        private static ReflexGame Rules() => (ReflexGame)typeof(ReflexScreen).GetField("game", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-            .GetValue(UnityEngine.Object.FindAnyObjectByType<ReflexScreen>());
+        /// <summary>The rules behind a quick game, to know what the simulated player should do.</summary>
+        private static TGame Rules<TScreen, TGame>() where TScreen : MonoBehaviour => (TGame)typeof(TScreen)
+            .GetField("game", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+            .GetValue(UnityEngine.Object.FindAnyObjectByType<TScreen>());
         private static int SignalCell(ReflexGame game) => Enumerable.Range(0, ReflexGame.CellCount).FirstOrDefault(i => game[i] == ReflexSymbol.Signal, -1);
         private static int UntilWave(ReflexGame game)
         {

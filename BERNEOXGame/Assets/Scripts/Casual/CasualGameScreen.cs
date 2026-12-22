@@ -124,10 +124,10 @@ public abstract class CasualGameScreen : MonoBehaviour
     }
 
     /// <summary>Call when the rules say that the game is over.</summary>
-    protected void Finish()
+    protected void Finish(float delay = ResultsDelay)
     {
         stage = Stage.Ending;
-        resultsAt = Time.unscaledTime + ResultsDelay;
+        resultsAt = Time.unscaledTime + delay;
     }
 
     protected void Leave() => SceneManager.LoadScene(HubScene);

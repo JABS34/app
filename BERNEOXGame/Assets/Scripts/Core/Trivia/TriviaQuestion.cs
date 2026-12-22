@@ -1,0 +1,41 @@
+using System;
+
+namespace Berneox.Trivia
+{
+    /// <summary>A question as questions.json keeps it. The first answer is the right one.</summary>
+    [Serializable]
+    public sealed class TriviaQuestion
+    {
+        public string id;
+        public string category;
+        /// <summary>1 easy, 2 medium, 3 hard.</summary>
+        public int difficulty;
+        /// <summary>Recommended from this age.</summary>
+        public int age;
+        public string question;
+        public string[] answers;
+        public string explanation;
+        public string source;
+        public string url;
+        /// <summary>Person who checked it. Empty while it is a draft.</summary>
+        public string reviewer;
+        public string reviewedOn;
+
+        public bool IsReviewed => !string.IsNullOrEmpty(source) && !string.IsNullOrEmpty(reviewer) && !string.IsNullOrEmpty(reviewedOn);
+    }
+
+    [Serializable]
+    public sealed class TriviaBank
+    {
+        public TriviaQuestion[] questions = new TriviaQuestion[0];
+    }
+
+    public static class TriviaCategories
+    {
+        private static readonly string[] Ids = { "cultura", "tecnologia", "ciencia", "historia", "entretenimiento", "videojuegos", "deportes" };
+        public static readonly string[] Names = { "Cultura general", "Tecnología", "Ciencia", "Historia", "Entretenimiento", "Videojuegos", "Deportes" };
+
+        public static int Count => Ids.Length;
+        public static int IndexOf(string id) => Array.IndexOf(Ids, id);
+    }
+}
