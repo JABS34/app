@@ -19,7 +19,8 @@ public enum BuildState
 /// <summary>Build mode: a ghost ahead of the player that snaps to the yard's grid.</summary>
 public sealed class PrototypeShelterBuilder : MonoBehaviour
 {
-    private const float GhostDistance = 3f;
+    private const float GhostDistance = 2f;
+    private const float TurnMargin = 1.25f;
     private const float PinRelease = 3.5f;
     private static readonly Collider[] Overlaps = new Collider[24];
 
@@ -32,10 +33,9 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
     private bool ghostIsValid;
     private ShelterSlot slot;
     private int quarterTurns;
+    private bool facesAlongX;
     private Vector3? pinnedPoint;
     private Vector3 pinnedFrom;
-    private Renderer[] hiddenRoof;
-    private ShelterSlot hiddenRoofSlot;
 
     public bool IsBuilding { get; private set; }
     public ShelterPieceType Selected { get; private set; } = ShelterPieceType.Wall;
@@ -98,7 +98,6 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         session.Backpack.TrySpend(definition.Costs);
         CreatePiece(Selected, slot);
         pinnedPoint = null;
-        session.ShowMessage(definition.Name + " lista");
         return true;
     }
 
@@ -128,7 +127,6 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         Dictionary<ShelterSlot, PrototypeShelterPiece> pieces = type == ShelterPieceType.Door ? doors : structures;
         if (!pieces.TryGetValue(at, out PrototypeShelterPiece piece)) return;
         pieces.Remove(at);
-        if (hiddenRoof != null && type == ShelterPieceType.Roof && hiddenRoofSlot.Equals(at)) hiddenRoof = null;
         Destroy(piece.gameObject);
     }
 
@@ -136,7 +134,6 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
     {
         SurvivalSession session = SurvivalSession.Current;
         if (session == null || Time.timeScale <= 0f) return;
-        RevealPlayerUnderRoof(session.Player.transform.position);
         if (!IsBuilding) return;
         if (session.Horde.HordeActive || !session.Player.IsAlive)
         {
@@ -155,7 +152,16 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         Transform player = session.Player.transform;
         if (pinnedPoint.HasValue && (player.position - pinnedFrom).sqrMagnitude > PinRelease * PinRelease) pinnedPoint = null;
         Vector3 aim = pinnedPoint ?? player.position + player.forward * GhostDistance;
-        slot = grid.Snap(Selected, aim.x, aim.z, quarterTurns);
+        // Pieces cross the way the survivor looks; the margin keeps them from flickering on diagonals.
+        float along = Mathf.Abs(player.forward.x), across = Mathf.Abs(player.forward.z);
+        if (facesAlongX ? across > along * TurnMargin : along > across * TurnMargin) facesAlongX = !facesAlongX;
+        slot = grid.Snap(Selected, aim.x, aim.z, quarterTurns + (facesAlongX ? 1 : 0));
+        if (Selected == ShelterPieceType.Roof && !pinnedPoint.HasValue && grid.Check(Selected, slot) != PlacementCheck.Valid)
+        {
+            // Inside a finished room the roof goes overhead, not over the next cell.
+            ShelterSlot overhead = grid.Snap(Selected, player.position.x, player.position.z, 0);
+            if (grid.Check(Selected, overhead) == PlacementCheck.Valid) slot = overhead;
+        }
 
         switch (grid.Check(Selected, slot))
         {
@@ -234,26 +240,21 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         (type == ShelterPieceType.Door ? doors : structures)[at] = piece;
     }
 
-    /// <summary>The camera hangs above the player, so the roof over their head must not hide them.</summary>
-    private void RevealPlayerUnderRoof(Vector3 position)
+    /// <summary>The roof overhead and the pieces between the camera and the survivor leave only their shadow.</summary>
+    private void LateUpdate()
     {
-        ShelterSlot cell = grid.Snap(ShelterPieceType.Roof, position.x, position.z, 0);
-        bool covered = structures.TryGetValue(cell, out PrototypeShelterPiece roof);
-        if (hiddenRoof != null && covered && hiddenRoofSlot.Equals(cell)) return;
-        if (hiddenRoof != null) SetShadowOnly(hiddenRoof, false);
-        hiddenRoof = null;
-        if (!covered) return;
-        hiddenRoof = roof.GetComponentsInChildren<Renderer>();
-        hiddenRoofSlot = cell;
-        SetShadowOnly(hiddenRoof, true);
+        SurvivalSession session = SurvivalSession.Current;
+        Camera view = Camera.main;
+        if (session == null || view == null || PieceCount == 0) return;
+        Vector3 player = session.Player.transform.position;
+        Vector3 path = player - view.transform.position;
+        Ray sight = new Ray(view.transform.position, path);
+        foreach (PrototypeShelterPiece piece in structures.Values)
+            piece.SetSeeThrough(piece.Covers(sight, path.magnitude, player));
+        foreach (PrototypeShelterPiece piece in doors.Values)
+            piece.SetSeeThrough(piece.Covers(sight, path.magnitude, player));
     }
 
-    private static void SetShadowOnly(Renderer[] renderers, bool value)
-    {
-        foreach (Renderer item in renderers)
-            if (item != null)
-                item.shadowCastingMode = value ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
-    }
 
     private void ReadWorldTap()
     {

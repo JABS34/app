@@ -1,10 +1,14 @@
 using Berneox.Survival;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>A piece the player built. It can be damaged, repaired and, when it is a door, opened.</summary>
 public sealed class PrototypeShelterPiece : SurvivalInteractable
 {
     private const float DoorSwingSpeed = 260f;
+    private const float OpenAngle = 100f;
+    private const float SightMargin = 0.2f;
+    private const float ShakeSeconds = 0.22f;
     private const float BarWidth = 1.1f;
 
     private PrototypeShelterBuilder owner;
@@ -13,6 +17,10 @@ public sealed class PrototypeShelterPiece : SurvivalInteractable
     private Transform bar;
     private Transform barFill;
     private float shakeUntil;
+    private bool shaking;
+    private Renderer[] parts;
+    private Bounds space;
+    private bool seeThrough;
     private float doorAngle;
     private Transform visuals;
 
@@ -38,6 +46,31 @@ public sealed class PrototypeShelterPiece : SurvivalInteractable
         CurrentHealth = definition.Health;
         visuals = visualRoot;
         hinge = doorHinge;
+        parts = visualRoot.GetComponentsInChildren<Renderer>();
+        space = new Bounds(transform.position, Vector3.zero);
+        foreach (Bounds solid in ShelterShapes.Solids(type))
+        {
+            // Pieces only turn in right angles, so the rotated box still follows the axes.
+            Vector3 size = transform.rotation * solid.size;
+            space.Encapsulate(new Bounds(transform.TransformPoint(solid.center),
+                new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z))));
+        }
+        space.Expand(SightMargin);
+    }
+
+    /// <summary>Whether this piece hides the survivor from the camera.</summary>
+    public bool Covers(Ray sight, float distance, Vector3 player)
+    {
+        if (PieceType == ShelterPieceType.Roof && player.x > space.min.x && player.x < space.max.x
+            && player.z > space.min.z && player.z < space.max.z) return true;
+        return space.IntersectRay(sight, out float hit) && hit < distance;
+    }
+
+    public void SetSeeThrough(bool value)
+    {
+        if (value == seeThrough) return;
+        seeThrough = value;
+        foreach (Renderer part in parts) part.shadowCastingMode = value ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
     }
 
     public override bool IsAvailable(SurvivalSession session) =>
@@ -67,20 +100,27 @@ public sealed class PrototypeShelterPiece : SurvivalInteractable
     {
         if (damage <= 0f || CurrentHealth <= 0f) return;
         CurrentHealth = Mathf.Max(0f, CurrentHealth - damage);
-        shakeUntil = Time.time + 0.22f;
+        shakeUntil = Time.time + ShakeSeconds;
+        shaking = true;
         RefreshBar();
         if (CurrentHealth <= 0f) owner.Demolish(this);
     }
 
     private void LateUpdate()
     {
-        if (hinge != null)
+        float swing = IsOpen ? OpenAngle : 0f;
+        // A resting door must not move its collider every frame.
+        if (hinge != null && doorAngle != swing)
         {
-            doorAngle = Mathf.MoveTowards(doorAngle, IsOpen ? 100f : 0f, DoorSwingSpeed * Time.deltaTime);
+            doorAngle = Mathf.MoveTowards(doorAngle, swing, DoorSwingSpeed * Time.deltaTime);
             hinge.localRotation = Quaternion.Euler(0f, doorAngle, 0f);
         }
-        float shake = shakeUntil > Time.time ? (shakeUntil - Time.time) / 0.22f * 0.05f : 0f;
-        visuals.localPosition = new Vector3(0f, 0f, shake > 0f ? Mathf.Sin(Time.time * 80f) * shake : 0f);
+        if (shaking)
+        {
+            float shake = Mathf.Max(0f, shakeUntil - Time.time) / ShakeSeconds * 0.05f;
+            shaking = shake > 0f;
+            visuals.localPosition = new Vector3(0f, 0f, Mathf.Sin(Time.time * 80f) * shake);
+        }
         if (bar == null || !bar.gameObject.activeSelf) return;
         Camera view = Camera.main;
         if (view != null) bar.rotation = Quaternion.LookRotation(bar.position - view.transform.position, Vector3.up);

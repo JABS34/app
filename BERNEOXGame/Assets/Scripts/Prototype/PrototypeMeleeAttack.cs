@@ -25,6 +25,9 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     /// <summary>0 right after a blow, 1 when the next one is ready.</summary>
     public float Readiness => Mathf.Clamp01(1f - (nextAttackTime - Time.time) / Stats.Cooldown);
 
+    /// <summary>True from the start of a blow until it lands: the body holds its aim meanwhile.</summary>
+    public bool IsStriking => strikeAt >= 0f;
+
     public event Action Attacked;
     public event Action<int> HitConfirmed;
     public event Action EquipmentChanged;

@@ -15,14 +15,14 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.072, g: 0.092, b: 0.165, a: 1}
+  m_FogColor: {r: 0.1, g: 0.12, b: 0.22, a: 1}
   m_FogMode: 1
   m_FogDensity: 0.01
-  m_LinearFogStart: 18
-  m_LinearFogEnd: 78
-  m_AmbientSkyColor: {r: 0.27, g: 0.32, b: 0.5, a: 1}
-  m_AmbientEquatorColor: {r: 0.2, g: 0.22, b: 0.31, a: 1}
-  m_AmbientGroundColor: {r: 0.1, g: 0.095, b: 0.11, a: 1}
+  m_LinearFogStart: 16
+  m_LinearFogEnd: 68
+  m_AmbientSkyColor: {r: 0.44, g: 0.5, b: 0.7, a: 1}
+  m_AmbientEquatorColor: {r: 0.35, g: 0.38, b: 0.52, a: 1}
+  m_AmbientGroundColor: {r: 0.23, g: 0.21, b: 0.22, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -92304,11 +92304,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b91f6bf1dba54d7c906af03627ad2217, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeZombieEnemy
-  maximumHealth: 70
-  moveSpeed: 1.45
-  attackDistance: 1.45
-  attackDamage: 12
-  attackInterval: 1.3
 --- !u!143 &822411082
 CharacterController:
   m_ObjectHideFlags: 0
@@ -94546,11 +94541,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b91f6bf1dba54d7c906af03627ad2217, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeZombieEnemy
-  maximumHealth: 70
-  moveSpeed: 1.45
-  attackDistance: 1.45
-  attackDamage: 12
-  attackInterval: 1.3
 --- !u!143 &842474558
 CharacterController:
   m_ObjectHideFlags: 0
@@ -111209,7 +111199,7 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 0.7, g: 0.78, b: 1, a: 1}
-  m_Intensity: 1.15
+  m_Intensity: 1.7
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -127719,10 +127709,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfb376f1cc064804b24a36bbae3f5dad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeShelterBuilder
-  player: {fileID: 1734128851}
-  inventory: {fileID: 1734128850}
-  hordeDirector: {fileID: 1733704228}
-  gridSize: 1.5
 --- !u!4 &1159814637
 Transform:
   m_ObjectHideFlags: 0
@@ -181169,11 +181155,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b91f6bf1dba54d7c906af03627ad2217, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeZombieEnemy
-  maximumHealth: 70
-  moveSpeed: 1.45
-  attackDistance: 1.45
-  attackDamage: 12
-  attackInterval: 1.3
 --- !u!143 &1696671778
 CharacterController:
   m_ObjectHideFlags: 0
@@ -185004,31 +184985,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6ab407887e749309a09133f32fde787, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeResourceInventory
-  slots:
-  - item: 5
-    amount: 1
-  - item: 0
-    amount: 0
-  - item: 0
-    amount: 0
-  - item: 0
-    amount: 0
-  - item: 0
-    amount: 0
-  - item: 0
-    amount: 0
-  - item: 0
-    amount: 0
-  - item: 0
-    amount: 0
-  - item: 0
-    amount: 0
-  - item: 0
-    amount: 0
-  - item: 0
-    amount: 0
-  - item: 0
-    amount: 0
 --- !u!4 &1734128851
 Transform:
   m_ObjectHideFlags: 0
@@ -185057,7 +185013,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 65aacbfbf2884a5b967b8ad3a487a78d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypePickupInteractor
-  pickupRange: 2.5
 --- !u!114 &1734128853
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -185070,10 +185025,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 74b22fd1a5d64cf99da3a0b94ac6c3c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeMeleeAttack
-  damage: 10
-  range: 1
-  cooldown: 0.4
-  facingThreshold: 0.3
 --- !u!114 &1734128854
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197116,7 +197067,6 @@ MonoBehaviour:
   distance: 6.6
   focusHeight: 1.45
   pitch: 19
-  touchSensitivity: 0.16
   mouseSensitivity: 0.12
   minimumPitch: 8
   maximumPitch: 48
@@ -197142,7 +197092,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.072, g: 0.092, b: 0.165, a: 1}
+  m_BackGroundColor: {r: 0.1, g: 0.12, b: 0.22, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -197164,7 +197114,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.3
-  far clip plane: 95
+  far clip plane: 72
   field of view: 66
   orthographic: 0
   orthographic size: 5
@@ -210093,11 +210043,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b91f6bf1dba54d7c906af03627ad2217, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeZombieEnemy
-  maximumHealth: 70
-  moveSpeed: 1.45
-  attackDistance: 1.45
-  attackDamage: 12
-  attackInterval: 1.3
 --- !u!143 &1947790845
 CharacterController:
   m_ObjectHideFlags: 0

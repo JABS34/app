@@ -16,6 +16,7 @@ public sealed class BerneoxHubController : MonoBehaviour
     private const float LetterSpacing = 118f;
     private const float NavigationHeight = 168f;
     private const float Margin = 56f;
+    private const float StageEdge = 0.4f;
 
     private static bool openingShown;
 
@@ -74,11 +75,11 @@ public sealed class BerneoxHubController : MonoBehaviour
             // Solid under the text, open above it, so the 3D scene shows through the upper part.
             Image lower = BerneoxUi.CreateImage(content, "Lower Ground", null, theme.Background);
             lower.rectTransform.anchorMin = Vector2.zero;
-            lower.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+            lower.rectTransform.anchorMax = new Vector2(1f, StageEdge);
             lower.rectTransform.offsetMin = lower.rectTransform.offsetMax = Vector2.zero;
             Image blend = BerneoxUi.CreateImage(content, "Blend", BerneoxUi.FadeUp, theme.Background);
-            blend.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-            blend.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+            blend.rectTransform.anchorMin = new Vector2(0f, StageEdge);
+            blend.rectTransform.anchorMax = new Vector2(1f, StageEdge);
             blend.rectTransform.pivot = new Vector2(0.5f, 0f);
             blend.rectTransform.sizeDelta = new Vector2(0f, 220f);
             blend.rectTransform.anchoredPosition = Vector2.zero;
@@ -140,10 +141,10 @@ public sealed class BerneoxHubController : MonoBehaviour
 
         float bottom = tilesBottom + tileHeight + 36f;
         Button action = BerneoxUi.CreateButton(parent, selected.IsPlayable ? "Jugar" : "Todavía no se puede jugar",
-            selected.IsPlayable ? theme.Accent : theme.Raised, selected.IsPlayable ? theme.OnAccent : theme.Dim, Play, 52);
+            selected.IsPlayable ? theme.Accent : theme.Raised, selected.IsPlayable ? theme.OnAccent : theme.Dim, Play, 52, 36f);
         action.interactable = selected.IsPlayable;
         PlaceRow((RectTransform)action.transform, bottom, 148f);
-        bottom += 148f + 24f;
+        bottom += 148f + 34f;
         Text detail = BerneoxUi.CreateText(parent, "Detail", selected.Detail, 36, theme.Dim, TextAnchor.LowerLeft);
         PlaceRow(detail.rectTransform, bottom, 56f);
         bottom += 60f;
@@ -156,7 +157,7 @@ public sealed class BerneoxHubController : MonoBehaviour
 
     private void BuildTiles(RectTransform parent, float bottom, float height)
     {
-        const float width = 268f;
+        const float width = 304f;
         const float gap = 20f;
         RectTransform viewport = BerneoxUi.CreateRect(parent, "Catalog");
         PlaceRow(viewport, bottom, height);
@@ -297,7 +298,7 @@ public sealed class BerneoxHubController : MonoBehaviour
         AddSubheading(parent, 736f, "Tus datos");
         AddParagraph(parent, 806f, 104f, "BERNEOX no pide datos personales. Aquí solo hay récords y preferencias, y puedes borrar los récords cuando quieras.");
         Button reset = BerneoxUi.CreateButton(parent, confirmingReset ? "Toca otra vez para borrarlos" : "Borrar mis récords",
-            confirmingReset ? BerneoxPalette.Ember : theme.Raised, confirmingReset ? BerneoxPalette.Night : theme.Text, ResetRecords, 42);
+            confirmingReset ? BerneoxPalette.Ember : theme.Raised, confirmingReset ? BerneoxPalette.Night : theme.Text, ResetRecords, 42, 36f);
         ((RectTransform)reset.transform).Row(936f, 130f, Margin, Margin);
 
         AddSubheading(parent, 1116f, "Versión");

@@ -36,7 +36,7 @@ public sealed class HudBackpack : IDisposable
         benchNote = BerneoxUi.CreateText(card, "Bench", string.Empty, 21, BerneoxPalette.Dim, TextAnchor.MiddleLeft);
         benchNote.rectTransform.Place(0f, 1f, 634f, -18f, 400f, 52f);
         Image closeSurface = BerneoxUi.CreateDisc(card, "Close", "close", BerneoxPalette.Raised, BerneoxPalette.Mist, 0.4f);
-        closeSurface.rectTransform.Place(1f, 1f, -14f, -10f, 66f, 66f);
+        closeSurface.rectTransform.Place(1f, 1f, -10f, -4f, 72f, 72f);
         BerneoxUi.MakeButton(closeSurface, close);
 
         for (int i = 0; i < slots.Length; i++)
@@ -244,7 +244,7 @@ public sealed class HudBackpack : IDisposable
             RectTransform needed = BerneoxUi.CreateRect(row.transform, "Costs").Place(0f, 0f, 90f, 8f, 320f, 36f);
             HudFormat.Costs(needed, recipe.Costs, costs);
             button = BerneoxUi.CreateButton(row.transform, "Fabricar", BerneoxPalette.Lantern, BerneoxPalette.Night, () => craft(recipe), 24);
-            ((RectTransform)button.transform).Place(1f, 0.5f, -10f, 0f, 176f, 66f);
+            ((RectTransform)button.transform).Place(1f, 0.5f, -10f, 0f, 176f, 74f);
             surface = button.GetComponent<Image>();
             label = button.GetComponentInChildren<Text>();
         }

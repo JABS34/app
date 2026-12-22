@@ -128,6 +128,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     private void RefreshMode()
     {
         controls.SetBuilding(session.Shelter.IsBuilding);
+        status.SetBuilding(session.Shelter.IsBuilding);
         buildBar.SetVisible(session.Shelter.IsBuilding);
     }
 

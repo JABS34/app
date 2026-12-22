@@ -10,6 +10,7 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
     [SerializeField] private ItemId resourceType;
     [SerializeField, Min(1)] private int amount = 1;
 
+    public ItemId Item => resourceType;
     public override string Verb => "Recoger";
     public override float RepeatSeconds => 0.25f;
 
@@ -45,16 +46,23 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
         if (sphere != null) sphere.radius = 0.75f;
         Renderer rootRenderer = GetComponent<Renderer>();
         if (rootRenderer != null) rootRenderer.enabled = false;
-        if (transform.Find("Resource_Visual") != null) return;
+        Transform baked = transform.Find("Resource_Visual");
+        if (Application.isPlaying && BerneoxModels.Has("Item_" + resourceType))
+        {
+            if (transform.Find("Resource_Model") != null) return;
+            // Pickups saved in the scene carry the old shapes.
+            if (baked != null) baked.gameObject.SetActive(false);
+            Transform holder = new GameObject("Resource_Model").transform;
+            holder.SetParent(transform, false);
+            // Modelled props rest on the ground, 0.30 m below this object's origin.
+            holder.localPosition = Vector3.down * 0.30f;
+            BerneoxModels.TrySpawn("Item_" + resourceType, holder, out _);
+            return;
+        }
+        if (baked != null) return;
 
         Transform visual = new GameObject("Resource_Visual").transform;
         visual.SetParent(transform, false);
-        // Modelled props rest on the ground, 0.30 m below this object's origin.
-        if (Application.isPlaying && BerneoxModels.TrySpawn("Item_" + resourceType, visual, out GameObject model))
-        {
-            model.transform.localPosition += Vector3.down * 0.30f;
-            return;
-        }
         Material main = GetMaterial(resourceType, GetResourceColor(resourceType));
         Material dark = GetMaterial(resourceType, Color.Lerp(GetResourceColor(resourceType), Color.black, 0.38f));
         Material accent = GetMaterial(resourceType, Color.Lerp(GetResourceColor(resourceType), Color.white, 0.42f));
@@ -147,4 +155,6 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
         // they should not hover or drift while the player is trying to collect them.
         transform.position = new Vector3(transform.position.x, 0.30f, transform.position.z);
     }
+
+    private void Start() => RefreshVisual();
 }

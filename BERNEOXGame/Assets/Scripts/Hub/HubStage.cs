@@ -9,6 +9,7 @@ public sealed class HubStage : MonoBehaviour
 
     private readonly Dictionary<string, Transform> showcases = new Dictionary<string, Transform>();
     private Camera view;
+    private Material ground;
     private Transform current;
     private Vector3 restPosition;
     private Quaternion restRotation;
@@ -31,24 +32,24 @@ public sealed class HubStage : MonoBehaviour
         view.farClipPlane = 60f;
         // Aimed below the ground line: the interface covers the lower half of the screen.
         view.transform.position = new Vector3(0f, 1.5f, -9f);
-        view.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -2.75f, 9f));
+        view.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -1.5f, 9f));
 
         key = new GameObject("Hub Key Light", typeof(Light)).GetComponent<Light>();
         key.type = LightType.Directional;
         key.shadows = LightShadows.None;
         key.transform.rotation = Quaternion.Euler(34f, -28f, 0f);
 
-        Material ground = MakeMaterial("Hub Ground", Hex("2B2145"));
+        ground = MakeMaterial("Hub Ground", Hex("2B2145"));
         CreatePrimitive(PrimitiveType.Cylinder, "Ground", transform, new Vector3(0f, -0.1f, 3f), new Vector3(26f, 0.1f, 26f), ground);
         Material moon = MakeMaterial("Hub Moon", Hex("EFEAFA"), Hex("8F7FC0"));
-        CreatePrimitive(PrimitiveType.Sphere, "Moon", transform, new Vector3(1.5f, 3.5f, 9f), Vector3.one * 1.5f, moon);
+        CreatePrimitive(PrimitiveType.Sphere, "Moon", transform, new Vector3(1.9f, 4.9f, 12f), Vector3.one * 1.7f, moon);
         Material foliage = MakeMaterial("Hub Fir", Hex("3A3560"));
         Material bark = MakeMaterial("Hub Bark", Hex("4A3A55"));
-        CreateTree(new Vector3(-2.1f, 0f, 3.2f), 3.1f, 0, foliage, bark);
-        CreateTree(new Vector3(2.4f, 0f, 3.6f), 3.4f, 1, foliage, bark);
-        CreateTree(new Vector3(-3.6f, 0f, 5.6f), 3.6f, 2, foliage, bark);
-        CreateTree(new Vector3(0.4f, 0f, 6.2f), 3.2f, 0, foliage, bark);
-        CreateTree(new Vector3(3.9f, 0f, 6f), 3.8f, 2, foliage, bark);
+        CreateTree(new Vector3(-2.7f, 0f, 5.4f), 3.1f, 0, foliage, bark);
+        CreateTree(new Vector3(3.1f, 0f, 6f), 3.4f, 1, foliage, bark);
+        CreateTree(new Vector3(-0.6f, 0f, 9f), 3.2f, 2, foliage, bark);
+        CreateTree(new Vector3(-4.6f, 0f, 9.6f), 3.6f, 1, foliage, bark);
+        CreateTree(new Vector3(4.9f, 0f, 10.4f), 3.8f, 0, foliage, bark);
 
         showcases["zombie"] = CreateSurvivalScene(transform);
         showcases["reflex"] = CreateReflexModel(transform, ShowcasePosition);
@@ -60,6 +61,7 @@ public sealed class HubStage : MonoBehaviour
     public void ApplyTheme(Color background, bool dark)
     {
         view.backgroundColor = background;
+        ground.color = Hex(dark ? "2B2145" : "B9A9DC");
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogColor = background;

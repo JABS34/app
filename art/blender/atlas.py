@@ -82,6 +82,38 @@ def build(color_path, emission_path):
     Image.fromarray((glow * 255).astype("uint8")).resize((256, 256), Image.BOX).save(emission_path)
 
 
+def seamless(rng, size, roughness, coarsest):
+    """Noise that repeats without a seam: random waves, weaker the finer they are."""
+    waves = np.fft.fftfreq(size, 1 / size)
+    scale = np.hypot(*np.meshgrid(waves, waves))
+    strength = np.where(scale < coarsest, 0, 1 / np.maximum(scale, 1) ** roughness)
+    field = np.fft.ifft2(np.fft.fft2(rng.standard_normal((size, size))) * strength).real
+    return field / field.std()
+
+
+def forest_floor(color_path, normal_path, size=1024):
+    """Soil with moss, fallen needles and gravel, plus the matching relief."""
+    rng = np.random.default_rng(77)
+    broad, soil, fine = seamless(rng, size, 2.2, 2), seamless(rng, size, 1.3, 10), seamless(rng, size, .5, 90)
+    needles = seamless(rng, size, .9, 60)
+    paint = lambda code: np.array([int(code[i:i + 2], 16) for i in (1, 3, 5)]) / 255
+    moss = np.clip(broad * .8 + soil * .35 - .35, 0, 1)[..., None]
+    litter = np.clip(needles * 1.6 - 2.1, 0, 1)[..., None] * (1 - moss)
+    gravel = np.clip(soil * 1.4 + fine * .9 - 3.1, 0, 1)[..., None]
+    color = paint("#6A5646") * (1 + .13 * soil + .07 * fine)[..., None]
+    color = color * (1 - moss) + paint("#566B42") * (1 + .1 * soil + .14 * fine)[..., None] * moss
+    color = color * (1 - litter * .7) + paint("#A07D4E") * litter * .7
+    color = color * (1 - gravel) + paint("#8C8D95") * gravel
+    Image.fromarray((np.clip(color, 0, 1) * 255).astype("uint8")).save(color_path)
+
+    height = soil * 1.1 + fine * .3 + moss[..., 0] * (1.4 + fine * .5) + gravel[..., 0] * 2.5
+    slope_x = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * .55
+    slope_y = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * .55
+    normal = np.dstack((-slope_x, slope_y, np.ones_like(height)))
+    normal /= np.linalg.norm(normal, axis=2, keepdims=True)
+    Image.fromarray(((normal * .5 + .5) * 255).astype("uint8")).save(normal_path)
+
+
 def tile_rect(name, inset=.06):
     """UV rectangle of a tile, inset so that mipmaps do not bleed from its neighbours."""
     row, column = divmod(INDEX[name], GRID)

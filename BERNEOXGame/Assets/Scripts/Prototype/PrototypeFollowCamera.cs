@@ -82,13 +82,13 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
         return result;
     }
 
-    /// <summary>Characters, thin trunks and the player's own roof would only make the camera jump.</summary>
-    private static bool BlocksView(Collider item)
-    {
-        if (item is CharacterController || item.GetComponentInParent<ResourceNode>() != null) return false;
-        PrototypeShelterPiece piece = item.GetComponentInParent<PrototypeShelterPiece>();
-        return piece == null || piece.PieceType != Berneox.Survival.ShelterPieceType.Roof;
-    }
+    /// <summary>Characters and thin trunks would only make it jump; shelter pieces turn invisible instead.</summary>
+    private static bool BlocksView(Collider item) =>
+        !(item is CharacterController) && item.GetComponentInParent<SurvivalInteractable>() == null;
+
+
+    private static bool IsOverUi(int finger) =>
+        EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(finger);
 
     private void ReadLookInput()
     {
@@ -100,8 +100,7 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
                 int id = touch.touchId.ReadValue();
                 Vector2 screenPosition = touch.position.ReadValue();
                 bool onLookSide = screenPosition.x > Screen.width * 0.42f;
-                bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(id);
-                if (touch.press.wasPressedThisFrame && activeFinger < 0 && onLookSide && !overUi)
+                if (touch.press.wasPressedThisFrame && activeFinger < 0 && onLookSide && !IsOverUi(id))
                     activeFinger = id;
                 if (id != activeFinger) continue;
                 if (touch.press.wasReleasedThisFrame)

@@ -203,23 +203,28 @@ public static class ZombiePrototypeVisualUpgrade
         return null;
     }
 
+    /// <summary>The fog ends in the colour of the sky, so the ground has no visible edge.</summary>
+    private static readonly Color NightColor = new Color(0.10f, 0.12f, 0.22f);
+
     private static void ConfigureNightLighting()
     {
-        RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.19f, 0.22f, 0.29f);
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.44f, 0.50f, 0.70f);
+        RenderSettings.ambientEquatorColor = new Color(0.35f, 0.38f, 0.52f);
+        RenderSettings.ambientGroundColor = new Color(0.23f, 0.21f, 0.22f);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
-        RenderSettings.fogColor = new Color(0.075f, 0.095f, 0.13f);
-        RenderSettings.fogStartDistance = 34f;
-        RenderSettings.fogEndDistance = 102f;
+        RenderSettings.fogColor = NightColor;
+        RenderSettings.fogStartDistance = 16f;
+        RenderSettings.fogEndDistance = 68f;
 
         GameObject cameraObject = GameObject.Find("Main Camera");
         if (cameraObject != null)
         {
             Camera camera = cameraObject.GetComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.055f, 0.075f, 0.11f);
-            camera.farClipPlane = 115f;
+            camera.backgroundColor = NightColor;
+            camera.farClipPlane = 72f;
             camera.fieldOfView = 66f;
         }
 
@@ -227,8 +232,8 @@ public static class ZombiePrototypeVisualUpgrade
         if (moonLight != null)
         {
             Light light = moonLight.GetComponent<Light>();
-            light.color = new Color(0.54f, 0.65f, 0.9f);
-            light.intensity = 0.68f;
+            light.color = new Color(0.70f, 0.78f, 1f);
+            light.intensity = 1.7f;
             light.shadows = LightShadows.Soft;
             moonLight.transform.rotation = Quaternion.Euler(34f, -28f, 0f);
         }

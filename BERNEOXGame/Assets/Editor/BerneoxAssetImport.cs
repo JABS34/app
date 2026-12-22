@@ -55,7 +55,8 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         if (!assetPath.StartsWith(Root)) return;
         TextureImporter importer = (TextureImporter)assetImporter;
         bool icon = assetPath.StartsWith(Root + "Icons/");
-        importer.wrapMode = TextureWrapMode.Clamp;
+        importer.wrapMode = assetPath.Contains("ForestFloor") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+        if (assetPath.EndsWith("_Normal.png")) importer.textureType = TextureImporterType.NormalMap;
         importer.mipmapEnabled = true;
         importer.maxTextureSize = icon ? 128 : 1024;
         if (icon)

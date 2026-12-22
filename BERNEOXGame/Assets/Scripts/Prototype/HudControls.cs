@@ -8,6 +8,7 @@ using UnityEngine.UI;
 public sealed class HudControls : IDisposable
 {
     private const int QuickSlots = 6;
+    private const float SkipThreshold = 8f;
     private static readonly ItemId[] QuickItems = { ItemId.Knife, ItemId.Bat, ItemId.Axe, ItemId.Hammer, ItemId.Bow, ItemId.Food };
 
     private readonly SurvivalSession session;
@@ -15,6 +16,7 @@ public sealed class HudControls : IDisposable
     private readonly GameObject actions;
     private readonly GameObject quickbar;
     private readonly GameObject buildButton;
+    private readonly GameObject hordeButton;
     private readonly Image attackIcon;
     private readonly Image cooldown;
     private readonly GameObject interactButton;
@@ -22,6 +24,7 @@ public sealed class HudControls : IDisposable
     private readonly QuickSlot[] slots = new QuickSlot[QuickSlots];
     private SurvivalInteractable shownTarget;
     private string shownVerb;
+    private bool building;
 
     public HudControls(RectTransform parent, SurvivalSession session, Action openBackpack, Action toggleBuilding)
     {
@@ -75,6 +78,14 @@ public sealed class HudControls : IDisposable
             .rectTransform.Fill(64f, 0f, 8f, 0f);
         BerneoxUi.MakeButton(build, toggleBuilding);
 
+        Image horde = BerneoxUi.CreatePanel(area, "Start Horde", BerneoxPalette.Night.WithAlpha(0.82f), 20f);
+        hordeButton = horde.gameObject;
+        horde.rectTransform.Place(1f, 1f, -292f, -20f, 136f, 76f);
+        BerneoxUi.CreateIcon(horde.transform, "moon", BerneoxPalette.Ember).rectTransform.Place(0f, 0.5f, 14f, 0f, 32f, 32f);
+        BerneoxUi.CreateText(horde.transform, "Label", "Horda\nya", 21, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold)
+            .rectTransform.Fill(54f, 0f, 6f, 0f);
+        BerneoxUi.MakeButton(horde, () => session.Horde.StartNow());
+
         session.Backpack.Changed += RefreshQuickbar;
         session.Combat.EquipmentChanged += RefreshQuickbar;
         RefreshQuickbar();
@@ -86,8 +97,9 @@ public sealed class HudControls : IDisposable
         if (session.Combat != null) session.Combat.EquipmentChanged -= RefreshQuickbar;
     }
 
-    public void SetBuilding(bool building)
+    public void SetBuilding(bool value)
     {
+        building = value;
         actions.SetActive(!building);
         quickbar.SetActive(!building);
         buildButton.SetActive(!building);
@@ -100,6 +112,9 @@ public sealed class HudControls : IDisposable
         float readiness = session.Combat.Readiness;
         cooldown.fillAmount = readiness;
         cooldown.enabled = readiness < 1f;
+        // Offered only while there is a wait worth skipping.
+        bool canSkip = !building && !session.Horde.HordeActive && session.Horde.Cycle.TimeToNextHorde > SkipThreshold;
+        if (hordeButton.activeSelf != canSkip) hordeButton.SetActive(canSkip);
 
         SurvivalInteractable target = session.Interactor.Target;
         string verb = target != null ? target.Verb : null;

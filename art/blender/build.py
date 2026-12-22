@@ -23,6 +23,8 @@ import props  # noqa: E402
 OUT = os.path.normpath(os.path.join(HERE, "../../BERNEOXGame/Assets/Resources/BERNEOX"))
 ATLAS = os.path.join(OUT, "Materials", "Props_Atlas.png")
 GLOW = os.path.join(OUT, "Materials", "Props_Glow.png")
+FLOOR = os.path.join(OUT, "Materials", "ForestFloor.png")
+FLOOR_NORMAL = os.path.join(OUT, "Materials", "ForestFloor_Normal.png")
 
 
 def reset():
@@ -197,6 +199,7 @@ if __name__ == "__main__":
     for folder in ("Materials", "Models", "Icons"):
         os.makedirs(os.path.join(OUT, folder), exist_ok=True)
     atlas.build(ATLAS, GLOW)
+    atlas.forest_floor(FLOOR, FLOOR_NORMAL)
     if arguments[:1] == ["sheet"]:
         build_sheet(arguments[1])
     else:

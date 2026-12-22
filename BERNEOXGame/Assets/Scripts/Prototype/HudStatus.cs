@@ -22,6 +22,10 @@ public sealed class HudStatus : IDisposable
     private readonly Text phaseText;
     private readonly Text goalTitle;
     private readonly Text goalDetail;
+    private const float MessageHeight = 176f;
+    private const float MessageHeightWhileBuilding = 236f;
+
+    private readonly RectTransform bubbleRect;
     private readonly CanvasGroup message;
     private readonly Text messageText;
     private readonly Image messageIcon;
@@ -83,7 +87,8 @@ public sealed class HudStatus : IDisposable
 
         Image bubble = BerneoxUi.CreatePanel(parent, "Message", BerneoxPalette.Night.WithAlpha(0.86f), 20f);
         bubble.raycastTarget = false;
-        bubble.rectTransform.Place(0.5f, 0f, 0f, 176f, 470f, 48f);
+        bubble.rectTransform.Place(0.5f, 0f, 0f, MessageHeight, 470f, 48f);
+        bubbleRect = bubble.rectTransform;
         message = bubble.gameObject.AddComponent<CanvasGroup>();
         message.alpha = 0f;
         message.blocksRaycasts = false;
@@ -163,6 +168,10 @@ public sealed class HudStatus : IDisposable
         SetText(healthText, Mathf.CeilToInt(current).ToString());
         healthColor.color = current / maximum < 0.3f ? BerneoxPalette.Ember : BerneoxPalette.Moss;
     }
+
+    /// <summary>The build bar takes the usual place of the messages.</summary>
+    public void SetBuilding(bool building) =>
+        bubbleRect.anchoredPosition = new Vector2(0f, building ? MessageHeightWhileBuilding : MessageHeight);
 
     private void OnDamaged() => damageFlash = 1f;
     private void OnHordeStarted(int round) => ShowMessage("Llega la horda " + round, null);

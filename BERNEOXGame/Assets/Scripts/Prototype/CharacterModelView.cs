@@ -23,7 +23,9 @@ public sealed class CharacterModelView : MonoBehaviour
     {
         bool isZombie = character.GetComponent<PrototypeZombieEnemy>() != null;
         if (!BerneoxModels.Has(isZombie ? "Zombie_Walker" : "Survivor")) return false;
-        foreach (Transform child in character.transform) child.gameObject.SetActive(false);
+        // Only what is drawn is replaced: lights and helpers stay.
+        foreach (Transform child in character.transform)
+            if (child.GetComponentInChildren<Renderer>(true) != null) child.gameObject.SetActive(false);
         if (character.TryGetComponent(out MeshRenderer primitive)) primitive.enabled = false;
         character.AddComponent<CharacterModelView>();
         return true;

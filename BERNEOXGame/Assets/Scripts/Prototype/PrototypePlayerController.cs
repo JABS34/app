@@ -16,7 +16,11 @@ public sealed class PrototypePlayerController : MonoBehaviour
     [SerializeField, Min(0f)] private float staminaRecoveryPerSecond = 18f;
     [SerializeField, Min(0f)] private float staminaRecoveryDelay = 0.75f;
 
+    /// <summary>Share of the speed kept during a blow.</summary>
+    private const float StrikingPace = 0.35f;
+
     private CharacterController controller;
+    private PrototypeMeleeAttack combat;
     private float verticalSpeed;
     private float currentPlanarSpeed;
     private float stamina;
@@ -35,6 +39,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        combat = GetComponent<PrototypeMeleeAttack>();
         stamina = maximumStamina;
     }
 
@@ -65,10 +70,11 @@ public sealed class PrototypePlayerController : MonoBehaviour
         else if (Time.time - lastSprintTime >= staminaRecoveryDelay)
             stamina = Mathf.Min(maximumStamina, stamina + staminaRecoveryPerSecond * Time.deltaTime);
 
+        bool striking = combat != null && combat.IsStriking;
         float targetSpeed = hasMoveInput ? moveSpeed * (IsSprinting ? sprintMultiplier : 1f) * input.magnitude : 0f;
         currentPlanarSpeed = Mathf.MoveTowards(currentPlanarSpeed, targetSpeed,
             (hasMoveInput ? acceleration : braking) * Time.deltaTime);
-        if (hasMoveInput)
+        if (hasMoveInput && !striking)
         {
             Quaternion facing = Quaternion.LookRotation(move, Vector3.up);
             transform.rotation = Quaternion.Slerp(transform.rotation, facing, turnSpeed * Time.deltaTime);
@@ -76,7 +82,8 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
         if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = -2f;
         else verticalSpeed += Physics.gravity.y * Time.deltaTime;
-        Vector3 velocity = (hasMoveInput ? move * currentPlanarSpeed : Vector3.zero) + Vector3.up * verticalSpeed;
+        float stride = currentPlanarSpeed * (striking ? StrikingPace : 1f);
+        Vector3 velocity = (hasMoveInput ? move * stride : Vector3.zero) + Vector3.up * verticalSpeed;
         controller.Move(velocity * Time.deltaTime);
 
         MovementBlend = Mathf.Clamp01(currentPlanarSpeed / (moveSpeed * sprintMultiplier));

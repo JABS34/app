@@ -49,6 +49,7 @@ public sealed class SurvivalSession : MonoBehaviour
         Combat = Player.GetComponent<PrototypeMeleeAttack>();
         Interactor = Player.GetComponent<PrototypePickupInteractor>();
         Inventory = Player.GetComponent<PrototypeResourceInventory>();
+        Player.gameObject.AddComponent<SurvivorEffects>();
         Application.targetFrameRate = 60;
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
     }

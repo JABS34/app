@@ -209,9 +209,9 @@ public static class BerneoxUi
         return button;
     }
 
-    public static Button CreateButton(Transform parent, string label, Color fill, Color textColor, Action onClick, int size = 26)
+    public static Button CreateButton(Transform parent, string label, Color fill, Color textColor, Action onClick, int size = 26, float radius = 16f)
     {
-        Image surface = CreatePanel(parent, label, fill, 16f);
+        Image surface = CreatePanel(parent, label, fill, radius);
         CreateText(surface.transform, "Label", label, size, textColor, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill(12f, 0f, 12f, 0f);
         return MakeButton(surface, onClick);
     }
