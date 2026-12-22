@@ -21,16 +21,33 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 - 17 lugares con nombre, todos con una estructura distinta: cabaña, granero, granja, molino, pozo, capilla, cementerio, tienda de carretera, autobús, torre de vigilancia, casa del árbol, caravana, invernadero, ruinas, mina, muelle y torre de agua. Un sendero lleva a cada uno.
 - Cada lugar se puede registrar una vez por ronda. Según el sitio da comida, chatarra, fibra, madera, piedra o flechas. El granero, la torre de vigilancia y la mina guardan además un hacha, un arco y un martillo la primera vez.
 - Los árboles, la hierba y los arbustos se mecen con el viento. Hay ciervos, zorros, conejos, cuervos y búhos, que huyen si te acercas.
+- De noche la niebla se cierra, algunos faroles fallan y hay ojos entre los árboles que se apagan si te acercas. Nueve segundos antes de la horda el bosque se queda en silencio. Con poca vida se oyen latidos.
 - La hora sigue a la ronda: día durante la preparación, atardecer en los últimos 26 s, noche con la horda y amanecer al superarla.
 - El mapa pequeño muestra senderos, lugares descubiertos, la hoguera y los zombis.
 
 ## Una partida
 
 1. Hay 120 s para reunir material antes de la primera horda. «Horda ya» la adelanta.
-2. La primera horda tiene 3 zombis. En la tercera aparecen corredores y en la sexta, brutos. Desde entonces también aumenta su resistencia.
+2. La primera horda tiene 3 zombis. Hasta la sexta, cada una trae alguno nuevo. Desde entonces también aumenta su resistencia.
 3. Cada cinco hordas llega el Coloso del bosque. Antes de golpear el suelo aparece un círculo rojo durante 1 s: hay que salir de él o esquivar. Los brutos dan un golpe parecido, más pequeño.
 4. Al derrotar al último zombi empiezan 3 minutos de preparación.
 5. La partida acaba al perder toda la vida. El resumen muestra tiempo, horda, zombis, recursos y puntos: 10 por zombi, 100 por horda superada y 1 por segundo.
+
+## Los zombis
+
+| Zombi | Aparece en la horda | Qué hace | Cómo responder |
+| --- | --- | --- | --- |
+| Caminante | 1 | Avanza despacio. Desde la horda 2, uno de cada cinco pierde una pierna al caer y sigue a rastras | Golpearlo hasta que no se mueva |
+| Arrastrado | 2 | Le falta una pierna y se esconde en la hierba. Agarra el tobillo y frena durante 1,4 s | Esquivar suelta el agarre |
+| Corredor | 3 | A cuatro patas, casi el triple de rápido que un caminante, y salta | Esperarlo y esquivar |
+| Hinchado | 3 | Silba y estalla en 3 m, también al morir. Hace más daño a los otros zombis que a ti | Alejarse, o llevarlo hacia el grupo |
+| Armado | 4 | Lleva una herramienta: alcanza el doble y rompe paredes | Golpear y retirarse |
+| Caído | 5 | Parece muerto hasta que te acercas. Entre hordas también espera junto a las casas | Fijarse en el suelo |
+| Gritón | 6 | Se queda lejos y su grito trae a dos más y enfurece al resto | Cualquier golpe lo interrumpe |
+| Bruto | 6 | Aguanta mucho y golpea el suelo | Salir del círculo |
+| Coloso | Cada cinco | El jefe | Salir del círculo rojo |
+
+La primera vez que aparece cada uno, un aviso explica cómo responder. No hay sangre: la clasificación prevista empieza en 13 años.
 
 Las partidas no dan COINS. Los récords se guardan en el dispositivo, también si Android cierra la aplicación en segundo plano.
 

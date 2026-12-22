@@ -1,6 +1,6 @@
 # BERNEOX
 
-Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Ya se pueden jugar Zombie Survival, Reflex y Memory. Trivia y ¿Qué prefieres? funcionan en las versiones de desarrollo y esperan que una persona revise su contenido. La referencia de producto es `docs/BERNEOX final 2.docx`.
+Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos los juegos parten de un mismo claro de bosque alrededor de una hoguera. Ya se pueden jugar Zombie Survival, Reflex y Memory. Trivia y ¿Qué prefieres? funcionan en las versiones de desarrollo y esperan que una persona revise su contenido. La referencia de producto es `docs/BERNEOX final 2.docx`.
 
 ## Dónde está cada cosa
 
@@ -14,6 +14,7 @@ Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Ya se
 | `tools/trivia/` y `tools/choices/` | Comprueban las preguntas de Trivia y las decisiones de ¿Qué prefieres?, y anotan quién las revisó. |
 | `tools/shaders/` | Lee los sombreadores del bosque fuera de Unity y busca errores de escritura. |
 | `docs/PROGRESS.md` | Qué funciona, qué se comprobó y qué falta. |
+| `docs/INTERFAZ.md` | La pantalla de inicio, la paleta y cómo se aplica la guía de buenas prácticas. |
 | `docs/PROTOTIPO_ZOMBIE.md` | Cómo se juega Zombie Survival y sus cifras provisionales. |
 | `docs/DECISIONES_PENDIENTES.md` | Decisiones aprobadas y pendientes. |
 | `docs/juegos/` | Especificaciones de los otros juegos. |
