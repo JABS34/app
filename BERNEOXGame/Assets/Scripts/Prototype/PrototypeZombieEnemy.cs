@@ -54,6 +54,8 @@ public sealed class PrototypeZombieEnemy : MonoBehaviour
     public float MaximumHealth { get; private set; }
     /// <summary>True while it climbs out of the ground.</summary>
     public bool IsRising { get; private set; }
+    /// <summary>True from the moment the red circle appears until the blow lands.</summary>
+    public bool IsSlamming => slamAt >= 0f;
     public bool LastBlowHeavy { get; private set; }
     public float BodyRadius => controller.radius * transform.localScale.x;
 

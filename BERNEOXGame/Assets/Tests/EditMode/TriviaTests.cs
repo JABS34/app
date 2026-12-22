@@ -30,15 +30,30 @@ namespace Berneox.Trivia.Tests
             }
         }
 
+        /// <summary>Four easy, four medium and two hard questions, to check the points.</summary>
+        private static List<TriviaQuestion> FixedGame() =>
+            Enumerable.Range(1, 3).SelectMany(d => Bank().Where(q => q.difficulty == d).Take(d < 3 ? 4 : 2)).ToList();
+
         [Test]
-        public void EveryGameHasTheSameDifficultyAndAllTheSubjects()
+        public void EveryQuestionHasTheSameChanceInEveryPlace()
         {
-            for (int seed = 0; seed < 200; seed++)
+            const int games = 7000;
+            int[] times = new int[35];
+            int[] first = new int[35];
+            List<string> ids = Bank().Select(q => q.id).ToList();
+            Random random = new Random(7);
+            for (int game = 0; game < games; game++)
             {
-                List<TriviaQuestion> drawn = Draw(seed);
-                Assert.That(drawn.Select(q => q.difficulty), Is.EqualTo(new[] { 1, 1, 1, 1, 2, 2, 2, 2, 3, 3 }));
-                Assert.That(drawn.Select(q => q.category).Distinct().Count(), Is.EqualTo(7));
+                List<TriviaQuestion> drawn = TriviaDraw.Draw(Bank(), new string[0], random);
+                Assert.That(drawn.Distinct().Count(), Is.EqualTo(10));
+                first[ids.IndexOf(drawn[0].id)]++;
+                foreach (TriviaQuestion question in drawn) times[ids.IndexOf(question.id)]++;
             }
+            // 2000 times each and 200 times the first one, more or less.
+            Assert.That(times.Min(), Is.GreaterThan(1800));
+            Assert.That(times.Max(), Is.LessThan(2200));
+            Assert.That(first.Min(), Is.GreaterThan(130));
+            Assert.That(first.Max(), Is.LessThan(270));
         }
 
         [Test]
@@ -65,7 +80,8 @@ namespace Berneox.Trivia.Tests
         public void AShortBankIsNotEnough()
         {
             Assert.That(TriviaDraw.IsEnough(Bank()));
-            Assert.That(TriviaDraw.IsEnough(Bank().Where(q => q.difficulty < 3).ToList()), Is.False);
+            Assert.That(TriviaDraw.IsEnough(Bank().Take(30).ToList()));
+            Assert.That(TriviaDraw.IsEnough(Bank().Take(29).ToList()), Is.False);
             Assert.That(TriviaDraw.IsEnough(new List<TriviaQuestion>()), Is.False);
             Assert.Throws<ArgumentException>(() => TriviaDraw.Draw(new List<TriviaQuestion>(), new string[0], new Random(1)));
         }
@@ -100,13 +116,13 @@ namespace Berneox.Trivia.Tests
         [Test]
         public void PointsGrowWithDifficultyAndStreak()
         {
-            TriviaGame perfect = new TriviaGame(Draw(1), true, 1);
+            TriviaGame perfect = new TriviaGame(FixedGame(), true, 1);
             AnswerAll(perfect, _ => true);
             // 4 × 100 + 4 × 150 + 2 × 200, and 10 + 20 + 30 + 40 + 5 × 50 for the streak.
             Assert.That(perfect.Score, Is.EqualTo(1750));
             Assert.That(perfect.BestStreak, Is.EqualTo(10));
 
-            TriviaGame broken = new TriviaGame(Draw(1), true, 1);
+            TriviaGame broken = new TriviaGame(FixedGame(), true, 1);
             AnswerAll(broken, i => i != 2);
             Assert.That(broken.Hits, Is.EqualTo(9));
             Assert.That(broken.BestStreak, Is.EqualTo(7));
@@ -149,10 +165,10 @@ namespace Berneox.Trivia.Tests
         public void RecordsKeepBothClocksApartAndCountSubjects()
         {
             TriviaRecords records = new TriviaRecords();
-            TriviaGame half = new TriviaGame(Draw(4), true, 4);
+            TriviaGame half = new TriviaGame(FixedGame(), true, 4);
             AnswerAll(half, i => i % 2 == 0);
             Assert.That(records.Register(half), Is.EqualTo(TriviaRecordKind.None), "the first one is the baseline");
-            TriviaGame perfect = new TriviaGame(Draw(5), true, 5);
+            TriviaGame perfect = new TriviaGame(FixedGame(), true, 5);
             AnswerAll(perfect, _ => true);
             Assert.That(records.Register(perfect), Is.EqualTo(TriviaRecordKind.Score | TriviaRecordKind.Streak));
             Assert.That(records.Register(half), Is.EqualTo(TriviaRecordKind.None));

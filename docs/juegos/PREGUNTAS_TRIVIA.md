@@ -2,7 +2,7 @@
 
 Lista creada por `tools/trivia/review.py`: los cambios se hacen en `questions.json`, no aquí.
 
-Revisadas: 0 de 35. Las que faltan solo aparecen en versiones de desarrollo.
+Revisadas: 0 de 56. Las que faltan solo aparecen en versiones de desarrollo.
 
 Al revisar, comprueba que la respuesta es correcta, que las otras tres no lo son y que se entiende desde los 13 años.
 
@@ -43,6 +43,27 @@ Al revisar, comprueba que la respuesta es correcta, que las otras tres no lo son
 - Explicación: Está en la plaza de Fontenoy. La UNESCO se ocupa de la educación, la ciencia y la cultura.
 - Dificultad difícil. Fuente: [UNESCO](https://www.unesco.org/en/about-us/practical-info). Sin revisar.
 
+**36. ¿Quién escribió «Don Quijote de la Mancha»?**
+
+- Correcta: **Miguel de Cervantes**
+- Otras: Lope de Vega; Francisco de Quevedo; Federico García Lorca
+- Explicación: La primera parte se publicó en Madrid en 1605 y la segunda, en 1615.
+- Dificultad fácil. Fuente: [Centro Virtual Cervantes](https://cvc.cervantes.es/literatura/clasicos/quijote/edicion/parte1/portada/default.htm). Sin revisar.
+
+**37. ¿Quién pintó «La noche estrellada» en 1889?**
+
+- Correcta: **Vincent van Gogh**
+- Otras: Claude Monet; Pablo Picasso; Edvard Munch
+- Explicación: Se inspiró en la vista desde su ventana en Saint-Rémy, en Francia. Está en el MoMA de Nueva York.
+- Dificultad media. Fuente: [MoMA](https://www.moma.org/collection/works/79802). Sin revisar.
+
+**38. ¿Cuál es el idioma oficial de Brasil?**
+
+- Correcta: **Portugués**
+- Otras: Español; Francés; Inglés
+- Explicación: Brasil es el miembro con más habitantes de la Comunidad de Países de Lengua Portuguesa.
+- Dificultad fácil. Fuente: [CPLP](https://www.cplp.org/id-2772.aspx). Sin revisar.
+
 ## Tecnología
 
 **6. ¿Qué componente ejecuta las instrucciones de los programas?**
@@ -79,6 +100,27 @@ Al revisar, comprueba que la respuesta es correcta, que las otras tres no lo son
 - Otras: 1959; 1979; 1989
 - Explicación: Fue el 29 de octubre, desde la universidad UCLA. El sistema falló y solo llegaron dos letras: «LO».
 - Dificultad difícil. Fuente: [ICANN](https://www.icann.org/en/blogs/details/the-first-message-transmission-29-10-2019-en). Sin revisar.
+
+**39. ¿Qué empresa creó Windows?**
+
+- Correcta: **Microsoft**
+- Otras: Apple; Google; IBM
+- Explicación: La primera versión salió a la venta en noviembre de 1985, después de varios retrasos.
+- Dificultad fácil. Fuente: [Computer History Museum](https://www.computerhistory.org/tdih/november/10/). Sin revisar.
+
+**40. ¿Con qué lenguaje se define el aspecto de una página web?**
+
+- Correcta: **CSS**
+- Otras: SQL; Python; C++
+- Explicación: CSS cambia colores, tamaños, tipos de letra y espacios. Son las siglas de «hojas de estilo en cascada».
+- Dificultad media. Fuente: [MDN](https://developer.mozilla.org/es/docs/Glossary/CSS). Sin revisar.
+
+**41. ¿Quién empezó el núcleo Linux en 1991?**
+
+- Correcta: **Linus Torvalds**
+- Otras: Bill Gates; Steve Wozniak; Dennis Ritchie
+- Explicación: Lo empezó mientras estudiaba en la Universidad de Helsinki, en Finlandia.
+- Dificultad difícil. Fuente: [Computer History Museum](https://computerhistory.org/profile/linus-torvalds/). Sin revisar.
 
 ## Ciencia
 
@@ -117,6 +159,27 @@ Al revisar, comprueba que la respuesta es correcta, que las otras tres no lo son
 - Explicación: Un mol contiene 6,02214076 × 10²³ entidades, como átomos o moléculas.
 - Dificultad difícil. Fuente: [BIPM](https://www.bipm.org/en/si-base-units/mole). Sin revisar.
 
+**42. ¿Cuál es el planeta más cercano al Sol?**
+
+- Correcta: **Mercurio**
+- Otras: Venus; La Tierra; Marte
+- Explicación: Está a unos 58 millones de km del Sol y tarda solo 88 días en darle la vuelta.
+- Dificultad fácil. Fuente: [NASA](https://science.nasa.gov/mercury/facts/). Sin revisar.
+
+**43. ¿Qué gas es el más abundante en el aire que respiramos?**
+
+- Correcta: **Nitrógeno**
+- Otras: Oxígeno; Dióxido de carbono; Helio
+- Explicación: El aire tiene cerca de un 78 % de nitrógeno y un 21 % de oxígeno.
+- Dificultad media. Fuente: [NASA](https://science.nasa.gov/earth/facts/). Sin revisar.
+
+**44. ¿Cuánto tarda, más o menos, la luz del Sol en llegar a la Tierra?**
+
+- Correcta: **8 minutos**
+- Otras: 8 segundos; 8 horas; 8 días
+- Explicación: Recorre unos 150 millones de km. Vemos el Sol como era hace unos ocho minutos.
+- Dificultad media. Fuente: [NASA](https://science.nasa.gov/earth/facts/). Sin revisar.
+
 ## Historia
 
 **16. ¿En qué año llegó Cristóbal Colón a América por primera vez?**
@@ -153,6 +216,27 @@ Al revisar, comprueba que la respuesta es correcta, que las otras tres no lo son
 - Otras: 1066; 1314; 1492
 - Explicación: El acuerdo, que limitaba el poder del rey, se alcanzó el 15 de junio en Runnymede, cerca de Windsor.
 - Dificultad difícil. Fuente: [Archivos Nacionales (Reino Unido)](https://www.nationalarchives.gov.uk/explore-the-collection/explore-by-time-period/medieval/magna-carta/). Sin revisar.
+
+**45. ¿En qué año pisó la Luna una persona por primera vez?**
+
+- Correcta: **1969**
+- Otras: 1959; 1975; 1981
+- Explicación: Neil Armstrong y Buzz Aldrin llegaron con la misión Apolo 11 en julio de aquel año.
+- Dificultad fácil. Fuente: [NASA](https://www.nasa.gov/history/apollo-11-mission-overview/). Sin revisar.
+
+**46. ¿Quién fue la primera mujer en viajar al espacio?**
+
+- Correcta: **Valentina Tereshkova**
+- Otras: Sally Ride; Mae Jemison; Svetlana Savítskaya
+- Explicación: Voló sola en la nave Vostok 6 en junio de 1963 y pasó casi tres días en órbita.
+- Dificultad media. Fuente: [NASA](https://starchild.gsfc.nasa.gov/docs/StarChild/whos_who_level2/tereshkova.html). Sin revisar.
+
+**47. ¿Qué ciudad romana quedó cubierta por la erupción del Vesubio en el año 79?**
+
+- Correcta: **Pompeya**
+- Otras: Cartago; Atenas; Siracusa
+- Explicación: La ceniza la conservó, y hoy muestra cómo era la vida diaria. También cubrió Herculano.
+- Dificultad media. Fuente: [UNESCO](https://whc.unesco.org/en/list/829/). Sin revisar.
 
 ## Entretenimiento
 
@@ -191,6 +275,27 @@ Al revisar, comprueba que la respuesta es correcta, que las otras tres no lo son
 - Explicación: Fue la primera sesión de pago de su cinematógrafo, el día 28 en el Grand Café.
 - Dificultad difícil. Fuente: [Institut Lumière](https://www.institut-lumiere.org/musee-lumiere-fr). Sin revisar.
 
+**48. ¿Cómo se llama el muñeco de nieve de «Frozen»?**
+
+- Correcta: **Olaf**
+- Otras: Sven; Kristoff; Hans
+- Explicación: Le encantan los abrazos y sueña con conocer el verano.
+- Dificultad fácil. Fuente: [Disney](https://www.disneyanimation.com/films/frozen/). Sin revisar.
+
+**49. ¿Cuántas teclas tiene un piano moderno normal?**
+
+- Correcta: **88**
+- Otras: 61; 76; 100
+- Explicación: Ese número es el habitual desde finales del siglo XIX. El primer piano solo tenía 54.
+- Dificultad media. Fuente: [Yamaha](https://www.yamaha.com/en/musical_instrument_guide/piano/trivia/trivia007.html). Sin revisar.
+
+**50. ¿Quién dirigió «Jurassic Park», de 1993?**
+
+- Correcta: **Steven Spielberg**
+- Otras: George Lucas; James Cameron; Ridley Scott
+- Explicación: Está basada en una novela de Michael Crichton publicada en 1990.
+- Dificultad media. Fuente: [American Film Institute](https://catalog.afi.com/Catalog/moviedetails/67200). Sin revisar.
+
 ## Videojuegos
 
 **26. ¿De qué color es la gorra de Mario?**
@@ -228,6 +333,27 @@ Al revisar, comprueba que la respuesta es correcta, que las otras tres no lo son
 - Explicación: Fue el 3 de diciembre, a un precio de 39 800 yenes.
 - Dificultad difícil. Fuente: [Sony](https://www.sony.com/en/SonyInfo/CorporateInfo/History/SonyHistory/2-09.html). Sin revisar.
 
+**51. ¿Qué animal es Sonic?**
+
+- Correcta: **Un erizo**
+- Otras: Un zorro; Un gato; Un conejo
+- Explicación: Es la mascota de SEGA y es conocido por su velocidad y por recoger anillos dorados.
+- Dificultad fácil. Fuente: [SEGA](https://www.sega.com/sonic-the-hedgehog). Sin revisar.
+
+**52. ¿Quién diseñó «Donkey Kong», el juego en el que apareció Mario?**
+
+- Correcta: **Shigeru Miyamoto**
+- Otras: Hideo Kojima; Satoru Iwata; Toru Iwatani
+- Explicación: Fue su primer gran juego y llegó a los salones recreativos en 1981.
+- Dificultad media. Fuente: [Nintendo](https://www.nintendo.com/es-es/Noticias/2016/noviembre/Entrevista-especial-sobre-Nintendo-Classic-Mini-NES-Primera-parte-Donkey-Kong-1152552.html). Sin revisar.
+
+**53. ¿Qué Pokémon tiene el número 25 en la Pokédex Nacional?**
+
+- Correcta: **Pikachu**
+- Otras: Charmander; Eevee; Meowth
+- Explicación: Evoluciona de Pichu y se convierte en Raichu, que tiene el número 26.
+- Dificultad difícil. Fuente: [Pokémon](https://www.pokemon.com/us/pokedex/pikachu). Sin revisar.
+
 ## Deportes
 
 **31. ¿Cuántos jugadores, como máximo, puede tener en el campo un equipo de fútbol?**
@@ -264,3 +390,24 @@ Al revisar, comprueba que la respuesta es correcta, que las otras tres no lo son
 - Otras: 2,05 m; 2,63 m; 3,05 m
 - Explicación: En el femenino está a 2,24 m. La altura se mide en el centro de la pista.
 - Dificultad difícil. Fuente: [FIVB](https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf). Sin revisar.
+
+**54. ¿Cuántos jugadores de cada equipo hay en la pista en un partido de baloncesto?**
+
+- Correcta: **5**
+- Otras: 6; 7; 11
+- Explicación: Las reglas de la FIBA dicen que juegan dos equipos de cinco, con cambios durante el partido.
+- Dificultad fácil. Fuente: [FIBA](https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf). Sin revisar.
+
+**55. ¿Sobre qué superficie se juega el torneo de Wimbledon?**
+
+- Correcta: **Hierba**
+- Otras: Tierra batida; Cemento; Moqueta
+- Explicación: La hierba de sus pistas se corta a 8 mm de altura.
+- Dificultad media. Fuente: [Wimbledon](https://www.wimbledon.com/en_GB/about/grass_courts). Sin revisar.
+
+**56. ¿En qué ciudad se celebraron los primeros Juegos Olímpicos modernos, en 1896?**
+
+- Correcta: **Atenas**
+- Otras: París; Londres; Roma
+- Explicación: Se inauguraron el 6 de abril en el estadio Panathinaikó, por impulso de Pierre de Coubertin.
+- Dificultad media. Fuente: [Comité Olímpico Internacional](https://www.olympics.com/ioc/news/athens-1896-the-revival-of-the-olympic-games). Sin revisar.

@@ -629,6 +629,384 @@
       "url": "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf",
       "reviewer": "",
       "reviewedOn": ""
+    },
+    {
+      "id": "cultura-06",
+      "category": "cultura",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Quién escribió «Don Quijote de la Mancha»?",
+      "answers": [
+        "Miguel de Cervantes",
+        "Lope de Vega",
+        "Francisco de Quevedo",
+        "Federico García Lorca"
+      ],
+      "explanation": "La primera parte se publicó en Madrid en 1605 y la segunda, en 1615.",
+      "source": "Centro Virtual Cervantes",
+      "url": "https://cvc.cervantes.es/literatura/clasicos/quijote/edicion/parte1/portada/default.htm",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "cultura-07",
+      "category": "cultura",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Quién pintó «La noche estrellada» en 1889?",
+      "answers": [
+        "Vincent van Gogh",
+        "Claude Monet",
+        "Pablo Picasso",
+        "Edvard Munch"
+      ],
+      "explanation": "Se inspiró en la vista desde su ventana en Saint-Rémy, en Francia. Está en el MoMA de Nueva York.",
+      "source": "MoMA",
+      "url": "https://www.moma.org/collection/works/79802",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "cultura-08",
+      "category": "cultura",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cuál es el idioma oficial de Brasil?",
+      "answers": [
+        "Portugués",
+        "Español",
+        "Francés",
+        "Inglés"
+      ],
+      "explanation": "Brasil es el miembro con más habitantes de la Comunidad de Países de Lengua Portuguesa.",
+      "source": "CPLP",
+      "url": "https://www.cplp.org/id-2772.aspx",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "tecnologia-06",
+      "category": "tecnologia",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Qué empresa creó Windows?",
+      "answers": [
+        "Microsoft",
+        "Apple",
+        "Google",
+        "IBM"
+      ],
+      "explanation": "La primera versión salió a la venta en noviembre de 1985, después de varios retrasos.",
+      "source": "Computer History Museum",
+      "url": "https://www.computerhistory.org/tdih/november/10/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "tecnologia-07",
+      "category": "tecnologia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Con qué lenguaje se define el aspecto de una página web?",
+      "answers": [
+        "CSS",
+        "SQL",
+        "Python",
+        "C++"
+      ],
+      "explanation": "CSS cambia colores, tamaños, tipos de letra y espacios. Son las siglas de «hojas de estilo en cascada».",
+      "source": "MDN",
+      "url": "https://developer.mozilla.org/es/docs/Glossary/CSS",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "tecnologia-08",
+      "category": "tecnologia",
+      "difficulty": 3,
+      "age": 13,
+      "question": "¿Quién empezó el núcleo Linux en 1991?",
+      "answers": [
+        "Linus Torvalds",
+        "Bill Gates",
+        "Steve Wozniak",
+        "Dennis Ritchie"
+      ],
+      "explanation": "Lo empezó mientras estudiaba en la Universidad de Helsinki, en Finlandia.",
+      "source": "Computer History Museum",
+      "url": "https://computerhistory.org/profile/linus-torvalds/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "ciencia-06",
+      "category": "ciencia",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cuál es el planeta más cercano al Sol?",
+      "answers": [
+        "Mercurio",
+        "Venus",
+        "La Tierra",
+        "Marte"
+      ],
+      "explanation": "Está a unos 58 millones de km del Sol y tarda solo 88 días en darle la vuelta.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/mercury/facts/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "ciencia-07",
+      "category": "ciencia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Qué gas es el más abundante en el aire que respiramos?",
+      "answers": [
+        "Nitrógeno",
+        "Oxígeno",
+        "Dióxido de carbono",
+        "Helio"
+      ],
+      "explanation": "El aire tiene cerca de un 78 % de nitrógeno y un 21 % de oxígeno.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/earth/facts/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "ciencia-08",
+      "category": "ciencia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Cuánto tarda, más o menos, la luz del Sol en llegar a la Tierra?",
+      "answers": [
+        "8 minutos",
+        "8 segundos",
+        "8 horas",
+        "8 días"
+      ],
+      "explanation": "Recorre unos 150 millones de km. Vemos el Sol como era hace unos ocho minutos.",
+      "source": "NASA",
+      "url": "https://science.nasa.gov/earth/facts/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "historia-06",
+      "category": "historia",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿En qué año pisó la Luna una persona por primera vez?",
+      "answers": [
+        "1969",
+        "1959",
+        "1975",
+        "1981"
+      ],
+      "explanation": "Neil Armstrong y Buzz Aldrin llegaron con la misión Apolo 11 en julio de aquel año.",
+      "source": "NASA",
+      "url": "https://www.nasa.gov/history/apollo-11-mission-overview/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "historia-07",
+      "category": "historia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Quién fue la primera mujer en viajar al espacio?",
+      "answers": [
+        "Valentina Tereshkova",
+        "Sally Ride",
+        "Mae Jemison",
+        "Svetlana Savítskaya"
+      ],
+      "explanation": "Voló sola en la nave Vostok 6 en junio de 1963 y pasó casi tres días en órbita.",
+      "source": "NASA",
+      "url": "https://starchild.gsfc.nasa.gov/docs/StarChild/whos_who_level2/tereshkova.html",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "historia-08",
+      "category": "historia",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Qué ciudad romana quedó cubierta por la erupción del Vesubio en el año 79?",
+      "answers": [
+        "Pompeya",
+        "Cartago",
+        "Atenas",
+        "Siracusa"
+      ],
+      "explanation": "La ceniza la conservó, y hoy muestra cómo era la vida diaria. También cubrió Herculano.",
+      "source": "UNESCO",
+      "url": "https://whc.unesco.org/en/list/829/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "entretenimiento-06",
+      "category": "entretenimiento",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cómo se llama el muñeco de nieve de «Frozen»?",
+      "answers": [
+        "Olaf",
+        "Sven",
+        "Kristoff",
+        "Hans"
+      ],
+      "explanation": "Le encantan los abrazos y sueña con conocer el verano.",
+      "source": "Disney",
+      "url": "https://www.disneyanimation.com/films/frozen/",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "entretenimiento-07",
+      "category": "entretenimiento",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Cuántas teclas tiene un piano moderno normal?",
+      "answers": [
+        "88",
+        "61",
+        "76",
+        "100"
+      ],
+      "explanation": "Ese número es el habitual desde finales del siglo XIX. El primer piano solo tenía 54.",
+      "source": "Yamaha",
+      "url": "https://www.yamaha.com/en/musical_instrument_guide/piano/trivia/trivia007.html",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "entretenimiento-08",
+      "category": "entretenimiento",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Quién dirigió «Jurassic Park», de 1993?",
+      "answers": [
+        "Steven Spielberg",
+        "George Lucas",
+        "James Cameron",
+        "Ridley Scott"
+      ],
+      "explanation": "Está basada en una novela de Michael Crichton publicada en 1990.",
+      "source": "American Film Institute",
+      "url": "https://catalog.afi.com/Catalog/moviedetails/67200",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "videojuegos-06",
+      "category": "videojuegos",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Qué animal es Sonic?",
+      "answers": [
+        "Un erizo",
+        "Un zorro",
+        "Un gato",
+        "Un conejo"
+      ],
+      "explanation": "Es la mascota de SEGA y es conocido por su velocidad y por recoger anillos dorados.",
+      "source": "SEGA",
+      "url": "https://www.sega.com/sonic-the-hedgehog",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "videojuegos-07",
+      "category": "videojuegos",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Quién diseñó «Donkey Kong», el juego en el que apareció Mario?",
+      "answers": [
+        "Shigeru Miyamoto",
+        "Hideo Kojima",
+        "Satoru Iwata",
+        "Toru Iwatani"
+      ],
+      "explanation": "Fue su primer gran juego y llegó a los salones recreativos en 1981.",
+      "source": "Nintendo",
+      "url": "https://www.nintendo.com/es-es/Noticias/2016/noviembre/Entrevista-especial-sobre-Nintendo-Classic-Mini-NES-Primera-parte-Donkey-Kong-1152552.html",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "videojuegos-08",
+      "category": "videojuegos",
+      "difficulty": 3,
+      "age": 13,
+      "question": "¿Qué Pokémon tiene el número 25 en la Pokédex Nacional?",
+      "answers": [
+        "Pikachu",
+        "Charmander",
+        "Eevee",
+        "Meowth"
+      ],
+      "explanation": "Evoluciona de Pichu y se convierte en Raichu, que tiene el número 26.",
+      "source": "Pokémon",
+      "url": "https://www.pokemon.com/us/pokedex/pikachu",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "deportes-06",
+      "category": "deportes",
+      "difficulty": 1,
+      "age": 13,
+      "question": "¿Cuántos jugadores de cada equipo hay en la pista en un partido de baloncesto?",
+      "answers": [
+        "5",
+        "6",
+        "7",
+        "11"
+      ],
+      "explanation": "Las reglas de la FIBA dicen que juegan dos equipos de cinco, con cambios durante el partido.",
+      "source": "FIBA",
+      "url": "https://assets.fiba.basketball/image/upload/documents-corporate-fiba-official-rules-2026-v1-1.pdf",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "deportes-07",
+      "category": "deportes",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿Sobre qué superficie se juega el torneo de Wimbledon?",
+      "answers": [
+        "Hierba",
+        "Tierra batida",
+        "Cemento",
+        "Moqueta"
+      ],
+      "explanation": "La hierba de sus pistas se corta a 8 mm de altura.",
+      "source": "Wimbledon",
+      "url": "https://www.wimbledon.com/en_GB/about/grass_courts",
+      "reviewer": "",
+      "reviewedOn": ""
+    },
+    {
+      "id": "deportes-08",
+      "category": "deportes",
+      "difficulty": 2,
+      "age": 13,
+      "question": "¿En qué ciudad se celebraron los primeros Juegos Olímpicos modernos, en 1896?",
+      "answers": [
+        "Atenas",
+        "París",
+        "Londres",
+        "Roma"
+      ],
+      "explanation": "Se inauguraron el 6 de abril en el estadio Panathinaikó, por impulso de Pierre de Coubertin.",
+      "source": "Comité Olímpico Internacional",
+      "url": "https://www.olympics.com/ioc/news/athens-1896-the-revival-of-the-olympic-games",
+      "reviewer": "",
+      "reviewedOn": ""
     }
   ]
 }

@@ -21,8 +21,8 @@ CATEGORIES = {
 DIFFICULTIES = {1: "fácil", 2: "media", 3: "difícil"}
 # The longest texts that fit on a short phone with large text. The trivia session of the playtest draws them.
 LIMITS = {"question": 90, "answer": 28, "explanation": 110}
-# Three games in a row without repeating: the same figures as TriviaDraw in the game.
-NEEDED = {1: 12, 2: 12, 3: 6}
+# Three games in a row without repeating: the same figure as TriviaDraw.Enough in the game.
+NEEDED = 30
 
 
 def faults(questions):
@@ -88,9 +88,8 @@ def main(words):
     if found: sys.exit("\n".join(found))
     if words: BANK.write_text(json.dumps(bank, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     write_list(questions)
-    reviewed = [q["difficulty"] for q in questions if q["reviewer"]]
-    ready = all(reviewed.count(d) >= n for d, n in NEEDED.items())
-    print(f"{len(questions)} questions, {len(reviewed)} reviewed; a release build", "includes Trivia" if ready else "keeps Trivia as planned")
+    reviewed = sum(bool(q["reviewer"]) for q in questions)
+    print(f"{len(questions)} questions, {reviewed} reviewed; a release build", "includes Trivia" if reviewed >= NEEDED else "keeps Trivia as planned")
 
 
 if __name__ == "__main__":

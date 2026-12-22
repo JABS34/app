@@ -248,6 +248,18 @@ namespace Berneox.Playtest
                 float distance = gap.magnitude - zombie.BodyRadius - 0.38f, reach = Session.Combat.Stats.Reach;
                 if (!careless && Session.Player.CurrentHealth < 55f && Session.Backpack.GetAmount(ItemId.Food) > 0 && Time.time > nextMeal && distance > 2f) { Release(); Eat(); nextMeal = Time.time + 1f; }
                 if (careless) { Halt(); World.Tick(Step); continue; }
+                PrototypeZombieEnemy threat = Session.Horde.ActiveZombies.FirstOrDefault(z => z.IsSlamming && (z.transform.position - Here).magnitude < 4.6f);
+                if (threat is object)
+                {
+                    // Out of the red circle, with a roll when there is strength for it.
+                    Release();
+                    Vector3 out3 = Here - threat.transform.position;
+                    out3.y = 0f;
+                    Steer(Clear(out3.normalized));
+                    World.Tick(Step);
+                    if (Session.Movement.CanDodge) { Tap("Dodge"); Count("esquivas"); }
+                    continue;
+                }
                 bool ready = Session.Combat.Readiness > 0.85f;
                 if (distance > reach * 0.85f) { Release(); Steer(Clear(gap.normalized)); }
                 else if (ready) { Steer(gap); Hold("Attack"); }
@@ -273,6 +285,13 @@ namespace Berneox.Playtest
                     Count("comidas");
                     return;
                 }
+        }
+        /// <summary>Heals beside the campfire while there is time.</summary>
+        public void Rest(float until)
+        {
+            if (!WalkTo(new Vector3(ForestPlan.FireX - 1.8f, 0f, ForestPlan.FireZ - 1f), 0.8f, 40f)) return;
+            while (Session.Player.CurrentHealth < until && !Session.Horde.HordeActive && Session.Horde.Cycle.TimeToNextHorde > 12f) Wait(0.5f);
+            Count("descansos");
         }
         public void DragCamera(float pixels)
         {

@@ -276,12 +276,13 @@ namespace Berneox.Playtest
             Expect(game.SecondsLeft == stopped && !Player.Shows("Answer 1") && !Player.Reads(game.Question.question), "la pausa detiene el reloj y esconde la pregunta");
             player.Tap("Continuar");
             player.Tap("Answer " + (game.RightAnswer + 1));
-            Expect(game.Score == 100 && Player.Reads("¡Correcto! +100 puntos") && Player.Reads(game.Question.explanation), "un acierto suma y se explica");
+            int points = TriviaGame.PointsFor(game.Question.difficulty);
+            Expect(game.Score == points && Player.Reads("¡Correcto! +" + points + " puntos") && Player.Reads(game.Question.explanation), "un acierto suma y se explica");
             Shoot("trivia_3_acierto");
             Expect(!Player.Shows("Answer 1"), "no se puede cambiar la respuesta");
             player.Tap("Siguiente");
             player.Tap("Answer " + ((game.RightAnswer + 1) % 4 + 1));
-            Expect(game.Score == 100 && Player.Reads("No es correcto"), "un fallo no suma");
+            Expect(game.Score == points && Player.Reads("No es correcto"), "un fallo no suma");
             Shoot("trivia_4_fallo");
             player.Tap("Siguiente"); player.Wait(16f); Shoot("trivia_5_pocos_segundos"); player.Wait(4.5f);
             Expect(game.Phase == TriviaPhase.Explaining && Player.Reads("Se acabó el tiempo"), "sin tiempo se pasa a la explicación");
@@ -302,7 +303,7 @@ namespace Berneox.Playtest
                 FinishTrivia(game);
             }
             Expect(first.Concat(later[0]).Concat(later[1]).Distinct().Count() == 30, "tres partidas seguidas no repiten ninguna pregunta");
-            Expect(game.Score == 1750, "todo bien son 1750 puntos");
+            Expect(game.Score == game.Questions.Sum(q => TriviaGame.PointsFor(q.difficulty)) + 350, "todo bien suma las diez y la racha: " + game.Score + " puntos");
             Shoot("trivia_8_record");
 
             // A bank whose texts all have the greatest length that review.py admits.
@@ -537,6 +538,7 @@ namespace Berneox.Playtest
                 player.StopBuilding();
             }
             player.Gather(ItemId.Food, 2);
+            if (s.Player.CurrentHealth < 70f) player.Rest(90f);
             if (!Hurried(s, 10f)) player.Tap("Start Horde");
             for (float t = 0f; t < 20f && !s.Horde.HordeActive; t += 0.5f) player.Wait(0.5f);
         }

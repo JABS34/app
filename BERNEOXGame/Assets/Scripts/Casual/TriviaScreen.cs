@@ -3,7 +3,7 @@ using Berneox.Trivia;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Trivia: ten questions from easy to hard, each one explained after answering.</summary>
+/// <summary>Trivia: ten questions at random, each one explained after answering.</summary>
 public sealed class TriviaScreen : CasualGameScreen
 {
     private const string BankPath = "BERNEOX/Trivia/questions";
@@ -66,7 +66,7 @@ public sealed class TriviaScreen : CasualGameScreen
 
     protected override void BuildStart(RectTransform start)
     {
-        AddRule(start, 196f, "Elige la respuesta", "Diez preguntas por partida.", Theme.AccentText, "game_trivia");
+        AddRule(start, 196f, "Elige la respuesta", "Diez preguntas al azar de siete temas.", Theme.AccentText, "game_trivia");
         AddParagraph(start, 446f, 60f, "Las difíciles y las rachas dan más puntos.");
 
         AddHeading(start, 544f, "Reloj");
