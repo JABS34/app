@@ -9,7 +9,9 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     [SerializeField, Min(0.25f)] private float distance = 6.6f;
     [SerializeField, Min(0.5f)] private float focusHeight = 1.45f;
     [SerializeField, Range(8f, 35f)] private float pitch = 19f;
-    [SerializeField, Range(0.03f, 0.35f)] private float touchSensitivity = 0.16f;
+    // Degrees turned when a finger crosses the full height of the screen, whatever its resolution.
+    private const float TouchDegrees = 170f;
+    private static readonly RaycastHit[] Hits = new RaycastHit[16];
     [SerializeField, Range(0.03f, 0.35f)] private float mouseSensitivity = 0.12f;
     [SerializeField, Range(0f, 89f)] private float minimumPitch = 8f;
     [SerializeField, Range(0f, 89f)] private float maximumPitch = 48f;
@@ -25,7 +27,6 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     private int activeFinger = -1;
     private Vector2 previousMousePosition;
     private bool mouseDragging;
-    private CharacterController targetController;
 
     public void SetTarget(Transform newTarget)
     {
@@ -34,7 +35,6 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
         {
             targetYaw = target.eulerAngles.y;
             yaw = targetYaw;
-            targetController = target.GetComponent<CharacterController>();
         }
     }
 
@@ -47,11 +47,15 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
         }
         else SetTarget(target);
         targetPitch = Mathf.Clamp(pitch, minimumPitch, maximumPitch);
+        if (target == null) return;
+        Vector3 focus = target.position + Vector3.up * focusHeight;
+        transform.position = focus + Quaternion.Euler(targetPitch, yaw, 0f) * Vector3.back * distance;
+        transform.rotation = Quaternion.LookRotation(focus - transform.position, Vector3.up);
     }
 
     private void LateUpdate()
     {
-        if (target == null) return;
+        if (target == null || Time.timeScale <= 0f) return;
         ReadLookInput();
         yaw = Mathf.LerpAngle(yaw, targetYaw, 1f - Mathf.Exp(-lookSmooth * Time.deltaTime));
         pitch = Mathf.Lerp(pitch, targetPitch, 1f - Mathf.Exp(-lookSmooth * Time.deltaTime));
@@ -70,15 +74,20 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     private float FindClearDistance(Vector3 origin, Vector3 direction)
     {
         float result = distance;
-        RaycastHit[] hits = Physics.SphereCastAll(origin, collisionRadius, direction, distance,
+        int count = Physics.SphereCastNonAlloc(origin, collisionRadius, direction, Hits, distance,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        foreach (RaycastHit hit in hits)
-        {
-            if (hit.collider == null || targetController != null && hit.collider == targetController) continue;
-            if (hit.transform.root == target.root) continue;
-            result = Mathf.Min(result, Mathf.Max(0.65f, hit.distance - collisionPadding));
-        }
+        for (int i = 0; i < count; i++)
+            if (BlocksView(Hits[i].collider))
+                result = Mathf.Min(result, Mathf.Max(0.65f, Hits[i].distance - collisionPadding));
         return result;
+    }
+
+    /// <summary>Characters, thin trunks and the player's own roof would only make the camera jump.</summary>
+    private static bool BlocksView(Collider item)
+    {
+        if (item is CharacterController || item.GetComponentInParent<ResourceNode>() != null) return false;
+        PrototypeShelterPiece piece = item.GetComponentInParent<PrototypeShelterPiece>();
+        return piece == null || piece.PieceType != Berneox.Survival.ShelterPieceType.Roof;
     }
 
     private void ReadLookInput()
@@ -100,7 +109,8 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
                     activeFinger = -1;
                     break;
                 }
-                if (touch.press.isPressed) ApplyLookDelta(touch.delta.ReadValue(), touchSensitivity);
+                if (touch.press.isPressed) ApplyLookDelta(touch.delta.ReadValue(),
+                    TouchDegrees / Screen.height * BerneoxPreferences.CameraSensitivity);
             }
         }
 

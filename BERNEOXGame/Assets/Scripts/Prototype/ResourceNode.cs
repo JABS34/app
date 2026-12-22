@@ -1,0 +1,161 @@
+using System.Collections;
+using Berneox.Survival;
+using UnityEngine;
+
+/// <summary>A tree, rock, bush or wreck that is worked, gives its material and grows back later.</summary>
+public sealed class ResourceNode : SurvivalInteractable
+{
+    private const float ClearDistance = 5f;
+
+    private ItemId resource;
+    private string verb;
+    private int effort;
+    private int minimumYield;
+    private int maximumYield;
+    private float respawnSeconds;
+    private float reach;
+    private bool topples;
+    private Transform visuals;
+    private Transform depletedVisuals;
+    private int effortLeft;
+    private Vector3 restPosition;
+    private Quaternion restRotation;
+    private Vector3 restScale;
+    private Coroutine motion;
+
+    public ItemId Resource => resource;
+    public override string Verb => verb;
+    public override float InteractionRange => reach;
+    public override float RepeatSeconds => UsesRightTool(SurvivalSession.Current) ? 0.45f : 0.6f;
+
+    /// <param name="depleted">Optional object shown while the node grows back, such as a stump.</param>
+    public void Configure(ItemId item, string action, int work, int minimum, int maximum, float respawn,
+        float interactionReach, Transform visualRoot, Transform depleted, bool fallsOver)
+    {
+        resource = item;
+        verb = action;
+        effort = work;
+        effortLeft = work;
+        minimumYield = minimum;
+        maximumYield = maximum;
+        respawnSeconds = respawn;
+        reach = interactionReach;
+        topples = fallsOver;
+        visuals = visualRoot;
+        restPosition = visuals.localPosition;
+        restRotation = visuals.localRotation;
+        restScale = visuals.localScale;
+        depletedVisuals = depleted;
+        if (depletedVisuals != null) depletedVisuals.gameObject.SetActive(false);
+    }
+
+    public override void Interact(SurvivalSession session)
+    {
+        effortLeft -= UsesRightTool(session) ? 2 : 1;
+        if (effortLeft > 0)
+        {
+            Play(session, Shake());
+            return;
+        }
+
+        int amount = Random.Range(minimumYield, maximumYield + 1);
+        if (resource == ItemId.Wood && session.Combat.Equipped == ItemId.Axe) amount *= 2;
+        if (!session.TryCollect(resource, amount))
+        {
+            effortLeft = 1;
+            return;
+        }
+
+        enabled = false;
+        SetCollidersEnabled(false);
+        if (depletedVisuals != null) depletedVisuals.gameObject.SetActive(true);
+        if (topples) Play(session, Topple(session.Player.transform.position));
+        else visuals.gameObject.SetActive(false);
+        session.ScheduleRespawn(this, respawnSeconds);
+    }
+
+    public bool CanRespawn(Vector3 playerPosition)
+    {
+        Vector3 offset = playerPosition - transform.position;
+        offset.y = 0f;
+        return offset.sqrMagnitude > ClearDistance * ClearDistance;
+    }
+
+    public void Respawn(SurvivalSession session)
+    {
+        effortLeft = effort;
+        if (depletedVisuals != null) depletedVisuals.gameObject.SetActive(false);
+        visuals.gameObject.SetActive(true);
+        SetCollidersEnabled(true);
+        enabled = true;
+        Play(session, Grow());
+    }
+
+    private bool UsesRightTool(SurvivalSession session)
+    {
+        if (session == null) return false;
+        ItemId? tool = session.Combat.Equipped;
+        return resource == ItemId.Wood ? tool == ItemId.Axe
+            : resource == ItemId.Stone || resource == ItemId.Scrap ? tool == ItemId.Hammer
+            : tool == ItemId.Knife;
+    }
+
+    private void SetCollidersEnabled(bool value)
+    {
+        foreach (Collider item in GetComponentsInChildren<Collider>(true)) item.enabled = value;
+    }
+
+    private void Play(SurvivalSession session, IEnumerator routine)
+    {
+        // The session hosts the animation: this component is disabled while the node is depleted.
+        if (motion != null) session.StopCoroutine(motion);
+        ResetPose();
+        motion = session.StartCoroutine(routine);
+    }
+
+    private void ResetPose()
+    {
+        visuals.localPosition = restPosition;
+        visuals.localRotation = restRotation;
+        visuals.localScale = restScale;
+    }
+
+    private IEnumerator Shake()
+    {
+        for (float time = 0f; time < 0.24f; time += Time.deltaTime)
+        {
+            float strength = (1f - time / 0.24f) * 0.06f;
+            visuals.localPosition = restPosition + new Vector3(Mathf.Sin(time * 70f) * strength, 0f, Mathf.Cos(time * 58f) * strength);
+            yield return null;
+        }
+        ResetPose();
+    }
+
+    private IEnumerator Topple(Vector3 pushedFrom)
+    {
+        Vector3 away = transform.position - pushedFrom;
+        away.y = 0f;
+        if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
+        Vector3 axis = Vector3.Cross(Vector3.up, away.normalized);
+        Quaternion start = visuals.rotation;
+        for (float time = 0f; time < 0.95f; time += Time.deltaTime)
+        {
+            float t = time / 0.95f;
+            visuals.rotation = Quaternion.AngleAxis(86f * t * t * t, axis) * start;
+            yield return null;
+        }
+        yield return new WaitForSeconds(0.35f);
+        visuals.gameObject.SetActive(false);
+        ResetPose();
+    }
+
+    private IEnumerator Grow()
+    {
+        for (float time = 0f; time < 0.7f; time += Time.deltaTime)
+        {
+            visuals.localScale = restScale * (1f - Mathf.Pow(1f - time / 0.7f, 3f));
+            yield return null;
+        }
+        ResetPose();
+    }
+}

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using Berneox.Survival;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -42,8 +43,7 @@ public static class ZombiePrototypeBuilder
         player.AddComponent<PrototypePlayerController>();
         PrototypePlayerHealth playerHealth = player.AddComponent<PrototypePlayerHealth>();
         player.AddComponent<PrototypeMeleeAttack>();
-        PrototypeResourceInventory playerInventory = player.AddComponent<PrototypeResourceInventory>();
-        playerInventory.AddStarterKnife();
+        player.AddComponent<PrototypeResourceInventory>();
         player.AddComponent<PrototypePickupInteractor>();
 
         var cameraObject = new GameObject("Main Camera");
@@ -61,23 +61,22 @@ public static class ZombiePrototypeBuilder
         light.intensity = 1.2f;
         lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
-        new GameObject("Touch Joystick").AddComponent<PrototypeJoystick>();
         new GameObject("Combat HUD").AddComponent<PrototypeCombatHud>();
         PrototypeHordeDirector hordeDirector = new GameObject("Horde Director").AddComponent<PrototypeHordeDirector>();
-        PrototypeShelterBuilder shelterBuilder = new GameObject("Shelter Builder").AddComponent<PrototypeShelterBuilder>();
+        new GameObject("Shelter Builder").AddComponent<PrototypeShelterBuilder>();
         Material zombieMaterial = CreateMaterial("ZombieMaterial", new Color(0.38f, 0.49f, 0.39f));
         Material zombieDetail = CreateMaterial("ZombieDetail", new Color(0.22f, 0.31f, 0.27f));
         Material zombieEyes = CreateMaterial("ZombieEyes", new Color(0.95f, 0.28f, 0.38f));
-        GameObject zombieTemplate = CreateZombie(0, new Vector3(0f, 1f, 12f), playerHealth, zombieMaterial, zombieDetail, zombieEyes);
+        GameObject zombieTemplate = CreateZombie(0, new Vector3(0f, 1f, 12f), zombieMaterial, zombieDetail, zombieEyes);
         zombieTemplate.name = "Zombie_Wave_Template";
         zombieTemplate.SetActive(false);
         hordeDirector.Initialize(playerHealth, zombieTemplate);
-        shelterBuilder.Initialize(player.transform, playerInventory, hordeDirector);
-        PrototypeResourcePickup.Spawn(new Vector3(2f, 0f, 1.5f), PrototypeResourceType.Wood, 3);
-        PrototypeResourcePickup.Spawn(new Vector3(-2f, 0f, 2f), PrototypeResourceType.Scrap, 1);
-        PrototypeResourcePickup.Spawn(new Vector3(-1f, 0f, 3f), PrototypeResourceType.Stone, 3);
-        PrototypeResourcePickup.Spawn(new Vector3(1f, 0f, 3.5f), PrototypeResourceType.Fiber, 4);
-        PrototypeResourcePickup.Spawn(new Vector3(0f, 0f, 4f), PrototypeResourceType.Food, 1);
+        new GameObject("Survival Session", typeof(SurvivalSession), typeof(SurvivalWorld), typeof(PrototypeApocalypseMotion));
+        PrototypeResourcePickup.Spawn(new Vector3(2f, 0f, 1.5f), ItemId.Wood, 3);
+        PrototypeResourcePickup.Spawn(new Vector3(-2f, 0f, 2f), ItemId.Scrap, 1);
+        PrototypeResourcePickup.Spawn(new Vector3(-1f, 0f, 3f), ItemId.Stone, 3);
+        PrototypeResourcePickup.Spawn(new Vector3(1f, 0f, 3.5f), ItemId.Fiber, 4);
+        PrototypeResourcePickup.Spawn(new Vector3(0f, 0f, 4f), ItemId.Food, 1);
         CreateCraftingStation(new Vector3(3f, 0f, 7f), CreateMaterial("WorkbenchMaterial", new Color(0.38f, 0.23f, 0.15f)));
         Material treeBark = CreateMaterial("TreeBark", new Color(0.30f, 0.17f, 0.12f));
         Material treeCanopy = CreateMaterial("TreeCanopy", new Color(0.15f, 0.32f, 0.2f));
@@ -104,8 +103,8 @@ public static class ZombiePrototypeBuilder
         EditorUtility.DisplayDialog("Prototipo creado", "ZombiePrototype incluye un bosque nocturno denso, puesto abandonado, vehículo destruido, personaje articulado, zombis visibles, recursos con modelos propios y el ciclo de supervivencia. En Play, muévete con WASD/joystick, ataca con Espacio, interactúa con E y abre la mochila con I. La primera horda es provisional; después hay tres minutos de preparación.", "Aceptar");
     }
 
-    private static GameObject CreateZombie(int index, Vector3 position, PrototypePlayerHealth target,
-        Material bodyMaterial, Material detailMaterial, Material eyeMaterial)
+    private static GameObject CreateZombie(int index, Vector3 position, Material bodyMaterial,
+        Material detailMaterial, Material eyeMaterial)
     {
         GameObject zombie = new GameObject("Zombie_Prototype_" + index.ToString("00"));
         zombie.transform.position = position;
@@ -128,8 +127,7 @@ public static class ZombiePrototypeBuilder
         CreatePart(PrimitiveType.Sphere, "Zombie Right Eye", visual, new Vector3(0.12f, 0.9f, 0.28f),
             Vector3.one * 0.075f, eyeMaterial);
 
-        PrototypeZombieEnemy enemy = zombie.AddComponent<PrototypeZombieEnemy>();
-        enemy.Initialize(target, visual);
+        zombie.AddComponent<PrototypeZombieEnemy>();
         return zombie;
     }
 
@@ -146,7 +144,6 @@ public static class ZombiePrototypeBuilder
         CreatePart(PrimitiveType.Cylinder, "Trunk", visuals, new Vector3(0f, 2f, 0f), new Vector3(0.42f, 2f, 0.42f), barkMaterial);
         CreatePart(PrimitiveType.Sphere, "Canopy", visuals, new Vector3(0f, 4.4f, 0f), new Vector3(3.2f, 3f, 3.2f), canopyMaterial);
         CreatePart(PrimitiveType.Sphere, "Canopy Crown", visuals, new Vector3(0f, 5.8f, 0f), new Vector3(2.2f, 2.3f, 2.2f), canopyMaterial);
-        tree.AddComponent<PrototypeTreeNode>().Initialize(visuals);
         return tree;
     }
 

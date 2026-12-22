@@ -1,38 +1,35 @@
 using System;
+using System.Collections.Generic;
+using Berneox.Survival;
 using UnityEngine;
 
-/// <summary>Runs the provisional offline horde and preparation loop.</summary>
+/// <summary>Puts the round clock on the map: spawns, recycles and counts the zombies.</summary>
 public sealed class PrototypeHordeDirector : MonoBehaviour
 {
-    [SerializeField, Min(0f)] private float firstHordeDelay = 60f;
-    [SerializeField, Min(1f)] private float preparationInterval = 180f;
-    [SerializeField, Min(1)] private int firstHordeSize = 3;
-    [SerializeField, Min(0)] private int extraZombiesPerRound = 2;
+    private const float NearestSpawn = 20f;
+    private const float FarthestSpawn = 28f;
+    private const int SpawnAttempts = 14;
 
+    [SerializeField, Min(0f)] private float firstHordeDelay = 120f;
+    [SerializeField, Min(1f)] private float preparationInterval = 180f;
     [SerializeField] private PrototypePlayerHealth player;
     [SerializeField] private GameObject zombieTemplate;
     [SerializeField] private PrototypeZombieEnemy[] dormantZombies;
-    private bool started;
-    private bool hordeActive;
-    private float nextHordeAt;
-    private int livingZombies;
-    private float runStartedAt;
 
-    public int Round { get; private set; }
-    public bool HordeActive => hordeActive;
-    public int LivingZombies => livingZombies;
-    public int ZombiesDefeated { get; private set; }
-    public float RunElapsedSeconds => Mathf.Max(0f, Time.time - runStartedAt);
-    public float TimeUntilNextHorde => Mathf.Max(0f, nextHordeAt - Time.time);
-    public string StatusText
-    {
-        get
-        {
-            if (hordeActive) return "RONDA " + Round + "  ·  ZOMBIS " + livingZombies;
-            string timer = FormatTime(TimeUntilNextHorde);
-            return Round == 0 ? "PREPÁRATE  ·  PRIMERA HORDA EN " + timer : "RONDA " + Round + " COMPLETA  ·  SIGUIENTE EN " + timer;
-        }
-    }
+    private readonly List<PrototypeZombieEnemy> active = new List<PrototypeZombieEnemy>();
+    private readonly Stack<PrototypeZombieEnemy> pool = new Stack<PrototypeZombieEnemy>();
+    private readonly List<float> approachAngles = new List<float>();
+    private HordeCycle cycle;
+    private int nextDormant;
+
+    public HordeCycle Cycle => cycle ?? (cycle = new HordeCycle(firstHordeDelay, preparationInterval));
+    public IReadOnlyList<PrototypeZombieEnemy> ActiveZombies => active;
+    public int Round => Cycle.Round;
+    public bool HordeActive => Cycle.Phase == HordePhase.Horde;
+    public int ZombiesDefeated => Cycle.Defeated;
+
+    public event Action<int> HordeStarted;
+    public event Action<int> HordeCleared;
 
     public void Initialize(PrototypePlayerHealth playerHealth, GameObject template)
     {
@@ -40,82 +37,88 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
         zombieTemplate = template;
     }
 
-    private void Awake()
-    {
-        runStartedAt = Time.time;
-    }
-
     public void SetDormantZombies(PrototypeZombieEnemy[] zombies) => dormantZombies = zombies;
 
-    private void Update()
+    private void Awake()
     {
-        if (player == null || !player.IsAlive || zombieTemplate == null) return;
-        if (!started)
-        {
-            started = true;
-            nextHordeAt = Time.time + firstHordeDelay;
-        }
-
-        if (!hordeActive && Time.time >= nextHordeAt) StartNextHorde();
-    }
-
-    private void StartNextHorde()
-    {
-        Round++;
-        hordeActive = true;
-        int count = firstHordeSize + (Round - 1) * extraZombiesPerRound;
-        float healthMultiplier = 1f + (Round - 1) * 0.14f;
-        float speedMultiplier = 1f + (Round - 1) * 0.035f;
-
-        for (int i = 0; i < count; i++)
-        {
-            float angle = (Mathf.PI * 2f * i / count) + UnityEngine.Random.Range(-0.22f, 0.22f);
-            float radius = UnityEngine.Random.Range(11f, 16f);
-            Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-            PrototypeZombieEnemy enemy = Round == 1 && dormantZombies != null && i < dormantZombies.Length
-                ? dormantZombies[i]
-                : null;
-            GameObject zombie;
-            if (enemy != null)
-            {
-                zombie = enemy.gameObject;
-                zombie.transform.SetPositionAndRotation(player.transform.position + offset, Quaternion.identity);
-                zombie.SetActive(true);
-                enemy.enabled = true;
-            }
-            else
-            {
-                zombie = Instantiate(zombieTemplate, player.transform.position + offset, Quaternion.identity);
-                zombie.SetActive(true);
-                enemy = zombie.GetComponent<PrototypeZombieEnemy>();
-            }
-            zombie.name = "Zombie_Ronda_" + Round.ToString("00") + "_" + (i + 1).ToString("00");
-            enemy.Initialize(player, zombie.transform.childCount > 0 ? zombie.transform.GetChild(0) : null,
-                healthMultiplier, speedMultiplier);
-            enemy.Defeated += OnZombieDefeated;
-        }
-        livingZombies = count;
-    }
-
-    private void OnZombieDefeated(PrototypeZombieEnemy enemy)
-    {
-        enemy.Defeated -= OnZombieDefeated;
-        ZombiesDefeated++;
-        livingZombies = Mathf.Max(0, livingZombies - 1);
-        if (livingZombies > 0) return;
-        hordeActive = false;
-        nextHordeAt = Time.time + preparationInterval;
+        Cycle.HordeStarted += OnHordeStarted;
+        Cycle.HordeCleared += OnHordeCleared;
     }
 
     private void OnDestroy()
     {
-        foreach (PrototypeZombieEnemy enemy in FindObjectsByType<PrototypeZombieEnemy>())
-            if (enemy != null) enemy.Defeated -= OnZombieDefeated;
+        Cycle.HordeStarted -= OnHordeStarted;
+        Cycle.HordeCleared -= OnHordeCleared;
     }
 
-    private static string FormatTime(float seconds)
+    private void Update()
     {
-        int whole = Mathf.CeilToInt(seconds);
-        return (whole / 60).ToString("00") + ":" + (whole % 60).ToString("00");
+        if (player == null || !player.IsAlive || zombieTemplate == null) return;
+        Cycle.Tick(Time.deltaTime);
+        if (Cycle.TryReleaseZombie(out ZombieKind kind)) Release(kind);
+    }
+
+    public bool StartNow() => Cycle.SkipPreparation();
+
+    /// <summary>Called by a zombie once its fall has been shown and it can be reused.</summary>
+    public void Recycle(PrototypeZombieEnemy zombie)
+    {
+        zombie.gameObject.SetActive(false);
+        pool.Push(zombie);
+    }
+
+    public void ReportDefeated(PrototypeZombieEnemy zombie)
+    {
+        active.Remove(zombie);
+        Cycle.ReportDefeated();
+    }
+
+    /// <summary>Gives a trapped zombie another way in, so a round can always be finished.</summary>
+    public Vector3 PickSpawnPoint(float height)
+    {
+        Vector3 center = player.transform.position;
+        Vector3 fallback = center + Vector3.forward * NearestSpawn;
+        for (int attempt = 0; attempt < SpawnAttempts; attempt++)
+        {
+            float angle = approachAngles.Count > 0 && attempt < SpawnAttempts / 2
+                ? approachAngles[UnityEngine.Random.Range(0, approachAngles.Count)] + UnityEngine.Random.Range(-14f, 14f)
+                : UnityEngine.Random.Range(0f, 360f);
+            Vector3 direction = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+            Vector3 point = center + direction * UnityEngine.Random.Range(NearestSpawn, FarthestSpawn);
+            point.y = height;
+            if (!SurvivalWorld.IsInside(point)) continue;
+            fallback = point;
+            if (!Physics.CheckSphere(point + Vector3.up * 0.3f, 0.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                return point;
+        }
+        return SurvivalWorld.Clamp(fallback);
+    }
+
+    private void OnHordeStarted(int round)
+    {
+        // Two to four directions per round: enough to matter, few enough to defend.
+        approachAngles.Clear();
+        int directions = Mathf.Clamp(1 + round, 2, 4);
+        float first = UnityEngine.Random.Range(0f, 360f);
+        for (int i = 0; i < directions; i++) approachAngles.Add(first + i * 360f / directions);
+        HordeStarted?.Invoke(round);
+    }
+
+    private void OnHordeCleared(int round) => HordeCleared?.Invoke(round);
+
+    private void Release(ZombieKind kind)
+    {
+        PrototypeZombieEnemy zombie = null;
+        while (zombie == null && dormantZombies != null && nextDormant < dormantZombies.Length)
+            zombie = dormantZombies[nextDormant++];
+        // The sleepers already standing in the forest wake up where the player can see them.
+        bool wakesInPlace = zombie != null;
+        while (zombie == null && pool.Count > 0) zombie = pool.Pop();
+        if (zombie == null) zombie = Instantiate(zombieTemplate).GetComponent<PrototypeZombieEnemy>();
+
+        Vector3 position = wakesInPlace ? zombie.transform.position : PickSpawnPoint(zombieTemplate.transform.position.y);
+        zombie.gameObject.SetActive(true);
+        zombie.Activate(this, player, kind, Cycle.HealthMultiplier, position);
+        active.Add(zombie);
     }
 }

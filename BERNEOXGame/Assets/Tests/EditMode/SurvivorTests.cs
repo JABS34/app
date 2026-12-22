@@ -99,5 +99,20 @@ namespace Berneox.Survival.Tests
             cycle.SkipPreparation();
             Assert.That(SurvivalGuide.Next(backpack, cycle, 1, false).Title, Is.EqualTo("Defiéndete de la horda"));
         }
+
+        [Test]
+        public void AchievementsFollowTheRecordsAndNeverPassTheirTarget()
+        {
+            var records = new RunRecords();
+            foreach (LocalAchievement goal in LocalAchievements.All)
+                Assert.That(goal.Progress(records), Is.EqualTo(0), goal.Title);
+
+            records.Register(new RunResult { round = 4, zombiesDefeated = 250, secondsSurvived = 1000, resourcesGathered = 120 });
+
+            Assert.That(LocalAchievements.All[0].IsComplete(records), Is.True);
+            Assert.That(LocalAchievements.All[1].IsComplete(records), Is.True, "three hordes cleared before falling in the fourth");
+            Assert.That(LocalAchievements.All[3].Progress(records), Is.EqualTo(120));
+            Assert.That(LocalAchievements.All[4].Progress(records), Is.EqualTo(100));
+        }
     }
 }

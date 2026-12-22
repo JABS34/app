@@ -23,6 +23,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
     private float lastSprintTime = -100f;
     private bool sprintHeld;
     private float lastReportedStamina = -1f;
+    private Transform view;
 
     public event Action<float, float> StaminaChanged;
     public float CurrentStamina => stamina;
@@ -38,6 +39,14 @@ public sealed class PrototypePlayerController : MonoBehaviour
     }
 
     public void SetSprintHeld(bool held) => sprintHeld = held;
+
+    public void Teleport(Vector3 position)
+    {
+        controller.enabled = false;
+        transform.position = position;
+        controller.enabled = true;
+        verticalSpeed = 0f;
+    }
 
     private void Update()
     {
@@ -94,7 +103,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
 
     private Vector3 CameraRelativeMove(Vector2 input)
     {
-        Transform view = Camera.main != null ? Camera.main.transform : null;
+        if (view == null && Camera.main != null) view = Camera.main.transform;
         Vector3 forward = view != null ? view.forward : Vector3.forward;
         Vector3 right = view != null ? view.right : Vector3.right;
         forward.y = 0f;

@@ -1,0 +1,166 @@
+using System;
+using Berneox.Survival;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>Pause, confirmation and the summary at the end of a run.</summary>
+public sealed class HudMenus
+{
+    private const float ResultsDelay = 1.6f;
+    private static readonly float[] CameraSpeeds = { 0.6f, 1f, 1.5f };
+    private static readonly string[] CameraNames = { "lenta", "normal", "rápida" };
+
+    private readonly RectTransform parent;
+    private readonly Action restart;
+    private readonly Action leave;
+    private readonly GameObject pause;
+    private readonly Text cameraLabel;
+    private readonly Text motionLabel;
+    private readonly GameObject confirm;
+    private readonly Text confirmTitle;
+    private readonly Text confirmAction;
+    private readonly Action resume;
+    private Action pending;
+    private GameObject results;
+    private CanvasGroup resultsGroup;
+    private float resultsAt = float.MaxValue;
+
+    public bool IsOpen => pause.activeSelf || confirm.activeSelf || results != null;
+
+    public HudMenus(RectTransform parent, SurvivalSession session, Action resume, Action restart, Action leave)
+    {
+        this.parent = parent;
+        this.resume = resume;
+        this.restart = restart;
+        this.leave = leave;
+
+        RectTransform card = BerneoxUi.CreateDialog(parent, "Pause", 520f, 590f, out pause);
+        BerneoxUi.CreateText(card, "Title", "Partida en pausa", 36, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(22f, 52f, 34f, 34f);
+        AddButton(card, 92f, "Continuar", BerneoxPalette.VioletDeep, resume);
+        AddButton(card, 184f, "Empezar de nuevo", BerneoxPalette.Raised, () => Ask("¿Empezar de nuevo?", "Empezar de nuevo", restart));
+        AddButton(card, 276f, "Salir al catálogo", BerneoxPalette.Raised, () => Ask("¿Salir de la partida?", "Salir al catálogo", leave));
+        BerneoxUi.CreateText(card, "Options", "Ajustes", 24, BerneoxPalette.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(372f, 34f, 34f, 34f);
+        cameraLabel = AddButton(card, 410f, string.Empty, BerneoxPalette.Raised, CycleCamera).GetComponentInChildren<Text>();
+        motionLabel = AddButton(card, 494f, string.Empty, BerneoxPalette.Raised, ToggleMotion).GetComponentInChildren<Text>();
+
+        RectTransform question = BerneoxUi.CreateDialog(parent, "Confirm", 560f, 300f, out confirm);
+        confirmTitle = BerneoxUi.CreateText(question, "Title", string.Empty, 34, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+        confirmTitle.rectTransform.Row(26f, 48f, 34f, 34f);
+        BerneoxUi.CreateText(question, "Detail", "Perderás la mochila y el refugio. Tus récords se guardan en este dispositivo.", 24, BerneoxPalette.Dim, TextAnchor.UpperLeft)
+            .rectTransform.Row(84f, 80f, 34f, 34f);
+        Button accept = BerneoxUi.CreateButton(question, "Aceptar", BerneoxPalette.Ember, BerneoxPalette.Night, () => pending?.Invoke());
+        ((RectTransform)accept.transform).Place(0f, 0f, 34f, 30f, 270f, 78f);
+        confirmAction = accept.GetComponentInChildren<Text>();
+        Button cancel = BerneoxUi.CreateButton(question, "Cancelar", BerneoxPalette.Raised, BerneoxPalette.Mist, () => confirm.SetActive(false));
+        ((RectTransform)cancel.transform).Place(1f, 0f, -34f, 30f, 206f, 78f);
+
+        pause.SetActive(false);
+        confirm.SetActive(false);
+        RefreshOptions();
+    }
+
+    public void OpenPause() => pause.SetActive(true);
+
+    public void Close()
+    {
+        pause.SetActive(false);
+        confirm.SetActive(false);
+    }
+
+    public void GoBack()
+    {
+        if (confirm.activeSelf) confirm.SetActive(false);
+        else if (pause.activeSelf) resume();
+    }
+
+    public void ShowResults(RunResult run, RecordKind beaten)
+    {
+        RectTransform card = BerneoxUi.CreateDialog(parent, "Results", 820f, 560f, out results);
+        resultsGroup = results.AddComponent<CanvasGroup>();
+        resultsGroup.alpha = 0f;
+        resultsGroup.interactable = false;
+        // The fall is shown first; the summary comes in afterwards.
+        resultsAt = Time.unscaledTime + ResultsDelay;
+
+        int survived = Mathf.Max(0, run.round - 1);
+        string title = survived == 0 ? "La primera horda pudo contigo" : survived == 1 ? "Superaste 1 horda" : "Superaste " + survived + " hordas";
+        BerneoxUi.CreateText(card, "Title", title, 40, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(26f, 56f, 40f, 40f);
+        BerneoxUi.CreateText(card, "Score", run.Score + " puntos", 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(84f, 40f, 40f, 40f);
+
+        AddFigure(card, 0, "clock", HudFormat.Clock(run.secondsSurvived), "Tiempo", beaten.HasFlag(RecordKind.Time));
+        AddFigure(card, 1, "moon", run.round.ToString(), "Última horda", beaten.HasFlag(RecordKind.Round));
+        AddFigure(card, 2, "attack", run.zombiesDefeated.ToString(), "Zombis", beaten.HasFlag(RecordKind.Zombies));
+        AddFigure(card, 3, "backpack", run.resourcesGathered.ToString(), "Recursos", false);
+
+        string note = beaten.HasFlag(RecordKind.Score) ? "¡Nueva mejor puntuación en este dispositivo! " : string.Empty;
+        BerneoxUi.CreateText(card, "Note", note + "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados.", 22, BerneoxPalette.Dim, TextAnchor.UpperLeft)
+            .rectTransform.Row(344f, 64f, 40f, 40f);
+        Button again = BerneoxUi.CreateButton(card, "Jugar otra vez", BerneoxPalette.VioletDeep, BerneoxPalette.Mist, restart, 28);
+        ((RectTransform)again.transform).Place(0f, 0f, 40f, 36f, 360f, 88f);
+        Button exit = BerneoxUi.CreateButton(card, "Volver al catálogo", BerneoxPalette.Raised, BerneoxPalette.Mist, leave, 28);
+        ((RectTransform)exit.transform).Place(1f, 0f, -40f, 36f, 360f, 88f);
+    }
+
+    public void Tick()
+    {
+        if (results == null || resultsGroup.interactable || Time.unscaledTime < resultsAt) return;
+        resultsGroup.alpha = BerneoxPreferences.ReducedMotion ? 1f : Mathf.MoveTowards(resultsGroup.alpha, 1f, Time.unscaledDeltaTime * 3f);
+        if (resultsGroup.alpha < 1f) return;
+        resultsGroup.interactable = true;
+        Time.timeScale = 0f;
+    }
+
+    private static void AddFigure(RectTransform card, int column, string icon, string value, string label, bool isRecord)
+    {
+        Image tile = BerneoxUi.CreatePanel(card, label, BerneoxPalette.Raised, 18f);
+        tile.raycastTarget = false;
+        tile.rectTransform.Place(0f, 1f, 40f + column * 188f, -142f, 176f, 184f);
+        BerneoxUi.CreateIcon(tile.transform, icon, isRecord ? BerneoxPalette.Lantern : BerneoxPalette.Dim).rectTransform.Place(0f, 1f, 16f, -16f, 38f, 38f);
+        if (isRecord)
+            BerneoxUi.CreateText(tile.transform, "Record", "Récord", 22, BerneoxPalette.Lantern, TextAnchor.MiddleRight, UiWeight.SemiBold).rectTransform.Row(18f, 34f, 60f, 16f);
+        BerneoxUi.CreateText(tile.transform, "Value", value, 46, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(76f, 56f, 16f, 8f);
+        BerneoxUi.CreateText(tile.transform, "Label", label, 23, BerneoxPalette.Dim).rectTransform.Row(134f, 32f, 16f, 8f);
+    }
+
+    private static Button AddButton(RectTransform card, float top, string label, Color color, Action action)
+    {
+        Button button = BerneoxUi.CreateButton(card, label, color, BerneoxPalette.Mist, action);
+        ((RectTransform)button.transform).Row(top, 76f, 34f, 34f);
+        return button;
+    }
+
+    private void Ask(string title, string action, Action onAccept)
+    {
+        confirmTitle.text = title;
+        confirmAction.text = action;
+        pending = onAccept;
+        confirm.SetActive(true);
+    }
+
+    private void CycleCamera()
+    {
+        int next = (CurrentCamera() + 1) % CameraSpeeds.Length;
+        BerneoxPreferences.CameraSensitivity = CameraSpeeds[next];
+        RefreshOptions();
+    }
+
+    private void ToggleMotion()
+    {
+        BerneoxPreferences.ReducedMotion = !BerneoxPreferences.ReducedMotion;
+        RefreshOptions();
+    }
+
+    private static int CurrentCamera()
+    {
+        int nearest = 1;
+        for (int i = 0; i < CameraSpeeds.Length; i++)
+            if (Mathf.Abs(CameraSpeeds[i] - BerneoxPreferences.CameraSensitivity) < Mathf.Abs(CameraSpeeds[nearest] - BerneoxPreferences.CameraSensitivity)) nearest = i;
+        return nearest;
+    }
+
+    private void RefreshOptions()
+    {
+        cameraLabel.text = "Cámara " + CameraNames[CurrentCamera()];
+        motionLabel.text = BerneoxPreferences.ReducedMotion ? "Movimiento reducido: sí" : "Movimiento reducido: no";
+    }
+}

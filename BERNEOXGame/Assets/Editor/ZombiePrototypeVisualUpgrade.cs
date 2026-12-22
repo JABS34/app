@@ -180,7 +180,6 @@ public static class ZombiePrototypeVisualUpgrade
                 zombie.SetActive(true);
                 PrototypeZombieEnemy enemy = zombie.GetComponent<PrototypeZombieEnemy>();
                 enemy.enabled = false;
-                enemy.Initialize(playerHealth, zombie.transform.childCount > 0 ? zombie.transform.GetChild(0) : null);
                 dormant.Add(enemy);
             }
             horde.SetDormantZombies(dormant.ToArray());
@@ -324,7 +323,6 @@ public static class ZombiePrototypeVisualUpgrade
         PrototypeCharacterAnimation animation = zombie.GetComponent<PrototypeCharacterAnimation>();
         if (animation == null) animation = zombie.gameObject.AddComponent<PrototypeCharacterAnimation>();
         animation.Configure(leftArm, rightArm, leftLeg, rightLeg, rig.Find("Zombie Head"));
-        enemy.Initialize(GameObject.Find("Player_Prototype")?.GetComponent<PrototypePlayerHealth>(), rig);
     }
 
     private static void AddForest(Transform parent)
@@ -341,9 +339,9 @@ public static class ZombiePrototypeVisualUpgrade
         Random.State previousRandom = Random.state;
         Random.InitState(3609);
 
-        foreach (PrototypeTreeNode existing in Object.FindObjectsByType<PrototypeTreeNode>(FindObjectsInactive.Include))
+        foreach (Transform existing in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
         {
-            Transform visuals = existing.transform.Find("Tree Visuals");
+            Transform visuals = existing.name == "Resource_Tree" ? existing.Find("Tree Visuals") : null;
             if (visuals == null || visuals.Find("Pine Canopy Upgrade") != null) continue;
             Transform pine = ChildRoot(visuals, "Pine Canopy Upgrade");
             foreach (Transform child in visuals)
@@ -874,11 +872,6 @@ public static class ZombiePrototypeVisualUpgrade
             bool tree = item.name == "PineTree_Apocalyptic" || item.name == "DeadTree_Silhouette"
                 || item.name.Contains("Resource_Tree") || item.name.Contains("Tree_Prototype");
             bool brushOrRubble = item.name == "Forest rubble" || item.name == "Dead Undergrowth";
-            if (!tree && !brushOrRubble)
-            {
-                PrototypeTreeNode node = item.GetComponent<PrototypeTreeNode>();
-                tree = node != null;
-            }
             if (!tree && !brushOrRubble) continue;
             for (int i = 0; i < centers.Length; i++)
                 if (NearZone(item.position, centers[i], radii[i]))

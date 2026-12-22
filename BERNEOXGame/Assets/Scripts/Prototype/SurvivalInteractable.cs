@@ -1,0 +1,31 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Anything the contextual button can act on. Instances register themselves so nearby
+/// lookups never have to search the whole scene.
+/// </summary>
+public abstract class SurvivalInteractable : MonoBehaviour
+{
+    private static readonly List<SurvivalInteractable> Registered = new List<SurvivalInteractable>();
+
+    public static IReadOnlyList<SurvivalInteractable> All => Registered;
+
+    public virtual Vector3 InteractionPoint => transform.position;
+    public virtual float InteractionRange => 2.5f;
+
+    /// <summary>Word on the contextual button, e.g. "Talar".</summary>
+    public abstract string Verb { get; }
+
+    /// <summary>Seconds between actions while the button stays pressed. Zero acts once per press.</summary>
+    public virtual float RepeatSeconds => 0f;
+
+    public virtual bool IsAvailable(SurvivalSession session) => true;
+    public abstract void Interact(SurvivalSession session);
+
+    protected virtual void OnEnable() => Registered.Add(this);
+    protected virtual void OnDisable() => Registered.Remove(this);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRegistry() => Registered.Clear();
+}

@@ -15,16 +15,16 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.035, g: 0.055, b: 0.09, a: 1}
+  m_FogColor: {r: 0.072, g: 0.092, b: 0.165, a: 1}
   m_FogMode: 1
   m_FogDensity: 0.01
-  m_LinearFogStart: 22
-  m_LinearFogEnd: 82
-  m_AmbientSkyColor: {r: 0.11, g: 0.14, b: 0.2, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_LinearFogStart: 18
+  m_LinearFogEnd: 78
+  m_AmbientSkyColor: {r: 0.27, g: 0.32, b: 0.5, a: 1}
+  m_AmbientEquatorColor: {r: 0.2, g: 0.22, b: 0.31, a: 1}
+  m_AmbientGroundColor: {r: 0.1, g: 0.095, b: 0.11, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 3
+  m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
   m_HaloStrength: 0.5
@@ -46833,7 +46833,7 @@ Transform:
   m_GameObject: {fileID: 401500512}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2, y: 0.3, z: 2}
+  m_LocalPosition: {x: -5.6, y: 0.3, z: -15.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -56515,7 +56515,6 @@ GameObject:
   m_Component:
   - component: {fileID: 481255473}
   - component: {fileID: 481255472}
-  - component: {fileID: 481255471}
   m_Layer: 0
   m_Name: Resource_Tree
   m_TagString: Untagged
@@ -56523,20 +56522,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &481255471
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 481255470}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b4f2fedff9c843f2aed51b2e04481c1a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrototypeTreeNode
-  hitsToFell: 3
-  woodYield: 4
 --- !u!136 &481255472
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -96219,7 +96204,7 @@ Transform:
   m_GameObject: {fileID: 860425477}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1, y: 0.3, z: 3}
+  m_LocalPosition: {x: -4.7, y: 0.3, z: -13.9}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -103166,7 +103151,6 @@ GameObject:
   m_Component:
   - component: {fileID: 912362159}
   - component: {fileID: 912362158}
-  - component: {fileID: 912362157}
   m_Layer: 0
   m_Name: Resource_Tree
   m_TagString: Untagged
@@ -103174,20 +103158,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 0
---- !u!114 &912362157
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 912362156}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b4f2fedff9c843f2aed51b2e04481c1a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrototypeTreeNode
-  hitsToFell: 3
-  woodYield: 4
 --- !u!136 &912362158
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -111238,8 +111208,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 0.54, g: 0.65, b: 0.9, a: 1}
-  m_Intensity: 0.48
+  m_Color: {r: 0.7, g: 0.78, b: 1, a: 1}
+  m_Intensity: 1.15
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -116623,7 +116593,7 @@ Transform:
   m_GameObject: {fileID: 1050979363}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1, y: 0.3, z: 3.5}
+  m_LocalPosition: {x: -1.4, y: 0.3, z: -14.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -125070,7 +125040,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1127703525}
   - component: {fileID: 1127703524}
-  - component: {fileID: 1127703523}
   m_Layer: 0
   m_Name: Resource_Tree
   m_TagString: Untagged
@@ -125078,20 +125047,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1127703523
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1127703522}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b4f2fedff9c843f2aed51b2e04481c1a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrototypeTreeNode
-  hitsToFell: 3
-  woodYield: 4
 --- !u!136 &1127703524
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -158946,7 +158901,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1471186797}
   - component: {fileID: 1471186796}
-  - component: {fileID: 1471186795}
   m_Layer: 0
   m_Name: Resource_Tree
   m_TagString: Untagged
@@ -158954,20 +158908,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1471186795
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1471186794}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b4f2fedff9c843f2aed51b2e04481c1a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrototypeTreeNode
-  hitsToFell: 3
-  woodYield: 4
 --- !u!136 &1471186796
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -161155,7 +161095,7 @@ Transform:
   m_GameObject: {fileID: 1496500287}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2, y: 0.3, z: 1.5}
+  m_LocalPosition: {x: -1.2, y: 0.3, z: -17.8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -165164,14 +165104,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1545915737}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3, y: 0, z: 7}
+  m_LocalRotation: {x: 0, y: 0.2588190, z: 0, w: 0.9659258}
+  m_LocalPosition: {x: -7.5, y: 0, z: -19}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 642007723}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 30, z: 0}
 --- !u!1 &1546044105
 GameObject:
   m_ObjectHideFlags: 0
@@ -171531,7 +171471,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1587137196}
   - component: {fileID: 1587137195}
-  - component: {fileID: 1587137194}
   m_Layer: 0
   m_Name: Resource_Tree
   m_TagString: Untagged
@@ -171539,20 +171478,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 0
---- !u!114 &1587137194
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1587137193}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b4f2fedff9c843f2aed51b2e04481c1a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrototypeTreeNode
-  hitsToFell: 3
-  woodYield: 4
 --- !u!136 &1587137195
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -184737,10 +184662,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1628fd71d1eb4770a3cfef2e7a640c8e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeHordeDirector
-  firstHordeDelay: 60
+  firstHordeDelay: 120
   preparationInterval: 180
-  firstHordeSize: 3
-  extraZombiesPerRound: 2
   player: {fileID: 1734128849}
   zombieTemplate: {fileID: 822411080}
   dormantZombies:
@@ -185114,14 +185037,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1734128848}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalRotation: {x: 0, y: 1.0000000, z: 0, w: 0.0000000}
+  m_LocalPosition: {x: -3, y: 1, z: -16.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1442679543}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!114 &1734128852
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197219,7 +197142,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.025, g: 0.04, b: 0.075, a: 1}
+  m_BackGroundColor: {r: 0.072, g: 0.092, b: 0.165, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -197269,7 +197192,7 @@ Transform:
   m_GameObject: {fileID: 1828812089}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -11.964612, y: 6.486843, z: 0}
+  m_LocalPosition: {x: -3, y: 4.6, z: -10.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -210595,50 +210518,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1949876435}
   m_Mesh: {fileID: 2035892081}
---- !u!1 &1951466038
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1951466040}
-  - component: {fileID: 1951466039}
-  m_Layer: 0
-  m_Name: Touch Joystick
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1951466039
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1951466038}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a1245fa9f3d6b814f8d9b9ca67e7a843, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrototypeJoystick
---- !u!4 &1951466040
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1951466038}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1953331435
 GameObject:
   m_ObjectHideFlags: 0
@@ -213057,7 +212936,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1976915499}
   - component: {fileID: 1976915498}
-  - component: {fileID: 1976915497}
   m_Layer: 0
   m_Name: Resource_Tree
   m_TagString: Untagged
@@ -213065,20 +212943,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1976915497
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1976915496}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b4f2fedff9c843f2aed51b2e04481c1a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PrototypeTreeNode
-  hitsToFell: 3
-  woodYield: 4
 --- !u!136 &1976915498
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -214269,7 +214133,7 @@ Transform:
   m_GameObject: {fileID: 1995439047}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.3, z: 4}
+  m_LocalPosition: {x: -3.1, y: 0.3, z: -13.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -232659,6 +232523,80 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2147101992}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &910200000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 910200001}
+  - component: {fileID: 910200002}
+  - component: {fileID: 910200003}
+  - component: {fileID: 910200004}
+  m_Layer: 0
+  m_Name: Survival Session
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &910200001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910200000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &910200002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910200000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 802fe087548d21c35812a86b4a6fe50c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalSession
+--- !u!114 &910200003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910200000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93d140b706ae6de82a176f00ff15e772, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalWorld
+--- !u!114 &910200004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 910200000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 751590914c0f4088913ba979cae6ad81, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PrototypeApocalypseMotion
+  windTargets: []
+  campfireLight: {fileID: 0}
+  unstableLights: []
+  waterSurfaces: []
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -232667,7 +232605,6 @@ SceneRoots:
   - {fileID: 1734128851}
   - {fileID: 1828812093}
   - {fileID: 995149652}
-  - {fileID: 1951466040}
   - {fileID: 1720552276}
   - {fileID: 1733704229}
   - {fileID: 1159814637}
@@ -232691,3 +232628,4 @@ SceneRoots:
   - {fileID: 668540091}
   - {fileID: 1077710734}
   - {fileID: 1724442909}
+  - {fileID: 910200001}

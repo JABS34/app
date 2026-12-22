@@ -1,81 +1,166 @@
 using System;
+using System.Collections.Generic;
+using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>Short-range attack action used by the prototype HUD and keyboard.</summary>
+/// <summary>Uses the equipped weapon: melee arc or bow shot, with a light aim assist for touch.</summary>
 public sealed class PrototypeMeleeAttack : MonoBehaviour
 {
-    [SerializeField] private float damage = 10f;
-    [SerializeField] private float range = 1.0f;
-    [SerializeField] private float cooldown = 0.4f;
-    [SerializeField, Range(-1f, 1f)] private float facingThreshold = 0.3f;
+    private const float StrikeDelay = 0.14f;
+    private const float ArcThreshold = 0.35f;
+    private const float AssistMargin = 0.9f;
 
+    private static readonly ItemId[] FallbackOrder = { ItemId.Axe, ItemId.Bat, ItemId.Hammer, ItemId.Knife, ItemId.Bow };
+    private static readonly RaycastHit[] Hits = new RaycastHit[12];
+
+    private CharacterController body;
     private float nextAttackTime;
-    public PrototypeWeapon EquippedWeapon { get; private set; } = PrototypeWeapon.Knife;
+    private float strikeAt = -1f;
+    private bool held;
+
+    /// <summary>Weapon in hand, or null when fighting bare-handed.</summary>
+    public ItemId? Equipped { get; private set; } = ItemId.Knife;
+    public WeaponStats Stats => Equipped.HasValue ? ItemCatalog.Get(Equipped.Value).Weapon : ItemCatalog.Unarmed;
+    /// <summary>0 right after a blow, 1 when the next one is ready.</summary>
+    public float Readiness => Mathf.Clamp01(1f - (nextAttackTime - Time.time) / Stats.Cooldown);
+
     public event Action Attacked;
     public event Action<int> HitConfirmed;
+    public event Action EquipmentChanged;
+    public event Action<Vector3, Vector3> ArrowShot;
 
-    public void Equip(PrototypeWeapon weapon)
+    private void Awake() => body = GetComponent<CharacterController>();
+
+    public void SetHeld(bool value) => held = value;
+
+    public bool Equip(ItemId weapon)
     {
-        EquippedWeapon = weapon;
-        switch (weapon)
+        SurvivalSession session = SurvivalSession.Current;
+        if (!ItemCatalog.IsWeapon(weapon) || session == null || session.Backpack.FindBestWeaponSlot(weapon) < 0) return false;
+        if (!session.Backpack.HasUsableWeapon(weapon))
         {
-            case PrototypeWeapon.Bat:
-                damage = 18f;
-                range = 1.4f;
-                cooldown = 0.7f;
-                break;
-            case PrototypeWeapon.Axe:
-                damage = 28f;
-                range = 1.3f;
-                cooldown = 1.0f;
-                break;
-            default:
-                damage = 10f;
-                range = 1.0f;
-                cooldown = 0.4f;
-                break;
+            session.ShowMessage(ItemCatalog.Get(weapon).Name + ": está rota. Repárala en la mochila.", weapon);
+            return false;
         }
+        Equipped = weapon;
+        EquipmentChanged?.Invoke();
+        return true;
     }
 
     private void Update()
     {
-        if (Time.timeScale > 0f && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
-            Attack();
+        if (Time.timeScale <= 0f) return;
+        Keyboard keyboard = Keyboard.current;
+        if (held || keyboard != null && keyboard.spaceKey.isPressed) Attack();
+        if (strikeAt < 0f || Time.time < strikeAt) return;
+        strikeAt = -1f;
+        if (Stats.IsRanged) Shoot();
+        else Strike();
     }
 
     public void Attack()
     {
-        if (Time.timeScale <= 0f || Time.time < nextAttackTime) return;
-        nextAttackTime = Time.time + cooldown;
-        Attacked?.Invoke();
-
-        Vector3 origin = transform.position;
-        origin.y = 0f;
-        Vector3 forward = transform.forward;
-        forward.y = 0f;
-        forward.Normalize();
-
-        PrototypeZombieEnemy[] zombies = FindObjectsByType<PrototypeZombieEnemy>();
-        int hitCount = 0;
-        foreach (PrototypeZombieEnemy zombie in zombies)
+        SurvivalSession session = SurvivalSession.Current;
+        if (session == null || Time.timeScale <= 0f || Time.time < nextAttackTime) return;
+        if (Stats.IsRanged && session.Backpack.GetAmount(ItemId.Arrow) == 0)
         {
-            if (zombie == null || zombie.IsDefeated) continue;
-            Vector3 toZombie = zombie.transform.position - transform.position;
-            toZombie.y = 0f;
-            float distance = toZombie.magnitude;
-            if (distance > range || distance < 0.001f) continue;
-            if (Vector3.Dot(forward, toZombie / distance) < facingThreshold) continue;
-            zombie.TakeDamage(damage, transform.position);
-            hitCount++;
+            nextAttackTime = Time.time + 0.6f;
+            session.ShowMessage("Sin flechas. Fabrícalas en la mochila.", ItemId.Arrow);
+            return;
         }
-        if (hitCount > 0) HitConfirmed?.Invoke(hitCount);
+        nextAttackTime = Time.time + Stats.Cooldown;
+        strikeAt = Time.time + StrikeDelay;
+        FaceNearestZombie(session);
+        Attacked?.Invoke();
     }
-}
 
-public enum PrototypeWeapon
-{
-    Knife,
-    Bat,
-    Axe
+    private void Strike()
+    {
+        SurvivalSession session = SurvivalSession.Current;
+        IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
+        int hits = 0;
+        // Backwards: a defeated zombie leaves the list while we walk it.
+        for (int i = zombies.Count - 1; i >= 0; i--)
+        {
+            PrototypeZombieEnemy zombie = zombies[i];
+            Vector3 offset = zombie.transform.position - transform.position;
+            offset.y = 0f;
+            float distance = offset.magnitude;
+            // Reach is measured between bodies, not between their centres.
+            if (distance - zombie.BodyRadius - body.radius > Stats.Reach) continue;
+            if (distance > 0.05f && Vector3.Dot(transform.forward, offset / distance) < ArcThreshold) continue;
+            zombie.TakeDamage(Stats.Damage, transform.position, 2.4f);
+            hits++;
+        }
+        if (hits == 0) return;
+        HitConfirmed?.Invoke(hits);
+        Wear(session);
+    }
+
+    private void Shoot()
+    {
+        SurvivalSession session = SurvivalSession.Current;
+        if (!session.Backpack.TrySpend(ItemId.Arrow, 1)) return;
+        Vector3 origin = transform.position + Vector3.up * 0.35f;
+        Vector3 direction = transform.forward;
+        int count = Physics.SphereCastNonAlloc(origin, 0.18f, direction, Hits, Stats.Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        float nearest = Stats.Reach;
+        PrototypeZombieEnemy target = null;
+        for (int i = 0; i < count; i++)
+        {
+            if (Hits[i].collider == body || Hits[i].distance > nearest) continue;
+            nearest = Hits[i].distance;
+            target = Hits[i].collider.GetComponent<PrototypeZombieEnemy>();
+        }
+        ArrowShot?.Invoke(origin, origin + direction * nearest);
+        if (target != null)
+        {
+            target.TakeDamage(Stats.Damage, transform.position, 1.6f);
+            HitConfirmed?.Invoke(1);
+        }
+        Wear(session);
+    }
+
+    private void Wear(SurvivalSession session)
+    {
+        if (!Equipped.HasValue || !session.Backpack.WearWeapon(Equipped.Value)) return;
+        ItemId broken = Equipped.Value;
+        if (session.Backpack.HasUsableWeapon(broken)) return;
+        Equipped = null;
+        foreach (ItemId candidate in FallbackOrder)
+        {
+            if (!session.Backpack.HasUsableWeapon(candidate)) continue;
+            Equipped = candidate;
+            break;
+        }
+        session.ShowMessage("Se rompió: " + ItemCatalog.Get(broken).Name.ToLowerInvariant() + ". Repárala en la mochila.", broken);
+        EquipmentChanged?.Invoke();
+    }
+
+    private void FaceNearestZombie(SurvivalSession session)
+    {
+        IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
+        // A bow only corrects small errors; a blow turns towards whoever is close enough to hurt.
+        float minimumFacing = Stats.IsRanged ? 0.8f : -0.35f;
+        float best = Stats.Reach + (Stats.IsRanged ? 0f : AssistMargin);
+        Vector3 facing = Vector3.zero;
+        for (int i = 0; i < zombies.Count; i++)
+        {
+            Vector3 offset = zombies[i].transform.position - transform.position;
+            offset.y = 0f;
+            float distance = offset.magnitude;
+            float gap = distance - zombies[i].BodyRadius - body.radius;
+            if (distance < 0.05f || gap > best || Vector3.Dot(transform.forward, offset / distance) < minimumFacing) continue;
+            best = gap;
+            facing = offset;
+        }
+        if (facing.sqrMagnitude > 0f) transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
+    }
+
+    private void OnDisable()
+    {
+        held = false;
+        strikeAt = -1f;
+    }
 }

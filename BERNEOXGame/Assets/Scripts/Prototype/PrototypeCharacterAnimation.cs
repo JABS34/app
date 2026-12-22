@@ -1,6 +1,9 @@
 using UnityEngine;
 
-/// <summary>Lightweight procedural walk, idle and attack motion for the prototype rigs.</summary>
+/// <summary>
+/// Procedural motion for the primitive rigs saved in the scene. It steps aside when the
+/// skinned models exported from Blender are available.
+/// </summary>
 public sealed class PrototypeCharacterAnimation : MonoBehaviour
 {
     [SerializeField] private Transform leftArm;
@@ -13,6 +16,8 @@ public sealed class PrototypeCharacterAnimation : MonoBehaviour
     private PrototypeMeleeAttack meleeAttack;
     private PrototypePlayerHealth playerHealth;
     private PrototypePlayerController playerMovement;
+    private PrototypePickupInteractor interactor;
+    private PrototypeZombieEnemy zombie;
     private Quaternion leftArmRest;
     private Quaternion rightArmRest;
     private Quaternion leftLegRest;
@@ -47,24 +52,45 @@ public sealed class PrototypeCharacterAnimation : MonoBehaviour
         meleeAttack = GetComponent<PrototypeMeleeAttack>();
         playerHealth = GetComponent<PrototypePlayerHealth>();
         playerMovement = GetComponent<PrototypePlayerController>();
-        isZombie = GetComponent<PrototypeZombieEnemy>() != null;
+        interactor = GetComponent<PrototypePickupInteractor>();
+        zombie = GetComponent<PrototypeZombieEnemy>();
+        isZombie = zombie != null;
+        if (CharacterModelView.TryAttach(gameObject))
+        {
+            enabled = false;
+            return;
+        }
         zombieRig = leftArm != null ? leftArm.parent : null;
         if (zombieRig != null) zombieRigRest = zombieRig.localRotation;
         if (meleeAttack != null) meleeAttack.Attacked += PlayAttack;
-        if (playerHealth != null) playerHealth.HealthChanged += OnHealthChanged;
+        if (playerHealth != null) playerHealth.Damaged += PlayHit;
         if (playerHealth != null) playerHealth.Defeated += PlayDefeat;
+        if (interactor != null) interactor.Interacted += OnInteracted;
+        if (zombie != null)
+        {
+            zombie.AttackStarted += PlayAttack;
+            zombie.Hurt += PlayHit;
+            zombie.Fell += PlayDefeat;
+            zombie.Activated += ResetPose;
+        }
         CaptureRestPose();
     }
 
     private void OnDestroy()
     {
         if (meleeAttack != null) meleeAttack.Attacked -= PlayAttack;
-        if (playerHealth != null) playerHealth.HealthChanged -= OnHealthChanged;
+        if (playerHealth != null) playerHealth.Damaged -= PlayHit;
         if (playerHealth != null) playerHealth.Defeated -= PlayDefeat;
+        if (interactor != null) interactor.Interacted -= OnInteracted;
+        if (zombie == null) return;
+        zombie.AttackStarted -= PlayAttack;
+        zombie.Hurt -= PlayHit;
+        zombie.Fell -= PlayDefeat;
+        zombie.Activated -= ResetPose;
     }
 
-    public void PlayAttack() => attackUntil = Time.time + 0.48f;
-    public void PlayHit()
+    private void PlayAttack() => attackUntil = Time.time + 0.48f;
+    private void PlayHit()
     {
         hitUntil = Time.time + 0.32f;
         landingUntil = Time.time + 0.14f;
@@ -77,9 +103,14 @@ public sealed class PrototypeCharacterAnimation : MonoBehaviour
         if (playerMovement != null) playerMovement.SetSprintHeld(false);
     }
 
-    private void OnHealthChanged(float current, float maximum)
+    private void OnInteracted(SurvivalInteractable target) => PlayAttack();
+
+    private void ResetPose()
     {
-        if (current < maximum) PlayHit();
+        isDefeated = false;
+        defeatBlend = 0f;
+        attackUntil = 0f;
+        hitUntil = 0f;
     }
 
     public void SetBodyMotionTarget(Transform target)
@@ -124,7 +155,7 @@ public sealed class PrototypeCharacterAnimation : MonoBehaviour
         {
             float stagger = Mathf.Sin(Time.time * 2.15f) * (walking ? 7f : 12f);
             if (zombieRig != null)
-                zombieRig.localRotation = zombieRigRest * Quaternion.Euler(Mathf.Sin(phase * 0.6f) * 2.5f, 0f, stagger * 0.25f);
+                zombieRig.localRotation = zombieRigRest * Quaternion.Euler(Mathf.Sin(phase * 0.6f) * 2.5f - 82f * defeatBlend, 0f, stagger * 0.25f);
             if (leftArm != null) leftArm.localRotation = leftArmRest * Quaternion.Euler(-stride * swing - 8f + stagger * 0.3f, 0f, -8f + stagger * 0.6f);
         }
         else if (leftArm != null)

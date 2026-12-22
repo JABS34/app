@@ -1,108 +1,185 @@
+using Berneox.Survival;
 using UnityEngine;
 
-/// <summary>Marks a player-built defensive segment for the shelter prototype.</summary>
-public sealed class PrototypeShelterPiece : MonoBehaviour
+/// <summary>A piece the player built. It can be damaged, repaired and, when it is a door, opened.</summary>
+public sealed class PrototypeShelterPiece : SurvivalInteractable
 {
-    public PrototypeShelterPieceType PieceType { get; private set; }
-    public float CurrentHealth { get; private set; } = 100f;
-    public float MaximumHealth { get; private set; } = 100f;
-    public bool IsDamaged => CurrentHealth > 0f && CurrentHealth < MaximumHealth;
-    private Renderer pieceRenderer;
-    private Color originalColor;
-    private PrototypePlayerHealth player;
-    private Transform healthBar;
-    private Transform healthBarFill;
-    private Renderer healthBarFillRenderer;
-    private Camera mainCamera;
-    private float pieceHeight;
+    private const float DoorSwingSpeed = 260f;
+    private const float BarWidth = 1.1f;
 
-    public void Initialize(PrototypeShelterPieceType type)
+    private PrototypeShelterBuilder owner;
+    private ShelterPieceDefinition definition;
+    private Transform hinge;
+    private Transform bar;
+    private Transform barFill;
+    private float shakeUntil;
+    private float doorAngle;
+    private Transform visuals;
+
+    public ShelterPieceType PieceType => definition.Type;
+    public ShelterSlot Slot { get; private set; }
+    public float CurrentHealth { get; private set; }
+    public float MaximumHealth => definition.Health;
+    public bool IsDamaged => CurrentHealth < MaximumHealth;
+    public bool IsOpen { get; private set; }
+
+    public override Vector3 InteractionPoint => transform.position;
+    public override float InteractionRange => PieceType == ShelterPieceType.Roof ? 3.2f : 2.6f;
+    public override string Verb => IsDamaged && !NeedsQuickDoor ? "Reparar" : IsOpen ? "Cerrar" : "Abrir";
+
+    /// <summary>During a horde a door must always answer as a door, even when it is damaged.</summary>
+    private bool NeedsQuickDoor => PieceType == ShelterPieceType.Door && SurvivalSession.Current.Horde.HordeActive;
+
+    public void Initialize(PrototypeShelterBuilder builder, ShelterPieceType type, ShelterSlot slot, Transform visualRoot, Transform doorHinge)
     {
-        PieceType = type;
-        MaximumHealth = type == PrototypeShelterPieceType.Wall ? 160f : 90f;
-        CurrentHealth = MaximumHealth;
-        pieceHeight = type == PrototypeShelterPieceType.Wall ? 2.2f : 0.9f;
-        player = FindAnyObjectByType<PrototypePlayerHealth>();
-        pieceRenderer = GetComponent<Renderer>();
-        if (pieceRenderer != null) originalColor = pieceRenderer.sharedMaterial.color;
-        CreateHealthBar();
+        owner = builder;
+        definition = ShelterCatalog.Get(type);
+        Slot = slot;
+        CurrentHealth = definition.Health;
+        visuals = visualRoot;
+        hinge = doorHinge;
+    }
+
+    public override bool IsAvailable(SurvivalSession session) =>
+        !session.Shelter.IsBuilding && (PieceType == ShelterPieceType.Door || IsDamaged);
+
+    public override void Interact(SurvivalSession session)
+    {
+        if (!IsDamaged || NeedsQuickDoor)
+        {
+            if (PieceType == ShelterPieceType.Door) IsOpen = !IsOpen;
+            return;
+        }
+        if (!session.Backpack.TrySpend(ShelterCatalog.RepairCost))
+        {
+            ItemCost cost = ShelterCatalog.RepairCost[0];
+            session.ShowMessage("Reparar cuesta " + cost.Amount + " de madera", cost.Item);
+            return;
+        }
+        float amount = ShelterCatalog.RepairAmount
+            * (session.Combat.Equipped == ItemId.Hammer ? ShelterCatalog.HammerRepairMultiplier : 1f);
+        CurrentHealth = Mathf.Min(MaximumHealth, CurrentHealth + amount);
+        RefreshBar();
+        session.ShowMessage(definition.Name + ": " + Mathf.RoundToInt(100f * CurrentHealth / MaximumHealth) + " %");
     }
 
     public void TakeDamage(float damage)
     {
-        if (damage <= 0f) return;
+        if (damage <= 0f || CurrentHealth <= 0f) return;
         CurrentHealth = Mathf.Max(0f, CurrentHealth - damage);
-        UpdateDamageAppearance();
-        if (CurrentHealth <= 0f) Destroy(gameObject);
-    }
-
-    public bool Repair(float amount)
-    {
-        if (amount <= 0f || !IsDamaged) return false;
-        CurrentHealth = Mathf.Min(MaximumHealth, CurrentHealth + amount);
-        UpdateDamageAppearance();
-        return true;
-    }
-
-    private void UpdateDamageAppearance()
-    {
-        float damage = 1f - CurrentHealth / MaximumHealth;
-        if (pieceRenderer != null)
-            pieceRenderer.material.color = Color.Lerp(originalColor, new Color(0.72f, 0.22f, 0.18f), damage * 0.45f);
-        if (healthBarFill != null)
-        {
-            float ratio = CurrentHealth / MaximumHealth;
-            healthBarFill.localScale = new Vector3(0.96f * ratio, 0.07f, 0.035f);
-            healthBarFill.localPosition = new Vector3(-0.48f * (1f - ratio), 0f, 0.035f);
-            healthBarFillRenderer.material.color = Color.Lerp(new Color(0.95f, 0.28f, 0.3f), new Color(0.46f, 0.88f, 0.62f), ratio);
-        }
+        shakeUntil = Time.time + 0.22f;
+        RefreshBar();
+        if (CurrentHealth <= 0f) owner.Demolish(this);
     }
 
     private void LateUpdate()
     {
-        if (healthBar == null) return;
-        if (mainCamera == null) mainCamera = Camera.main;
-        bool visible = IsDamaged && player != null
-            && (player.transform.position - transform.position).sqrMagnitude <= 144f;
-        healthBar.gameObject.SetActive(visible);
-        if (!visible) return;
-
-        healthBar.position = transform.position + Vector3.up * (pieceHeight * 0.5f + 0.23f);
-        if (mainCamera != null)
+        if (hinge != null)
         {
-            Vector3 toCamera = mainCamera.transform.position - healthBar.position;
-            toCamera.y = 0f;
-            if (toCamera.sqrMagnitude > 0.001f) healthBar.rotation = Quaternion.LookRotation(toCamera, Vector3.up);
+            doorAngle = Mathf.MoveTowards(doorAngle, IsOpen ? 100f : 0f, DoorSwingSpeed * Time.deltaTime);
+            hinge.localRotation = Quaternion.Euler(0f, doorAngle, 0f);
+        }
+        float shake = shakeUntil > Time.time ? (shakeUntil - Time.time) / 0.22f * 0.05f : 0f;
+        visuals.localPosition = new Vector3(0f, 0f, shake > 0f ? Mathf.Sin(Time.time * 80f) * shake : 0f);
+        if (bar == null || !bar.gameObject.activeSelf) return;
+        Camera view = Camera.main;
+        if (view != null) bar.rotation = Quaternion.LookRotation(bar.position - view.transform.position, Vector3.up);
+    }
+
+    private void RefreshBar()
+    {
+        if (bar == null) CreateBar();
+        bar.gameObject.SetActive(IsDamaged && CurrentHealth > 0f);
+        float ratio = CurrentHealth / MaximumHealth;
+        barFill.localScale = new Vector3(BarWidth * ratio, 0.08f, 0.02f);
+        barFill.localPosition = new Vector3(-BarWidth * (1f - ratio) * 0.5f, 0f, -0.02f);
+        Material material = BerneoxModels.GetMaterial(ratio > 0.45f ? "BarHealthy" : "BarDanger");
+        if (material != null) barFill.GetComponent<Renderer>().sharedMaterial = material;
+    }
+
+    private void CreateBar()
+    {
+        bar = new GameObject("Condition Bar").transform;
+        bar.SetParent(transform, false);
+        bar.localPosition = Vector3.up * (PieceType == ShelterPieceType.Barricade ? 1.35f : PieceType == ShelterPieceType.Roof ? 3.2f : 2.0f);
+        BerneoxModels.CreateBox("Back", bar, Vector3.zero, new Vector3(BarWidth + 0.1f, 0.16f, 0.02f), BerneoxModels.GetMaterial("BarBack"));
+        barFill = BerneoxModels.CreateBox("Fill", bar, Vector3.zero, new Vector3(BarWidth, 0.08f, 0.02f), BerneoxModels.GetMaterial("BarHealthy"));
+    }
+}
+
+/// <summary>Shape of every shelter piece: colliders, model and the plank version used if the model is missing.</summary>
+public static class ShelterShapes
+{
+    public const float WallHeight = 2.5f;
+    private const float Thickness = 0.2f;
+    private const float DoorWidth = 1.2f;
+    private const float DoorHeight = 2.05f;
+
+    /// <summary>Boxes that block movement, as centre and size in the piece's own space.</summary>
+    public static Bounds[] Solids(ShelterPieceType type)
+    {
+        const float cell = ShelterGrid.CellSize;
+        const float post = (cell - DoorWidth) * 0.5f;
+        switch (type)
+        {
+            case ShelterPieceType.Wall:
+                return new[] { new Bounds(new Vector3(0f, WallHeight * 0.5f, 0f), new Vector3(cell, WallHeight, Thickness)) };
+            case ShelterPieceType.Doorway:
+                return new[]
+                {
+                    new Bounds(new Vector3(-(DoorWidth + post) * 0.5f, WallHeight * 0.5f, 0f), new Vector3(post, WallHeight, Thickness)),
+                    new Bounds(new Vector3((DoorWidth + post) * 0.5f, WallHeight * 0.5f, 0f), new Vector3(post, WallHeight, Thickness)),
+                    new Bounds(new Vector3(0f, (WallHeight + DoorHeight) * 0.5f, 0f), new Vector3(DoorWidth, WallHeight - DoorHeight, Thickness))
+                };
+            case ShelterPieceType.Door:
+                return new[] { new Bounds(new Vector3(0f, DoorHeight * 0.5f, 0f), new Vector3(DoorWidth, DoorHeight, Thickness * 0.7f)) };
+            case ShelterPieceType.Roof:
+                return new[] { new Bounds(new Vector3(0f, WallHeight + 0.09f, 0f), new Vector3(cell + 0.2f, 0.18f, cell + 0.2f)) };
+            default:
+                return new[] { new Bounds(new Vector3(0f, 0.5f, 0f), new Vector3(cell, 1f, 0.5f)) };
         }
     }
 
-    private void CreateHealthBar()
+    /// <summary>Builds the visible part and returns the hinge for doors, or null for everything else.</summary>
+    public static Transform BuildVisuals(ShelterPieceType type, Transform parent, Material overrideMaterial = null)
     {
-        GameObject root = new GameObject("Shelter Health Bar");
-        healthBar = root.transform;
-        CreateBarPart("Health Bar Background", healthBar, new Vector3(1.08f, 0.11f, 0.045f),
-            new Color(0.055f, 0.035f, 0.11f, 1f));
-        GameObject fill = CreateBarPart("Health Bar Fill", healthBar, new Vector3(0.96f, 0.07f, 0.035f),
-            new Color(0.46f, 0.88f, 0.62f, 1f));
-        healthBarFill = fill.transform;
-        healthBarFillRenderer = fill.GetComponent<Renderer>();
-        healthBar.gameObject.SetActive(false);
+        Transform content = parent;
+        Transform hinge = null;
+        if (type == ShelterPieceType.Door)
+        {
+            // Everything hangs from the left edge so the leaf turns around its hinge.
+            hinge = new GameObject("Hinge").transform;
+            hinge.SetParent(parent, false);
+            hinge.localPosition = new Vector3(-DoorWidth * 0.5f, 0f, 0f);
+            content = new GameObject("Leaf").transform;
+            content.SetParent(hinge, false);
+            content.localPosition = new Vector3(DoorWidth * 0.5f, 0f, 0f);
+        }
+
+        if (!BerneoxModels.TrySpawn("Shelter_" + type, content, out _))
+            foreach (Bounds solid in Solids(type)) BuildPlanks(content, solid, type == ShelterPieceType.Roof);
+        if (overrideMaterial != null)
+            foreach (Renderer item in parent.GetComponentsInChildren<Renderer>())
+            {
+                item.sharedMaterial = overrideMaterial;
+                item.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        return hinge;
     }
 
-    private static GameObject CreateBarPart(string objectName, Transform parent, Vector3 size, Color color)
+    private static void BuildPlanks(Transform parent, Bounds solid, bool flat)
     {
-        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        part.name = objectName;
-        part.transform.SetParent(parent, false);
-        part.transform.localScale = size;
-        part.GetComponent<Renderer>().material.color = color;
-        Collider collider = part.GetComponent<Collider>();
-        if (collider != null) Destroy(collider);
-        return part;
-    }
-
-    private void OnDestroy()
-    {
-        if (healthBar != null) Destroy(healthBar.gameObject);
+        Material wood = BerneoxModels.GetMaterial("Wood");
+        int planks = Mathf.Max(1, Mathf.RoundToInt((flat ? solid.size.z : solid.size.y) / 0.32f));
+        for (int i = 0; i < planks; i++)
+        {
+            float offset = ((i + 0.5f) / planks - 0.5f) * (flat ? solid.size.z : solid.size.y);
+            float inset = i % 2 == 0 ? 1f : 0.985f;
+            Vector3 position = solid.center + (flat ? new Vector3(0f, 0f, offset) : new Vector3(0f, offset, 0f));
+            Vector3 size = flat
+                ? new Vector3(solid.size.x * inset, solid.size.y, solid.size.z / planks - 0.03f)
+                : new Vector3(solid.size.x * inset, solid.size.y / planks - 0.03f, solid.size.z);
+            BerneoxModels.CreateBox("Plank", parent, position, size, wood);
+        }
     }
 }

@@ -2,125 +2,90 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>Finds nearby drops and collects them through the contextual action button.</summary>
+/// <summary>Finds what the player can act on and runs the contextual button, which is separate from attacking.</summary>
 public sealed class PrototypePickupInteractor : MonoBehaviour
 {
-    [SerializeField] private float pickupRange = 2.5f;
-    private PrototypeResourceInventory inventory;
-    private PrototypeMeleeAttack meleeAttack;
-    private PrototypeHordeDirector hordeDirector;
-    public PrototypeResourcePickup NearbyPickup { get; private set; }
-    public PrototypeTreeNode NearbyTree { get; private set; }
-    public PrototypeCraftingStation NearbyStation { get; private set; }
-    public PrototypeShelterPiece NearbyShelterPiece { get; private set; }
-    public event Action CraftingRequested;
-    public event Action<string> MessageShown;
-    public string ActionLabel => NearbyPickup != null ? "RECOGER" : NearbyTree != null ? "TALAR" : NearbyStation != null ? "FABRICAR" : NearbyShelterPiece != null ? "REPARAR" : "ATACAR";
+    private const float SearchInterval = 0.1f;
 
-    private void Awake()
+    private float nextSearch;
+    private float nextAction;
+    private bool buttonHeld;
+    private bool pressPending;
+
+    public SurvivalInteractable Target { get; private set; }
+
+    /// <summary>Raised on every action so the character can play its gesture.</summary>
+    public event Action<SurvivalInteractable> Interacted;
+
+    /// <summary>Called by the HUD button. Holding it repeats chopping, mining and similar work.</summary>
+    public void SetHeld(bool held)
     {
-        inventory = GetComponent<PrototypeResourceInventory>();
-        meleeAttack = GetComponent<PrototypeMeleeAttack>();
-        hordeDirector = FindAnyObjectByType<PrototypeHordeDirector>();
+        if (held && !buttonHeld) pressPending = true;
+        buttonHeld = held;
     }
 
     private void Update()
     {
         if (Time.timeScale <= 0f) return;
-        NearbyPickup = null;
-        NearbyTree = null;
-        NearbyStation = null;
-        NearbyShelterPiece = null;
-        float nearest = pickupRange * pickupRange;
-        foreach (PrototypeResourcePickup pickup in FindObjectsByType<PrototypeResourcePickup>())
+        SurvivalSession session = SurvivalSession.Current;
+        if (session == null) return;
+
+        if (Time.time >= nextSearch || Target == null || !Target.isActiveAndEnabled)
         {
-            if (pickup == null) continue;
-            float distance = (pickup.transform.position - transform.position).sqrMagnitude;
-            if (distance > nearest) continue;
-            nearest = distance;
-            NearbyPickup = pickup;
+            nextSearch = Time.time + SearchInterval;
+            Target = FindTarget(session);
         }
 
-        if (NearbyPickup == null)
-        {
-            foreach (PrototypeTreeNode tree in FindObjectsByType<PrototypeTreeNode>())
-            {
-                if (tree == null || tree.IsFelled) continue;
-                float distance = (tree.transform.position - transform.position).sqrMagnitude;
-                if (distance > nearest) continue;
-                nearest = distance;
-                NearbyTree = tree;
-            }
-        }
+        Keyboard keyboard = Keyboard.current;
+        bool keyPressed = keyboard != null && keyboard.eKey.wasPressedThisFrame;
+        bool keyHeld = keyboard != null && keyboard.eKey.isPressed;
+        bool pressed = pressPending || keyPressed;
+        pressPending = false;
+        if (Target == null || Time.time < nextAction) return;
+        if (!pressed && !((buttonHeld || keyHeld) && Target.RepeatSeconds > 0f)) return;
 
-        if (NearbyPickup == null && NearbyTree == null && (hordeDirector == null || !hordeDirector.HordeActive))
-        {
-            foreach (PrototypeCraftingStation station in FindObjectsByType<PrototypeCraftingStation>())
-            {
-                float distance = (station.transform.position - transform.position).sqrMagnitude;
-                if (distance > nearest) continue;
-                nearest = distance;
-                NearbyStation = station;
-            }
-
-            if (NearbyPickup == null && NearbyTree == null)
-            {
-                foreach (PrototypeShelterPiece piece in FindObjectsByType<PrototypeShelterPiece>())
-                {
-                    if (piece == null || !piece.IsDamaged) continue;
-                    float distance = (piece.transform.position - transform.position).sqrMagnitude;
-                    if (distance > nearest) continue;
-                    nearest = distance;
-                    NearbyStation = null;
-                    NearbyShelterPiece = piece;
-                }
-            }
-        }
-
-        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) InteractNearby();
+        SurvivalInteractable target = Target;
+        nextAction = Time.time + Mathf.Max(0.25f, target.RepeatSeconds);
+        FaceTowards(target.InteractionPoint);
+        Interacted?.Invoke(target);
+        target.Interact(session);
+        nextSearch = 0f;
     }
 
-    public bool InteractNearby()
+    private void OnDisable()
     {
-        if (NearbyPickup != null && inventory != null)
+        buttonHeld = false;
+        pressPending = false;
+        Target = null;
+    }
+
+    private SurvivalInteractable FindTarget(SurvivalSession session)
+    {
+        SurvivalInteractable best = null;
+        float bestScore = float.MaxValue;
+        Vector3 origin = transform.position;
+        Vector3 forward = transform.forward;
+        for (int i = 0; i < SurvivalInteractable.All.Count; i++)
         {
-            if (!inventory.TryAddResource(NearbyPickup.ResourceType, NearbyPickup.Amount))
-            {
-                MessageShown?.Invoke("MOCHILA LLENA · EL MATERIAL SIGUE EN EL SUELO");
-                return true;
-            }
-            Destroy(NearbyPickup.gameObject);
-            NearbyPickup = null;
-            return true;
+            SurvivalInteractable candidate = SurvivalInteractable.All[i];
+            Vector3 offset = candidate.InteractionPoint - origin;
+            offset.y = 0f;
+            float distance = offset.magnitude;
+            if (distance > candidate.InteractionRange) continue;
+            // Prefer what the character is looking at when two options are about as close.
+            float facing = distance > 0.01f ? Vector3.Dot(forward, offset / distance) : 1f;
+            float score = distance - facing * 0.6f;
+            if (score >= bestScore || !candidate.IsAvailable(session)) continue;
+            bestScore = score;
+            best = candidate;
         }
-        if (NearbyTree != null)
-        {
-            int woodMultiplier = meleeAttack != null && meleeAttack.EquippedWeapon == PrototypeWeapon.Axe ? 2 : 1;
-            NearbyTree.Chop(woodMultiplier);
-            return true;
-        }
-        if (NearbyStation != null)
-        {
-            CraftingRequested?.Invoke();
-            return true;
-        }
-        if (NearbyShelterPiece != null)
-        {
-            if (hordeDirector != null && hordeDirector.HordeActive)
-            {
-                MessageShown?.Invoke("REPARA ENTRE HORDAS");
-                return true;
-            }
-            if (inventory == null || !inventory.TrySpendResource(PrototypeResourceType.Wood, 2))
-            {
-                MessageShown?.Invoke("REPARAR CUESTA 2 MADERA");
-                return true;
-            }
-            if (!NearbyShelterPiece.Repair(50f)) inventory.TryAddResource(PrototypeResourceType.Wood, 2);
-            else MessageShown?.Invoke("REFUGIO REPARADO · +50 VIDA");
-            NearbyShelterPiece = null;
-            return true;
-        }
-        return false;
+        return best;
+    }
+
+    private void FaceTowards(Vector3 point)
+    {
+        Vector3 direction = point - transform.position;
+        direction.y = 0f;
+        if (direction.sqrMagnitude > 0.04f) transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
     }
 }

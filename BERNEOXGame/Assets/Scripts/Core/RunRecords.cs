@@ -39,6 +39,7 @@ namespace Berneox.Survival
         public int bestZombies;
         public int totalZombies;
         public int totalSeconds;
+        public int totalResources;
 
         /// <summary>Stores a finished run and reports which bests it beat. The first run only sets the baseline.</summary>
         public RecordKind Register(RunResult run)
@@ -52,6 +53,7 @@ namespace Berneox.Survival
             runsPlayed++;
             totalZombies += run.zombiesDefeated;
             totalSeconds += run.secondsSurvived;
+            totalResources += run.resourcesGathered;
             return hasBaseline ? beaten : RecordKind.None;
         }
     }

@@ -1,217 +1,284 @@
+using System;
+using System.Collections.Generic;
+using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.Rendering;
 
-/// <summary>Lets the player place snap-aligned wooden shelter pieces during preparation.</summary>
+public enum BuildState
+{
+    Ready,
+    OutsideZone,
+    Occupied,
+    NeedsDoorway,
+    NeedsWalls,
+    SomethingInTheWay,
+    MissingMaterials
+}
+
+/// <summary>Build mode: a ghost ahead of the player that snaps to the yard's grid.</summary>
 public sealed class PrototypeShelterBuilder : MonoBehaviour
 {
-    private static readonly Vector3 BuildZoneCenter = new Vector3(0f, 0f, -27f);
-    private const float BuildZoneRadius = 7.5f;
-    [SerializeField] private Transform player;
-    [SerializeField] private PrototypeResourceInventory inventory;
-    [SerializeField] private PrototypeHordeDirector hordeDirector;
-    [SerializeField] private float gridSize = 1.5f;
+    private const float GhostDistance = 3f;
+    private const float PinRelease = 3.5f;
+    private static readonly Collider[] Overlaps = new Collider[24];
 
-    private PrototypeShelterPieceType selectedPiece;
-    private bool isPlacing;
-    private bool hasGroundTarget;
-    private Vector3 placementPosition;
-    private int rotationSteps;
-    private GameObject preview;
-    private Renderer previewRenderer;
-    private Material previewMaterial;
+    private readonly Dictionary<ShelterSlot, PrototypeShelterPiece> structures = new Dictionary<ShelterSlot, PrototypeShelterPiece>();
+    private readonly Dictionary<ShelterSlot, PrototypeShelterPiece> doors = new Dictionary<ShelterSlot, PrototypeShelterPiece>();
+    private readonly ShelterGrid grid = new ShelterGrid(SurvivalWorld.YardCenter.x, SurvivalWorld.YardCenter.z, SurvivalWorld.YardRadius);
 
-    public bool IsPlacing => isPlacing;
-    public bool CanPlace => isPlacing && hasGroundTarget && IsInsideBuildZone(placementPosition) && !HasPlacementBlocker() && inventory != null
-        && inventory.GetAmount(PrototypeResourceType.Wood) >= WoodCost(selectedPiece);
-    public string PieceLabel => selectedPiece == PrototypeShelterPieceType.Wall ? "PARED" : "BARRICADA";
-    public string PlacementStatus => !isPlacing ? string.Empty
-        : !hasGroundTarget ? "ZONA DE CONSTRUCCIÓN · TOCA EL SUELO PARA ELEGIR"
-        : !IsInsideBuildZone(placementPosition) ? "FUERA DE LA ZONA · CONSTRUYE EN EL CLARO MARCADO"
-        : HasPlacementBlocker() ? "UBICACIÓN OCUPADA · TOCA OTRO LUGAR"
-        : inventory == null || inventory.GetAmount(PrototypeResourceType.Wood) < WoodCost(selectedPiece)
-            ? "FALTA MADERA · " + inventory?.GetAmount(PrototypeResourceType.Wood) + "/" + WoodCost(selectedPiece)
-            : PieceLabel + " · " + WoodCost(selectedPiece) + " MADERA · TOCA EL SUELO PARA MOVER";
+    private GameObject ghost;
+    private ShelterPieceType ghostType;
+    private bool ghostIsValid;
+    private ShelterSlot slot;
+    private int quarterTurns;
+    private Vector3? pinnedPoint;
+    private Vector3 pinnedFrom;
+    private Renderer[] hiddenRoof;
+    private ShelterSlot hiddenRoofSlot;
 
-    public void Initialize(Transform playerTransform, PrototypeResourceInventory playerInventory, PrototypeHordeDirector director)
+    public bool IsBuilding { get; private set; }
+    public ShelterPieceType Selected { get; private set; } = ShelterPieceType.Wall;
+    public BuildState State { get; private set; }
+    public int PieceCount => grid.Count;
+
+    /// <summary>Piece already standing in the highlighted slot, which can be taken down.</summary>
+    public PrototypeShelterPiece PieceInSlot =>
+        IsBuilding && (Selected == ShelterPieceType.Door ? doors : structures).TryGetValue(slot, out PrototypeShelterPiece piece) ? piece : null;
+
+    public event Action ModeChanged;
+
+    public bool IsUnderRoof(Vector3 position) => grid.IsUnderRoof(position.x, position.z);
+
+    public bool Begin()
     {
-        player = playerTransform;
-        inventory = playerInventory;
-        hordeDirector = director;
+        SurvivalSession session = SurvivalSession.Current;
+        if (session.Horde.HordeActive)
+        {
+            session.ShowMessage("Construye cuando termine la horda");
+            return false;
+        }
+        Vector3 offset = session.Player.transform.position - SurvivalWorld.YardCenter;
+        offset.y = 0f;
+        if (offset.magnitude > SurvivalWorld.YardRadius + 9f)
+        {
+            session.ShowMessage("Vuelve al claro marcado para construir");
+            return false;
+        }
+        IsBuilding = true;
+        pinnedPoint = null;
+        ModeChanged?.Invoke();
+        return true;
+    }
+
+    public void End()
+    {
+        if (!IsBuilding) return;
+        IsBuilding = false;
+        if (ghost != null) Destroy(ghost);
+        ghost = null;
+        ModeChanged?.Invoke();
+    }
+
+    public void Select(ShelterPieceType type)
+    {
+        Selected = type;
+        ModeChanged?.Invoke();
+    }
+
+    public void Rotate() => quarterTurns = (quarterTurns + 1) % 4;
+
+    public bool TryPlace()
+    {
+        if (!IsBuilding) return false;
+        SurvivalSession session = SurvivalSession.Current;
+        RefreshState(session);
+        ShelterPieceDefinition definition = ShelterCatalog.Get(Selected);
+        if (State != BuildState.Ready || !grid.TryAdd(Selected, slot)) return false;
+        session.Backpack.TrySpend(definition.Costs);
+        CreatePiece(Selected, slot);
+        pinnedPoint = null;
+        session.ShowMessage(definition.Name + " lista");
+        return true;
+    }
+
+    /// <summary>Takes down the highlighted piece and returns half of what it cost.</summary>
+    public bool TryDismantle()
+    {
+        PrototypeShelterPiece piece = PieceInSlot;
+        if (piece == null) return false;
+        SurvivalSession session = SurvivalSession.Current;
+        foreach (ItemCost cost in ShelterCatalog.Get(piece.PieceType).Costs)
+            if (cost.Amount / 2 > 0) session.Backpack.TryAdd(cost.Item, cost.Amount / 2);
+        Demolish(piece);
+        session.ShowMessage("Pieza retirada. Recuperas la mitad del material.");
+        return true;
+    }
+
+    /// <summary>Removes a piece and whatever was resting on it.</summary>
+    public void Demolish(PrototypeShelterPiece piece)
+    {
+        List<KeyValuePair<ShelterPieceType, ShelterSlot>> fallen = grid.Remove(piece.PieceType, piece.Slot);
+        Remove(piece.PieceType, piece.Slot);
+        foreach (KeyValuePair<ShelterPieceType, ShelterSlot> entry in fallen) Remove(entry.Key, entry.Value);
+    }
+
+    private void Remove(ShelterPieceType type, ShelterSlot at)
+    {
+        Dictionary<ShelterSlot, PrototypeShelterPiece> pieces = type == ShelterPieceType.Door ? doors : structures;
+        if (!pieces.TryGetValue(at, out PrototypeShelterPiece piece)) return;
+        pieces.Remove(at);
+        if (hiddenRoof != null && type == ShelterPieceType.Roof && hiddenRoofSlot.Equals(at)) hiddenRoof = null;
+        Destroy(piece.gameObject);
     }
 
     private void Update()
     {
-        if (!isPlacing || Time.timeScale <= 0f) return;
-        if (hordeDirector != null && hordeDirector.HordeActive)
+        SurvivalSession session = SurvivalSession.Current;
+        if (session == null || Time.timeScale <= 0f) return;
+        RevealPlayerUnderRoof(session.Player.transform.position);
+        if (!IsBuilding) return;
+        if (session.Horde.HordeActive || !session.Player.IsAlive)
         {
-            CancelPlacement();
+            End();
             return;
         }
-
-        if (!hasGroundTarget)
-            placementPosition = Snap(BuildZoneCenter);
-        HandleWorldTap();
-        UpdatePreview();
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.rKey.wasPressedThisFrame) Rotate();
+        ReadWorldTap();
+        RefreshState(session);
+        RefreshGhost();
     }
 
-    public bool SelectPiece(PrototypeShelterPieceType piece)
+    private void RefreshState(SurvivalSession session)
     {
-        if (hordeDirector != null && hordeDirector.HordeActive) return false;
-        selectedPiece = piece;
-        isPlacing = true;
-        hasGroundTarget = false;
-        rotationSteps = 0;
-        EnsurePreview();
-        UpdatePreview();
-        return true;
-    }
+        Transform player = session.Player.transform;
+        if (pinnedPoint.HasValue && (player.position - pinnedFrom).sqrMagnitude > PinRelease * PinRelease) pinnedPoint = null;
+        Vector3 aim = pinnedPoint ?? player.position + player.forward * GhostDistance;
+        slot = grid.Snap(Selected, aim.x, aim.z, quarterTurns);
 
-    public void RotatePlacement()
-    {
-        if (isPlacing) rotationSteps = (rotationSteps + 1) % 4;
-    }
-
-    public bool PlacePiece()
-    {
-        if (!isPlacing || !hasGroundTarget || hordeDirector != null && hordeDirector.HordeActive) return false;
-        if (inventory == null || HasPlacementBlocker()
-            || !inventory.TrySpendResource(PrototypeResourceType.Wood, WoodCost(selectedPiece))) return false;
-
-        CreatePiece(placementPosition, Quaternion.Euler(0f, rotationSteps * 90f, 0f), selectedPiece);
-        hasGroundTarget = false;
-        return true;
-    }
-
-    public void CancelPlacement()
-    {
-        isPlacing = false;
-        hasGroundTarget = false;
-        if (preview != null) Destroy(preview);
-        preview = null;
-        previewRenderer = null;
-    }
-
-    private void HandleWorldTap()
-    {
-        if (Touchscreen.current != null)
+        switch (grid.Check(Selected, slot))
         {
-            foreach (var touch in Touchscreen.current.touches)
-            {
-                if (!touch.press.wasPressedThisFrame) continue;
-                int pointerId = touch.touchId.ReadValue();
-                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(pointerId)) continue;
-                SetGroundTarget(touch.position.ReadValue());
-                return;
-            }
+            case PlacementCheck.OutsideZone: State = BuildState.OutsideZone; return;
+            case PlacementCheck.Occupied: State = BuildState.Occupied; return;
+            case PlacementCheck.NeedsDoorway: State = BuildState.NeedsDoorway; return;
+            case PlacementCheck.NeedsWalls: State = BuildState.NeedsWalls; return;
         }
-        else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame
-            && (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
+        if (HasObstacle()) State = BuildState.SomethingInTheWay;
+        else State = session.Backpack.Has(ShelterCatalog.Get(Selected).Costs) ? BuildState.Ready : BuildState.MissingMaterials;
+    }
+
+    private bool HasObstacle()
+    {
+        Pose pose = GetPose(slot);
+        foreach (Bounds solid in ShelterShapes.Solids(Selected))
         {
-            SetGroundTarget(Mouse.current.position.ReadValue());
+            Vector3 extents = solid.extents * 0.96f;
+            int count = Physics.OverlapBoxNonAlloc(pose.position + pose.rotation * solid.center + Vector3.up * 0.06f, extents,
+                Overlaps, pose.rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (!(Overlaps[i] is MeshCollider) && Overlaps[i].GetComponentInParent<PrototypeShelterPiece>() == null) return true;
         }
+        return false;
     }
 
-    private void SetGroundTarget(Vector2 screenPosition)
+    private void RefreshGhost()
     {
-        Camera camera = Camera.main;
-        if (camera == null) return;
-        Ray ray = camera.ScreenPointToRay(screenPosition);
-        Plane groundPlane = new Plane(Vector3.up, Vector3.zero);
-        if (!groundPlane.Raycast(ray, out float distance)) return;
-        Vector3 point = ray.GetPoint(distance);
-        point.x = Mathf.Clamp(point.x, -68f, 68f);
-        point.z = Mathf.Clamp(point.z, -68f, 68f);
-        placementPosition = Snap(point);
-        hasGroundTarget = true;
+        bool valid = State == BuildState.Ready;
+        if (ghost == null || ghostType != Selected || ghostIsValid != valid)
+        {
+            if (ghost != null) Destroy(ghost);
+            ghost = new GameObject("Build Ghost");
+            ShelterShapes.BuildVisuals(Selected, ghost.transform, BerneoxModels.GetMaterial(valid ? "GhostValid" : "GhostBlocked"));
+            ghostType = Selected;
+            ghostIsValid = valid;
+        }
+        Pose pose = GetPose(slot);
+        ghost.transform.SetPositionAndRotation(pose.position, pose.rotation);
+        // A touch larger than the real piece, so the ghost stays readable over an occupied slot.
+        ghost.transform.localScale = Vector3.one * 1.015f;
     }
 
-    private Vector3 Snap(Vector3 point)
+    private Pose GetPose(ShelterSlot at)
     {
-        return new Vector3(Mathf.Round(point.x / gridSize) * gridSize, 0f,
-            Mathf.Round(point.z / gridSize) * gridSize);
+        grid.GetCenter(at, out float x, out float z);
+        return new Pose(new Vector3(x, 0f, z), Quaternion.Euler(0f, at.Kind == ShelterSlot.Place.EdgeAlongZ ? 90f : 0f, 0f));
     }
 
-    private bool HasPlacementBlocker()
+    private void CreatePiece(ShelterPieceType type, ShelterSlot at)
     {
-        if (!IsInsideBuildZone(placementPosition)) return true;
-        Vector3 size = PieceSize(selectedPiece);
-        Vector3 center = placementPosition + Vector3.up * (size.y * 0.5f + 0.03f);
-        return Physics.CheckBox(center, size * 0.48f, Quaternion.Euler(0f, rotationSteps * 90f, 0f),
-            ~0, QueryTriggerInteraction.Ignore);
+        GameObject root = new GameObject("Shelter_" + type);
+        Pose pose = GetPose(at);
+        root.transform.SetPositionAndRotation(pose.position, pose.rotation);
+        Transform visuals = new GameObject("Visuals").transform;
+        visuals.SetParent(root.transform, false);
+        Transform hinge = ShelterShapes.BuildVisuals(type, visuals);
+
+        Transform solid = root.transform;
+        Vector3 shift = Vector3.zero;
+        if (hinge != null)
+        {
+            // The collider turns with the leaf, so an open door really leaves the way free.
+            solid = hinge;
+            shift = -hinge.localPosition;
+        }
+        foreach (Bounds bounds in ShelterShapes.Solids(type))
+        {
+            BoxCollider box = solid.gameObject.AddComponent<BoxCollider>();
+            box.center = bounds.center + shift;
+            box.size = bounds.size;
+        }
+
+        PrototypeShelterPiece piece = root.AddComponent<PrototypeShelterPiece>();
+        piece.Initialize(this, type, at, visuals, hinge);
+        (type == ShelterPieceType.Door ? doors : structures)[at] = piece;
     }
 
-    private static bool IsInsideBuildZone(Vector3 point)
+    /// <summary>The camera hangs above the player, so the roof over their head must not hide them.</summary>
+    private void RevealPlayerUnderRoof(Vector3 position)
     {
-        Vector2 offset = new Vector2(point.x - BuildZoneCenter.x, point.z - BuildZoneCenter.z);
-        return offset.sqrMagnitude <= BuildZoneRadius * BuildZoneRadius;
+        ShelterSlot cell = grid.Snap(ShelterPieceType.Roof, position.x, position.z, 0);
+        bool covered = structures.TryGetValue(cell, out PrototypeShelterPiece roof);
+        if (hiddenRoof != null && covered && hiddenRoofSlot.Equals(cell)) return;
+        if (hiddenRoof != null) SetShadowOnly(hiddenRoof, false);
+        hiddenRoof = null;
+        if (!covered) return;
+        hiddenRoof = roof.GetComponentsInChildren<Renderer>();
+        hiddenRoofSlot = cell;
+        SetShadowOnly(hiddenRoof, true);
     }
 
-    private void EnsurePreview()
+    private static void SetShadowOnly(Renderer[] renderers, bool value)
     {
-        if (preview != null) return;
-        preview = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        preview.name = "Shelter Placement Preview";
-        Collider collider = preview.GetComponent<Collider>();
-        collider.isTrigger = true;
-        previewRenderer = preview.GetComponent<Renderer>();
-        previewMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
-        previewMaterial.SetFloat("_Surface", 1f);
-        previewMaterial.SetFloat("_Blend", 0f);
-        previewMaterial.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-        previewMaterial.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-        previewMaterial.SetInt("_ZWrite", 0);
-        previewMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        previewMaterial.renderQueue = (int)RenderQueue.Transparent;
-        previewRenderer.sharedMaterial = previewMaterial;
-        previewRenderer.shadowCastingMode = ShadowCastingMode.Off;
-        previewRenderer.receiveShadows = false;
+        foreach (Renderer item in renderers)
+            if (item != null)
+                item.shadowCastingMode = value ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
     }
 
-    private void UpdatePreview()
+    private void ReadWorldTap()
     {
-        if (preview == null) return;
-        Vector3 size = PieceSize(selectedPiece);
-        preview.transform.position = placementPosition + Vector3.up * (size.y * 0.5f + 0.03f);
-        preview.transform.rotation = Quaternion.Euler(0f, rotationSteps * 90f, 0f);
-        preview.transform.localScale = size;
-        Color color = CanPlace ? new Color(0.53f, 0.94f, 0.69f, 0.46f) : new Color(1f, 0.30f, 0.38f, 0.5f);
-        previewMaterial.color = color;
+        Touchscreen touchscreen = Touchscreen.current;
+        if (touchscreen != null)
+        {
+            foreach (var touch in touchscreen.touches)
+                if (touch.press.wasPressedThisFrame && !IsOverInterface(touch.touchId.ReadValue()))
+                    PinTo(touch.position.ReadValue());
+        }
+        Mouse mouse = Mouse.current;
+        if (mouse != null && mouse.leftButton.wasPressedThisFrame && !IsOverInterface(PointerInputModule.kMouseLeftId))
+            PinTo(mouse.position.ReadValue());
     }
 
-    private static GameObject CreatePiece(Vector3 position, Quaternion rotation, PrototypeShelterPieceType type)
+    private static bool IsOverInterface(int pointer) =>
+        EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(pointer);
+
+    private void PinTo(Vector2 screenPosition)
     {
-        Vector3 size = PieceSize(type);
-        GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        piece.name = type == PrototypeShelterPieceType.Wall ? "Shelter_Wood_Wall" : "Shelter_Wood_Barricade";
-        piece.transform.position = position + Vector3.up * (size.y * 0.5f + 0.03f);
-        piece.transform.rotation = rotation;
-        piece.transform.localScale = size;
-        piece.GetComponent<Renderer>().sharedMaterial = GetWoodMaterial();
-        piece.AddComponent<PrototypeShelterPiece>().Initialize(type);
-        return piece;
+        Camera view = Camera.main;
+        if (view == null) return;
+        Ray ray = view.ScreenPointToRay(screenPosition);
+        if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance)) return;
+        pinnedPoint = ray.GetPoint(distance);
+        pinnedFrom = SurvivalSession.Current.Player.transform.position;
     }
-
-    private static Material woodMaterial;
-
-    private static Material GetWoodMaterial()
-    {
-        if (woodMaterial != null) return woodMaterial;
-        woodMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
-        woodMaterial.color = new Color(0.40f, 0.24f, 0.15f, 1f);
-        return woodMaterial;
-    }
-
-    private static int WoodCost(PrototypeShelterPieceType type) => type == PrototypeShelterPieceType.Wall ? 8 : 4;
-
-    private static Vector3 PieceSize(PrototypeShelterPieceType type) => type == PrototypeShelterPieceType.Wall
-        ? new Vector3(3f, 2.2f, 0.22f)
-        : new Vector3(3f, 0.9f, 0.28f);
-}
-
-public enum PrototypeShelterPieceType
-{
-    Wall,
-    Barricade
 }

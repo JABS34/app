@@ -1,0 +1,294 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+public enum UiWeight
+{
+    Regular,
+    SemiBold
+}
+
+/// <summary>
+/// Small toolkit behind every BERNEOX screen: one typeface, one set of shapes and explicit
+/// positions. Building interfaces from code keeps them reviewable in plain diffs.
+/// </summary>
+public static class BerneoxUi
+{
+    private const string FontFolder = "BERNEOX/Fonts/BarlowSemiCondensed-";
+    private const string IconFolder = "BERNEOX/Icons/";
+    private const int ShapeSize = 128;
+    private const int SliceBorder = 48;
+
+    private static readonly Dictionary<UiWeight, Font> Fonts = new Dictionary<UiWeight, Font>();
+    private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
+    private static Sprite roundedSprite;
+    private static Sprite circleSprite;
+    private static Sprite ringSprite;
+    private static Sprite vignetteSprite;
+    private static Sprite fadeSprite;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetCache()
+    {
+        Fonts.Clear();
+        Icons.Clear();
+        roundedSprite = circleSprite = ringSprite = vignetteSprite = fadeSprite = null;
+    }
+
+    public static Sprite Circle => circleSprite != null ? circleSprite
+        : circleSprite = CreateShape("Circle", 0, (x, y) => 63f - Mathf.Sqrt(x * x + y * y));
+
+    public static Sprite Ring => ringSprite != null ? ringSprite
+        : ringSprite = CreateShape("Ring", 0, (x, y) =>
+        {
+            float distance = Mathf.Sqrt(x * x + y * y);
+            return Mathf.Min(63f - distance, distance - 56f);
+        });
+
+    /// <summary>Transparent in the middle and solid at the edges, for damage feedback.</summary>
+    public static Sprite Vignette => vignetteSprite != null ? vignetteSprite
+        : vignetteSprite = CreateSprite("Vignette", 0, (x, y) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1.25f, Mathf.Sqrt(x * x + y * y) / 64f)));
+
+    /// <summary>Solid at the bottom and gone at the top, to lay text over a scene.</summary>
+    public static Sprite FadeUp => fadeSprite != null ? fadeSprite
+        : fadeSprite = CreateSprite("Fade", 0, (x, y) => Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(-63f, 63f, y)));
+
+    private static Sprite Rounded => roundedSprite != null ? roundedSprite
+        : roundedSprite = CreateShape("Rounded", SliceBorder, (x, y) =>
+        {
+            float dx = Mathf.Max(0f, Mathf.Abs(x) - (64f - SliceBorder));
+            float dy = Mathf.Max(0f, Mathf.Abs(y) - (64f - SliceBorder));
+            return SliceBorder - Mathf.Sqrt(dx * dx + dy * dy);
+        });
+
+    /// <summary>Full-screen canvas that scales by height in landscape and by width in portrait.</summary>
+    public static RectTransform CreateCanvas(string name, Vector2 reference, bool landscape, int order)
+    {
+        GameObject host = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        Canvas canvas = host.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = order;
+        CanvasScaler scaler = host.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = reference;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = landscape ? 1f : 0f;
+        EnsureEventSystem();
+        return (RectTransform)host.transform;
+    }
+
+    public static RectTransform CreateSafeArea(RectTransform canvas)
+    {
+        RectTransform safe = CreateRect(canvas, "Safe Area").Fill();
+        safe.gameObject.AddComponent<BerneoxSafeArea>();
+        return safe;
+    }
+
+    private static void EnsureEventSystem()
+    {
+        EventSystem system = UnityEngine.Object.FindAnyObjectByType<EventSystem>();
+        if (system == null) system = new GameObject("Event System", typeof(EventSystem)).GetComponent<EventSystem>();
+        if (!system.TryGetComponent(out InputSystemUIInputModule module)) module = system.gameObject.AddComponent<InputSystemUIInputModule>();
+        if (module.actionsAsset == null) module.AssignDefaultActions();
+    }
+
+    // ---- Positions -----------------------------------------------------------------------
+
+    public static RectTransform CreateRect(Transform parent, string name)
+    {
+        RectTransform rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+        rect.SetParent(parent, false);
+        return rect;
+    }
+
+    /// <summary>Covers the parent, leaving the given margins.</summary>
+    public static RectTransform Fill(this RectTransform rect, float left = 0f, float top = 0f, float right = 0f, float bottom = 0f)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(left, bottom);
+        rect.offsetMax = new Vector2(-right, -top);
+        return rect;
+    }
+
+    /// <summary>
+    /// Fixed size, attached to a point of the parent. The same point of the element touches it,
+    /// so (1, 0) with a position of (-20, 20) means 20 units in from the bottom-right corner.
+    /// </summary>
+    public static RectTransform Place(this RectTransform rect, float anchorX, float anchorY, float x, float y, float width, float height)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(anchorX, anchorY);
+        rect.sizeDelta = new Vector2(width, height);
+        rect.anchoredPosition = new Vector2(x, y);
+        return rect;
+    }
+
+    /// <summary>Stretches across the parent at a fixed height, measured down from its top edge.</summary>
+    public static RectTransform Row(this RectTransform rect, float top, float height, float left = 0f, float right = 0f)
+    {
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.offsetMin = new Vector2(left, -top - height);
+        rect.offsetMax = new Vector2(-right, -top);
+        return rect;
+    }
+
+    // ---- Elements ------------------------------------------------------------------------
+
+    public static Image CreatePanel(Transform parent, string name, Color color, float radius = 18f)
+    {
+        Image image = CreateImage(parent, name, radius > 0f ? Rounded : null, color);
+        if (radius > 0f)
+        {
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = SliceBorder / radius;
+        }
+        image.raycastTarget = true;
+        return image;
+    }
+
+    public static Image CreateImage(Transform parent, string name, Sprite sprite, Color color)
+    {
+        Image image = CreateRect(parent, name).gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    public static Image CreateIcon(Transform parent, string icon, Color tint)
+    {
+        Image image = CreateImage(parent, "Icon " + icon, null, tint);
+        image.preserveAspect = true;
+        image.SetIcon(icon);
+        return image;
+    }
+
+    /// <summary>Swaps the picture. A missing icon hides the image instead of showing a white box.</summary>
+    public static void SetIcon(this Image image, string icon)
+    {
+        image.sprite = GetIcon(icon);
+        image.enabled = image.sprite != null;
+    }
+
+    public static Text CreateText(Transform parent, string name, string value, int size, Color color,
+        TextAnchor alignment = TextAnchor.MiddleLeft, UiWeight weight = UiWeight.Regular)
+    {
+        Text text = CreateRect(parent, name).gameObject.AddComponent<Text>();
+        text.font = GetFont(weight);
+        text.fontSize = size;
+        text.color = color;
+        text.alignment = alignment;
+        text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.supportRichText = false;
+        text.raycastTarget = false;
+        text.text = value;
+        return text;
+    }
+
+    /// <summary>Makes a graphic clickable. Touch feedback is a tint, which also works with reduced motion.</summary>
+    public static Button MakeButton(Graphic surface, Action onClick)
+    {
+        surface.raycastTarget = true;
+        Button button = surface.gameObject.AddComponent<Button>();
+        button.targetGraphic = surface;
+        ColorBlock colors = button.colors;
+        colors.normalColor = colors.selectedColor = Color.white;
+        colors.highlightedColor = new Color(1f, 1f, 1f, 0.94f);
+        colors.pressedColor = new Color(0.74f, 0.74f, 0.8f, 1f);
+        colors.disabledColor = new Color(1f, 1f, 1f, 0.42f);
+        colors.fadeDuration = 0.07f;
+        button.colors = colors;
+        if (onClick != null) button.onClick.AddListener(() => onClick());
+        return button;
+    }
+
+    public static Button CreateButton(Transform parent, string label, Color fill, Color textColor, Action onClick, int size = 26)
+    {
+        Image surface = CreatePanel(parent, label, fill, 16f);
+        CreateText(surface.transform, "Label", label, size, textColor, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill(12f, 0f, 12f, 0f);
+        return MakeButton(surface, onClick);
+    }
+
+    /// <summary>Round control with an icon. The returned image is the disc that receives touches.</summary>
+    public static Image CreateDisc(Transform parent, string name, string icon, Color fill, Color tint, float iconScale = 0.5f)
+    {
+        Image disc = CreateImage(parent, name, Circle, fill);
+        disc.raycastTarget = true;
+        RectTransform picture = CreateIcon(disc.transform, icon, tint).rectTransform;
+        float inset = (1f - iconScale) * 0.5f;
+        picture.anchorMin = new Vector2(inset, inset);
+        picture.anchorMax = new Vector2(1f - inset, 1f - inset);
+        picture.offsetMin = picture.offsetMax = Vector2.zero;
+        return disc;
+    }
+
+    /// <summary>Dark cover that takes every touch, with a centred card on top.</summary>
+    public static RectTransform CreateDialog(RectTransform parent, string name, float width, float height, out GameObject root)
+    {
+        Image cover = CreateImage(parent, name, null, BerneoxPalette.Night.WithAlpha(0.72f));
+        cover.raycastTarget = true;
+        // Beyond the safe area on purpose: the cover must also darken the strip beside a notch.
+        cover.rectTransform.Fill(-400f, -400f, -400f, -400f);
+        root = cover.gameObject;
+        return CreatePanel(cover.transform, "Card", BerneoxPalette.Night, 26f).rectTransform.Place(0.5f, 0.5f, 0f, 0f, width, height);
+    }
+
+    // ---- Resources -----------------------------------------------------------------------
+
+    public static Sprite GetIcon(string name)
+    {
+        if (Icons.TryGetValue(name, out Sprite sprite)) return sprite;
+        sprite = Resources.Load<Sprite>(IconFolder + name);
+        if (sprite == null)
+        {
+            Texture2D texture = Resources.Load<Texture2D>(IconFolder + name);
+            if (texture != null) sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+            else Debug.LogWarning("Falta el icono " + name);
+        }
+        Icons[name] = sprite;
+        return sprite;
+    }
+
+    private static Font GetFont(UiWeight weight)
+    {
+        if (Fonts.TryGetValue(weight, out Font font)) return font;
+        font = Resources.Load<Font>(FontFolder + weight);
+        if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Fonts[weight] = font;
+        return font;
+    }
+
+    /// <param name="inside">Signed distance to the edge in pixels, positive inside the shape.</param>
+    private static Sprite CreateShape(string name, int border, Func<float, float, float> inside) =>
+        CreateSprite(name, border, (x, y) => Mathf.Clamp01(inside(x, y) + 0.5f));
+
+    private static Sprite CreateSprite(string name, int border, Func<float, float, float> alpha)
+    {
+        Texture2D texture = new Texture2D(ShapeSize, ShapeSize, TextureFormat.RGBA32, false)
+        {
+            name = "Shape " + name,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+        Color32[] pixels = new Color32[ShapeSize * ShapeSize];
+        for (int y = 0; y < ShapeSize; y++)
+        for (int x = 0; x < ShapeSize; x++)
+        {
+            float value = alpha(x - (ShapeSize - 1) * 0.5f, y - (ShapeSize - 1) * 0.5f);
+            pixels[y * ShapeSize + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Clamp01(value) * 255f));
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, ShapeSize, ShapeSize), new Vector2(0.5f, 0.5f), 100f, 0,
+            SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+        sprite.name = name;
+        return sprite;
+    }
+}

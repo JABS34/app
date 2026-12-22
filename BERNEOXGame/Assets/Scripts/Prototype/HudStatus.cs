@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using Berneox.Survival;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>What the player reads during a run: health, materials, the moon clock, the next goal and messages.</summary>
+public sealed class HudStatus : IDisposable
+{
+    private const int MarkerCount = 4;
+    private const float MessageSeconds = 2.4f;
+
+    private readonly SurvivalSession session;
+    private readonly Image vignette;
+    private readonly RectTransform healthFill;
+    private readonly Image healthColor;
+    private readonly Text healthText;
+    private readonly RectTransform staminaFill;
+    private readonly Text[] resourceTexts = new Text[ItemCatalog.Resources.Length];
+    private readonly MoonDial moon;
+    private readonly Text clockText;
+    private readonly Text phaseText;
+    private readonly Text goalTitle;
+    private readonly Text goalDetail;
+    private readonly CanvasGroup message;
+    private readonly Text messageText;
+    private readonly Image messageIcon;
+    private readonly RectTransform[] markers = new RectTransform[MarkerCount];
+    private readonly RectTransform markerArea;
+    private readonly List<PrototypeZombieEnemy> outOfView = new List<PrototypeZombieEnemy>();
+
+    private float shownHealth = 1f;
+    private float damageFlash;
+    private float messageUntil;
+    private float nextTextRefresh;
+
+    public HudStatus(RectTransform parent, SurvivalSession session, Image vignette)
+    {
+        this.session = session;
+        this.vignette = vignette;
+
+        markerArea = BerneoxUi.CreateRect(parent, "Danger Markers").Fill();
+        for (int i = 0; i < MarkerCount; i++)
+        {
+            markers[i] = BerneoxUi.CreateIcon(markerArea, "marker", BerneoxPalette.Ember).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 44f, 44f);
+            markers[i].gameObject.SetActive(false);
+        }
+
+        RectTransform vitals = BerneoxUi.CreateRect(parent, "Vitals").Place(0f, 1f, 24f, -20f, 370f, 116f);
+        BerneoxUi.CreateIcon(vitals, "heart", BerneoxPalette.Moss).rectTransform.Place(0f, 1f, 0f, 0f, 32f, 32f);
+        healthFill = CreateBar(vitals, 40f, -4f, 250f, 24f, BerneoxPalette.Moss, out healthColor);
+        healthText = BerneoxUi.CreateText(vitals, "Health", "100", 24, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+        healthText.rectTransform.Place(0f, 1f, 300f, 0f, 70f, 32f);
+        BerneoxUi.CreateIcon(vitals, "run", BerneoxPalette.Dim).rectTransform.Place(0f, 1f, 4f, -36f, 24f, 24f);
+        staminaFill = CreateBar(vitals, 40f, -43f, 190f, 10f, BerneoxPalette.Violet, out _);
+
+        Image counts = BerneoxUi.CreatePanel(vitals, "Materials", BerneoxPalette.Night.WithAlpha(0.62f), 14f);
+        counts.raycastTarget = false;
+        counts.rectTransform.Place(0f, 1f, 0f, -68f, 366f, 46f);
+        for (int i = 0; i < ItemCatalog.Resources.Length; i++)
+        {
+            float x = 8f + i * 71f;
+            BerneoxUi.CreateIcon(counts.transform, HudFormat.Icon(ItemCatalog.Resources[i]), Color.white).rectTransform.Place(0f, 0.5f, x, 0f, 36f, 36f);
+            resourceTexts[i] = BerneoxUi.CreateText(counts.transform, "Amount", "0", 22, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+            resourceTexts[i].rectTransform.Place(0f, 0.5f, x + 39f, 0f, 34f, 30f);
+        }
+
+        RectTransform clock = BerneoxUi.CreateRect(parent, "Moon Clock").Place(0.5f, 1f, 0f, -14f, 420f, 170f);
+        BerneoxUi.CreateImage(clock, "Moon Shadow", BerneoxUi.Circle, BerneoxPalette.Night.WithAlpha(0.88f)).rectTransform.Place(0.5f, 1f, -66f, 0f, 84f, 84f);
+        moon = BerneoxUi.CreateRect(clock, "Moon").Place(0.5f, 1f, -66f, -8f, 68f, 68f).gameObject.AddComponent<MoonDial>();
+        moon.raycastTarget = false;
+        BerneoxUi.CreateImage(clock, "Moon Rim", BerneoxUi.Ring, BerneoxPalette.Violet).rectTransform.Place(0.5f, 1f, -66f, 0f, 84f, 84f);
+        clockText = CreateShadowed(clock, "Clock", 40, BerneoxPalette.Mist, UiWeight.SemiBold);
+        clockText.alignment = TextAnchor.MiddleLeft;
+        clockText.rectTransform.Place(0.5f, 1f, 66f, -4f, 160f, 44f);
+        phaseText = CreateShadowed(clock, "Phase", 22, BerneoxPalette.Dim, UiWeight.Regular);
+        phaseText.alignment = TextAnchor.MiddleLeft;
+        phaseText.rectTransform.Place(0.5f, 1f, 86f, -46f, 200f, 30f);
+        goalTitle = CreateShadowed(clock, "Goal", 25, BerneoxPalette.Lantern, UiWeight.SemiBold);
+        goalTitle.rectTransform.Row(92f, 32f);
+        goalDetail = CreateShadowed(clock, "Goal Detail", 21, BerneoxPalette.Mist, UiWeight.Regular);
+        goalDetail.rectTransform.Row(122f, 28f);
+
+        Image bubble = BerneoxUi.CreatePanel(parent, "Message", BerneoxPalette.Night.WithAlpha(0.86f), 20f);
+        bubble.raycastTarget = false;
+        bubble.rectTransform.Place(0.5f, 0f, 0f, 176f, 470f, 48f);
+        message = bubble.gameObject.AddComponent<CanvasGroup>();
+        message.alpha = 0f;
+        message.blocksRaycasts = false;
+        messageIcon = BerneoxUi.CreateIcon(bubble.transform, "check", Color.white);
+        messageIcon.rectTransform.Place(0f, 0.5f, 12f, 0f, 36f, 36f);
+        messageText = BerneoxUi.CreateText(bubble.transform, "Text", string.Empty, 23, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.SemiBold);
+        messageText.rectTransform.Fill(52f, 0f, 16f, 0f);
+
+        session.Player.HealthChanged += OnHealthChanged;
+        session.Player.Damaged += OnDamaged;
+        session.Backpack.Changed += RefreshResources;
+        session.MessageShown += ShowMessage;
+        session.Horde.HordeStarted += OnHordeStarted;
+        session.Horde.HordeCleared += OnHordeCleared;
+        RefreshResources();
+        OnHealthChanged(session.Player.CurrentHealth, session.Player.MaximumHealth);
+    }
+
+    public void Dispose()
+    {
+        if (session.Player != null)
+        {
+            session.Player.HealthChanged -= OnHealthChanged;
+            session.Player.Damaged -= OnDamaged;
+        }
+        if (session.Inventory != null) session.Backpack.Changed -= RefreshResources;
+        session.MessageShown -= ShowMessage;
+        if (session.Horde == null) return;
+        session.Horde.HordeStarted -= OnHordeStarted;
+        session.Horde.HordeCleared -= OnHordeCleared;
+    }
+
+    public void Tick()
+    {
+        float target = session.Player.CurrentHealth / session.Player.MaximumHealth;
+        shownHealth = Mathf.MoveTowards(shownHealth, target, Time.unscaledDeltaTime * 1.6f);
+        SetFill(healthFill, shownHealth);
+        SetFill(staminaFill, session.Movement.CurrentStamina / session.Movement.MaximumStamina);
+
+        damageFlash = Mathf.MoveTowards(damageFlash, 0f, Time.unscaledDeltaTime * 1.8f);
+        // Low health stays visible without blinking, which would be uncomfortable for some players.
+        float steady = target < 0.3f && session.Player.IsAlive ? 0.34f : 0f;
+        vignette.color = BerneoxPalette.Ember.WithAlpha(Mathf.Max(steady, damageFlash * 0.62f));
+
+        message.alpha = Mathf.MoveTowards(message.alpha, Time.unscaledTime < messageUntil ? 1f : 0f, Time.unscaledDeltaTime * 6f);
+        RefreshMarkers();
+
+        if (Time.unscaledTime < nextTextRefresh) return;
+        nextTextRefresh = Time.unscaledTime + 0.2f;
+        RefreshClock();
+    }
+
+    private void RefreshClock()
+    {
+        HordeCycle cycle = session.Horde.Cycle;
+        bool horde = cycle.Phase == HordePhase.Horde;
+        moon.Phase = horde ? 1f : 1f - cycle.TimeToNextHorde / cycle.PhaseDuration;
+        moon.color = horde ? BerneoxPalette.Ember : BerneoxPalette.Mist;
+        SetText(clockText, horde ? cycle.Remaining.ToString() : HudFormat.Clock(cycle.TimeToNextHorde));
+        clockText.color = horde ? BerneoxPalette.Ember : BerneoxPalette.Mist;
+        SetText(phaseText, horde ? (cycle.Remaining == 1 ? "zombi, horda " : "zombis, horda ") + cycle.Round : "para la horda " + (cycle.Round + 1));
+
+        GuideStep step = SurvivalGuide.Next(session.Backpack, cycle, session.Shelter.PieceCount, session.Player.IsHurt);
+        bool building = session.Shelter.IsBuilding;
+        SetText(goalTitle, building ? "Modo construcción" : step.Title);
+        SetText(goalDetail, building ? "Camina o toca el suelo para elegir el lugar" : step.Detail);
+    }
+
+    private void RefreshResources()
+    {
+        for (int i = 0; i < resourceTexts.Length; i++)
+            SetText(resourceTexts[i], session.Backpack.GetAmount(ItemCatalog.Resources[i]).ToString());
+    }
+
+    private void OnHealthChanged(float current, float maximum)
+    {
+        SetText(healthText, Mathf.CeilToInt(current).ToString());
+        healthColor.color = current / maximum < 0.3f ? BerneoxPalette.Ember : BerneoxPalette.Moss;
+    }
+
+    private void OnDamaged() => damageFlash = 1f;
+    private void OnHordeStarted(int round) => ShowMessage("Llega la horda " + round, null);
+    private void OnHordeCleared(int round) => ShowMessage("Superaste la horda " + round, null);
+
+    private void ShowMessage(string text, ItemId? item)
+    {
+        SetText(messageText, text);
+        messageIcon.enabled = false;
+        if (item.HasValue) messageIcon.SetIcon(HudFormat.Icon(item.Value));
+        messageUntil = Time.unscaledTime + MessageSeconds;
+        message.alpha = 1f;
+    }
+
+    /// <summary>Arrows at the edge of the screen for the nearest zombies that cannot be seen.</summary>
+    private void RefreshMarkers()
+    {
+        outOfView.Clear();
+        Camera view = Camera.main;
+        if (view != null)
+            foreach (PrototypeZombieEnemy zombie in session.Horde.ActiveZombies)
+                if (!IsVisible(view, zombie.transform.position)) outOfView.Add(zombie);
+        Vector3 origin = session.Player.transform.position;
+        if (outOfView.Count > MarkerCount)
+            outOfView.Sort((a, b) => (a.transform.position - origin).sqrMagnitude.CompareTo((b.transform.position - origin).sqrMagnitude));
+
+        Vector2 half = markerArea.rect.size * 0.5f - new Vector2(70f, 150f);
+        for (int i = 0; i < MarkerCount; i++)
+        {
+            bool used = i < outOfView.Count;
+            if (markers[i].gameObject.activeSelf != used) markers[i].gameObject.SetActive(used);
+            if (!used) continue;
+            Vector3 local = view.transform.InverseTransformDirection(outOfView[i].transform.position - origin);
+            Vector2 direction = new Vector2(local.x, local.z).normalized;
+            markers[i].anchoredPosition = new Vector2(direction.x * half.x, direction.y * half.y);
+            markers[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
+        }
+    }
+
+    private static bool IsVisible(Camera view, Vector3 point)
+    {
+        Vector3 at = view.WorldToViewportPoint(point);
+        return at.z > 0f && at.x > 0.02f && at.x < 0.98f && at.y > 0.02f && at.y < 1f;
+    }
+
+    private static RectTransform CreateBar(Transform parent, float x, float y, float width, float height, Color color, out Image fill)
+    {
+        Image back = BerneoxUi.CreatePanel(parent, "Bar", BerneoxPalette.Night.WithAlpha(0.8f), height * 0.5f);
+        back.raycastTarget = false;
+        back.rectTransform.Place(0f, 1f, x, y, width, height);
+        fill = BerneoxUi.CreatePanel(back.transform, "Fill", color, height * 0.5f - 2f);
+        fill.raycastTarget = false;
+        return fill.rectTransform.Fill(2f, 2f, 2f, 2f);
+    }
+
+    private static void SetFill(RectTransform fill, float ratio)
+    {
+        // Below this width the rounded ends would overlap and look broken.
+        ratio = ratio <= 0.001f ? 0f : Mathf.Lerp(0.06f, 1f, ratio);
+        if (Mathf.Approximately(fill.anchorMax.x, ratio)) return;
+        fill.anchorMax = new Vector2(ratio, 1f);
+        fill.offsetMax = new Vector2(ratio <= 0f ? 0f : -2f, -2f);
+    }
+
+    /// <summary>Text drawn straight over the forest, with an outline so it reads on any background.</summary>
+    private static Text CreateShadowed(Transform parent, string name, int size, Color color, UiWeight weight)
+    {
+        Text text = BerneoxUi.CreateText(parent, name, string.Empty, size, color, TextAnchor.MiddleCenter, weight);
+        Outline outline = text.gameObject.AddComponent<Outline>();
+        outline.effectColor = BerneoxPalette.Night.WithAlpha(0.9f);
+        outline.effectDistance = new Vector2(1.6f, -1.6f);
+        return text;
+    }
+
+    private static void SetText(Text label, string value)
+    {
+        if (label.text != value) label.text = value;
+    }
+}

@@ -3,6 +3,10 @@ using UnityEngine;
 /// <summary>Subtle wind, drifting ash and unstable light for the abandoned settlement.</summary>
 public sealed class PrototypeApocalypseMotion : MonoBehaviour
 {
+    private const float WindDistance = 30f;
+    private const float WaterDistance = 45f;
+    private const float WaterInterval = 1f / 20f;
+
     [SerializeField] private Transform[] windTargets;
     [SerializeField] private Light campfireLight;
     [SerializeField] private Light[] unstableLights;
@@ -13,6 +17,8 @@ public sealed class PrototypeApocalypseMotion : MonoBehaviour
     [SerializeField] private MeshFilter[] waterSurfaces;
     private Vector3[][] waterRestVertices;
     private Vector3[][] waterAnimatedVertices;
+    private float nextWaterUpdate;
+    private bool reducedMotion;
 
     public Transform[] AnimatedTransforms => windTargets;
 
@@ -32,6 +38,7 @@ public sealed class PrototypeApocalypseMotion : MonoBehaviour
 
     private void Awake()
     {
+        reducedMotion = BerneoxPreferences.ReducedMotion;
         CacheRestPose();
         if (waterSurfaces == null || waterSurfaces.Length == 0)
         {
@@ -53,7 +60,7 @@ public sealed class PrototypeApocalypseMotion : MonoBehaviour
         for (int i = 0; i < waterRestVertices.Length; i++)
             if (waterSurfaces[i] != null && waterSurfaces[i].sharedMesh != null)
             {
-                waterRestVertices[i] = waterSurfaces[i].sharedMesh.vertices;
+                waterRestVertices[i] = waterSurfaces[i].mesh.vertices;
                 waterAnimatedVertices[i] = new Vector3[waterRestVertices[i].Length];
             }
     }
@@ -77,13 +84,18 @@ public sealed class PrototypeApocalypseMotion : MonoBehaviour
 
     private void Update()
     {
-        float time = Time.unscaledTime;
-        if (waterSurfaces != null && waterRestVertices != null)
+        if (reducedMotion) return;
+        float time = Time.time;
+        Camera view = Camera.main;
+        Vector3 eye = view != null ? view.transform.position : Vector3.zero;
+        if (waterSurfaces != null && waterRestVertices != null && time >= nextWaterUpdate)
         {
+            nextWaterUpdate = time + WaterInterval;
             for (int i = 0; i < waterSurfaces.Length; i++)
             {
                 MeshFilter filter = waterSurfaces[i];
                 if (filter == null || filter.sharedMesh == null || waterRestVertices[i] == null) continue;
+                if ((filter.transform.position - eye).sqrMagnitude > WaterDistance * WaterDistance) continue;
                 Vector3[] vertices = waterRestVertices[i];
                 Vector3[] animated = waterAnimatedVertices[i];
                 if (animated == null || animated.Length != vertices.Length)
@@ -99,6 +111,7 @@ public sealed class PrototypeApocalypseMotion : MonoBehaviour
                     point.y += (waveA + waveB) * 0.018f;
                     animated[v] = point;
                 }
+                // The mesh is an instance (see CacheWaterRestPose), so the saved asset never changes.
                 filter.sharedMesh.vertices = animated;
                 filter.sharedMesh.RecalculateNormals();
             }
@@ -108,7 +121,8 @@ public sealed class PrototypeApocalypseMotion : MonoBehaviour
             for (int i = 0; i < windTargets.Length; i++)
             {
                 Transform target = windTargets[i];
-                if (target == null) continue;
+                if (target == null || !target.gameObject.activeInHierarchy
+                    || (target.position - eye).sqrMagnitude > WindDistance * WindDistance) continue;
                 float phase = time * 0.75f + i * 1.71f;
                 float bend = Mathf.Sin(phase) * 2.2f + Mathf.Sin(phase * 0.43f) * 1.1f;
                 target.localRotation = restRotations[i] * Quaternion.Euler(bend * 0.35f, 0f, bend);
