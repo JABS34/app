@@ -23,10 +23,12 @@ public sealed class RewardedAds : MonoBehaviour
     // Google forgets an advertisement an hour after giving it.
     private const float Freshness = 3300f;
     private const float RetryAfter = 30f;
+    // An answer that takes longer than this will not come.
+    private const float Patience = 60f;
 
     private static RewardedAds instance;
     private static Action<Result> showing;
-    private static bool loading, ready, seen;
+    private static bool ready, seen;
     private static float readyAt, nextTry;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -34,7 +36,7 @@ public sealed class RewardedAds : MonoBehaviour
     {
         instance = null;
         showing = null;
-        loading = ready = seen = OffersPrivacy = false;
+        ready = seen = OffersPrivacy = false;
         readyAt = nextTry = 0f;
     }
 
@@ -49,15 +51,15 @@ public sealed class RewardedAds : MonoBehaviour
     /// <summary>Asks for one beforehand, so that nobody has to wait after losing. Call it as often as needed.</summary>
     public static void Prepare()
     {
-        if (!IsConnected || loading || IsReady || Time.realtimeSinceStartup < nextTry) return;
+        if (!IsConnected || IsReady || Time.realtimeSinceStartup < nextTry) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
         if (instance == null)
         {
             instance = new GameObject(Host).AddComponent<RewardedAds>();
             DontDestroyOnLoad(instance.gameObject);
         }
-        loading = true;
         ready = false;
+        nextTry = Time.realtimeSinceStartup + Patience;
         StoreKeys keys = BerneoxWallet.Keys;
         // While developing the ads are those that Google gives for tests: touching real ones can close the account.
         Call("prepare", keys.adMobApplication, Debug.isDebugBuild ? StoreKeys.TestRewarded : keys.rewardedAd, Host);
@@ -108,7 +110,6 @@ public sealed class RewardedAds : MonoBehaviour
         catch (AndroidJavaException error)
         {
             Debug.LogWarning("BERNEOX: no se pudo usar AdMob. " + error.Message);
-            loading = false;
             nextTry = Time.realtimeSinceStartup + RetryAfter;
             return false;
         }
@@ -121,12 +122,12 @@ public sealed class RewardedAds : MonoBehaviour
         switch (word)
         {
             case "ready":
-                loading = false;
                 ready = true;
                 readyAt = Time.realtimeSinceStartup;
+                nextTry = 0f;
                 break;
             case "none":
-                loading = ready = false;
+                ready = false;
                 nextTry = Time.realtimeSinceStartup + RetryAfter;
                 break;
             case "choices":

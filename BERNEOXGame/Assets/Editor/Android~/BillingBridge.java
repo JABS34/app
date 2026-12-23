@@ -195,7 +195,12 @@ public final class BillingBridge {
                 }
 
                 @Override
-                public void onBillingServiceDisconnected() { }
+                public void onBillingServiceDisconnected() {
+                    // Cut before it began: whoever waits must hear something.
+                    if (told) return;
+                    told = true;
+                    otherwise.run();
+                }
             });
         });
     }
