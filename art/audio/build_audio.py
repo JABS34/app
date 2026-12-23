@@ -73,6 +73,29 @@ def note(name):
     return 440 * 2 ** ((step + 12 * (int(name[-1]) + 1) - 69) / 12)
 
 
+def string_note(midi, seconds):
+    """A piano string: stretched partials that a felt hammer weakens, two strings that beat, and the knock of the key."""
+    f = 440 * 2 ** ((midi - 69) / 12)
+    t = span(seconds)
+    stiff = 3.2e-4 * 2 ** ((midi - 69) / 14)
+    last = 2.6 * 2 ** (-(midi - 48) / 22)           # low strings ring for longer
+    felt = 1500 + 26 * (midi - 36)
+    out = np.zeros(len(t))
+    for n in range(1, 45):
+        partial = n * f * np.sqrt(1 + stiff * n * n)
+        if partial > .42 * RATE:
+            break
+        level = abs(np.sin(np.pi * n / 7.3)) / n ** .55 * np.exp(-partial / felt)
+        tau = last / (1 + (partial / 2600) ** 1.3 + .05 * n)
+        # The blow dies at once and what is left sings on.
+        envelope = .72 * np.exp(-t / (.32 * tau)) + .28 * np.exp(-t / (1.7 * tau))
+        beat = np.sin(TAU * partial * t + 1.7 * n) + .8 * np.sin(TAU * partial * 1.00042 * t + 2.9 * n)
+        out += level * envelope * beat
+    hammer = modes(t, [(118, .5, .02), (236, .4, .014), (512, .3, .009), (1190, .16, .005)])
+    out = out / np.abs(out).max() + .1 * hammer
+    return out * np.minimum(t / .0022, 1)
+
+
 # ---- Effects ---------------------------------------------------------------------------------
 
 def thud(f, seconds=.2, level=1.0):
@@ -163,12 +186,11 @@ def effects():
     chime = [("E5", 0), ("G5", .13), ("B5", .26), ("E6", .39)]
     yield "HordeCleared_1", at(1.7, *[(s, bell(note(n), 1.2, .55)) for n, s in chime])
     yield "Defeat_1", at(2.2, *[(s, bell(note(n), 1.4, .6, .5)) for n, s in [("E4", 0), ("C4", .28), ("A3", .56)]], (.56, .7 * thud(55, .8)))
-    yield "ReflexGood_1", at(.22, (0, bell(784, .16, .6)), (.045, bell(1175, .17, .55)))
-    yield "ReflexWrong_1", at(.32, (0, thud(170, .3, .9)), (0, .35 * modes(span(.3), [(233, 1, .07), (247, 1, .07)])))
-    yield "ReflexLate_1", at(.32, (0, bell(330, .16, .6, .4)), (.1, bell(262, .2, .6, .4)))
-    yield "ReflexLevel_1", at(.6, *[(s, bell(note(n), .4, .45)) for n, s in [("D5", 0), ("G5", .08), ("A5", .16), ("D6", .24)]])
-    yield "ReflexEnd_1", at(1.3, *[(s, bell(note(n), .9, .5)) for n, s in [("D5", 0), ("B4", .16), ("G4", .32), ("D5", .48)]])
-
+    # The low blow draws the same noise as the sound that was here before, so the files that come later stay as they were.
+    cluster = sum(string_note(m, 1.1) for m in (47, 48, 53, 54))
+    yield "PianoWrong_1", at(1.1, (0, .8 * cluster), (0, .5 * thud(170, .3, .9)))
+    yield "PianoStar_1", at(1.5, *[(s, .7 * string_note(m, 1.1)) for m, s in [(74, 0), (78, .07), (81, .14), (86, .21)]], (.21, bell(note("D7"), .9, .35)))
+    yield "PianoEnd_1", at(2.4, *[(s, .6 * string_note(m, 1.8)) for m, s in [(62, 0), (57, .22), (53, .44), (50, .66), (38, .66)]])
 
 def quick_games():
     """Sounds added later. They are made after the loops, so the earlier files stay as they were."""
@@ -383,6 +405,12 @@ def day():
     return out
 
 
+def piano():
+    """One string every three semitones, named by its MIDI number: the game reaches the others by changing the speed."""
+    for midi in range(36, 88, 3):
+        yield f"Piano_{midi}", string_note(midi, float(np.interp(midi, [36, 60, 87], [2.4, 1.9, 1.1])))
+
+
 # ---- Files -----------------------------------------------------------------------------------
 
 def write(name, signal, peak):
@@ -415,6 +443,7 @@ def main():
     made.append(("Ambience_Day", write("Ambience_Day", day(), .6), True))
     made += [(name, write(name, finish(signal), .8), False) for name, signal in undead()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in passages()]
+    made += [(name, write(name, finish(signal), .8), False) for name, signal in piano()]
     print(len(made), "files,", round(sum(len(s) for _, s, _ in made) * 2 / 1e6, 1), "MB in", OUT)
     if not check:
         return

@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Berneox.Memory;
-using Berneox.Reflex;
+using Berneox.Piano;
 using Berneox.Survival;
 using Berneox.Choices;
 using Berneox.Trivia;
@@ -12,7 +12,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|bones|tour|reflex|memory|trivia|choices|soak|load|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|bones|tour|piano|memory|trivia|choices|soak|load|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -32,7 +32,7 @@ namespace Berneox.Playtest
             try
             {
                 // Even seeds of the portrait sessions use a short phone and the light theme.
-                bool small = seed % 2 == 0 && (session == "catalog" || session == "reflex" || session == "memory" || session == "trivia" || session == "choices");
+                bool small = seed % 2 == 0 && (session == "catalog" || session == "piano" || session == "memory" || session == "trivia" || session == "choices");
                 Screen.Resize(1080, small ? 1920 : 2340, small ? 0f : 90f);
                 BerneoxPreferences.DarkTheme = !small;
                 // The catalog is seen as in a release build, where Trivia and ¿Qué prefieres? only have reviewed content.
@@ -42,7 +42,7 @@ namespace Berneox.Playtest
                 else if (session == "entries") Entries();
                 else if (session == "run") Run();
                 else if (session == "cases") Cases();
-                else if (session == "reflex") Reflex(seed);
+                else if (session == "piano") Piano(seed);
                 else if (session == "memory") Memory();
                 else if (session == "trivia") Trivia();
                 else if (session == "choices") Choices();
@@ -101,13 +101,13 @@ namespace Berneox.Playtest
             player.Wait(2f); Shoot("cat_2_zombie");
             Expect(BerneoxAccount.Current.Kind == Berneox.Account.AccountKind.Guest, "queda dentro como invitado");
             Expect(Player.Shows("Jugar"), "Zombie Survival ofrece Jugar");
-            string[] games = { "Zombie Survival", "Reflex", "Memory", "Trivia", "¿Qué prefieres?" };
+            string[] games = { "Zombie Survival", "Piano", "Memory", "Trivia", "¿Qué prefieres?" };
             for (int i = 1; i < games.Length; i++)
             {
                 player.Swipe("Clearing", -420f);
                 Expect(Player.Reads(games[i]), "deslizar el dedo lleva a " + games[i]);
                 player.Wait(2f);
-                Shoot("cat_2_" + new[] { "zombie", "reflex", "memory", "trivia", "choices" }[i]);
+                Shoot("cat_2_" + new[] { "zombie", "piano", "memory", "trivia", "choices" }[i]);
             }
             Expect(Player.Shows("Jugar") == ChoicesScreen.IsReady, "¿Qué prefieres? se ofrece solo con decisiones revisadas: " + (ChoicesScreen.IsReady ? "sí" : "no"));
             player.Tap("Trivia");
@@ -123,7 +123,7 @@ namespace Berneox.Playtest
             foreach ((string name, int width, int height) in new[] { ("bajo", 720, 1280), ("tableta", 1200, 1920) })
             {
                 Screen.Resize(width, height, 0f);
-                player.Tap("Reflex"); player.Wait(2f); Shoot("cat_7_" + name + "_reflex");
+                player.Tap("Piano"); player.Wait(2f); Shoot("cat_7_" + name + "_piano");
                 player.Tap("Zombie Survival"); player.Wait(2f); Shoot("cat_7_" + name + "_zombie");
                 player.Tap("Perfil"); Shoot("cat_7_" + name + "_perfil");
                 player.Tap("Ajustes"); Shoot("cat_7_" + name + "_ajustes");
@@ -134,11 +134,11 @@ namespace Berneox.Playtest
             // As if this person had already played for a while.
             Remember();
             player.Tap("Perfil"); Shoot("cat_4_perfil_nuevo");
-            Leave("Reflex"); Leave("Memory");
+            Leave("Piano"); Leave("Memory");
             player.Wait(0.5f);
             Shoot("cat_2_con_records");
             player.Tap("Perfil"); player.Tap("Zombie Survival"); player.Tap("Refugio firme"); Shoot("cat_4_perfil");
-            player.Tap("Reflex"); Shoot("cat_4_perfil_reflex");
+            player.Tap("Piano"); Shoot("cat_4_perfil_piano");
             player.Tap("Memory"); player.Slide("Scroll", 700f); player.Tap("Ver todos los récords"); player.Slide("Scroll", 900f); Shoot("cat_4_perfil_memory");
 
             player.Tap("Ajustes"); Shoot("cat_5_ajustes");
@@ -171,7 +171,7 @@ namespace Berneox.Playtest
             player.Tap("Continuar con Google"); player.Wait(0.5f); Shoot("ent_sin_google");
             Expect(Player.Shows("Entrar como invitado"), "si Google no responde se puede seguir como invitado");
             player.Tap("Entrar como invitado"); player.Wait(1.5f);
-            foreach (string game in new[] { "¿Qué prefieres?", "Trivia", "Memory", "Reflex", "Zombie Survival" })
+            foreach (string game in new[] { "¿Qué prefieres?", "Trivia", "Memory", "Piano", "Zombie Survival" })
             {
                 string name = game == "¿Qué prefieres?" ? "choices" : game == "Zombie Survival" ? "zombie" : game.ToLowerInvariant();
                 player.Tap(game);
@@ -197,7 +197,7 @@ namespace Berneox.Playtest
         private static void Bones()
         {
             player.Wait(0.5f); player.Tap("Ground"); player.Wait(0.8f); player.Tap("Entrar como invitado"); player.Wait(1.5f);
-            foreach (string scene in new[] { "Reflex", "Memory", "BERNEOXHub", "ZombiePrototype" })
+            foreach (string scene in new[] { "Piano", "Memory", "BERNEOXHub", "ZombiePrototype" })
             {
                 bool ready = false;
                 SceneCurtain.Go(scene, scene == "Memory" ? BerneoxPalette.Hex(0x2A2140) : BerneoxPalette.Night);
@@ -216,14 +216,14 @@ namespace Berneox.Playtest
         /// <summary>Saved data that was cut short or edited by hand, little memory, and a page that nobody touches.</summary>
         private static void Damage()
         {
-            string[] games = { "¿Qué prefieres?", "Trivia", "Memory", "Reflex" };
+            string[] games = { "¿Qué prefieres?", "Trivia", "Memory", "Piano" };
             string[][] all =
             {
                 new[] { "berneox.zombie.records", "{\"runsPlayed\":-5,\"bestSeconds\":2147483647,\"totalSeconds\":2147483647,\"totalZombies\":-9}", "{\"runsPlayed\":", "[]" },
                 new[] { "berneox.zombie.unfinished", "{\"round\":-3,\"hordesCleared\":999999999,\"zombiesDefeated\":2147483647,\"secondsSurvived\":-1}", "nada", "{}" },
                 new[] { "berneox.daily", "{\"day\":-2147483648,\"challenge\":\"otro\",\"baseline\":-7}", "}{", "{\"completed\":-3}" },
                 new[] { "berneox.account", "{\"kind\":77,\"name\":\"\"}", "{", "null" },
-                new[] { "berneox.reflex.records", "{\"normal\":{\"bestScore\":-1,\"bestAccuracy\":5000}}", "{\"normal\":3", "{}" },
+                new[] { "berneox.piano.records", "{\"gamesPlayed\":-8,\"bestStreak\":-9,\"songs\":[{\"id\":\"no-existe\",\"bestScore\":-4},{\"id\":\"elisa\",\"bestScore\":-1,\"stars\":90,\"plays\":-3},{\"id\":\"elisa\"}]}", "{\"songs\":3", "{\"songs\":[null]}" },
                 new[] { "berneox.memory.records", "{\"timed\":{\"highestLevel\":-50,\"sizes\":[]},\"relaxed\":{\"highestLevel\":2000000000,\"sizes\":[{\"timesSolved\":-1}]}}", "x", "{\"timed\":{}}" },
                 new[] { "berneox.trivia.records", "{\"hits\":[1,2],\"asked\":[],\"recent\":[\"\",\"no-existe\"],\"bestStreak\":-4}", "{\"hits\":", "{\"recent\":[]}" },
                 new[] { "berneox.choices.records", "{\"rounds\":-1,\"completed\":[9],\"seen\":[\"\"],\"last\":[\"no-existe\"]}", "\"", "{}" }
@@ -232,7 +232,7 @@ namespace Berneox.Playtest
             for (int kind = 1; kind <= 3; kind++)
             {
                 foreach (string[] each in all) PlayerPrefs.SetString(each[0], each[kind]);
-                foreach (string number in new[] { "berneox.choices.category", "berneox.memory.timed", "berneox.trivia.timed", "berneox.reflex.mode" }) PlayerPrefs.SetInt(number, kind * 1000 - 2000);
+                foreach (string number in new[] { "berneox.choices.category", "berneox.memory.timed", "berneox.trivia.timed", "berneox.piano.mode" }) PlayerPrefs.SetInt(number, kind * 1000 - 2000);
                 PlayerPrefs.SetFloat("berneox.camera.sensitivity", kind == 1 ? float.NaN : kind == 2 ? -4f : 1e9f);
                 foreach (string game in games)
                 {
@@ -248,7 +248,7 @@ namespace Berneox.Playtest
                     player.Wait(1.2f);
                     Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), game + " vuelve al inicio");
                 }
-                foreach (object read in new object[] { SurvivalSession.LoadRecords(), ReflexScreen.LoadRecords(), MemoryScreen.LoadRecords(), TriviaScreen.LoadRecords(), ChoicesScreen.LoadRecords() })
+                foreach (object read in new object[] { SurvivalSession.LoadRecords(), PianoScreen.LoadRecords(), MemoryScreen.LoadRecords(), TriviaScreen.LoadRecords(), ChoicesScreen.LoadRecords() })
                     Expect(!System.Text.RegularExpressions.Regex.IsMatch(JsonUtility.ToJson(read), ":-?[0-9]*-[0-9]|:[0-9]{10}"), read.GetType().Name + " se lee sin cifras imposibles: " + JsonUtility.ToJson(read));
                 player.Tap("Perfil"); player.Wait(1.5f); Shoot("dam_perfil_" + kind);
                 Expect(!UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => System.Text.RegularExpressions.Regex.IsMatch(t.text ?? "", "-[0-9]|NaN|Infinity")), "el perfil no enseña cifras imposibles");
@@ -262,7 +262,7 @@ namespace Berneox.Playtest
             player.Tap("Perfil");
             Expect(UnityEngine.Rendering.OnDemandRendering.renderFrameInterval == 1, "al tocarla vuelve a ir fina");
             typeof(Application).GetMethod("RunOutOfMemory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
-            player.Wait(0.5f); player.Tap("Juegos"); player.Wait(0.5f); player.Tap("Reflex"); player.Wait(1f);
+            player.Wait(0.5f); player.Tap("Juegos"); player.Wait(0.5f); player.Tap("Piano"); player.Wait(1f);
             Expect(Player.Shows("Jugar"), "sigue funcionando después de soltar memoria");
             string[] idle = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Graphic>()
                 .Where(g => g.raycastTarget && UnityEngine.EventSystems.Ui.Handler<UnityEngine.EventSystems.IEventSystemHandler>(g.transform) == null)
@@ -635,82 +635,119 @@ namespace Berneox.Playtest
             player.Wait(0.2f);
         }
 
-        /// <summary>Two games of Reflex: one played well with pauses in between, one left without touching.</summary>
-        private static void Reflex(int seed)
+        /// <summary>A song played well up to its crowns, another that ends in a slip, and one at an easy pace that loses its lives.</summary>
+        private static void Piano(int seed)
         {
             Arrive();
-            player.Tap("Reflex"); player.Tap("Jugar"); player.Wait(3f);
-            Expect(World.SceneName == "Reflex", "Jugar abre Reflex");
-            Shoot("reflex_1_inicio");
-            player.Tap("Empezar");
-            ReflexGame game = Rules<ReflexScreen, ReflexGame>();
-            Expect(UntilWave(game) >= 0, "aparece la primera señal");
-            Shoot("reflex_2_senal");
-            Expect(Icons() == 1, "se ve un solo símbolo");
-            player.Tap("Pause");
-            Expect(game.Phase == ReflexPhase.Waiting && Icons() == 0, "la pausa esconde el tablero");
-            Shoot("reflex_3_pausa");
-            player.Wait(5f);
-            Expect(game.Lives == 3 && Icons() == 0, "en pausa no pasa nada");
-            Fingers.PressBack(); player.Wait(0.1f);
-            Expect(!Player.Shows("Continuar"), "atrás reanuda");
+            player.Tap("Piano"); player.Wait(2f); Shoot("piano_0_catalogo"); player.Tap("Jugar"); player.Wait(3f);
+            Expect(World.SceneName == "Piano", "Jugar abre Piano");
+            int preview = Strings();
+            player.Wait(3f);
+            Expect(Strings() > preview, "la canción elegida se oye antes de empezar");
+            Shoot("piano_1_inicio");
+            player.Tap("En la gruta del rey de la montaña"); player.Wait(0.4f);
+            Expect(PlayerPrefs.GetString("berneox.piano.song", "") == "", "una canción cerrada no se puede elegir");
+            player.Slide("Songs", 900f); player.Wait(0.3f); Shoot("piano_2_lista"); player.Slide("Songs", -1800f); player.Wait(0.3f);
+            player.Tap("Para Elisa"); player.Tap("Empezar"); player.Wait(0.6f);
 
+            PianoGame game = Rules<PianoScreen, PianoGame>();
+            Expect(game.Song.Id == "elisa" && game.Phase == PianoPhase.Waiting, "se toca la canción elegida, y la música espera");
+            int before = Strings();
+            player.Wait(2f);
+            Expect(game.Place == 0 && Strings() == before && game.Lives == 1, "nada empieza hasta el primer toque");
+            Shoot("piano_3_espera");
             System.Random hand = new System.Random(seed);
-            bool crowded = false, marked = false;
-            while (game.Hits < 45)
-            {
-                int cell = UntilWave(game);
-                if (cell < 0) { player.Wait(0.1f); continue; }
-                if (!crowded && Icons() > 2) { crowded = true; Shoot("reflex_4_falsas"); }
-                player.Wait(0.2f + (float)hand.NextDouble() * 0.1f);
-                player.Tap("Cell " + (cell + 1));
-                if (!marked && game.IsDoubling) { marked = true; Shoot("reflex_5_racha"); }
-            }
-            Expect(game.Lives == 3 && game.Mistakes == 0, "tocar solo la señal no cuesta vidas");
-            Expect(game.Result.averageReactionMs > 180 && game.Result.averageReactionMs < 420, "la reacción media es creíble: " + game.Result.averageReactionMs + " ms");
-            int decoy;
-            do { UntilWave(game); decoy = Enumerable.Range(0, ReflexGame.CellCount).FirstOrDefault(i => game[i] > ReflexSymbol.Signal, -1); if (decoy < 0) player.Tap("Cell " + (SignalCell(game) + 1)); } while (decoy < 0);
-            player.Tap("Cell " + (decoy + 1));
-            Expect(game.Lives == 2 && game.Streak == 0, "tocar una falsa quita una vida y la racha");
-            Shoot("reflex_6_falsa");
-            while (game.Phase != ReflexPhase.Finished) player.Wait(0.05f);
-            Shoot("reflex_7_ultima");
-            player.Wait(1.5f);
-            Shoot("reflex_8_resultados");
-            ReflexRecords saved = ReflexScreen.LoadRecords();
-            Expect(saved.normal.bestScore == game.Score && saved.calm.gamesPlayed == 0, "el récord queda guardado: " + game.Score + " puntos");
+            Perform(game, hand, () => game.Keys >= 24);
+            Shoot("piano_4_partida");
+            Expect(Strings() > before + 24, "suenan la melodía y la mano izquierda: " + (Strings() - before) + " notas");
+            player.Tap("Pause"); before = Strings(); double place = game.Place;
+            Shoot("piano_5_pausa");
+            player.Wait(4f);
+            Expect(game.Place == place && Strings() == before, "en pausa no avanza ni suena nada");
+            Fingers.PressBack(); player.Wait(0.4f);
+            Expect(!Player.Shows("Continuar") && game.Phase == PianoPhase.Waiting, "atrás reanuda, y la música espera a la tecla");
+            Shoot("piano_6_reanudar");
 
-            Fingers.PressBack(); player.Wait(0.1f);
-            player.Tap("Tranquilo"); player.Tap("Empezar");
-            game = Rules<ReflexScreen, ReflexGame>();
-            Expect(game.Mode == ReflexMode.Calm, "el ritmo elegido se aplica");
-            player.Tap("Cell " + (UntilWave(game) + 1));
-            player.Tap("Pause"); player.Tap("Salir al catálogo"); Shoot("reflex_9_confirmar"); player.Tap("Cancelar");
-            player.Tap("Empezar de nuevo"); player.Tap("Aceptar");
-            Expect(ReflexScreen.LoadRecords().calm.gamesPlayed == 1, "la partida abandonada también cuenta");
-            game = Rules<ReflexScreen, ReflexGame>();
-            while (game.Phase != ReflexPhase.Finished) player.Wait(0.1f);
-            player.Wait(1.5f);
-            Expect(game.Score == 0 && Player.Shows("Jugar otra vez"), "sin tocar nada la partida acaba sola");
-            Shoot("reflex_10_sin_aciertos");
-            player.Tap("Volver al catálogo"); player.Wait(1.6f);
-            Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Reflex elegido");
-            Shoot("reflex_11_catalogo");
-            player.Tap("Perfil"); Shoot("reflex_12_perfil");
+            bool held = false, pair = false;
+            Perform(game, hand, () =>
+            {
+                if (!held && game.Falling.Any(k => k.IsHeld && k.HeldTo > k.Start + 0.6)) { held = true; Shoot("piano_7_sostenida"); }
+                if (!pair && game.Rounds == 1 && game.Falling.Any(k => !k.IsTouched && k.Start - game.Place < 2 && game.Falling.Any(o => o != k && o.Start == k.Start))) { pair = true; Shoot("piano_8_dos_a_la_vez"); }
+                return game.Rounds >= 3 && game.KeysOfRound > 20;
+            });
+            Expect(held && pair, "hay teclas largas y teclas a la vez");
+            Expect(game.Rounds == 3 && game.Perfects > game.Keys * 0.6f, $"tres vueltas dan tres estrellas: {game.Keys} teclas, {game.Perfects} perfectas, racha {game.BestStreak}");
+            Shoot("piano_9_coronas");
+            // The same finger on a lane with nothing: it ends.
+            FallingKey next = game.Next();
+            int empty = Enumerable.Range(0, PianoGame.Lanes).First(l => game.Falling.All(k => k.Lane != l || k.Start > game.Place + 2.2 || k.End < game.Place - 0.8));
+            Finger(empty, 0.9);
+            Expect(game.Phase == PianoPhase.Finished, "en Normal, tocar donde no hay tecla acaba la partida");
+            Shoot("piano_10_fallo");
+            player.Wait(2.4f);
+            Shoot("piano_11_resultados");
+            PianoRecords saved = PianoScreen.LoadRecords();
+            Expect(saved.Of("elisa").BestScore(PianoMode.Normal) == game.Score && saved.Stars == 3, "el récord y las estrellas quedan guardados: " + game.Score + " puntos");
+
+            Fingers.PressBack(); player.Wait(0.4f);
+            Shoot("piano_12_estrellas");
+            player.Tap("Himno a la alegría"); player.Wait(0.2f); player.Tap("Tranquilo"); player.Tap("Empezar"); player.Wait(0.4f);
+            game = Rules<PianoScreen, PianoGame>();
+            Expect(game.Mode == PianoMode.Calm && game.Lives == 3, "el ritmo elegido se aplica");
+            Perform(game, hand, () => game.Keys >= 6);
+            for (int lives = 2; lives >= 0; lives--)
+            {
+                while (game.Lives > lives) player.Wait(0.05f);
+                if (lives == 2) { player.Wait(0.3f); Shoot("piano_13_vida"); }
+                if (lives == 0) break;
+                Expect(game.Phase == PianoPhase.Waiting, "tras perder una vida la música espera");
+                Perform(game, hand, () => false, 3);
+            }
+            player.Wait(2.6f);
+            Expect(Player.Shows("Jugar otra vez"), "sin vidas se acaba y se puede repetir");
+            Shoot("piano_14_sin_vidas");
+            player.Tap("Jugar otra vez"); player.Wait(0.4f);
+            game = Rules<PianoScreen, PianoGame>();
+            Perform(game, hand, () => game.Keys >= 4);
+            player.Tap("Pause"); player.Tap("Salir al catálogo"); Shoot("piano_15_confirmar"); player.Tap("Aceptar"); player.Wait(1.8f);
+            Expect(PianoScreen.LoadRecords().Of("alegria").plays == 2, "la partida abandonada también cuenta");
+            Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Piano elegido");
+            player.Tap("Perfil"); player.Wait(1.5f); player.Tap("Piano"); Shoot("piano_16_perfil");
         }
+        /// <summary>Plays with one finger for each lane, never exactly on time, until something happens or so many keys have been touched.</summary>
+        private static void Perform(PianoGame game, System.Random hand, Func<bool> until, int keys = int.MaxValue)
+        {
+            float started = Time.unscaledTime;
+            for (int done = 0; done < keys && !until() && game.Phase != PianoPhase.Finished;)
+            {
+                Expect(Time.unscaledTime - started < 400f, "la canción avanza");
+                for (int lane = 0; lane < PianoGame.Lanes; lane++)
+                    if (Fingers.IsDown(Keyboard + lane) && !game.Falling.Any(k => k.IsHeld && k.Lane == lane)) Fingers.Lift(Keyboard + lane);
+                double late = (hand.NextDouble() - 0.5) * 0.12 * game.Speed;
+                for (FallingKey next = game.Next(); done < keys && next != null && (game.Phase == PianoPhase.Waiting || game.Place >= next.Start + late); next = game.Next())
+                {
+                    int touched = game.Keys;
+                    Finger(next.Lane, 0.35);
+                    Expect(game.Keys == touched + 1, "el dedo encuentra su tecla");
+                    done++;
+                }
+                World.Tick(1f / 60f);
+            }
+            for (int lane = 0; lane < PianoGame.Lanes; lane++) if (Fingers.IsDown(Keyboard + lane)) Fingers.Lift(Keyboard + lane);
+        }
+        private const int Keyboard = 40;
+        /// <summary>A finger on a lane, at so many keys over the line.</summary>
+        private static void Finger(int lane, double height)
+        {
+            if (Fingers.IsDown(Keyboard + lane)) Fingers.Lift(Keyboard + lane);
+            Fingers.Press(Keyboard + lane, new Vector2((lane + 0.5f) / PianoGame.Lanes * Screen.width, (float)((PianoGame.Below + height) / (PianoGame.Below + PianoGame.Above)) * Screen.height));
+        }
+        private static int Strings() => AudioSource.Played.Where(p => p.Key.StartsWith("Piano_")).Sum(p => p.Value);
+
         /// <summary>The rules behind a quick game, to know what the simulated player should do.</summary>
         private static TGame Rules<TScreen, TGame>() where TScreen : MonoBehaviour => (TGame)typeof(TScreen)
             .GetField("game", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
             .GetValue(UnityEngine.Object.FindAnyObjectByType<TScreen>());
-        private static int SignalCell(ReflexGame game) => Enumerable.Range(0, ReflexGame.CellCount).FirstOrDefault(i => game[i] == ReflexSymbol.Signal, -1);
-        private static int UntilWave(ReflexGame game)
-        {
-            while (game.Phase == ReflexPhase.Waiting) player.Wait(0.03f);
-            player.Wait(0.03f);
-            return SignalCell(game);
-        }
-        private static int Icons() => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Image>().Count(i => i.name == "Symbol" && i.enabled);
-
         /// <summary>Situations that once failed: a finger lifted in a pause, a full backpack, a double tap, walls, a closed app.</summary>
         private static void Cases()
         {

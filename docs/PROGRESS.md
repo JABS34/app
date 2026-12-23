@@ -39,14 +39,14 @@ Actualizado: 2026-12-23
 | Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
 | COINS, Firebase, anuncios y compras | No implementados |
 | 56 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
-| Reflex, con ritmo normal y tranquilo, récords y perfil propio | Simulado y con pruebas |
+| Piano, con 12 canciones clásicas que se tocan con los dedos, dos ritmos, estrellas, coronas y récords | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords | Simulado y con pruebas |
 | Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
 | ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen | Simulado y con pruebas; decisiones **sin revisar por una persona** |
 
 ## Comprobaciones del 23 de diciembre
 
-- Pruebas de reglas: 144 de 144.
+- Pruebas de reglas: 151 de 151.
 - Compilación de los scripts del juego y del Editor: sin errores.
 - Sombreadores: `tools/shaders/check.py` los lee sin errores con un sustituto propio de las bibliotecas de Unity. **No equivale a compilarlos**: un error que solo vea Unity detendría la compilación para Android.
 - Recorrido simulado (sesión `tour`): se llega a los 17 lugares, pasan todas las horas del día y el jefe avisa antes de golpear.
@@ -57,7 +57,7 @@ Actualizado: 2026-12-23
 - Entrada y transición de los cinco juegos (sesión `entries`) y zombis que se desarman (sesión `limbs`): sin fallos.
 - Animaciones del superviviente con cada arma y trabajo (sesión `moves`) y pantallas esqueleto (sesión `bones`): sin fallos.
 - Datos guardados cortados, vacíos o con cifras imposibles en todos los juegos, y aviso de poca memoria (sesión `damage`): todo se abre y nada enseña cifras imposibles.
-- Reflex, Memory, Trivia y ¿Qué prefieres? simulados con dos semillas cada uno, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
+- Piano, Memory, Trivia y ¿Qué prefieres? simulados con dos semillas cada uno, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
 - Preguntas de Trivia: el dato de cada una se contrastó con una búsqueda en la fuente que se cita. No sustituye a la revisión de una persona.
 - Sonidos: medidos el volumen, lo que queda en un altavoz de teléfono, los cortes y las uniones de los bucles. La medida no dice si gustan.
 - Partidas largas simuladas: el jugador automático, que esquiva al jefe y descansa junto a la hoguera, cayó en las hordas 10, 8 y 8 con tres semillas, tras 9 a 13 minutos. Antes de optimizar, con las mismas semillas, cayó en la 9, la 11 y la 8: la diferencia es la de una partida a otra. Orienta sobre la dificultad, no sustituye a personas jugando.
@@ -83,7 +83,7 @@ Añadido el 23 de diciembre, después de buscar qué recomiendan Unity y Google:
 | Medida | Qué hace | Fuente |
 | --- | --- | --- |
 | Resolución adaptable | Si el teléfono no llega a 60 imágenes por segundo, la escena 3D se dibuja hasta al 70 % y los textos siguen nítidos. Necesita Vulkan | [Google, rendimiento adaptable](https://developer.android.com/games/optimize/adpf/best-practices-adpf) |
-| Descanso en las páginas quietas | Tras 4 s sin tocar nada se dibuja la mitad de veces. No se aplica en Reflex ni en Zombie Survival | [Unity, dibujar bajo demanda](https://unity.com/en/blog/technology/how-on-demand-rendering-can-improve-mobile-performance) |
+| Descanso en las páginas quietas | Tras 4 s sin tocar nada se dibuja la mitad de veces. No se aplica en Piano ni en Zombie Survival | [Unity, dibujar bajo demanda](https://unity.com/en/blog/technology/how-on-demand-rendering-can-improve-mobile-performance) |
 | Temperatura | Se consulta a Android cada 15 s y se baja el ritmo antes de que lo baje el sistema | [Google, ADPF en Unity](https://developer.android.com/games/engines/unity/unity-adpf) |
 | Memoria | Al cambiar de juego y cuando Android avisa, se suelta lo que ya no se usa | [Google, memoria en Unity](https://developer.android.com/games/engines/unity/unity-reduce-memory) |
 | Zombis preparados | Los cuerpos se comparten y se montan entre hordas. En dos partidas simuladas de 9 y 10 hordas no se montó ninguno durante la pelea | Medido en `soak` |

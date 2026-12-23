@@ -1,0 +1,379 @@
+using System;
+using System.Collections.Generic;
+
+namespace Berneox.Piano
+{
+    public enum PianoMode
+    {
+        /// <summary>One slip ends the piece, and every time round is faster.</summary>
+        Normal,
+        /// <summary>Slower, with three lives and one key at a time.</summary>
+        Calm
+    }
+
+    public enum PianoPhase
+    {
+        /// <summary>The music holds its breath until the next key is touched.</summary>
+        Waiting,
+        Playing,
+        Finished
+    }
+
+    public enum PianoTouch
+    {
+        /// <summary>It neither helps nor harms: a finger that bounced, or one that went ahead of itself.</summary>
+        Ignored,
+        Good,
+        /// <summary>Right on the line.</summary>
+        Perfect,
+        Wrong
+    }
+
+    /// <summary>A key on its way down.</summary>
+    public sealed class FallingKey
+    {
+        public readonly int Lane;
+        public readonly double Start;
+        public readonly double Length;
+        /// <summary>Which time round the piece it belongs to.</summary>
+        public readonly int Round;
+        public readonly PianoNote[] Notes;
+
+        public FallingKey(int lane, double start, double length, int round, PianoNote[] notes)
+        {
+            Lane = lane;
+            Start = start;
+            Length = length;
+            Round = round;
+            Notes = notes;
+        }
+
+        public double End => Start + Length;
+        public bool IsLong => Length >= PianoGame.LongKey;
+        public PianoTouch Touch { get; internal set; } = PianoTouch.Ignored;
+        public bool IsTouched => Touch == PianoTouch.Good || Touch == PianoTouch.Perfect;
+        /// <summary>Place of the music when it was touched.</summary>
+        public double TouchedAt { get; internal set; }
+        /// <summary>How far a finger that stays on it has got, in the places of the music.</summary>
+        public double HeldTo { get; internal set; }
+        public bool IsHeld { get; internal set; }
+        /// <summary>It is the one that ended the piece or cost a life.</summary>
+        public bool IsMissed { get; internal set; }
+        /// <summary>Where the finger was, counted from the line.</summary>
+        internal double Reach;
+    }
+
+    /// <summary>
+    /// Rules of Piano: keys come down four lanes with the music and each one is touched when it gets to
+    /// the line. The melody is in the fingers of the player; the left hand follows the beat by itself.
+    /// Places and lengths are counted in keys; seconds come from the caller, so the rules can be tested without a clock.
+    /// </summary>
+    public sealed class PianoGame
+    {
+        public const int Lanes = 4;
+        public const int CalmLives = 3;
+        public const double LongKey = 2;
+        /// <summary>Room above and below the line, in keys. The screen draws with the same measures.</summary>
+        public const double Above = 3.4;
+        public const double Below = 1.15;
+        /// <summary>From here down a key has left the screen.</summary>
+        public const double LastChance = 1.4;
+        /// <summary>Seconds around the line in which a touch is perfect.</summary>
+        public const double PerfectSeconds = 0.11;
+        public const int StarRounds = 3;
+        public const int MaximumStars = StarRounds * 2;
+        public const int KeyPoints = 10;
+        public const int PerfectPoints = 10;
+        public const int MaximumStreakPoints = 10;
+        public const int HoldPoints = 5;
+
+        private const double CalmPace = 0.75;
+        private const double RoundPace = 0.125;
+        private const double CalmRoundPace = 0.06;
+        private const double FastestPace = 2.2;
+        /// <summary>Around a key a finger may be off by this much without it being a slip.</summary>
+        private const double Margin = 0.3;
+        /// <summary>The end of a long key forgives whoever lifts a little early.</summary>
+        private const double Release = 0.35;
+        private const double Tiny = 0.0001;
+
+        private readonly List<FallingKey> keys = new List<FallingKey>();
+        private readonly List<PianoNote> ringing = new List<PianoNote>();
+        private readonly Random random;
+        private int nextStep, nextRound;
+        private int lastLane = -1, lastPitch, taken;
+        private int backing, backingRound;
+
+        /// <summary>A note to play now, and whether it belongs to the melody.</summary>
+        public event Action<int, bool> Played;
+        public event Action<FallingKey> Touched;
+        /// <summary>A long key was held to the end.</summary>
+        public event Action<FallingKey> Held;
+        /// <summary>An empty place was touched (no key), or a key got away.</summary>
+        public event Action<FallingKey, int> Slipped;
+        /// <summary>The piece has been played once more, and now it goes faster.</summary>
+        public event Action<int> RoundEnded;
+
+        public PianoGame(PianoSong song, PianoMode mode, int seed)
+        {
+            Song = song;
+            Mode = mode;
+            random = new Random(seed);
+            Lives = mode == PianoMode.Calm ? CalmLives : 1;
+            Extend();
+        }
+
+        public PianoSong Song { get; }
+        public PianoMode Mode { get; }
+        public PianoPhase Phase { get; private set; }
+        /// <summary>Place of the music that is now on the line.</summary>
+        public double Place { get; private set; }
+        public int Lives { get; private set; }
+        public int Score { get; private set; }
+        public int Keys { get; private set; }
+        public int Perfects { get; private set; }
+        /// <summary>Perfect touches in a row.</summary>
+        public int Streak { get; private set; }
+        public int BestStreak { get; private set; }
+        public int Rounds { get; private set; }
+        /// <summary>Keys of the melody touched since the current time round began.</summary>
+        public int KeysOfRound { get; private set; }
+        public IReadOnlyList<FallingKey> Falling => keys;
+
+        /// <summary>Part of the current time round already played, from 0 to 1.</summary>
+        public double Progress => (double)KeysOfRound / Song.Melody.Count;
+        /// <summary>Keys per second.</summary>
+        public double Speed => Song.Tempo * Pace(Mode, Rounds);
+
+        public static double Pace(PianoMode mode, int round) => mode == PianoMode.Calm
+            ? CalmPace * (1 + CalmRoundPace * Math.Min(round, 8))
+            : Math.Min(FastestPace, 1 + RoundPace * round);
+
+        public PianoResult Result => new PianoResult
+        {
+            song = Song.Id, mode = Mode, score = Score, keys = Keys, perfects = Perfects, bestStreak = BestStreak, rounds = Rounds, keysOfRound = KeysOfRound
+        };
+
+        /// <summary>The first keys that nobody has touched yet: one, or two that come together.</summary>
+        public FallingKey Next(int lane = -1)
+        {
+            double due = double.NaN;
+            foreach (FallingKey key in keys)
+            {
+                if (key.IsTouched) continue;
+                if (double.IsNaN(due)) due = key.Start;
+                if (key.Start > due + Tiny) return null;
+                if (lane < 0 || key.Lane == lane) return key;
+            }
+            return null;
+        }
+
+        /// <param name="height">Where the finger is, in keys from the line. Above it is positive.</param>
+        public PianoTouch Touch(int lane, double height)
+        {
+            if (Phase == PianoPhase.Finished) return PianoTouch.Ignored;
+            FallingKey next = Next(lane);
+            if (next != null && next.Start - Place <= Above) return Strike(next, height);
+            // While the music waits nothing can go wrong.
+            if (Phase == PianoPhase.Waiting) return PianoTouch.Ignored;
+            double at = Place + height;
+            foreach (FallingKey key in keys)
+                if (key.Lane == lane && at >= key.Start - Margin * 2 && at <= key.End + Margin) return PianoTouch.Ignored;
+            Slip(null, lane);
+            return PianoTouch.Wrong;
+        }
+
+        /// <summary>The finger leaves a lane.</summary>
+        public void Lift(int lane)
+        {
+            foreach (FallingKey key in keys) if (key.IsHeld && key.Lane == lane) EndHold(key);
+        }
+
+        public void Tick(double seconds)
+        {
+            if (Phase != PianoPhase.Playing) return;
+            Place += Math.Max(0, seconds) * Speed;
+            for (int i = ringing.Count - 1; i >= 0; i--)
+            {
+                if (ringing[i].At > Place) continue;
+                PianoNote note = ringing[i];
+                ringing.RemoveAt(i);
+                Played?.Invoke(note.Pitch, true);
+            }
+            Accompany();
+            foreach (FallingKey key in keys)
+            {
+                if (!key.IsHeld) continue;
+                key.HeldTo = Math.Min(key.End, Place + key.Reach);
+                if (Math.Max(key.HeldTo, Place) < key.End - Release) continue;
+                key.HeldTo = key.End;
+                EndHold(key);
+                Held?.Invoke(key);
+            }
+            keys.RemoveAll(k => k.IsTouched && k.End < Place - Below - 1);
+            Extend();
+            FallingKey next = Next();
+            if (Place > next.Start + LastChance) Slip(next, next.Lane);
+        }
+
+        /// <summary>The music stops until the next key is touched: for a pause, or after a slip that costs a life.</summary>
+        public void Suspend()
+        {
+            if (Phase != PianoPhase.Playing) return;
+            Phase = PianoPhase.Waiting;
+            for (int lane = 0; lane < Lanes; lane++) Lift(lane);
+            ringing.Clear();
+            Place = Next().Start;
+            Seek();
+        }
+
+        private PianoTouch Strike(FallingKey key, double height)
+        {
+            if (Phase == PianoPhase.Waiting) Phase = PianoPhase.Playing;
+            bool perfect = Math.Abs(Place - key.Start) <= PerfectSeconds * Speed;
+            key.Touch = perfect ? PianoTouch.Perfect : PianoTouch.Good;
+            key.TouchedAt = Place;
+            Keys++;
+            Score += KeyPoints;
+            if (perfect)
+            {
+                Perfects++;
+                Streak++;
+                BestStreak = Math.Max(BestStreak, Streak);
+                Score += PerfectPoints + Math.Min(MaximumStreakPoints, Streak / 2);
+            }
+            else Streak = 0;
+            if (key.IsLong)
+            {
+                key.IsHeld = true;
+                key.Reach = Math.Max(key.Start - Place, Math.Min(height, key.End - Release - Place));
+                key.HeldTo = Place + key.Reach;
+            }
+            for (int i = 0; i < key.Notes.Length; i++)
+            {
+                if (i == 0) Played?.Invoke(key.Notes[0].Pitch, true);
+                else ringing.Add(new PianoNote(Place + key.Notes[i].At, key.Notes[i].Pitch));
+            }
+            Touched?.Invoke(key);
+
+            FallingKey next = Next();
+            if (next.Start <= key.Start + Tiny) return key.Touch;
+            KeysOfRound++;
+            if (next.Round > Rounds)
+            {
+                Rounds = next.Round;
+                KeysOfRound = 0;
+                RoundEnded?.Invoke(Rounds);
+            }
+            return key.Touch;
+        }
+
+        private void EndHold(FallingKey key)
+        {
+            key.IsHeld = false;
+            Score += (int)(HoldPoints * Math.Max(0, key.HeldTo - key.Start));
+        }
+
+        private void Slip(FallingKey key, int lane)
+        {
+            Lives--;
+            Streak = 0;
+            if (key != null) key.IsMissed = true;
+            if (Lives > 0) Suspend();
+            else
+            {
+                for (int each = 0; each < Lanes; each++) Lift(each);
+                Phase = PianoPhase.Finished;
+            }
+            Slipped?.Invoke(key, lane);
+        }
+
+        // ---- The left hand -------------------------------------------------------------------
+
+        private void Accompany()
+        {
+            while (Song.Backing.Count > 0)
+            {
+                PianoNote note = Song.Backing[backing];
+                if (backingRound * Song.Length + note.At > Place + Tiny) return;
+                Played?.Invoke(note.Pitch, false);
+                Advance();
+            }
+        }
+
+        private void Advance()
+        {
+            if (++backing < Song.Backing.Count) return;
+            backing = 0;
+            backingRound++;
+        }
+
+        /// <summary>The left hand goes to where the music is now.</summary>
+        private void Seek()
+        {
+            if (Song.Backing.Count == 0) return;
+            backingRound = (int)Math.Floor((Place + Tiny) / Song.Length);
+            backing = 0;
+            while (backingRound * Song.Length + Song.Backing[backing].At < Place - Tiny)
+            {
+                Advance();
+                if (backing == 0) break;
+            }
+        }
+
+        // ---- The keys to come ----------------------------------------------------------------
+
+        /// <summary>Always more keys than the screen shows.</summary>
+        private void Extend()
+        {
+            while (keys.Count == 0 || keys[keys.Count - 1].Start < Place + Above + 6)
+            {
+                PianoStep step = Song.Melody[nextStep];
+                double start = nextRound * Song.Length + step.Start;
+                int pitch = step.Notes[0].Pitch, before = taken, lane = Lane(pitch, before);
+                keys.Add(new FallingKey(lane, start, step.Length, nextRound, step.Notes));
+                taken = 1 << lane;
+                if (ComesInPairs(step))
+                {
+                    // The same note an octave lower, for the other thumb.
+                    int second = Free(before | taken);
+                    keys.Add(new FallingKey(second, start, step.Length, nextRound, new[] { new PianoNote(0, pitch - 12) }));
+                    taken |= 1 << second;
+                }
+                lastLane = lane;
+                lastPitch = pitch;
+                if (++nextStep < Song.Melody.Count) continue;
+                nextStep = 0;
+                nextRound++;
+            }
+        }
+
+        /// <summary>From the second time round, some strong beats need two fingers.</summary>
+        private bool ComesInPairs(PianoStep step)
+        {
+            if (Mode == PianoMode.Calm || nextRound == 0) return false;
+            double beat = step.Start - Song.Pickup;
+            if (beat < 0 || beat % Song.Bar > Tiny) return false;
+            return random.NextDouble() < Math.Min(0.6, 0.15 + 0.15 * nextRound);
+        }
+
+        /// <summary>The lanes go up and down with the melody, never twice in the same place and never twice the same way.</summary>
+        private int Lane(int pitch, int busy)
+        {
+            if (lastLane < 0 || random.NextDouble() < 0.25) return Free(busy);
+            int jump = pitch - lastPitch, way = jump == 0 ? (random.Next(2) == 0 ? 1 : -1) : Math.Sign(jump);
+            int lane = lastLane + way * (Math.Abs(jump) >= 5 ? 2 : 1);
+            if (lane < 0 || lane >= Lanes) lane = lastLane - way;
+            return (busy >> lane & 1) == 0 ? lane : Free(busy);
+        }
+
+        private int Free(int busy)
+        {
+            int free = 0;
+            for (int lane = 0; lane < Lanes; lane++) if ((busy >> lane & 1) == 0) free++;
+            int turn = random.Next(free);
+            for (int lane = 0; lane < Lanes; lane++) if ((busy >> lane & 1) == 0 && turn-- == 0) return lane;
+            return 0;
+        }
+    }
+}

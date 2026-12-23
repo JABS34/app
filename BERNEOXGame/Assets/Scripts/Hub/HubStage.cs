@@ -106,7 +106,7 @@ public sealed class HubStage : MonoBehaviour
         BuildForest();
         // In the order of the catalog, all around the fire.
         AddCorner(new ForestCorner(), "zombie", 0f);
-        AddCorner(new LanternCorner(), "reflex", 72f);
+        AddCorner(new PianoCorner(), "piano", 72f);
         AddCorner(new StoneCorner(), "memory", 144f);
         AddCorner(new OwlCorner(), "trivia", 216f);
         AddCorner(new DoorCorner(), "choices", 288f);
@@ -526,111 +526,135 @@ public sealed class HubStage : MonoBehaviour
         }
     }
 
-    /// <summary>Reflex: one lantern lights up, and then another where nobody expected it.</summary>
-    private sealed class LanternCorner : Corner
+    /// <summary>Piano: an old one, left in the forest, that plays on its own.</summary>
+    private sealed class PianoCorner : Corner
     {
-        private const float Turn = 1.05f;
-        private readonly GameObject[] lit = new GameObject[5], dark = new GameObject[5];
-        private readonly Transform[] ropes = new Transform[5];
-        /// <summary>When each one lit up for the last time: it swings from that touch.</summary>
-        private readonly float[] touched = new float[5];
-        private Light glow;
-        private int chosen = -1;
-        private float nextTurn;
+        /// <summary>From the middle of one white key to the next, and how many there are. They are the ones of the model.</summary>
+        private const float Key = 0.128f, Beat = 0.42f, Sink = 5.5f;
+        private const int Whites = 15;
+        private static readonly Vector3 Bed = new Vector3(0f, 0.86f, 0.2f);
+        // What it plays, by white keys from the left: the start of the Ode to Joy, with its rests.
+        private static readonly int[] Tune = { 6, 6, 7, 8, 8, 7, 6, 5, 4, 4, 5, 6, 6, -1, 5, 5, -1, -1, 6, 6, 7, 8, 8, 7, 6, 5, 4, 4, 5, 6, 5, -1, 4, 4, -1, -1 };
+        private readonly Transform[] whites = new Transform[Whites], blacks = new Transform[Whites - 1];
+        private readonly Transform[] flames = new Transform[2];
+        /// <summary>When each one went down for the last time.</summary>
+        private readonly float[] pressed = new float[Whites];
+        private Light candles;
+        private PianoVoices strings;
+        private int step = -1, swept;
+        private float start = -1f;
+
+        public override float HalfWidth => 0.215f;
+        protected override Vector3 Seat => new Vector3(0.5f, 1.95f, 6.8f);
+        protected override Vector3 Middle => new Vector3(0f, 1.12f, 0f);
 
         protected override void Furnish()
         {
-            Place(Root, "Hub_Frame", Vector3.zero, 0f, 0.92f);
-            for (int i = 0; i < lit.Length; i++)
+            Place(Root, "Hub_Piano", Vector3.zero, 0f, Size);
+            for (int i = 0; i < Whites; i++)
             {
-                Transform holder = new GameObject("Lantern " + i).transform;
-                holder.SetParent(Root, false);
-                holder.localPosition = new Vector3((i - 2) * 0.62f, 2.46f, 0f);
-                ropes[i] = holder;
-                touched[i] = -9f;
-                // Two of them hang lower, so that they do not make a row.
-                float size = i % 2 == 1 ? 1.55f : 1.15f;
-                lit[i] = Place(holder, "Hub_Lantern_On", Vector3.zero, i * 40f, size)?.gameObject;
-                dark[i] = Place(holder, "Hub_Lantern_Off", Vector3.zero, i * 40f, size)?.gameObject;
-                if (lit[i] != null) lit[i].SetActive(false);
+                pressed[i] = -9f;
+                // Whoever stands before it sees the low notes on the left.
+                whites[i] = Place(Root, "Hub_Key_White", At(i), 0f, Size);
+                if (i < blacks.Length && i % 7 != 2 && i % 7 != 6) blacks[i] = Place(Root, "Hub_Key_Black", At(i + 0.5f), 0f, Size);
             }
-            glow = Glow(Vector3.up * 1.6f, BerneoxPalette.Lantern, 7f);
-            Choose(2);
+            for (int i = 0; i < flames.Length; i++)
+            {
+                flames[i] = Place(Root, "Hub_Flame_C", Wick(i), 0f, 0.36f);
+                if (flames[i] == null) continue;
+                foreach (Renderer view in flames[i].GetComponentsInChildren<Renderer>())
+                {
+                    view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    view.receiveShadows = false;
+                }
+            }
+            candles = Glow(new Vector3(0f, 1.6f, 1.1f), BerneoxPalette.Hex(0xFFB45A), 5f);
         }
 
-        private void Choose(int next)
+        private const float Size = 1.12f;
+        private static Vector3 At(float key) => (Bed + Vector3.right * ((Whites - 1) * 0.5f - key) * Key) * Size;
+        private static Vector3 Wick(int side) => new Vector3(side == 0 ? 0.6825f : -0.6825f, 1.244f, 0.36f) * Size;
+
+        /// <summary>A key goes down at once and comes back slowly.</summary>
+        private void Move(float time)
         {
-            for (int i = 0; i < lit.Length; i++)
+            for (int i = 0; i < Whites; i++)
             {
-                if (lit[i] != null) lit[i].SetActive(i == next);
-                if (dark[i] != null) dark[i].SetActive(i != next);
+                if (whites[i] == null) continue;
+                float since = time - pressed[i];
+                whites[i].localRotation = Quaternion.Euler(Sink * Mathf.Clamp01(since / 0.05f) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.22f, 0.42f, since))), 0f, 0f);
             }
-            chosen = next;
-            touched[next] = Time.time;
         }
 
-        /// <summary>The middle of the glass, wherever the rope has taken it.</summary>
-        private Vector3 Spot(int i) => ropes[i].localPosition + ropes[i].localRotation * Vector3.down * (i % 2 == 1 ? 1.24f : 0.92f);
-
-        /// <summary>They hang from a rope: the wind moves them, and a touch moves them more.</summary>
-        private void Sway(float time, float since, float push)
+        private void Burn(SurvivalParticles sparks, float time, bool still, float night)
         {
-            for (int i = 0; i < ropes.Length; i++)
+            for (int i = 0; i < flames.Length; i++)
             {
-                float wind = 1.6f * Mathf.Sin(time * 1.1f + i * 0.9f), hit = Swing(time - touched[i], 5.2f - i % 2), welcome = Swing(since - 0.25f - i * 0.07f, 4.4f);
-                ropes[i].localRotation = Quaternion.Euler(wind * 0.6f + 7f * hit + push * 9f * Mathf.Sin(time * 11f + i * 1.7f), 0f, wind + 8f * welcome + push * 8f * Mathf.Sin(time * 9f + i * 2.3f));
+                float lick = still ? 0.5f : Mathf.PerlinNoise(time * 4.5f, i * 7.3f);
+                if (flames[i] != null && !still) flames[i].localScale = new Vector3(0.36f, 0.3f + 0.13f * lick, 0.36f);
+                sparks.Halo(Root.TransformPoint(Wick(i) + Vector3.up * 0.06f), 0.42f + 0.06f * lick, BerneoxPalette.Lantern, 0.3f * Mathf.Max(0.35f, night));
             }
+            candles.intensity = (1.7f + (still ? 0f : 0.5f * Mathf.PerlinNoise(time * 5f, 2f))) * Mathf.Lerp(0.3f, 1f, night);
         }
 
         public override void Live(SurvivalParticles sparks, float time, float since, bool still, float night)
         {
-            if (!still) Sway(time, since, 0f);
-            // The light of a lantern does not jump: it goes out here and grows there.
-            float grown = still ? 1f : Mathf.Clamp01((time - touched[chosen]) * 7f);
-            glow.transform.localPosition = Spot(chosen) + Vector3.forward * 0.5f;
-            glow.intensity = 2.6f * grown * Mathf.Lerp(0.3f, 1f, night);
-            if (!still && time >= nextTurn)
+            Burn(sparks, time, still, night);
+            if (still) return;
+            if (start < 0f) start = time + 0.5f;
+            int now = Mathf.FloorToInt((time - start) / Beat);
+            if (now != step && now >= 0)
             {
-                nextTurn = time + Turn;
-                Choose((chosen + Random.Range(1, lit.Length)) % lit.Length);
+                step = now;
+                int key = Tune[now % Tune.Length];
+                if (key >= 0)
+                {
+                    pressed[key] = time;
+                    // The note comes out of its key and goes up, because it can be heard by nobody.
+                    Vector3 from = Root.TransformPoint(At(key) + new Vector3(0f, 0.05f, 0.3f));
+                    for (int i = 0; i < 3; i++) sparks.Fling(from, Root.TransformDirection(new Vector3(Random.Range(-0.2f, 0.2f), Random.Range(0.7f, 1.3f), 0.15f)), BerneoxPalette.Lantern);
+                }
             }
-            sparks.Halo(Root.TransformPoint(Spot(chosen)), 0.75f * grown, BerneoxPalette.Lantern, 0.3f * Mathf.Max(0.3f, night));
+            Move(time);
         }
 
-        private const int Blinks = 9;
-        private int blink;
+        public override void Leave() => start = -1f;
 
-        public override float EntrySeconds => 1.4f;
-        public override Color EntryColor => BerneoxPalette.Hex(0xFFE2A8);
-        public override SceneCurtain.Opening EntryOpening => SceneCurtain.Opening.Light;
-        public override float Cover(float t) => Mathf.Pow(Mathf.InverseLerp(0.74f, 0.97f, t), 1.6f);
-        public override void Begin(HubStage stage) => blink = -1;
+        public override float EntrySeconds => 1.5f;
+        public override Color EntryColor => BerneoxPalette.Hex(0x120D18);
+        public override SceneCurtain.Opening EntryOpening => SceneCurtain.Opening.Keys;
+        public override float Cover(float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.8f, 0.97f, t));
 
-        /// <summary>The light jumps from one to another, faster and faster, until all are lit; then we go into the one in the middle.</summary>
+        public override void Begin(HubStage stage)
+        {
+            swept = -1;
+            strings = PianoVoices.Create();
+        }
+
+        /// <summary>A hand that nobody sees runs along all the keys, and we follow it and fall between two of them.</summary>
         public override void Enter(float t, HubStage stage, ref Vector3 position, ref Quaternion look)
         {
-            // Each blink is shorter than the one before.
-            int now = Mathf.FloorToInt(Blinks * Mathf.Pow(Mathf.InverseLerp(0f, 0.56f, t), 1.5f));
-            if (now != blink)
+            float time = Time.time, run = Mathf.InverseLerp(0.04f, 0.62f, t), hand = run * run * (3f - 2f * run) * (Whites - 1);
+            Burn(stage.sparks, time, false, 1f);
+            for (; run > 0f && swept < Mathf.FloorToInt(hand); )
             {
-                blink = now;
-                if (now < Blinks) Choose(now * 2 % lit.Length);
-                else for (int i = 0; i < lit.Length; i++) if (lit[i] != null) { lit[i].SetActive(true); if (dark[i] != null) dark[i].SetActive(false); }
-                BerneoxSound.Play(now < Blinks ? Sfx.Tick : Sfx.Whoosh, 0.7f, 0f);
-                if (now < Blinks) stage.sparks.Sparkle(Root.TransformPoint(Spot(chosen)), BerneoxPalette.Lantern);
-                else for (int i = 0; i < lit.Length; i++) stage.sparks.Sparkle(Root.TransformPoint(Spot(i)), BerneoxPalette.Lantern);
+                pressed[++swept] = time;
+                // The white keys of two octaves, from the C in the middle.
+                strings.Play(60 + swept / 7 * 12 + new[] { 0, 2, 4, 5, 7, 9, 11 }[swept % 7], 0.55f, true);
+                Vector3 from = Root.TransformPoint(At(swept) + new Vector3(0f, 0.05f, 0.32f));
+                for (int i = 0; i < 5; i++) stage.sparks.Fling(from, Root.TransformDirection(new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.8f, 2f), Random.Range(0f, 0.5f))), i % 2 == 0 ? BerneoxPalette.Lantern : BerneoxPalette.Hex(0xFFF3D0));
             }
-            float rush = Mathf.InverseLerp(0.46f, 1f, t), pace = rush * rush * rush;
-            Sway(Time.time, 9f, 0.25f + 0.5f * Part(t, 0.3f, 0.6f) * (1f - rush));
-            glow.transform.localPosition = Spot(blink >= Blinks ? 2 : chosen) + Vector3.forward * 0.5f;
-            glow.intensity = 3f + 13f * rush;
-            if (blink >= Blinks) for (int i = 0; i < lit.Length; i++) stage.sparks.Halo(Root.TransformPoint(Spot(i)), 0.7f + 1.5f * rush, BerneoxPalette.Lantern, 0.4f + 0.5f * rush);
-            else stage.sparks.Halo(Root.TransformPoint(Spot(chosen)), 0.7f, BerneoxPalette.Lantern, 0.45f);
-            // Back a step, and then in an arc that starts low and ends in front of the glass.
-            Vector3 middle = Root.TransformPoint(Spot(2)), start = position + Root.forward * (0.55f * Part(t, 0f, 0.45f)), bend = Vector3.Lerp(start, middle, 0.5f) - Root.up * 0.5f + Root.right * 0.7f;
-            position = Curve(start, bend, Vector3.Lerp(start, middle, 0.95f), pace);
-            stage.Widen = 16f * pace;
-            look = Quaternion.Slerp(look, Quaternion.LookRotation(middle - position), Part(t, 0.3f, 0.8f)) * Quaternion.Euler(0f, 0f, -5f * Mathf.Sin(rush * Mathf.PI));
+            Move(time);
+            // Down to the keyboard along the way of the hand, over the keys, and into the dark between two of them.
+            float near = Part(t, 0f, 0.62f), fall = Mathf.InverseLerp(0.6f, 1f, t);
+            fall *= fall;
+            Vector3 lens = Root.InverseTransformPoint(position), played = At(hand) + new Vector3(0f, 0f, 0.3f);
+            Vector3 over = played + new Vector3(0.12f, 0.62f, 0.95f), hole = At(Whites - 3.5f) + new Vector3(0f, 0.04f, 0.36f);
+            Vector3 at = Vector3.Lerp(Curve(lens, new Vector3(1.1f, 1.7f, 2.9f), over, near), hole, fall);
+            position = Root.TransformPoint(at);
+            Vector3 goal = Vector3.Lerp(played, hole + new Vector3(0f, -0.5f, -0.1f), Part(t, 0.55f, 0.85f));
+            look = Quaternion.Slerp(look, Quaternion.LookRotation(Root.TransformPoint(goal) - position), Part(t, 0f, 0.4f)) * Quaternion.Euler(0f, 0f, 6f * Mathf.Sin(near * Mathf.PI));
+            stage.Widen = 14f * near * (1f - fall) + 20f * fall;
         }
     }
 

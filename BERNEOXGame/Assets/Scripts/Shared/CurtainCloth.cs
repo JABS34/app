@@ -47,6 +47,7 @@ public sealed class CurtainCloth : MaskableGraphic
         else if (way == SceneCurtain.Opening.Eyes) DrawEyes(mesh, area);
         else if (way == SceneCurtain.Opening.Doors) DrawDoors(mesh, area);
         else if (way == SceneCurtain.Opening.Card) DrawCards(mesh, area);
+        else if (way == SceneCurtain.Opening.Keys) DrawKeys(mesh, area);
         else DrawLight(mesh, area);
     }
 
@@ -137,6 +138,27 @@ public sealed class CurtainCloth : MaskableGraphic
     {
         float x = half.x * wide, near = half.y * (1f + lean), far = half.y * (1f - lean);
         Quad(mesh, at + new Vector2(-x, -near), at + new Vector2(-x, near), at + new Vector2(x, far), at + new Vector2(x, -far), low, high, high, low);
+    }
+
+    /// <summary>The four lanes of Piano: each one is a key that sinks out of sight, from left to right and back.</summary>
+    private void DrawKeys(VertexHelper mesh, Rect area)
+    {
+        const int Lanes = 4;
+        float wide = area.width / Lanes, parted = Smooth(0f, 0.16f);
+        for (int i = 0; i < Lanes; i++)
+        {
+            // As a short melody: first, third, second and fourth.
+            float delay = (i == 1 ? 2 : i == 2 ? 1 : i) * 0.15f, sunk = Smooth(0.08f + delay, 0.5f + delay);
+            if (sunk >= 1f) continue;
+            float left = area.xMin + wide * i, right = left + wide, high = Mathf.Lerp(area.yMax, area.yMin - 60f, sunk), gap = 5f * parted;
+            Color low = Shade(color, -0.3f * parted), top = Shade(color, 0.1f * parted);
+            Quad(mesh, new Vector2(left, area.yMin), new Vector2(left, high), new Vector2(right, high), new Vector2(right, area.yMin), low, top, top, low);
+            Color shine = Fade(Color.white, 0.32f * parted), clear = Fade(Color.white, 0f), dark = Fade(Color.black, 0.34f * parted);
+            Quad(mesh, new Vector2(left + gap, area.yMin), new Vector2(left + gap, high), new Vector2(left + gap + 12f, high), new Vector2(left + gap + 12f, area.yMin), clear, shine, clear, clear);
+            Quad(mesh, new Vector2(right - gap, area.yMin), new Vector2(right - gap, high), new Vector2(right, high), new Vector2(right, area.yMin), dark, dark, dark, dark);
+            // The light of the game comes in over the edge of the key.
+            Quad(mesh, new Vector2(left, high - 26f), new Vector2(left, high), new Vector2(right, high), new Vector2(right, high - 26f), clear, Fade(Color.white, 0.6f * parted), Fade(Color.white, 0.6f * parted), clear);
+        }
     }
 
     /// <summary>A ring of light that grows from a point and takes the dark with it.</summary>

@@ -17,7 +17,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `limbs` | Zombis que pierden brazos, cabeza o piernas |
 | `moves` | Las animaciones del superviviente con cada arma y en cada trabajo |
 | `bones` | La pantalla esqueleto de cada juego junto a la de verdad |
-| `reflex` | Dos partidas de Reflex, con pausas, fallos y récords |
+| `piano` | Una canción tocada hasta sus tres estrellas, un fallo, otra a ritmo tranquilo que pierde sus vidas, con pausas y récords |
 | `memory` | Los seis primeros niveles de Memory, con pausa y tiempo agotado, y uno sin límite |
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
 | `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |
@@ -34,7 +34,7 @@ python tools/playtest/measure.py Zombie_Walker
 
 Cuenta trabajo, no tiempo.
 
-El número es la semilla. En `catalog`, `reflex`, `memory`, `trivia` y `choices`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados.
+El número es la semilla. En `catalog`, `piano`, `memory`, `trivia` y `choices`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados.
 
 `view.py` necesita el módulo `bpy` de Blender y repite las fórmulas de los sombreadores, así que la imagen es aproximada. Se ajusta con variables:
 

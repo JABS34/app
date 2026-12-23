@@ -1,6 +1,6 @@
 # Especificaciones de los otros juegos
 
-Aprobadas el 22 de diciembre de 2026, con cifras provisionales. Orden: Reflex, Memory, Trivia y ¿Qué prefieres? Los cuatro están programados. Trivia y ¿Qué prefieres? esperan la revisión de su contenido.
+Aprobadas el 22 de diciembre de 2026, con cifras provisionales. Orden: Piano, Memory, Trivia y ¿Qué prefieres? Piano ocupa desde el 23 de diciembre el sitio de Reflex, que se retiró. Los cuatro están programados. Trivia y ¿Qué prefieres? esperan la revisión de su contenido.
 
 ## Lo que comparten
 

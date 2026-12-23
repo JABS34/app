@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Berneox.Account;
+using Berneox.Piano;
 using Berneox.Progress;
 using Berneox.Survival;
 using UnityEngine;
@@ -307,9 +309,11 @@ public sealed partial class BerneoxHubController : MonoBehaviour
                 if (best.runsPlayed == 0) return "Tu primera noche te espera";
                 return best.bestHordesCleared == 0 ? "Tu récord: " + HudFormat.Clock(best.bestSeconds) + " en pie"
                     : "Tu récord: " + Counted(best.bestHordesCleared, "horda", "hordas") + ". ¿Llegas a la " + (best.bestHordesCleared + 1) + "?";
-            case "reflex":
-                int score = Mathf.Max(records.ReflexModes[0].bestScore, records.ReflexModes[1].bestScore);
-                return score == 0 ? "Aún sin récord que batir" : "Tu récord: " + Counted(score, "punto", "puntos");
+            case "piano":
+                PianoSong closed = PianoSongs.All.FirstOrDefault(s => !records.Piano.IsOpen(s));
+                if (records.Piano.gamesPlayed == 0) return "Tres canciones para empezar";
+                return closed == null ? "Llevas " + Counted(records.Piano.Crowns, "corona", "coronas") + " de " + PianoSongs.All.Count * PianoGame.StarRounds
+                    : Counted(closed.StarsToOpen - records.Piano.Stars, "estrella", "estrellas") + " para abrir la próxima canción";
             case "memory":
                 int level = Mathf.Max(records.Memory.timed.highestLevel, records.Memory.relaxed.highestLevel);
                 return level == 0 ? "Empiezas por el nivel 1" : "Nivel " + level + " superado. Te espera el " + (level + 1);

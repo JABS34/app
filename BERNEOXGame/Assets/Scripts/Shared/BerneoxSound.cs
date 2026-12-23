@@ -9,7 +9,7 @@ public enum Sfx
     Dodge, Slam, Emerge, Roar, Discover,
     RunnerVoice, CrawlerVoice, BloaterVoice, ArmedVoice, ScreamerVoice, Wake, Swell, Burst, Scream, LegLost, Grab,
     Heartbeat, Twig, Whisper,
-    ReflexGood, ReflexWrong, ReflexLate, ReflexLevel, ReflexEnd,
+    PianoWrong, PianoStar, PianoEnd,
     CardFlip, CardPair, CardMiss, LevelWon, TimeUp, Tick,
     IntroDraw, IntroBolt, Whoosh, Owl, Wings, Creak, Limb
 }

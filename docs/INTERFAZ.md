@@ -9,7 +9,7 @@ Todos los juegos ocurren en el mismo claro de bosque, de noche, alrededor de una
 | Juego | Su rincón |
 | --- | --- |
 | Zombie Survival | Alguien hace guardia junto al fuego y el bosque le devuelve la mirada |
-| Reflex | Cinco faroles; se enciende uno, y luego otro |
+| Piano | Un piano viejo, abandonado en el bosque, que toca solo a la luz de dos velas |
 | Memory | Seis piedras que enseñan su símbolo de dos en dos |
 | Trivia | Un búho subido a los libros que ha leído |
 | ¿Qué prefieres? | Dos puertas con luz detrás |
@@ -25,12 +25,12 @@ Con el tema oscuro es de noche. Con el claro, amanece.
 | Juego | Transición |
 | --- | --- |
 | Zombie Survival | Una ráfaga apaga la hoguera, y uno de ellos estaba mucho más cerca de lo que parecía |
-| Reflex | Los faroles parpadean cada vez más rápido, se encienden todos y el último es un destello |
+| Piano | Una mano invisible recorre todas las teclas, y la cámara la sigue y cae entre dos de ellas |
 | Memory | Las piedras giran en ola y la del centro se suelta, dando vueltas, hasta taparlo todo |
 | Trivia | El búho nos mira, abre las alas y viene a picar la pantalla, que se queda negra |
 | ¿Qué prefieres? | Una de las dos puertas brilla y la cámara sube los escalones y la cruza |
 
-- **Al abrirse el juego**, el telón se retira a su manera: dos párpados en Zombie Survival y Trivia, un anillo de luz en Reflex, una mesa de cartas en Memory y las dos hojas de una puerta en ¿Qué prefieres?
+- **Al abrirse el juego**, el telón se retira a su manera: dos párpados en Zombie Survival y Trivia, cuatro teclas que se hunden una tras otra en Piano, una mesa de cartas en Memory y las dos hojas de una puerta en ¿Qué prefieres?
 
 Con «Movimiento reducido» todo esto se sustituye por un fundido.
 
@@ -49,7 +49,7 @@ Los botones tienen cuerpo, borde y brillo, y al tocarlos sale una onda. El joyst
 | `#140F0B` | Fondo, y texto sobre el color de acento |
 | `#F1E8D8` | Texto |
 | `#D0683F` | **Solo** el botón de la acción principal y el de atacar. Los enlaces usan el mismo tono, aclarado u oscurecido para que se lean |
-| `#FFC46B` | Récords, medallas y luz de los faroles |
+| `#FFC46B` | Récords, medallas y luz de velas y faroles |
 | `#9BD48C` y `#F2555A` | Bien y peligro |
 
 Los colores están en `Scripts/Shared/BerneoxPalette.cs` y `BerneoxTheme.cs`; ninguna pantalla escribe los suyos.

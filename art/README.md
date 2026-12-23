@@ -12,7 +12,7 @@ Las únicas piezas externas son tres tipografías con licencia SIL Open Font Lic
 | `blender/shapes.py` | Piezas básicas de modelado |
 | `blender/nature.py` | Árboles, arbustos, hierba, rocas y plantas |
 | `blender/structures.py` | Las 17 estructuras del bosque y los objetos del campamento |
-| `blender/hub.py` | Los rincones del inicio (`Hub_`): hoguera, faroles, piedras, libros y puertas, y el búho con gafas |
+| `blender/hub.py` | Los rincones del inicio (`Hub_`): hoguera, piano y sus teclas, piedras, libros y puertas, y el búho con gafas |
 | `blender/animals.py` | Ciervo, zorro, conejo, cuervo y búho |
 | `blender/props.py` | Objetos, refugio y banco |
 | `blender/characters.py` | Superviviente, zombis, jefe, esqueletos y animaciones de los zombis |

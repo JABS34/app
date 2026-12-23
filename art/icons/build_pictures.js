@@ -1,5 +1,5 @@
-// Draws the coloured pictures of the interface: the five games, the signs of Reflex, the cards of
-// Memory, the subjects of ¿Qué prefieres? and the medals. 512 px, with their own light and a clear glaze.
+// Draws the coloured pictures of the interface: the five games, the cards of Memory,
+// the subjects of ¿Qué prefieres? and the medals. 512 px, with their own light and a clear glaze.
 // Usage: node art/icons/build_pictures.js [name…]   (needs Playwright with Chromium)
 const { chromium } = require('playwright');
 const path = require('path');
@@ -57,18 +57,16 @@ const pictures = {
     stroke('M28 72l12 6M31 82l7-10M94 78l8 7', '#2f5a49', 3.200),
     part('M92 18c8-12 20-12 26-10-1 12-9 20-24 18z', '#a6d65b', '#4f8a2c', { thin: true })
   ] },
-  reflex: { ground: '#5c3410', parts: [
-    glow(64, 66, 62, '#ffb63d', 0.75),
-    stroke(circle(64, 66, 57), '#ffd98a', 3, 0.35), stroke(circle(64, 66, 48), '#ffd98a', 3.500, 0.6),
-    stroke('M50 20c0-18 28-18 28 0', INK, 11), stroke('M50 20c0-18 28-18 28 0', '#d9964a', 6),
-    part('M42 32c0-9 8-14 22-14s22 5 22 14z', '#f0a94f', '#8a4a1c'),
-    part('M36 32h56l6 60H30z', '#fff0b8', '#ffa32b'),
-    mark('M36 32h56l6 60H30z', '#ff7a1a', 0.18),
-    glow(64, 66, 30, '#fffbe0', 1),
-    mark('M66 40c2 14 16 20 16 35 0 11-8 18-18 18s-18-7-18-18c0-8 5-13 8-18 1 4 3 6 6 7 1-8 1-16 6-24z', '#ff8b1f'),
-    mark('M65 62c-2 7-9 9-9 18 0 6 4 10 8 10s8-4 8-10c0-6-5-9-7-18z', '#fff3b0'),
-    stroke('M52 32l-3 60M76 32l3 60', '#7a3f16', 5),
-    part(box(26, 90, 76, 16, 6), '#f0a94f', '#7a3f16'), part(box(38, 104, 52, 12, 5), '#c97a34', '#5e2d10')
+  // Three keys of a piano in the dark. The one in the middle is being played, and its note rises from it.
+  piano: { ground: '#4a2412', parts: [
+    glow(64, 70, 60, '#ffb63d', 0.6),
+    part('M12 46c0-5 4-8 9-8h86c5 0 9 3 9 8v68c0 5-4 8-9 8H21c-5 0-9-3-9-8z', '#a85a2c', '#43200f'),
+    part(box(19, 46, 29, 68, 5), '#fffaf0', '#dcc69c', { thin: true }), part(box(49.500, 50, 29, 68, 5), '#ffe58c', '#f0861a', { thin: true }), part(box(80, 46, 29, 68, 5), '#fffaf0', '#dcc69c', { thin: true }),
+    part(box(38, 44, 21, 40, 4), '#54455f', '#120d17', { thin: true }), part(box(69, 44, 21, 40, 4), '#54455f', '#120d17', { thin: true }),
+    glow(64, 101, 20, '#fff3b0', 0.9), mark(circle(64, 101, 6.500), '#fffbe6'),
+    stroke('M55 34V9M89 28V4', INK, 15), part('M49 4l46-10v17L49 21z', '#ffe58c', '#f0a22a', { thin: true }),
+    part(circle(47, 35, 13, 10), '#ffe58c', '#e87d18', { thin: true }), part(circle(81, 29, 13, 10), '#ffe58c', '#e87d18', { thin: true }),
+    stroke('M56 33V12M90 27V6', '#ffc84d', 7)
   ] },
   memory: { ground: '#31205f', parts: [
     card(10, 32, -14, [stroke(box(17, 39, 40, 60, 6), '#b9a6ff', 3, 0.7), mark(star(37, 69, 17, 7, 4), '#e3d8ff', 0.95), mark(circle(37, 69, 26), '#b9a6ff', 0.16)], true),
@@ -92,16 +90,6 @@ const pictures = {
     part(circle(64, 26, 19), '#fffaf0', '#e6d2ab'),
     mark('M56 23c0-6 4-9 9-9s9 3 9 8c0 6-7 6-8 12h-5c0-8 7-8 7-12 0-2-1-3-3-3s-3 1-3 4z', '#7a3a12'), mark(circle(63.500, 38.500, 3), '#7a3a12')
   ] },
-
-  // ---- Signs of Reflex: the shape tells them apart -------------------------------------------------
-  sign_signal: { parts: [
-    glow(64, 64, 64, '#ffb63d', 0.5),
-    part(circle(64, 64, 52), '#ffe08a', '#ef8b1a'), part(circle(64, 64, 34), '#5a2f0e', '#2c1405'),
-    glow(64, 64, 32, '#ffb63d', 0.9), part(circle(64, 64, 20), '#fffbe2', '#ffb02e', { thin: true })
-  ] },
-  sign_triangle: { parts: [part('M64 14c5 0 8 2 11 7l40 70c6 11 1 21-11 21H24c-12 0-17-10-11-21l40-70c3-5 6-7 11-7z', '#ffe08a', '#e07a18'), part('M64 48l24 42H40z', '#8a4a16', '#4a2208', { thin: true })] },
-  sign_cross: { parts: [part('M30 14l34 34 34-34 16 16-34 34 34 34-16 16-34-34-34 34-16-16 34-34-34-34z', '#ffe08a', '#e07a18'), stroke('M32 32l64 64M96 32L32 96', '#a35513', 5, 0.55)] },
-  sign_square: { parts: [part(box(12, 12, 104, 104, 20), '#ffe08a', '#e07a18'), part(box(38, 38, 52, 52, 10), '#8a4a16', '#4a2208', { thin: true })] },
 
   // ---- Cards of Memory ---------------------------------------------------------------------------
   moon: { parts: [part(crescent, '#ffe58c', '#f0a222'), mark(circle(46, 50, 7), '#d98612', 0.4), mark(circle(36, 76, 5), '#d98612', 0.4), mark(circle(60, 90, 8), '#d98612', 0.35), mark(star(96, 40, 12, 4, 4), '#8d63e6'), mark(star(112, 62, 6, 2, 4), '#8d63e6')] },

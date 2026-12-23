@@ -38,7 +38,9 @@ const glyphs = {
   choice_vida: `<path fill="#fff" d="M9 24h36v18c0 8-5 14-13 14H22C14 56 9 50 9 42z"/><path ${line} d="M46 29h4a7 7 0 0 1 0 15h-5"/><path ${line} stroke-width="5" d="M19 8c-3 4 3 5 0 9M32 8c-3 4 3 5 0 9"/>`,
   next: `<path ${line} stroke-width="8" d="M26 12l20 20-20 20"/>`,
   back: `<path ${line} stroke-width="8" d="M38 12L18 32l20 20"/>`,
-  reflex_signal: '<path fill="#fff" fill-rule="evenodd" d="M32 2a30 30 0 1 0 0 60 30 30 0 0 0 0-60zm0 10a20 20 0 1 1 0 40 20 20 0 0 1 0-40z"/><circle cx="32" cy="32" r="12" fill="#fff"/>',
+  game_piano: `<rect x="6" y="10" width="52" height="44" rx="7" ${line} stroke-width="5"/><path fill="#fff" fill-opacity=".5" d="M9 34h46v13a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z"/><path fill="#fff" d="M17 12h8v24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM28 12h8v24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM39 12h8v24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"/>`,
+  piano_note: '<path fill="#fff" fill-opacity=".6" d="M24 10l30-6v12l-30 6z"/><path fill="#fff" d="M24 14h5v34h-5zM49 9h5v32h-5z"/><ellipse cx="19" cy="49" rx="10.500" ry="8" fill="#fff" transform="rotate(-18 19 49)"/><ellipse cx="44" cy="42" rx="10.500" ry="8" fill="#fff" transform="rotate(-18 44 42)"/>',
+  lock: `<path ${line} stroke-width="7" d="M20 29v-8a12 12 0 0 1 24 0v8"/><path fill="#fff" fill-opacity=".62" d="M12 28h40v24a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7z"/><path fill="#fff" d="M32 36a5 5 0 0 1 3 9v6h-6v-6a5 5 0 0 1 3-9z"/>`,
   // Drawings of Memory: fifteen outlines that can be told apart without colour.
   memory_moon: '<path fill="#fff" d="M42 6a28 28 0 1 0 17 39A24 24 0 0 1 42 6z"/>',
   memory_star: '<path fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M32 5l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 25l20-2z"/>',

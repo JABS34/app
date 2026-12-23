@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Berneox.Device;
+
+namespace Berneox.Piano
+{
+    /// <summary>Outcome of one game. The score is a local figure: it never grants COINS.</summary>
+    [Serializable]
+    public struct PianoResult
+    {
+        public string song;
+        public PianoMode mode;
+        public int score;
+        public int keys;
+        public int perfects;
+        public int bestStreak;
+        /// <summary>Times that the piece was played to the end.</summary>
+        public int rounds;
+        public int keysOfRound;
+
+        /// <summary>Three stars, and after them three crowns that only the normal pace gives.</summary>
+        public int Stars => Math.Min(mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars, rounds);
+        /// <summary>Perfect touches over all of them, from 0 to 100.</summary>
+        public int Precision => keys == 0 ? 0 : (int)Math.Round(100.0 * perfects / keys);
+    }
+
+    [Flags]
+    public enum PianoRecordKind
+    {
+        None = 0,
+        Score = 1,
+        Stars = 2,
+        Streak = 4
+    }
+
+    [Serializable]
+    public sealed class PianoSongRecord
+    {
+        public string id;
+        public int plays;
+        public int bestScore;
+        public int bestCalmScore;
+        /// <summary>From 0 to 6: three stars and three crowns.</summary>
+        public int stars;
+
+        public int BestScore(PianoMode mode) => mode == PianoMode.Calm ? bestCalmScore : bestScore;
+        public int PlainStars => Math.Min(PianoGame.StarRounds, stars);
+        public int Crowns => Math.Max(0, stars - PianoGame.StarRounds);
+    }
+
+    /// <summary>Personal bests on this device, for each song.</summary>
+    [Serializable]
+    public sealed class PianoRecords : ISaved
+    {
+        public int gamesPlayed;
+        public int totalKeys;
+        public int bestStreak;
+        public List<PianoSongRecord> songs = new List<PianoSongRecord>();
+
+        /// <summary>Crowns do not count: songs open with stars, that both paces give.</summary>
+        public int Stars => songs.Sum(s => s.PlainStars);
+        public int Crowns => songs.Sum(s => s.Crowns);
+        public int BestScore => songs.Count == 0 ? 0 : songs.Max(s => Math.Max(s.bestScore, s.bestCalmScore));
+        public int SongsWithStars => songs.Count(s => s.stars > 0);
+        public int SongsComplete => songs.Count(s => s.stars >= PianoGame.StarRounds);
+
+        public bool IsOpen(PianoSong song) => Stars >= song.StarsToOpen;
+
+        /// <summary>What is known of a song: a blank record when it has not been played.</summary>
+        public PianoSongRecord Of(string song) => songs.FirstOrDefault(s => s.id == song) ?? new PianoSongRecord { id = song };
+
+        /// <summary>Stores a finished game and reports the bests it beat. The first game only sets the baseline.</summary>
+        public PianoRecordKind Register(PianoResult game)
+        {
+            PianoSongRecord song = Of(game.song);
+            if (!songs.Contains(song)) songs.Add(song);
+            PianoRecordKind beaten = PianoRecordKind.None;
+            if (Improve(ref (game.mode == PianoMode.Calm ? ref song.bestCalmScore : ref song.bestScore), game.score)) beaten |= PianoRecordKind.Score;
+            if (Improve(ref bestStreak, game.bestStreak)) beaten |= PianoRecordKind.Streak;
+            if (game.Stars > song.stars)
+            {
+                song.stars = game.Stars;
+                beaten |= PianoRecordKind.Stars;
+            }
+            song.plays++;
+            gamesPlayed++;
+            totalKeys += game.keys;
+            return beaten;
+        }
+
+        public void Check()
+        {
+            gamesPlayed = Saved.Count(gamesPlayed);
+            totalKeys = Saved.Count(totalKeys);
+            bestStreak = Saved.Count(bestStreak);
+            songs = (songs ?? new List<PianoSongRecord>()).Where(s => s != null && PianoSongs.Find(s.id) != null).GroupBy(s => s.id).Select(g => g.First()).ToList();
+            foreach (PianoSongRecord song in songs)
+            {
+                song.plays = Saved.Count(song.plays);
+                song.bestScore = Saved.Count(song.bestScore);
+                song.bestCalmScore = Saved.Count(song.bestCalmScore);
+                song.stars = Saved.Count(song.stars, PianoGame.MaximumStars);
+            }
+        }
+
+        private static bool Improve(ref int best, int value)
+        {
+            if (value <= best) return false;
+            bool hadBaseline = best > 0;
+            best = value;
+            return hadBaseline;
+        }
+    }
+}

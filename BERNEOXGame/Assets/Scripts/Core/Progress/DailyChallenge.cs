@@ -35,7 +35,7 @@ namespace Berneox.Progress
             new DailyChallenge("zombies", "zombie", "Derrota a 20 zombis", 20, r => r.Survival.totalZombies),
             new DailyChallenge("resources", "zombie", "Reúne 40 recursos en el bosque", 40, r => r.Survival.totalResources),
             new DailyChallenge("minutes", "zombie", "Sobrevive 8 minutos en el bosque", 8, r => r.Survival.totalSeconds / 60),
-            new DailyChallenge("reflex", "reflex", "Juega 3 partidas de Reflex", 3, r => r.ReflexGames),
+            new DailyChallenge("piano", "piano", "Toca 250 teclas en el piano", 250, r => r.Piano.totalKeys),
             new DailyChallenge("boards", "memory", "Resuelve 4 tableros de Memory", 4, r => r.BoardsSolved),
             new DailyChallenge("answers", "trivia", "Acierta 12 preguntas de Trivia", 12, r => r.RightAnswers),
             new DailyChallenge("rounds", "choices", "Termina 2 rondas de decisiones", 2, r => r.Choices.rounds)

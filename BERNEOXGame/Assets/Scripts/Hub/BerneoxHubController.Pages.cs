@@ -5,7 +5,7 @@ using Berneox.Account;
 using Berneox.Choices;
 using Berneox.Memory;
 using Berneox.Progress;
-using Berneox.Reflex;
+using Berneox.Piano;
 using Berneox.Trivia;
 using UnityEngine;
 using UnityEngine.UI;
@@ -199,12 +199,10 @@ public sealed partial class BerneoxHubController
     /// <summary>The three figures that matter in each game, as pairs of value and name.</summary>
     private string[] Figures(string game)
     {
-        ReflexModeRecords[] paces = records.ReflexModes;
         switch (game)
         {
-            case "reflex":
-                int quickest = paces.Where(p => p.bestReactionMs > 0).Select(p => p.bestReactionMs).DefaultIfEmpty(0).Min();
-                return new[] { paces.Max(p => p.bestScore).ToString(), "Puntos", quickest == 0 ? "–" : quickest.ToString(), "Milisegundos", paces.Max(p => p.bestStreak).ToString(), "Mejor racha" };
+            case "piano":
+                return new[] { records.Piano.BestScore.ToString(), "Puntos", records.Piano.Stars.ToString(), "Estrellas", records.Piano.bestStreak.ToString(), "Mejor racha" };
             case "memory":
                 return new[] { records.Memory.timed.highestLevel.ToString(), "Nivel con límite", records.Memory.relaxed.highestLevel.ToString(), "Nivel sin límite", records.BoardsSolved.ToString(), "Tableros" };
             case "trivia":
@@ -227,13 +225,15 @@ public sealed partial class BerneoxHubController
     {
         switch (profile.Id)
         {
-            case "reflex":
-                ReflexModeRecords normal = records.ReflexModes[0], calm = records.ReflexModes[1];
-                AddRecord(page, ref top, "Ritmo", ReflexScreen.Name(ReflexMode.Normal), ReflexScreen.Name(ReflexMode.Calm), theme.Dim);
-                AddRecord(page, ref top, "Puntos", normal.bestScore.ToString(), calm.bestScore.ToString(), theme.Text);
-                AddRecord(page, ref top, "Reacción", Measured(normal.bestReactionMs, " ms"), Measured(calm.bestReactionMs, " ms"), theme.Text);
-                AddRecord(page, ref top, "Precisión", Measured(normal.bestAccuracy, " %"), Measured(calm.bestAccuracy, " %"), theme.Text);
-                AddRecord(page, ref top, "Partidas", normal.gamesPlayed.ToString(), calm.gamesPlayed.ToString(), theme.Text);
+            case "piano":
+                AddRecord(page, ref top, "Total", string.Empty, string.Empty, theme.Dim);
+                AddRecord(page, ref top, "Partidas", records.Piano.gamesPlayed.ToString(), string.Empty, theme.Text);
+                AddRecord(page, ref top, "Teclas", records.Piano.totalKeys.ToString(), string.Empty, theme.Text);
+                AddRecord(page, ref top, "Canciones", PianoSongs.All.Count(records.Piano.IsOpen) + " de " + PianoSongs.All.Count, string.Empty, theme.Text);
+                AddRecord(page, ref top, "Coronas", records.Piano.Crowns.ToString(), string.Empty, theme.Text);
+                AddRecord(page, ref top, "Puntos", PianoScreen.Name(PianoMode.Normal), PianoScreen.Name(PianoMode.Calm), theme.Dim);
+                foreach (PianoSongRecord best in records.Piano.songs.OrderByDescending(s => s.bestScore).Take(4))
+                    AddRecord(page, ref top, PianoSongs.Find(best.id).Title, Measured(best.bestScore, string.Empty), Measured(best.bestCalmScore, string.Empty), theme.Text);
                 break;
             case "memory":
                 AddRecord(page, ref top, "Tablero", "Con límite", "Sin límite", theme.Dim);

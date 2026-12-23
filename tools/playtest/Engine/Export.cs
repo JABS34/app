@@ -21,7 +21,7 @@ namespace UnityEngine
             string font(string w) => new Uri(Path.Combine(SceneFile.Assets, "Resources/BERNEOX/Fonts/" + w + ".ttf")).AbsoluteUri;
             html.Append("<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:B;font-weight:400;src:url(").Append(font("BarlowSemiCondensed-Regular"))
                 .Append(")}@font-face{font-family:B;font-weight:600;src:url(").Append(font("BarlowSemiCondensed-SemiBold")).Append(")}@font-face{font-family:B;font-weight:900;src:url(").Append(font("LondrinaSolid-Black"))
-                .Append(")}html,body{margin:0;background:#140f0b}#screen{position:relative;overflow:hidden;width:").Append(Screen.width).Append("px;height:").Append(Screen.height)
+                .Append(")}html,body{margin:0;background:#140f0b}#screen{position:relative;overflow:hidden;background-color:").Append(Camera.main is Camera lens ? Css(lens.backgroundColor) : "#140f0b").Append(";width:").Append(Screen.width).Append("px;height:").Append(Screen.height)
                 .Append("px;background-size:100% 100%}#screen div{position:absolute;box-sizing:border-box}.t{display:flex;font-family:B;line-height:1.2}</style><div id=screen data-frame=").Append(name).Append('>');
             foreach (Canvas canvas in Canvas.Roots.OrderBy(c => c.sortingOrder))
             {
@@ -57,10 +57,10 @@ namespace UnityEngine
                     Color off = owner.colors.disabledColor;
                     tint = new Color(tint.r * off.r, tint.g * off.g, tint.b * off.b, tint.a * off.a);
                 }
-                if (graphic is Image image) Picture(style, image, tint, folder);
+                if (graphic is Image image) content = Picture(style, image, tint, folder);
                 else if (graphic is RawImage raw) style.Append($"background:url({Save((Texture2D)raw.texture, folder)}) center/100% 100% no-repeat;");
                 else if (graphic is Text text) { kind = " class=t"; content = Words(style, text, tint); }
-                else content = graphic.mainTexture is Texture2D picture ? picture.path != null ? Window(graphic, at.rect, picture, tint) : Painted(graphic, at.rect, picture, folder) : graphic is CurtainCloth || graphic is UiSkeleton ? Painted(graphic, at.rect, null, folder) : Shape(graphic, at.rect, tint);
+                else content = graphic.mainTexture is Texture2D picture ? picture.path != null ? Window(graphic, at.rect, picture, tint) : Painted(graphic, at.rect, picture, folder) : graphic is CurtainCloth || graphic is UiSkeleton || graphic is PianoBoard ? Painted(graphic, at.rect, null, folder) : Shape(graphic, at.rect, tint);
             }
             string touch = at.TryGetComponent(out Button button) && button.IsInteractable() ? " data-touch=1" : string.Empty;
             html.Append($"<div{kind}{touch} title=\"{Escape(at.name)}\" style=\"{style}\">{content}");
@@ -68,20 +68,20 @@ namespace UnityEngine
             html.Append("</div>");
         }
 
-        private static void Picture(StringBuilder style, Image image, Color tint, string folder)
+        /// <summary>A sliced panel is drawn apart, inside its element: what is cut out of it must not cut what it contains.</summary>
+        private static string Picture(StringBuilder style, Image image, Color tint, string folder)
         {
             // Tinting a picture by blending ignores the alpha, so opacity carries it.
-            if (tint.a <= 0f) return;
-            if (image.sprite is null) { style.Append($"background-color:{Css(tint)};"); return; }
+            if (tint.a <= 0f) return string.Empty;
+            if (image.sprite is null) { style.Append($"background-color:{Css(tint)};"); return string.Empty; }
             // Drawings with their own light and shade are dyed before, as the graphics card does.
             bool shaded = image.sprite.texture.path != null && image.sprite.texture.name.StartsWith("hud_");
             string file = shaded ? Dyed(image.sprite.texture, tint, folder) : Save(image.sprite.texture, folder);
             if (image.type == Image.Type.Sliced && image.sprite.border.x > 0f)
             {
                 float border = image.sprite.border.x;
-                if (shaded) { style.Append($"border-image:url({file}) {F(border)} fill / {F(border / image.pixelsPerUnitMultiplier)}px stretch;opacity:{F(tint.a)};"); return; }
-                style.Append($"background-color:{Css(tint)};-webkit-mask-box-image:url({file}) {F(border)} fill / {F(border / image.pixelsPerUnitMultiplier)}px stretch;");
-                return;
+                if (shaded) { style.Append($"border-image:url({file}) {F(border)} fill / {F(border / image.pixelsPerUnitMultiplier)}px stretch;opacity:{F(tint.a)};"); return string.Empty; }
+                return $"<div style=\"left:0;top:0;width:100%;height:100%;background-color:{Css(tint)};-webkit-mask-box-image:url({file}) {F(border)} fill / {F(border / image.pixelsPerUnitMultiplier)}px stretch\"></div>";
             }
             string size = image.preserveAspect ? "contain" : "100% 100%", mask = $"url({file}) center/{size} no-repeat";
             if (image.type == Image.Type.Filled)
@@ -89,8 +89,9 @@ namespace UnityEngine
                 if (image.fillMethod == Image.FillMethod.Radial360) mask += $",conic-gradient(#000 {F(image.fillAmount * 360f)}deg,transparent 0);-webkit-mask-composite:source-in;mask-composite:intersect";
                 else throw new NotSupportedException("Fill " + image.fillMethod);
             }
-            if (shaded) { style.Append($"background:url({file}) center/{size} no-repeat;opacity:{F(tint.a)};{(image.type == Image.Type.Filled ? $"-webkit-mask:{mask};" : string.Empty)}"); return; }
+            if (shaded) { style.Append($"background:url({file}) center/{size} no-repeat;opacity:{F(tint.a)};{(image.type == Image.Type.Filled ? $"-webkit-mask:{mask};" : string.Empty)}"); return string.Empty; }
             style.Append($"background:url({file}) center/{size} no-repeat {Css(new Color(tint.r, tint.g, tint.b))};{(tint.a < 1f ? $"opacity:{F(tint.a)};" : string.Empty)}background-blend-mode:multiply;-webkit-mask:{mask};");
+            return string.Empty;
         }
 
         private static string Words(StringBuilder style, Text text, Color tint)

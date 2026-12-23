@@ -126,67 +126,120 @@ def flame(b, rng, kind):
         drop(b, (0, 0, 0), .4, .085, (.07, 0), 9, 9, .05)
 
 
-# ---- Reflex: the lanterns -----------------------------------------------------------------------------
-def frame(b, rng):
-    """Two forked posts and a pole to hang lanterns from."""
+# ---- Piano: the one that plays by itself -----------------------------------------------------------------
+# Two octaves of keys that are wider than real ones: they have to be seen from the other side of the fire.
+KEY, KEYS = .128, 15
+
+
+def white_key(b, rng):
+    """It turns around its back edge, which is the origin."""
+    b.box((0, -.215, -.03), (KEY - .009, .43, .06), "petal_white")
+    b.box((0, -.434, -.034), (KEY - .012, .012, .05), "bandage")
+    b.box((0, -.21, .002), (KEY - .024, .39, .006), "eye")
+
+
+def black_key(b, rng):
+    b.box((0, -.135, .02), (.07, .27, .075), "rubber", taper=.86)
+    b.box((0, -.14, .06), (.046, .2, .006), "metal_dark")
+
+
+def piano(b, rng):
+    """An old upright piano that somebody left in the clearing. Its keys and its flames are other models, because they move."""
+    half = KEY * KEYS / 2 + .015
+    side = half + .1
+    start = b.here()
+    # Foot, back, sides and the bed of the keys.
+    b.box((0, .1, .06), (side * 2 + .06, .66, .12), "wood_dark", ends="wood_end")
+    b.box((0, .33, .86), (side * 2 - .04, .1, 1.56), "wood_dark")
     for s in (-1, 1):
-        limb(b, (s * 1.78, 0, 0), (s * 1.6, 0, 2.78), .1, .07, "bark_pine", rng, .025, 10)
-        limb(b, (s * 1.62, 0, 2.42), (s * 1.96, 0, 2.98), .055, .036, "bark_pine", rng, .012, 8)
-        limb(b, (s * 1.76, -.03, .02), (s * 1.28, -.03, 1.3), .055, .045, "bark_dark", rng, .02, 8)
-        limb(b, (s * 1.68, .02, 1.5), (s * 1.12, .02, 2.66), .042, .036, "bark_dark", rng, .012, 8)
-        for i in range(7):
-            a = TAU * i / 7
-            size = rng.uniform(.11, .16)
-            b.blob((s * 1.78 + math.cos(a) * .22, math.sin(a) * .22, .05), (size, size * .85, size * .75), ["stone_dark", "stone_mid", "stone_light"], rng, .05, 1)
-        # Rope, turn after turn, where the pole rests.
+        b.box((s * (side - .05), .1, .88), (.1, .56, 1.6), "wood_dark")
+        # The arm at each end of the keyboard, with its scroll and the leg under it.
+        b.box((s * (half + .05), -.4, .8), (.1, .5, .17), "wood_dark")
+        b.box((s * (half + .05), -.38, .9), (.112, .44, .04), "wood_red")
+        with b.at((s * (half + .05), -.6, .87), 0, (0, 90)):
+            b.smooth = True
+            b.loft([((0, 0, z), r, r, None) for z, r in ((-.056, .05), (-.05, .066), (.05, .066), (.056, .05))], "wood_red", 14, cap_tile="paint_yellow")
+            b.smooth = False
         b.smooth = True
-        for k in range(5):
-            hoop(b, (s * 1.612, 0, 2.52 + k * .034), .092, .019, "rope", 12, 5)
-        for k in range(4):
-            with b.at((s * (1.56 - k * .036), 0, 2.71), 0, (0, 90)):
-                hoop(b, (0, 0, 0), .078, .018, "rope", 12, 5)
+        x = s * (half + .045)
+        b.loft([((x, -.57, z), r, r, None) for z, r in ((.12, .05), (.16, .062), (.2, .04), (.34, .036), (.42, .05), (.5, .074), (.58, .06), (.64, .038), (.68, .07), (.72, .076))], ["wood_red", "wood_dark"], 14)
         b.smooth = False
-        ivy(b, rng, s * 1.72, .3, .25, 1.9, y=-.1)
-    limb(b, (-2.05, 0, 2.72), (2.05, .02, 2.69), .065, .052, "bark_pine", rng, .016, 10)
-    # Five hooks, one over each lantern.
-    for i in range(5):
-        hoop(b, ((i - 2) * .674, 0, 2.63), .036, .009, "metal_light", 10, 4, True)
-    for x, y, high in ((-1.45, -.3, .17), (-1.36, -.22, .11), (1.5, -.26, .14)):
+        b.box((x, -.57, .09), (.13, .13, .07), "wood_dark")
+    b.box((0, -.37, .745), (half * 2, .52, .07), "wood_dark")
+    b.box((0, -.632, .77), (half * 2, .03, .085), "wood_red")
+    b.box((0, -.17, .87), (half * 2, .06, .16), "leather_dark")
+    # The red felt that is seen behind the keys.
+    b.box((0, -.205, .872), (half * 2 - .01, .012, .03), "petal_red")
+    # Lower panel, with the pedals.
+    b.box((0, -.15, .42), (half * 2, .05, .6), "wood_mid")
+    for s in (-1, 1):
+        b.box((s * half * .5, -.18, .43), (half * .84, .03, .44), "wood_red")
+        b.box((s * half * .5, -.196, .43), (half * .7, .014, .32), "wood_dark")
+    for x in (-.14, 0, .14):
+        b.smooth = True
+        path(b, [(x, -.17, .1), (x, -.29, .085), (x, -.36, .07)], [.016, .024, .034], "paint_yellow", 8)
+        b.smooth = False
+    # Upper panel: three frames, the middle one with its lace of wood, and the desk for the score.
+    b.box((0, -.11, 1.3), (half * 2, .05, .74), "wood_mid")
+    for x, wide in ((-half * .7, .52), (0, .74), (half * .7, .52)):
+        b.box((x, -.142, 1.32), (wide, .026, .58), "wood_red")
+        b.box((x, -.158, 1.32), (wide - .1, .012, .48), "wood_dark")
+    b.smooth = True
+    for s in (-1, 1):
+        points = [(s * (half * .7 + math.cos(k * .31) * (.2 - k * .0065)), -.168, 1.32 + math.sin(k * .31) * (.19 - k * .006)) for k in range(27)]
+        path(b, points, [.012 - k * .0002 for k in range(27)], "paint_yellow", 6)
+    b.smooth = False
+    b.box((0, -.2, 1.06), (.82, .11, .025), "wood_red")
+    b.box((0, -.25, 1.082), (.82, .016, .03), "wood_red")
+    for s in (-1, 1):
+        with b.at((s * .185, -.2, 1.265), 0, (-11, 0)):
+            b.box((0, 0, 0), (.355, .008, .37), "paper")
+            b.box((s * .176, -.003, 0), (.006, .01, .37), "bandage")
+            for row in range(4):
+                z = .13 - row * .085
+                for k in range(3):
+                    b.box((0, -.0055, z - k * .013), (.29, .002, .0028), "rag_grey")
+                for k in range(6):
+                    b.box((-.12 + k * .047 + rng.uniform(-.006, .006), -.007, z - .013 + rng.uniform(-.018, .018)), (.017, .003, .012), "rubber")
+    # The lid, half fallen: it opens on one side, and there is dark inside.
+    b.box((0, .1, 1.7), (side * 2 + .1, .6, .05), "wood_dark", ends="wood_end")
+    b.box((0, -.2, 1.705), (side * 2 + .12, .03, .07), "wood_red")
+    with b.at((-.42, .12, 1.74), 0, (0, -9)):
+        b.box((0, 0, .02), (1.2, .52, .035), "wood_red", ends="wood_end")
+    # Two arms of brass for the candles.
+    for s in (-1, 1):
+        x = s * half * .7
+        with b.at((x, -.16, 1.02)):
+            b.smooth = True
+            b.blob((0, .0, 0), (.045, .02, .045), "paint_yellow", rng, 0, 1)
+            path(b, [(0, 0, 0), (0, -.08, -.05), (0, -.17, -.035), (0, -.2, .03)], .011, "paint_yellow", 7)
+            b.loft([((0, -.2, z), r, r, None) for z, r in ((.025, .02), (.032, .062), (.05, .07), (.046, .035))], "paint_yellow", 12)
+            b.loft([((0, -.2, z), r, r, None) for z, r in ((.04, .031), (.12, .029), (.2, .027), (.206, .02))], "bandage", 10)
+            for k in range(3):
+                a = rng.random() * TAU
+                b.blob((math.cos(a) * .027, -.2 + math.sin(a) * .027, .18 - rng.uniform(0, .05)), (.008, .008, rng.uniform(.02, .045)), "bandage", rng, 0, 0)
+            path(b, [(0, -.2, .204), (.002, -.2, .226)], .0035, "rubber", 5)
+            b.smooth = False
+    b.shade(start, lambda p: .62 + .38 * min(1, max(0, p.z) / .5))
+    # What a whole winter outside leaves on it: moss, ivy and mushrooms at its foot.
+    b.smooth = True
+    for x, y, size in ((.7, -.08, .16), (.92, .1, .2), (.5, .16, .13), (-1.0, .2, .12)):
+        b.blob((x, y, 1.735), (size, size * .8, .035), ["moss", "leaf_dark"], rng, .16, 1)
+    b.smooth = False
+    ivy(b, rng, side - .05, .07, .15, 1.75, y=-.19)
+    ivy(b, rng, -side + .05, .06, .9, 1.7, y=-.19)
+    for x, y, high in ((-side - .14, -.2, .18), (-side - .05, -.34, .12), (-side - .22, -.34, .09)):
         b.smooth = True
         path(b, [(x, y, 0), (x + .01, y, high)], [.022, .018], "stem", 8)
         b.loft([((x + .01, y, high - .01), .07, .07, None), ((x + .01, y, high + .03), .062, .062, None), ((x + .01, y, high + .062), .03, .03, None)], "cap_red", 10)
         b.smooth = False
-    weeds(b, rng, [(-1.95, -.15), (1.98, .1), (1.6, .24), (-1.55, .22)], .34)
-
-
-def lantern(b, rng, lit=True):
-    """Hangs from its top. The rope is part of it."""
-    b.smooth = True
-    path(b, [(0, 0, 0), (.004, 0, -.2), (0, 0, -.44)], .012, "rope", 6)
-    b.blob((0, 0, -.43), (.026, .026, .032), "rope", rng, .1, 0)
-    # The handle, a half circle from one side of the hood to the other.
-    path(b, [(math.cos(math.pi * k / 10) * .2, 0, -.62 + math.sin(math.pi * k / 10) * .19) for k in range(11)], .0105, "metal_light", 6)
-    b.loft([((0, 0, z), r, r, None) for z, r in ((-.475, .012), (-.485, .045), (-.505, .06), (-.52, .062))], "metal_mid", 16)
-    b.loft([((0, 0, z), r, r, None) for z, r in ((-.515, .088), (-.565, .1), (-.578, .2), (-.6, .222), (-.622, .21), (-.632, .15))], ["metal_dark", "metal_mid", "metal_dark"], 16)
-    hoop(b, (0, 0, -.606), .221, .011, "paint_yellow", 18, 4)
-    b.smooth = False
-    for k in range(8):
-        a = TAU * k / 8
-        with b.at((math.cos(a) * .096, math.sin(a) * .096, -.541), math.degrees(a)):
-            b.box((0, 0, 0), (.012, .034, .024), "flame" if lit else "rubber")
-    b.smooth = True
-    glass = ((-.625, .128), (-.67, .158), (-.73, .18), (-.8, .187), (-.87, .176), (-.93, .15), (-.965, .13))
-    b.loft([((0, 0, z), r, r, None) for z, r in glass], ["flame", "lantern", "lantern", "lantern", "lantern", "flame"] if lit else "glass", 16, caps=False)
-    b.loft([((0, 0, z), r, r, None) for z, r in ((-.955, .165), (-.972, .198), (-.995, .2), (-1.004, .16), (-1.03, .158), (-1.045, .188), (-1.075, .192), (-1.09, .17))], ["metal_dark", "metal_mid", "metal_dark", "metal_mid", "metal_dark"], 16)
-    hoop(b, (0, 0, -.984), .202, .01, "paint_yellow", 18, 4)
-    # Wire that keeps the glass from the branches.
-    for i in range(4):
-        a = TAU * i / 4 + .4
-        path(b, [(math.cos(a) * (r + .022), math.sin(a) * (r + .022), z) for z, r in ((-.622, .165), (-.7, .172), (-.8, .19), (-.9, .172), (-.97, .165))], .0085, "metal_light", 5)
-    hoop(b, (0, 0, -.8), .212, .0085, "metal_light", 18, 4)
-    path(b, [(.18, 0, -1.06), (.235, 0, -1.06)], .01, "metal_light", 6)
-    b.blob((.245, 0, -1.06), (.014, .026, .026), "paint_yellow", rng, 0, 0)
-    b.smooth = False
+    weeds(b, rng, [(-side - .1, .1), (side + .1, -.1), (side + .16, .16), (.5, -.3)], .36)
+    # Sheets that the wind took from the desk.
+    for x, y, turn in ((.86, -.86, 24), (-.52, -1.02, -38), (1.2, -.5, 70)):
+        with b.at((x, y, .012), turn, (rng.uniform(-3, 3), 0)):
+            b.box((0, 0, 0), (.3, .4, .006), "paper")
+            for k in range(5):
+                b.box((0, .13 - k * .065, .0045), (.24, .012, .002), "rag_grey")
 
 
 # ---- Memory: the stones ---------------------------------------------------------------------------------
@@ -451,7 +504,7 @@ def page(b, rng):
 
 PLACES = {
     "Hub_Campfire": campfire, "Hub_Flame_A": lambda b, r: flame(b, r, "A"), "Hub_Flame_B": lambda b, r: flame(b, r, "B"), "Hub_Flame_C": lambda b, r: flame(b, r, "C"),
-    "Hub_Frame": frame, "Hub_Lantern_On": lantern, "Hub_Lantern_Off": lambda b, r: lantern(b, r, False), "Hub_Rack": rack,
+    "Hub_Piano": piano, "Hub_Key_White": white_key, "Hub_Key_Black": black_key, "Hub_Rack": rack,
     "Hub_Stone_Moon": lambda b, r: stone(b, r, "moon"), "Hub_Stone_Star": lambda b, r: stone(b, r, "star"), "Hub_Stone_Leaf": lambda b, r: stone(b, r, "leaf"),
     "Hub_Books": books, "Hub_Page": page, "Hub_Leaf_Warm": leaf, "Hub_Leaf_Cold": lambda b, r: leaf(b, r, False), "Hub_Door_Warm": door, "Hub_Door_Cold": lambda b, r: door(b, r, False),
 }

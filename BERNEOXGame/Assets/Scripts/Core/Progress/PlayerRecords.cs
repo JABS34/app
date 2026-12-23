@@ -1,7 +1,7 @@
 using System.Linq;
 using Berneox.Choices;
 using Berneox.Memory;
-using Berneox.Reflex;
+using Berneox.Piano;
 using Berneox.Survival;
 using Berneox.Trivia;
 
@@ -11,13 +11,11 @@ namespace Berneox.Progress
     public sealed class PlayerRecords
     {
         public RunRecords Survival = new RunRecords();
-        public ReflexRecords Reflex = new ReflexRecords();
+        public PianoRecords Piano = new PianoRecords();
         public MemoryRecords Memory = new MemoryRecords();
         public TriviaRecords Trivia = new TriviaRecords();
         public ChoicesRecords Choices = new ChoicesRecords();
 
-        public ReflexModeRecords[] ReflexModes => new[] { Reflex.For(ReflexMode.Normal), Reflex.For(ReflexMode.Calm) };
-        public int ReflexGames => ReflexModes.Sum(m => m.gamesPlayed);
         public int BoardsSolved => Memory.timed.sizes.Concat(Memory.relaxed.sizes).Sum(s => s.timesSolved);
         public int RightAnswers => Trivia.hits.Sum();
         public int TopicsCompleted => Choices.completed.Count(times => times > 0);

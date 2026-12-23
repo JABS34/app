@@ -10,7 +10,7 @@ public static class PlayerProgress
     public static PlayerRecords Load() => new PlayerRecords
     {
         Survival = SurvivalSession.LoadRecords(),
-        Reflex = ReflexScreen.LoadRecords(),
+        Piano = PianoScreen.LoadRecords(),
         Memory = MemoryScreen.LoadRecords(),
         Trivia = TriviaScreen.LoadRecords(),
         Choices = ChoicesScreen.LoadRecords()
@@ -29,7 +29,7 @@ public static class PlayerProgress
     public static void Delete()
     {
         SurvivalSession.DeleteRecords();
-        ReflexScreen.DeleteRecords();
+        PianoScreen.DeleteRecords();
         MemoryScreen.DeleteRecords();
         TriviaScreen.DeleteRecords();
         ChoicesScreen.DeleteRecords();

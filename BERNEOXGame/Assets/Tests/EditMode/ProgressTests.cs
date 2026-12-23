@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Berneox.Memory;
 using Berneox.Progress;
-using Berneox.Reflex;
+using Berneox.Piano;
 using NUnit.Framework;
 
 namespace Berneox.Survival.Tests
@@ -34,19 +34,21 @@ namespace Berneox.Survival.Tests
             Assert.That(Medal("Manos ocupadas").Progress(records), Is.EqualTo(120));
             Assert.That(Medal("Cae el Coloso").IsWon(records), Is.False);
             Assert.That(Medals.Won(records), Is.EqualTo(3));
-            Assert.That(Medals.Won(records, "reflex"), Is.EqualTo(0));
+            Assert.That(Medals.Won(records, "piano"), Is.EqualTo(0));
         }
 
         [Test]
-        public void ReflexMedalsTakeTheBestOfBothPaces()
+        public void PianoMedalsTakeWhatEverySongGives()
         {
             var records = new PlayerRecords();
-            records.Reflex.For(ReflexMode.Calm).Register(new ReflexResult { hits = 20, bestStreak = 15, averageReactionMs = 449 });
-            records.Reflex.For(ReflexMode.Normal).Register(new ReflexResult { hits = 5, mistakes = 5, bestStreak = 2, averageReactionMs = 300 });
-            Assert.That(Medal("En racha").IsWon(records), Is.True);
-            Assert.That(Medal("Pulso firme").IsWon(records), Is.True);
-            Assert.That(Medal("Relámpago").IsWon(records), Is.True);
-            Assert.That(Medal("Costumbre").Progress(records), Is.EqualTo(2));
+            records.Piano.Register(new PianoResult { song = "alegria", mode = PianoMode.Calm, keys = 90, bestStreak = 31, rounds = 2 });
+            Assert.That(Medal("Primeras notas").IsWon(records), Is.True);
+            Assert.That(Medal("Oído fino").IsWon(records), Is.True);
+            Assert.That(Medal("Bis, bis").IsWon(records), Is.False);
+            records.Piano.Register(new PianoResult { song = "elisa", keys = 400, rounds = 6 });
+            Assert.That(Medal("Bis, bis").IsWon(records), Is.True);
+            Assert.That(Medal("Repertorio").Progress(records), Is.EqualTo(2));
+            Assert.That(Medal("Virtuoso").Progress(records), Is.EqualTo(3));
         }
 
         [Test]

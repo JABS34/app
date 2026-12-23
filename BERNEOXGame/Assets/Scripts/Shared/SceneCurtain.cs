@@ -20,7 +20,9 @@ public sealed class SceneCurtain : MonoBehaviour
         /// <summary>A table of cards that turn over.</summary>
         Card,
         /// <summary>A light that grows from a point.</summary>
-        Light
+        Light,
+        /// <summary>Four keys of a piano that go down one after another.</summary>
+        Keys
     }
 
     private const float CloseSeconds = 0.24f, TurnSeconds = 1f;

@@ -22,7 +22,7 @@ Una plataforma móvil que integra varios juegos en una aplicación con cuenta, p
 
 - El producto comienza en Android y se desarrolla con Unity 6 y C#.
 - Zombie Survival es el primer juego. Será 3D, se jugará en horizontal y tendrá joystick en pantalla.
-- Los juegos previstos son Zombie Survival, Reflex, Memory, Trivia y Would You Rather. Cada juego posterior requiere especificación propia antes de implementarse.
+- Los juegos previstos son Zombie Survival, Piano, Memory, Trivia y Would You Rather. Piano sustituyó a Reflex el 23 de diciembre de 2026, por decisión del propietario. Cada juego posterior requiere especificación propia antes de implementarse.
 - El documento maestro BERNEOX v2.0 está en `docs/BERNEOX final 2.docx`; distingue decisiones confirmadas, propuestas provisionales y asuntos pendientes.
 
 ## Capabilities and Constraints

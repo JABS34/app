@@ -57,13 +57,14 @@ public sealed class UiSkeleton : MaskableGraphic
         new Bone(0.5f, 0f, 0f, 440f, 380f, 380f, Round), new Bone(0.5f, 0f, 0f, 56f, 968f, 156f, 40f)
     };
 
-    /// <summary>The same with the second rule of Reflex.</summary>
-    private static readonly Bone[] Reflex =
+    /// <summary>The way back, the title, the rule, the two paces, the first songs and the main button.</summary>
+    private static readonly Bone[] Piano =
     {
-        new Bone(0f, 1f, 48f, -30f, 112f, 112f, Round), new Bone(0f, 1f, 200f, -48f, 240f, 76f, 24f),
-        new Bone(0.5f, 1f, 0f, -196f, 968f, 226f, 36f), new Bone(0.5f, 1f, 0f, -446f, 968f, 226f, 36f), new Bone(0f, 1f, 56f, -712f, 860f, 34f, Round), new Bone(0f, 1f, 56f, -850f, 170f, 42f, Round),
-        new Bone(0f, 1f, 56f, -920f, 474f, 200f, 36f), new Bone(1f, 1f, -56f, -920f, 474f, 200f, 36f), new Bone(0f, 1f, 56f, -1158f, 560f, 34f, Round),
-        new Bone(0.5f, 0f, 0f, 440f, 380f, 380f, Round), new Bone(0.5f, 0f, 0f, 56f, 968f, 156f, 40f)
+        new Bone(0f, 1f, 48f, -30f, 112f, 112f, Round), new Bone(0f, 1f, 200f, -48f, 240f, 76f, 24f), new Bone(1f, 1f, -56f, -54f, 130f, 62f, 22f),
+        new Bone(0f, 1f, 56f, -196f, 900f, 34f, Round), new Bone(0f, 1f, 56f, -246f, 560f, 34f, Round),
+        new Bone(0f, 1f, 56f, -316f, 474f, 200f, 36f), new Bone(1f, 1f, -56f, -316f, 474f, 200f, 36f),
+        new Bone(0.5f, 1f, 0f, -544f, 968f, 148f, 36f), new Bone(0.5f, 1f, 0f, -708f, 968f, 148f, 36f), new Bone(0.5f, 1f, 0f, -872f, 968f, 148f, 36f),
+        new Bone(0.5f, 1f, 0f, -1036f, 968f, 148f, 36f), new Bone(0.5f, 1f, 0f, -1200f, 968f, 148f, 36f), new Bone(0.5f, 0f, 0f, 56f, 968f, 156f, 40f)
     };
 
     /// <summary>The name, the challenge of the day, the chosen game, the main button and the five tokens.</summary>
@@ -93,7 +94,7 @@ public sealed class UiSkeleton : MaskableGraphic
     public void Await(string scene, Color behind)
     {
         wide = scene == "ZombiePrototype";
-        bones = wide ? Survival : scene == "BERNEOXHub" ? Hub : scene == "Reflex" ? Reflex : Casual;
+        bones = wide ? Survival : scene == "BERNEOXHub" ? Hub : scene == "Piano" ? Piano : Casual;
         color = behind;
         wanted = enabled = true;
         waited = shown = shine = 0f;

@@ -1,0 +1,413 @@
+using System.Collections;
+using System.Linq;
+using Berneox.Piano;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>Piano: the keys come down with the music and each one is touched when it gets to the line.</summary>
+public sealed class PianoScreen : CasualGameScreen
+{
+    private const string RecordsKey = "berneox.piano.records";
+    private const string ModeKey = "berneox.piano.mode";
+    private const string SongKey = "berneox.piano.song";
+    private const float Shade = 250f;
+    private const float SongHeight = 148f;
+    private const float SongGap = 16f;
+    /// <summary>How much of a song is heard when it is chosen, in keys.</summary>
+    private const double PreviewKeys = 25;
+    private const float EndingSeconds = 1.5f;
+    // The melody stands out over the left hand.
+    private const float OwnVolume = 0.95f, LeftVolume = 0.4f;
+
+    private readonly Image[] stars = new Image[PianoGame.StarRounds];
+    private readonly Image[] hearts = new Image[PianoGame.CalmLives];
+    private PianoGame game;
+    private PianoMode mode;
+    private PianoSong song;
+    private PianoRecordKind beaten;
+    private PianoSong opened;
+    private PianoVoices voices;
+    private PianoBoard board;
+    private Coroutine preview;
+    private PianoSong heard;
+    private RectTransform bar;
+    private Text score;
+    private Text streak;
+    private GameObject hint;
+    private Text hintText;
+    private string ending;
+    private float scrolled;
+    private int shownScore = -1, shownStreak = -1;
+
+    protected override string Title => "Piano";
+    protected override string Picture => "piano";
+    protected override Color UpperLight => BerneoxPalette.Lantern;
+    protected override Color LowerLight => BerneoxPalette.Flame;
+    protected override string[] Floating => new[] { "piano_note", "moon", "memory_star", "fire" };
+    // What comes down must be seen at once and without jumps.
+    protected override bool Rests => false;
+
+    public static PianoRecords LoadRecords() => BerneoxStorage.Load<PianoRecords>(RecordsKey);
+
+    public static void DeleteRecords()
+    {
+        PlayerPrefs.DeleteKey(RecordsKey);
+        PlayerPrefs.DeleteKey(SongKey);
+        PlayerPrefs.Save();
+    }
+
+    public static string Name(PianoMode mode) => mode == PianoMode.Calm ? "Tranquilo" : "Normal";
+
+    protected override void Awake()
+    {
+        mode = PlayerPrefs.GetInt(ModeKey, 0) == 1 ? PianoMode.Calm : PianoMode.Normal;
+        song = PianoSongs.Find(PlayerPrefs.GetString(SongKey, string.Empty));
+        if (song == null || !LoadRecords().IsOpen(song)) song = PianoSongs.All[0];
+        voices = PianoVoices.Create();
+        base.Awake();
+        // Here the only music is the one of the piano.
+        BerneoxSound.SetLoops(null, 0f);
+    }
+
+    // ---- Start ---------------------------------------------------------------------------
+
+    protected override void BuildStart(RectTransform page)
+    {
+        PianoRecords records = LoadRecords();
+        Text won = BerneoxUi.CreateText(page, "Stars", records.Stars.ToString(), 54, Theme.Highlight, TextAnchor.MiddleRight, UiWeight.SemiBold);
+        won.rectTransform.Row(38f, 96f, 700f, Margin + 76f);
+        BerneoxUi.CreateIcon(page, "memory_star", Theme.Highlight).rectTransform.Place(1f, 1f, -Margin, -54f, 62f, 62f);
+        AddParagraph(page, 184f, 110f, "Toca cada tecla cuando su marca llegue a la línea, y no toques donde no hay ninguna.");
+
+        RectTransform modes = BerneoxUi.CreateRect(page, "Modes").Row(316f, 200f, Margin, Margin);
+        AddChoice(modes, 0, Name(PianoMode.Normal), "Un fallo y se acaba", mode == PianoMode.Normal, () => Choose(PianoMode.Normal));
+        AddChoice(modes, 1, Name(PianoMode.Calm), "Más lento, con 3 vidas", mode == PianoMode.Calm, () => Choose(PianoMode.Calm));
+
+        Image area = BerneoxUi.CreateImage(page, "Songs", null, Color.clear);
+        area.raycastTarget = true;
+        area.rectTransform.Fill(0f, 544f, 0f, 234f);
+        area.gameObject.AddComponent<RectMask2D>();
+        RectTransform list = BerneoxUi.CreateRect(area.transform, "Page").Row(0f, PianoSongs.All.Count * (SongHeight + SongGap));
+        ScrollRect scroll = area.gameObject.AddComponent<ScrollRect>();
+        scroll.content = list;
+        scroll.viewport = area.rectTransform;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        list.anchoredPosition = new Vector2(0f, scrolled);
+        scroll.onValueChanged.AddListener(_ => scrolled = list.anchoredPosition.y);
+        for (int i = 0; i < PianoSongs.All.Count; i++) AddSong(list, i, records);
+
+        AddActions(page, "Empezar", Begin);
+        if (heard != song) Preview();
+    }
+
+    private void AddSong(RectTransform list, int index, PianoRecords records)
+    {
+        PianoSong each = PianoSongs.All[index];
+        PianoSongRecord best = records.Of(each.Id);
+        bool open = records.IsOpen(each), chosen = each == song;
+        Image row = BerneoxUi.CreatePanel(list, each.Title, chosen ? Theme.Selected : Theme.Raised.WithAlpha(open ? Glass : 0.42f), 36f);
+        row.rectTransform.Row(index * (SongHeight + SongGap), SongHeight, Margin, Margin);
+        BerneoxUi.CreateIcon(row.transform, !open ? "lock" : chosen ? "check" : "piano_note", chosen ? Theme.Highlight : Theme.Dim).rectTransform.Place(0f, 0.5f, 34f, 0f, 58f, 58f);
+        BerneoxUi.CreateText(row.transform, "Title", each.Title, each.Title.Length > 22 ? 38 : 44, open ? Theme.Text : Theme.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(20f, 58f, 122f, 214f);
+        int missing = each.StarsToOpen - records.Stars, record = best.BestScore(mode);
+        string detail = open ? each.Author + (record > 0 ? ". Récord: " + record : string.Empty) : missing == 1 ? "Se abre con 1 estrella más" : "Se abre con " + missing + " estrellas más";
+        BerneoxUi.CreateText(row.transform, "Detail", detail, 34, Theme.Dim).rectTransform.Row(80f, 48f, 122f, 214f);
+        if (open)
+            for (int i = 0; i < PianoGame.StarRounds; i++)
+            {
+                // A crown takes the place of its star.
+                bool crown = i < best.Crowns;
+                BerneoxUi.CreateIcon(row.transform, crown ? "memory_crown" : "memory_star", i < best.PlainStars ? Theme.Highlight : Theme.Dim.WithAlpha(0.28f))
+                    .rectTransform.Place(1f, 0.5f, -30f - (PianoGame.StarRounds - 1 - i) * 56f, 0f, 48f, 48f);
+            }
+        BerneoxUi.MakeButton(row, () =>
+        {
+            if (!open)
+            {
+                BerneoxSound.Play(Sfx.Denied, 0.6f);
+                UiMotion.Shake(row.rectTransform, 12f);
+                return;
+            }
+            if (each == song) Preview();
+            else Choose(each);
+        });
+    }
+
+    private void Choose(PianoMode option)
+    {
+        mode = option;
+        PlayerPrefs.SetInt(ModeKey, option == PianoMode.Calm ? 1 : 0);
+        PlayerPrefs.Save();
+    }
+
+    private void Choose(PianoSong option)
+    {
+        song = option;
+        PlayerPrefs.SetString(SongKey, option.Id);
+        PlayerPrefs.Save();
+        Refresh();
+    }
+
+    /// <summary>The first bars of the chosen song, played by themselves.</summary>
+    private void Preview()
+    {
+        StopPreview();
+        heard = song;
+        preview = StartCoroutine(PlayAlone(song));
+    }
+
+    private void StopPreview()
+    {
+        if (preview == null) return;
+        StopCoroutine(preview);
+        preview = null;
+        voices.Silence();
+    }
+
+    private IEnumerator PlayAlone(PianoSong piece)
+    {
+        PianoGame alone = new PianoGame(piece, PianoMode.Normal, 1);
+        alone.Played += (pitch, own) => voices.Play(pitch, own ? OwnVolume * 0.6f : LeftVolume * 0.6f, own);
+        yield return new WaitForSecondsRealtime(0.35f);
+        while (alone.Place < PreviewKeys)
+        {
+            for (FallingKey next = alone.Next(); alone.Phase == PianoPhase.Waiting || alone.Place >= next.Start; next = alone.Next()) alone.Touch(next.Lane, 0);
+            alone.Tick(Mathf.Min(0.1f, Time.unscaledDeltaTime));
+            yield return null;
+        }
+        preview = null;
+    }
+
+    // ---- Game ----------------------------------------------------------------------------
+
+    protected override void BuildGame(RectTransform page)
+    {
+        StopPreview();
+        BerneoxSound.SetLoops(null, 0f);
+        game = new PianoGame(song, mode, System.Environment.TickCount);
+        game.Played += (pitch, own) => voices.Play(pitch, own ? OwnVolume : LeftVolume, own);
+        game.Touched += OnTouched;
+        game.Held += OnHeld;
+        game.Slipped += OnSlipped;
+        game.RoundEnded += OnRoundEnded;
+        shownScore = shownStreak = -1;
+
+        board = PianoBoard.Create(page, game, Theme, Shade);
+        board.rectTransform.SetAsFirstSibling();
+        board.Pressed += Press;
+        board.Lifted += game.Lift;
+
+        for (int i = 0; i < hearts.Length; i++)
+        {
+            if (mode != PianoMode.Calm) continue;
+            hearts[i] = BerneoxUi.CreateIcon(page, "heart", BerneoxPalette.Ember);
+            hearts[i].rectTransform.Place(0f, 1f, Margin + i * 74f, -56f, 60f, 60f);
+        }
+        score = BerneoxUi.CreateText(page, "Score", "0", 104, Theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold);
+        score.rectTransform.Row(24f, 124f, 280f, 280f);
+
+        Image track = BerneoxUi.CreatePanel(page, "Track", Theme.Raised, 8f);
+        track.raycastTarget = false;
+        track.rectTransform.Row(188f, 16f, Margin, Margin);
+        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", Theme.Highlight, 8f);
+        fill.raycastTarget = false;
+        bar = fill.rectTransform.Fill();
+        for (int i = 0; i < stars.Length; i++)
+        {
+            stars[i] = BerneoxUi.CreateIcon(track.transform, "memory_star", Theme.Selected);
+            stars[i].rectTransform.Place((i + 1f) / stars.Length, 0.5f, i == stars.Length - 1 ? 8f : 29f, 0f, 58f, 58f);
+        }
+        streak = BerneoxUi.CreateText(page, "Streak", string.Empty, 42, Theme.Highlight, TextAnchor.MiddleCenter, UiWeight.SemiBold);
+        streak.rectTransform.Row(226f, 60f, Margin, Margin);
+
+        Image pill = BerneoxUi.CreatePanel(page, "Hint", Theme.Raised, 40f);
+        pill.raycastTarget = false;
+        pill.rectTransform.Place(0.5f, 0.5f, 0f, 120f, 760f, 112f);
+        hintText = BerneoxUi.CreateText(pill.transform, "Text", string.Empty, 44, Theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold);
+        hintText.rectTransform.Fill(20f, 0f, 20f, 0f);
+        hint = pill.gameObject;
+        Ask("Toca la tecla para empezar");
+        RefreshFigures();
+    }
+
+    private void Ask(string text)
+    {
+        hintText.text = text;
+        hint.SetActive(true);
+        UiMotion.Pop((RectTransform)hint.transform, 0.1f, 0.3f);
+    }
+
+    protected override void Advance()
+    {
+        // A frame that takes too long must not cost a key.
+        game.Tick(Mathf.Min(0.1f, Time.unscaledDeltaTime));
+        RefreshFigures();
+    }
+
+    private void Press(int lane, float height)
+    {
+        if (game.Phase == PianoPhase.Finished) return;
+        double before = game.Place;
+        PianoTouch touch = game.Touch(lane, height);
+        if (touch == PianoTouch.Wrong) board.Wrong(lane, height);
+        if (game.Phase == PianoPhase.Waiting) board.Jump(before - game.Place);
+        else if (touch == PianoTouch.Good || touch == PianoTouch.Perfect) hint.SetActive(false);
+    }
+
+    private void OnTouched(FallingKey key)
+    {
+        bool perfect = key.Touch == PianoTouch.Perfect;
+        board.Strike(key, perfect);
+        if (perfect) Sparks.Burst(board.Target(key.Lane), Theme.Highlight, game.Streak >= 10 ? 12 : 7, 420f);
+    }
+
+    private void OnHeld(FallingKey key) => Sparks.Burst(board.Target(key.Lane), BerneoxPalette.Flame, 14, 560f);
+
+    private void OnRoundEnded(int round)
+    {
+        BerneoxSound.Play(Sfx.PianoStar, 0.55f, 0f);
+        // After the third star the marks turn into crowns, and after them only the speed is left.
+        int turn = (round - 1) % PianoGame.StarRounds;
+        if (round <= game.Result.Stars)
+        {
+            stars[turn].color = Theme.Highlight;
+            UiMotion.Beat(stars[turn].rectTransform, 0.9f, 0.5f);
+            Sparks.BurstOver(stars[turn].rectTransform, Theme.Highlight, 26, 700f);
+        }
+        if (round == PianoGame.StarRounds && mode == PianoMode.Normal)
+            foreach (Image star in stars)
+            {
+                star.SetIcon("memory_crown");
+                star.color = Theme.Selected;
+            }
+    }
+
+    private void OnSlipped(FallingKey key, int lane)
+    {
+        BerneoxSound.Play(Sfx.PianoWrong, 0.7f, 0f);
+        ending = key == null ? "Tocaste donde no había tecla." : "Se te escapó una tecla.";
+        if (!BerneoxPreferences.ReducedMotion) UiMotion.Shake(board.rectTransform, 18f);
+        if (game.Phase != PianoPhase.Finished)
+        {
+            UiMotion.Beat(hearts[game.Lives].rectTransform, 0.6f, 0.4f);
+            hearts[game.Lives].color = Theme.Raised;
+            Ask("Toca la tecla para seguir");
+            return;
+        }
+        if (mode == PianoMode.Calm) hearts[0].color = Theme.Raised;
+        Register();
+        BerneoxSound.Play(Sfx.PianoEnd, 0.5f, 0f);
+        Finish(EndingSeconds);
+    }
+
+    protected override void Suspend()
+    {
+        double before = game.Place;
+        game.Suspend();
+        board.Jump(before - game.Place);
+    }
+
+    protected override void Resumed()
+    {
+        if (game.Phase == PianoPhase.Waiting) Ask(game.Keys == 0 ? "Toca la tecla para empezar" : "Toca la tecla para seguir");
+    }
+
+    protected override void Abandon()
+    {
+        if (game.Keys > 0) Register();
+    }
+
+    private void RefreshFigures()
+    {
+        if (game.Score != shownScore)
+        {
+            shownScore = game.Score;
+            score.text = shownScore.ToString();
+            int most = mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars;
+            float done = game.Rounds >= most ? 1f : (game.Rounds % PianoGame.StarRounds + (float)game.Progress) / PianoGame.StarRounds;
+            bar.anchorMax = new Vector2(Mathf.Max(0.016f, done), 1f);
+        }
+        if (game.Streak == shownStreak) return;
+        shownStreak = game.Streak;
+        streak.text = shownStreak >= 5 ? shownStreak + " perfectas seguidas" : string.Empty;
+    }
+
+    private void Register()
+    {
+        PianoRecords records = LoadRecords();
+        PianoSong[] closed = PianoSongs.All.Where(s => !records.IsOpen(s)).ToArray();
+        beaten = records.Register(game.Result);
+        opened = closed.FirstOrDefault(records.IsOpen);
+        BerneoxStorage.Save(RecordsKey, records);
+    }
+
+    // ---- Results -------------------------------------------------------------------------
+
+    protected override void BuildResults(RectTransform page)
+    {
+        PianoResult result = game.Result;
+        BerneoxUi.CreateText(page, "Title", result.score + (result.score == 1 ? " punto" : " puntos"), 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(84f, 124f, Margin, Margin);
+        BerneoxUi.CreateText(page, "Song", song.Title, 48, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
+        BerneoxUi.CreateText(page, "Ending", beaten.HasFlag(PianoRecordKind.Score) ? "Es tu mejor puntuación con esta canción." : ending, 38, Theme.Text).rectTransform.Row(272f, 56f, Margin, Margin);
+
+        RectTransform row = BerneoxUi.CreateRect(page, "Won").Row(362f, 220f, Margin, Margin);
+        int crowns = Mathf.Max(0, result.Stars - PianoGame.StarRounds);
+        for (int i = 0; i < PianoGame.StarRounds; i++)
+        {
+            bool won = i < result.Stars;
+            Image star = i < crowns ? BerneoxUi.CreatePicture(row, "crown", true) : BerneoxUi.CreateIcon(row, "memory_star", won ? Theme.Highlight : Theme.Raised);
+            star.rectTransform.Place(0.5f, 0.5f, (i - 1) * 250f, i == 1 ? 14f : -6f, i == 1 ? 216f : 180f, i == 1 ? 216f : 180f);
+            if (won) UiMotion.Pop(star.rectTransform, 0.35f + 0.22f * i, 0.4f);
+        }
+        StartCoroutine(Celebrate(row, Mathf.Min(PianoGame.StarRounds, result.Stars)));
+
+        BerneoxUi.CreateText(page, "Next", WhatIsLeft(result), 42, Theme.Highlight, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(600f, 110f, Margin, Margin);
+        RectTransform upper = BerneoxUi.CreateRect(page, "Upper").Row(730f, 230f, Margin, Margin);
+        RectTransform lower = BerneoxUi.CreateRect(page, "Lower").Row(984f, 230f, Margin, Margin);
+        AddFigure(upper, 0, result.keys.ToString(), "Teclas", false);
+        AddFigure(upper, 1, result.Precision + " %", "Justo en la línea", false);
+        AddFigure(lower, 0, result.bestStreak.ToString(), "Perfectas seguidas", beaten.HasFlag(PianoRecordKind.Streak));
+        AddFigure(lower, 1, LoadRecords().Of(song.Id).BestScore(mode).ToString(), "Récord de la canción", beaten.HasFlag(PianoRecordKind.Score));
+        AddCoinsNote(page, 1240f);
+
+        PianoSong gift = opened;
+        if (gift == null) AddActions(page, "Jugar otra vez", Begin, "Elegir canción", Refresh);
+        else AddActions(page, "Tocar " + gift.Title, () =>
+        {
+            Take(gift);
+            Begin();
+        }, "Jugar otra vez", Begin);
+        opened = null;
+    }
+
+    private void Take(PianoSong gift)
+    {
+        song = heard = gift;
+        PlayerPrefs.SetString(SongKey, gift.Id);
+        PlayerPrefs.Save();
+    }
+
+    /// <summary>What was missing for the next star: the reason to try once more.</summary>
+    private string WhatIsLeft(PianoResult result)
+    {
+        if (opened != null) return "Canción nueva: " + opened.Title;
+        int most = result.mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars;
+        if (result.rounds >= most) return result.mode == PianoMode.Calm ? "Las tres estrellas. Con el ritmo normal hay coronas." : "Las tres coronas. No queda nada por ganar aquí.";
+        int left = song.Melody.Count - result.keysOfRound;
+        string prize = result.rounds >= PianoGame.StarRounds ? new[] { "la primera corona", "la segunda corona", "la tercera corona" }[result.rounds - PianoGame.StarRounds]
+            : new[] { "la primera estrella", "la segunda estrella", "la tercera estrella" }[result.rounds];
+        return left == 1 ? "Te faltó 1 tecla para " + prize : "Te faltaron " + left + " teclas para " + prize;
+    }
+
+    private IEnumerator Celebrate(RectTransform row, int won)
+    {
+        for (int i = 0; i < won; i++)
+        {
+            yield return new WaitForSecondsRealtime(i == 0 ? 0.45f : 0.22f);
+            if (row == null) yield break;
+            BerneoxSound.Play(Sfx.PianoStar, 0.4f, 0.02f);
+            Sparks.BurstOver((RectTransform)row.GetChild(i), Theme.Highlight, 22, 720f);
+        }
+    }
+}

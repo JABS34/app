@@ -16,7 +16,7 @@ public sealed class LiveIcon : MonoBehaviour
     {
         { "gear", Way.Spin }, { "rotate", Way.Spin }, { "clock", Way.Turn }, { "trophy", Way.Swing }, { "play", Way.Nudge }, { "next", Way.Nudge }, { "back", Way.Nudge },
         { "fire", Way.Flicker }, { "heart", Way.Beat }, { "moon", Way.Swing }, { "boss", Way.Shiver }, { "attack", Way.Turn }, { "backpack", Way.Hop },
-        { "pic_zombie", Way.Shiver }, { "pic_reflex", Way.Swing }, { "pic_memory", Way.Flip }, { "pic_trivia", Way.Hop }, { "pic_choices", Way.Open },
+        { "pic_zombie", Way.Shiver }, { "pic_piano", Way.Hop }, { "pic_memory", Way.Flip }, { "pic_trivia", Way.Hop }, { "pic_choices", Way.Open },
         { "pic_topic_viajes", Way.Spin }, { "pic_topic_imposibles", Way.Flip }, { "pic_topic_superpoderes", Way.Shiver }, { "pic_topic_comida", Way.Swing }, { "pic_topic_vida", Way.Hop },
         { "pic_flame", Way.Flicker }, { "pic_bell", Way.Swing }, { "pic_umbrella", Way.Swing }, { "pic_leaf", Way.Swing }, { "pic_key", Way.Swing }, { "pic_moon", Way.Swing },
         { "pic_star", Way.Hop }, { "pic_mushroom", Way.Hop }, { "pic_cat", Way.Hop }, { "pic_fish", Way.Nudge }, { "pic_cloud", Way.Nudge }, { "pic_bolt", Way.Shiver }, { "pic_medal_won", Way.Flip }

@@ -1,9 +1,10 @@
 using System.Collections.Generic;
+using System.Linq;
 using Berneox.Choices;
 using Berneox.Device;
 using Berneox.Memory;
+using Berneox.Piano;
 using Berneox.Progress;
-using Berneox.Reflex;
 using Berneox.Trivia;
 using NUnit.Framework;
 
@@ -105,10 +106,14 @@ namespace Berneox.Survival.Tests
             choices.StartRound();
             Assert.That(choices.completed.Length, Is.EqualTo(DilemmaCategories.Count));
 
-            var reflex = new ReflexRecords { normal = null, calm = new ReflexModeRecords { bestAccuracy = 900 } };
-            reflex.Check();
-            Assert.That(reflex.For(ReflexMode.Calm).bestAccuracy, Is.EqualTo(100));
-            reflex.Register(new ReflexResult { hits = 12, averageReactionMs = 400 });
+            var piano = new PianoRecords { gamesPlayed = -4, songs = new List<PianoSongRecord> { null, new PianoSongRecord { id = "otra" }, new PianoSongRecord { id = "elisa", stars = 900, bestScore = -1 }, new PianoSongRecord { id = "elisa", stars = 1 } } };
+            piano.Check();
+            Assert.That(piano.gamesPlayed, Is.Zero);
+            Assert.That(piano.songs.Select(s => s.id), Is.EqualTo(new[] { "elisa" }));
+            Assert.That(piano.Of("elisa").stars, Is.EqualTo(PianoGame.MaximumStars));
+            piano = new PianoRecords { songs = null };
+            piano.Check();
+            piano.Register(new PianoResult { song = "elisa", rounds = 1 });
 
             var run = new RunRecords { totalSeconds = int.MaxValue, bestRound = -2 };
             run.Check();

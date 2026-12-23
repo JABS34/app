@@ -33,8 +33,6 @@ namespace Berneox.Progress
     public static class Medals
     {
         public const int PerGame = 5;
-        private const int QuickReaction = 450;
-        private const int SteadyAccuracy = 95;
         // 4 x 4, so that luck on the smallest boards is not enough.
         private const int CleanSize = 2;
 
@@ -46,11 +44,11 @@ namespace Berneox.Progress
             new Medal("zombie", "backpack", "Manos ocupadas", "Reúne 300 recursos en total", 300, r => r.Survival.totalResources),
             new Medal("zombie", "boss", "Cae el Coloso", "Supera 5 hordas en una partida", 5, r => r.Survival.bestHordesCleared),
 
-            new Medal("reflex", "reflex_signal", "Primer destello", "Juega una partida", 1, r => r.ReflexGames),
-            new Medal("reflex", "fire", "En racha", "Encadena 15 aciertos", 15, r => r.ReflexModes.Max(m => m.bestStreak)),
-            new Medal("reflex", "marker", "Pulso firme", "Termina con el 95 % de precisión", SteadyAccuracy, r => r.ReflexModes.Max(m => m.bestAccuracy)),
-            new Medal("reflex", "memory_bolt", "Relámpago", "Baja de 450 ms de reacción media", 1, r => r.ReflexModes.Any(m => m.bestReactionMs > 0 && m.bestReactionMs < QuickReaction) ? 1 : 0),
-            new Medal("reflex", "clock", "Costumbre", "Juega 25 partidas", 25, r => r.ReflexGames),
+            new Medal("piano", "piano_note", "Primeras notas", "Toca una canción", 1, r => r.Piano.gamesPlayed),
+            new Medal("piano", "fire", "Oído fino", "Encadena 30 teclas perfectas", 30, r => r.Piano.bestStreak),
+            new Medal("piano", "memory_star", "Bis, bis", "Consigue 3 estrellas en una canción", 1, r => r.Piano.SongsComplete),
+            new Medal("piano", "game_piano", "Repertorio", "Consigue estrellas en 6 canciones", 6, r => r.Piano.SongsWithStars),
+            new Medal("piano", "memory_crown", "Virtuoso", "Consigue 5 coronas en total", 5, r => r.Piano.Crowns),
 
             new Medal("memory", "game_memory", "Primeras parejas", "Resuelve un tablero", 1, r => r.BoardsSolved),
             new Medal("memory", "check", "Ni un fallo", "Resuelve sin fallos uno de 4 × 4 o mayor", 1, r => r.SolvedCleanly(CleanSize) ? 1 : 0),

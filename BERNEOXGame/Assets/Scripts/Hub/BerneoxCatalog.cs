@@ -30,7 +30,7 @@ public static class BerneoxCatalog
     public static readonly IReadOnlyList<BerneoxGame> Games = new[]
     {
         new BerneoxGame("zombie", "Zombie Survival", "Recolecta, construye y resiste cada horda", "ZombiePrototype"),
-        new BerneoxGame("reflex", "Reflex", "Toca la señal en cuanto aparezca", "Reflex"),
+        new BerneoxGame("piano", "Piano", "Toca las teclas mientras pasa la música", "Piano"),
         new BerneoxGame("memory", "Memory", "Encuentra las parejas antes que el reloj", "Memory"),
         new BerneoxGame("trivia", "Trivia", "Diez preguntas al azar, con su explicación", "Trivia", () => TriviaScreen.IsReady),
         new BerneoxGame("choices", "¿Qué prefieres?", "Dos opciones y mucho que discutir", "Choices", () => ChoicesScreen.IsReady)
