@@ -43,7 +43,25 @@ namespace Berneox.Piano
         /// <summary>Three notes that rise at the start of each chord.</summary>
         Rise,
         /// <summary>Two low notes, held.</summary>
-        Hold
+        Hold,
+        /// <summary>One, two, three: the low note and twice the chord.</summary>
+        Waltz,
+        /// <summary>Low note and chord by turns, four times in a bar.</summary>
+        Stride,
+        /// <summary>The rhythm of a habanera: long, short, and two equal ones.</summary>
+        Tango
+    }
+
+    /// <summary>The groups in which the songs are shown.</summary>
+    public enum PianoAlbum
+    {
+        Start,
+        World,
+        Dance,
+        Christmas,
+        Classics,
+        Stage,
+        Night
     }
 
     /// <summary>
@@ -58,9 +76,12 @@ namespace Berneox.Piano
     /// </summary>
     public sealed class PianoSong
     {
+        public readonly PianoAlbum Album;
         public readonly string Id;
         public readonly string Title;
         public readonly string Author;
+        /// <summary>Year in which the author died, or 0 when the piece is traditional.</summary>
+        public readonly int AuthorDied;
         /// <summary>Stars that the player must have won, with any song, to open this one.</summary>
         public readonly int StarsToOpen;
         /// <summary>Keys per second the first time round.</summary>
@@ -71,14 +92,19 @@ namespace Berneox.Piano
         public readonly double Length;
         /// <summary>The part of the first bar that is missing when the melody starts before the beat.</summary>
         public readonly double Pickup;
+        /// <summary>Where each bar starts, and at the end where the piece does.</summary>
+        public readonly IReadOnlyList<double> BarStarts;
+        public readonly int BarsWithChords;
         public readonly IReadOnlyList<PianoStep> Melody;
         public readonly IReadOnlyList<PianoNote> Backing;
 
-        public PianoSong(string id, string title, string author, int starsToOpen, double tempo, int bar, PianoHand hand, string melody, string chords)
+        public PianoSong(PianoAlbum album, string id, string title, string author, int authorDied, int starsToOpen, double tempo, int bar, PianoHand hand, string melody, string chords)
         {
+            Album = album;
             Id = id;
             Title = title;
             Author = author;
+            AuthorDied = authorDied;
             StarsToOpen = starsToOpen;
             Tempo = tempo;
             Bar = bar;
@@ -99,9 +125,12 @@ namespace Berneox.Piano
             }
             starts.Add(at);
             Length = at;
+            BarStarts = starts;
             Melody = steps;
             Pickup = bars.Length > 1 && starts[1] < bar ? starts[1] : 0;
-            Backing = Accompany(Bars(chords), starts, hand);
+            string[] harmony = Bars(chords);
+            BarsWithChords = harmony.Length;
+            Backing = Accompany(harmony, starts, hand);
         }
 
         public static string[] Bars(string text) => text.Split('|').Select(b => b.Trim()).Where(b => b.Length > 0).ToArray();
@@ -181,6 +210,22 @@ namespace Berneox.Piano
                     Add(0, chord[0]);
                     Add(1, chord[2]);
                     Add(2, chord[0] + 12);
+                    break;
+                case PianoHand.Waltz:
+                    Add(0, chord[0]);
+                    Add(length / 3, chord[1], chord[2]);
+                    Add(length * 2 / 3, chord[1], chord[2]);
+                    break;
+                case PianoHand.Stride:
+                    double step = Math.Max(1, Math.Min(2, length / 2));
+                    for (int beat = 0; beat * step < length; beat++)
+                        if (beat % 2 == 1) Add(beat * step, chord[1], chord[2]); else Add(beat * step, beat % 4 == 0 ? chord[0] : chord[2] - 12);
+                    break;
+                case PianoHand.Tango:
+                    Add(0, chord[0]);
+                    Add(length * 0.375, chord[2]);
+                    Add(length * 0.5, chord[0] + 12);
+                    Add(length * 0.75, chord[1], chord[2]);
                     break;
                 default:
                     Add(0, chord[0], chord[2]);

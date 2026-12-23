@@ -13,6 +13,7 @@ public sealed class PianoScreen : CasualGameScreen
     private const float Shade = 250f;
     private const float SongHeight = 148f;
     private const float SongGap = 16f;
+    private const float AlbumHeight = 112f, AlbumGap = 14f;
     /// <summary>How much of a song is heard when it is chosen, in keys.</summary>
     private const double PreviewKeys = 25;
     private const float EndingSeconds = 1.5f;
@@ -25,7 +26,9 @@ public sealed class PianoScreen : CasualGameScreen
     private PianoMode mode;
     private PianoSong song;
     private PianoRecordKind beaten;
-    private PianoSong opened;
+    /// <summary>Songs that the last game has opened.</summary>
+    private PianoSong[] opened = new PianoSong[0];
+    private PianoAlbum album;
     private PianoVoices voices;
     private PianoBoard board;
     private Coroutine preview;
@@ -36,7 +39,7 @@ public sealed class PianoScreen : CasualGameScreen
     private GameObject hint;
     private Text hintText;
     private string ending;
-    private float scrolled;
+    private float scrolled, albumsScrolled = float.NaN;
     private int shownScore = -1, shownStreak = -1;
 
     protected override string Title => "Piano";
@@ -63,6 +66,7 @@ public sealed class PianoScreen : CasualGameScreen
         mode = PlayerPrefs.GetInt(ModeKey, 0) == 1 ? PianoMode.Calm : PianoMode.Normal;
         song = PianoSongs.Find(PlayerPrefs.GetString(SongKey, string.Empty));
         if (song == null || !LoadRecords().IsOpen(song)) song = PianoSongs.All[0];
+        album = song.Album;
         voices = PianoVoices.Create();
         base.Awake();
         // Here the only music is the one of the piano.
@@ -85,9 +89,10 @@ public sealed class PianoScreen : CasualGameScreen
 
         Image area = BerneoxUi.CreateImage(page, "Songs", null, Color.clear);
         area.raycastTarget = true;
-        area.rectTransform.Fill(0f, 544f, 0f, 234f);
+        area.rectTransform.Fill(0f, 674f, 0f, 234f);
         area.gameObject.AddComponent<RectMask2D>();
-        RectTransform list = BerneoxUi.CreateRect(area.transform, "Page").Row(0f, PianoSongs.All.Count * (SongHeight + SongGap));
+        PianoSong[] songs = PianoSongs.Of(album).ToArray();
+        RectTransform list = BerneoxUi.CreateRect(area.transform, "Page").Row(0f, songs.Length * (SongHeight + SongGap));
         ScrollRect scroll = area.gameObject.AddComponent<ScrollRect>();
         scroll.content = list;
         scroll.viewport = area.rectTransform;
@@ -95,15 +100,60 @@ public sealed class PianoScreen : CasualGameScreen
         scroll.movementType = ScrollRect.MovementType.Clamped;
         list.anchoredPosition = new Vector2(0f, scrolled);
         scroll.onValueChanged.AddListener(_ => scrolled = list.anchoredPosition.y);
-        for (int i = 0; i < PianoSongs.All.Count; i++) AddSong(list, i, records);
+        for (int i = 0; i < songs.Length; i++) AddSong(list, songs[i], i, records);
+        BuildAlbums(page);
 
-        AddActions(page, "Empezar", Begin);
+        AddActions(page, song.Album == album ? "Empezar" : "Tocar " + song.Title, Begin);
         if (heard != song) Preview();
     }
 
-    private void AddSong(RectTransform list, int index, PianoRecords records)
+    /// <summary>The albums, in a row that slides sideways.</summary>
+    private void BuildAlbums(RectTransform page)
     {
-        PianoSong each = PianoSongs.All[index];
+        Image area = BerneoxUi.CreateImage(page, "Albums", null, Color.clear);
+        area.raycastTarget = true;
+        area.rectTransform.Row(538f, AlbumHeight);
+        area.gameObject.AddComponent<RectMask2D>();
+        RectTransform row = BerneoxUi.CreateRect(area.transform, "Row");
+        float x = Margin, seen = 0f;
+        foreach (PianoAlbum each in PianoSongs.Albums)
+        {
+            string name = PianoSongs.Name(each);
+            bool active = each == album;
+            float width = name.Length * 19f + 68f;
+            if (active) seen = x + width * 0.5f;
+            Image chip = BerneoxUi.CreatePanel(row, name, active ? Theme.Selected : Theme.Raised.WithAlpha(Glass), AlbumHeight * 0.5f);
+            chip.rectTransform.Place(0f, 0.5f, x, 0f, width, AlbumHeight);
+            BerneoxUi.CreateText(chip.transform, "Name", name, 40, active ? Theme.Text : Theme.Dim, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
+            if (active) BerneoxUi.CreatePanel(chip.transform, "Here", Theme.Highlight, 4f).rectTransform.Place(0.5f, 0f, 0f, 10f, 56f, 8f);
+            BerneoxUi.MakeButton(chip, () =>
+            {
+                if (each == album) return;
+                album = each;
+                scrolled = 0f;
+                Refresh();
+            });
+            x += width + AlbumGap;
+        }
+        x += Margin - AlbumGap;
+        row.anchorMin = Vector2.zero;
+        row.anchorMax = new Vector2(0f, 1f);
+        row.pivot = new Vector2(0f, 0.5f);
+        row.sizeDelta = new Vector2(x, 0f);
+        const float shown = 1080f;
+        // The album of the chosen song is in sight when the page opens.
+        if (float.IsNaN(albumsScrolled)) albumsScrolled = -Mathf.Clamp(seen - shown * 0.5f, 0f, Mathf.Max(0f, x - shown));
+        row.anchoredPosition = new Vector2(albumsScrolled, 0f);
+        ScrollRect scroll = area.gameObject.AddComponent<ScrollRect>();
+        scroll.content = row;
+        scroll.viewport = area.rectTransform;
+        scroll.vertical = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.onValueChanged.AddListener(_ => albumsScrolled = row.anchoredPosition.x);
+    }
+
+    private void AddSong(RectTransform list, PianoSong each, int index, PianoRecords records)
+    {
         PianoSongRecord best = records.Of(each.Id);
         bool open = records.IsOpen(each), chosen = each == song;
         Image row = BerneoxUi.CreatePanel(list, each.Title, chosen ? Theme.Selected : Theme.Raised.WithAlpha(open ? Glass : 0.42f), 36f);
@@ -338,7 +388,7 @@ public sealed class PianoScreen : CasualGameScreen
         PianoRecords records = LoadRecords();
         PianoSong[] closed = PianoSongs.All.Where(s => !records.IsOpen(s)).ToArray();
         beaten = records.Register(game.Result);
-        opened = closed.FirstOrDefault(records.IsOpen);
+        opened = closed.Where(records.IsOpen).OrderBy(s => s.Album == song.Album ? 0 : 1).ToArray();
         BerneoxStorage.Save(RecordsKey, records);
     }
 
@@ -371,19 +421,22 @@ public sealed class PianoScreen : CasualGameScreen
         AddFigure(lower, 1, LoadRecords().Of(song.Id).BestScore(mode).ToString(), "Récord de la canción", beaten.HasFlag(PianoRecordKind.Score));
         AddCoinsNote(page, 1240f);
 
-        PianoSong gift = opened;
+        PianoSong gift = opened.FirstOrDefault();
         if (gift == null) AddActions(page, "Jugar otra vez", Begin, "Elegir canción", Refresh);
         else AddActions(page, "Tocar " + gift.Title, () =>
         {
             Take(gift);
             Begin();
         }, "Jugar otra vez", Begin);
-        opened = null;
+        opened = new PianoSong[0];
     }
 
     private void Take(PianoSong gift)
     {
         song = heard = gift;
+        album = gift.Album;
+        albumsScrolled = float.NaN;
+        scrolled = 0f;
         PlayerPrefs.SetString(SongKey, gift.Id);
         PlayerPrefs.Save();
     }
@@ -391,7 +444,8 @@ public sealed class PianoScreen : CasualGameScreen
     /// <summary>What was missing for the next star: the reason to try once more.</summary>
     private string WhatIsLeft(PianoResult result)
     {
-        if (opened != null) return "Canción nueva: " + opened.Title;
+        if (opened.Length == 1) return "Canción nueva: " + opened[0].Title;
+        if (opened.Length > 1) return opened.Length + " canciones nuevas: " + string.Join(" y ", opened.Take(2).Select(s => s.Title)) + (opened.Length > 2 ? "…" : string.Empty);
         int most = result.mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars;
         if (result.rounds >= most) return result.mode == PianoMode.Calm ? "Las tres estrellas. Con el ritmo normal hay coronas." : "Las tres coronas. No queda nada por ganar aquí.";
         int left = song.Melody.Count - result.keysOfRound;

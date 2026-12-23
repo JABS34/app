@@ -57,14 +57,15 @@ public sealed class UiSkeleton : MaskableGraphic
         new Bone(0.5f, 0f, 0f, 440f, 380f, 380f, Round), new Bone(0.5f, 0f, 0f, 56f, 968f, 156f, 40f)
     };
 
-    /// <summary>The way back, the title, the rule, the two paces, the first songs and the main button.</summary>
+    /// <summary>The way back, the title, the rule, the two paces, the albums, the first songs and the main button.</summary>
     private static readonly Bone[] Piano =
     {
         new Bone(0f, 1f, 48f, -30f, 112f, 112f, Round), new Bone(0f, 1f, 200f, -48f, 240f, 76f, 24f), new Bone(1f, 1f, -56f, -54f, 130f, 62f, 22f),
         new Bone(0f, 1f, 56f, -196f, 900f, 34f, Round), new Bone(0f, 1f, 56f, -246f, 560f, 34f, Round),
         new Bone(0f, 1f, 56f, -316f, 474f, 200f, 36f), new Bone(1f, 1f, -56f, -316f, 474f, 200f, 36f),
-        new Bone(0.5f, 1f, 0f, -544f, 968f, 148f, 36f), new Bone(0.5f, 1f, 0f, -708f, 968f, 148f, 36f), new Bone(0.5f, 1f, 0f, -872f, 968f, 148f, 36f),
-        new Bone(0.5f, 1f, 0f, -1036f, 968f, 148f, 36f), new Bone(0.5f, 1f, 0f, -1200f, 968f, 148f, 36f), new Bone(0.5f, 0f, 0f, 56f, 968f, 156f, 40f)
+        new Bone(0f, 1f, 56f, -538f, 334f, 112f, Round), new Bone(0f, 1f, 404f, -538f, 254f, 112f, Round), new Bone(0f, 1f, 672f, -538f, 276f, 112f, Round),
+        new Bone(0.5f, 1f, 0f, -674f, 968f, 148f, 36f), new Bone(0.5f, 1f, 0f, -838f, 968f, 148f, 36f), new Bone(0.5f, 1f, 0f, -1002f, 968f, 148f, 36f),
+        new Bone(0.5f, 1f, 0f, -1166f, 968f, 148f, 36f), new Bone(0.5f, 0f, 0f, 56f, 968f, 156f, 40f)
     };
 
     /// <summary>The name, the challenge of the day, the chosen game, the main button and the five tokens.</summary>

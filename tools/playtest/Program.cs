@@ -647,9 +647,12 @@ namespace Berneox.Playtest
             player.Wait(3f);
             Expect(Strings() > preview, "la canción elegida se oye antes de empezar");
             Shoot("piano_1_inicio");
+            player.Swipe("Albums", -1400f); player.Tap("Noche y misterio"); player.Wait(0.4f); Shoot("piano_2_album");
             player.Tap("En la gruta del rey de la montaña"); player.Wait(0.4f);
             Expect(PlayerPrefs.GetString("berneox.piano.song", "") == "", "una canción cerrada no se puede elegir");
+            player.Tap("Los clásicos"); player.Wait(0.3f);
             player.Slide("Songs", 900f); player.Wait(0.3f); Shoot("piano_2_lista"); player.Slide("Songs", -1800f); player.Wait(0.3f);
+            Expect(Player.Shows("Tocar Himno a la alegría"), "mirar otro álbum no cambia la canción elegida, y el botón dice cuál es");
             player.Tap("Para Elisa"); player.Tap("Empezar"); player.Wait(0.6f);
 
             PianoGame game = Rules<PianoScreen, PianoGame>();
@@ -696,6 +699,7 @@ namespace Berneox.Playtest
 
             Fingers.PressBack(); player.Wait(0.4f);
             Shoot("piano_12_estrellas");
+            player.Swipe("Albums", 1400f); player.Tap("Primeras notas"); player.Wait(0.3f);
             player.Tap("Himno a la alegría"); player.Wait(0.2f); player.Tap("Tranquilo"); player.Tap("Empezar"); player.Wait(0.4f);
             game = Rules<PianoScreen, PianoGame>();
             Expect(game.Mode == PianoMode.Calm && game.Lives == 3, "el ritmo elegido se aplica");

@@ -310,8 +310,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
                 return best.bestHordesCleared == 0 ? "Tu récord: " + HudFormat.Clock(best.bestSeconds) + " en pie"
                     : "Tu récord: " + Counted(best.bestHordesCleared, "horda", "hordas") + ". ¿Llegas a la " + (best.bestHordesCleared + 1) + "?";
             case "piano":
-                PianoSong closed = PianoSongs.All.FirstOrDefault(s => !records.Piano.IsOpen(s));
-                if (records.Piano.gamesPlayed == 0) return "Tres canciones para empezar";
+                PianoSong closed = PianoSongs.All.Where(s => !records.Piano.IsOpen(s)).OrderBy(s => s.StarsToOpen).FirstOrDefault();
+                if (records.Piano.gamesPlayed == 0) return PianoSongs.All.Count + " canciones en " + PianoSongs.Albums.Count + " álbumes";
                 return closed == null ? "Llevas " + Counted(records.Piano.Crowns, "corona", "coronas") + " de " + PianoSongs.All.Count * PianoGame.StarRounds
                     : Counted(closed.StarsToOpen - records.Piano.Stars, "estrella", "estrellas") + " para abrir la próxima canción";
             case "memory":

@@ -36,16 +36,17 @@ namespace Berneox.Piano.Tests
         {
             foreach (PianoSong song in PianoSongs.All)
             {
-                Assert.That((song.Length - song.Pickup) % song.Bar, Is.EqualTo((song.Bar - song.Pickup) % song.Bar).Within(0.001), song.Id);
-                double at = song.Pickup;
-                foreach (PianoStep step in song.Melody)
+                int bars = song.BarStarts.Count - 1;
+                Assert.That(song.BarsWithChords, Is.EqualTo(bars), song.Id + ": every bar has its chord or its silence");
+                for (int bar = 0; bar < bars; bar++)
                 {
-                    double inside = (step.Start - song.Pickup) % song.Bar;
-                    if (step.Start < song.Pickup) continue;
-                    Assert.That(inside + step.Length, Is.LessThanOrEqualTo(song.Bar + 0.001), song.Id + ": a key crosses a bar at " + step.Start);
-                    Assert.That(step.Start, Is.EqualTo(at).Within(0.001), song.Id + ": a gap at " + at);
-                    at = step.Start + step.Length;
+                    double length = song.BarStarts[bar + 1] - song.BarStarts[bar];
+                    // A song that starts before the beat leaves that room at the end, so that it comes round in time.
+                    double whole = bar == 0 && song.Pickup > 0 ? song.Pickup : bar == bars - 1 && song.Pickup > 0 ? song.Bar - song.Pickup : song.Bar;
+                    Assert.That(length, Is.EqualTo(whole).Within(0.001), song.Id + ": bar " + bar);
                 }
+                for (int i = 1; i < song.Melody.Count; i++)
+                    Assert.That(song.Melody[i].Start, Is.GreaterThanOrEqualTo(song.Melody[i - 1].Start + song.Melody[i - 1].Length - 0.001), song.Id + ": two keys at once");
             }
         }
 
@@ -59,6 +60,17 @@ namespace Berneox.Piano.Tests
                 double seconds = song.Length / song.Tempo;
                 Assert.That(seconds, Is.InRange(16, 34), song.Id + " lasts " + seconds);
                 Assert.That(song.Tempo * PianoGame.Pace(PianoMode.Normal, 99), Is.LessThan(9.1), song.Id);
+            }
+        }
+
+        [Test]
+        public void ThePianoHasEveryNote()
+        {
+            // The recorded strings go from 36 to 87, and one more on each side sounds the same.
+            foreach (PianoSong song in PianoSongs.All)
+            {
+                Assert.That(song.Melody.SelectMany(s => s.Notes).All(n => n.Pitch >= 48 && n.Pitch <= 88), song.Id + ": melody");
+                Assert.That(song.Backing.All(n => n.Pitch >= 35 && n.Pitch <= 72), song.Id + ": left hand");
             }
         }
 
@@ -86,8 +98,36 @@ namespace Berneox.Piano.Tests
         public void ThereAreAlwaysEnoughStarsToOpenTheNextSong()
         {
             Assert.That(PianoSongs.All.Select(s => s.Id).Distinct().Count(), Is.EqualTo(PianoSongs.All.Count));
-            for (int i = 0; i < PianoSongs.All.Count; i++) Assert.That(PianoSongs.All[i].StarsToOpen, Is.LessThanOrEqualTo(i * PianoGame.StarRounds), PianoSongs.All[i].Id);
-            Assert.That(PianoSongs.All.Select(s => s.StarsToOpen), Is.Ordered);
+            foreach (PianoSong song in PianoSongs.All)
+                Assert.That(song.StarsToOpen, Is.LessThanOrEqualTo(PianoSongs.All.Count(s => s.StarsToOpen < song.StarsToOpen) * PianoGame.StarRounds), song.Id);
+            foreach (PianoAlbum album in PianoSongs.Albums)
+            {
+                Assert.That(PianoSongs.Of(album).Select(s => s.StarsToOpen), Is.Ordered, album.ToString());
+                Assert.That(PianoSongs.Of(album).First().StarsToOpen, Is.Zero, "every album has something to play on the first day: " + album);
+            }
+        }
+
+        [Test]
+        public void NobodyCanClaimAnySong()
+        {
+            foreach (PianoSong song in PianoSongs.All)
+            {
+                Assert.That(song.Author, Is.Not.Empty, song.Id);
+                if (song.AuthorDied == 0) Assert.That(song.Author, Does.StartWith("Tradicional"), song.Id);
+                else Assert.That(song.AuthorDied, Is.InRange(1500, PianoSongs.LastYear), song.Id);
+            }
+        }
+
+        [Test]
+        public void SongsThatWereOpenStayOpen()
+        {
+            // What each one asked for when there were only twelve.
+            var before = new Dictionary<string, int>
+            {
+                ["alegria"] = 0, ["elisa"] = 0, ["cascabeles"] = 0, ["minueto"] = 2, ["greensleeves"] = 4, ["gruta"] = 6,
+                ["cisnes"] = 9, ["preludio"] = 12, ["primavera"] = 15, ["cancan"] = 18, ["canon"] = 21, ["turca"] = 24
+            };
+            foreach (var song in before) Assert.That(PianoSongs.Find(song.Key).StarsToOpen, Is.LessThanOrEqualTo(song.Value), song.Key);
         }
 
         [Test]
@@ -98,7 +138,7 @@ namespace Berneox.Piano.Tests
             Assert.That(PianoSong.PitchOf("F#5"), Is.EqualTo(78));
             Assert.That(PianoSong.Chord("Am"), Is.EqualTo(new[] { 45, 48, 52 }));
             Assert.That(PianoSong.Chord("F#m")[2] - PianoSong.Chord("F#m")[0], Is.EqualTo(7));
-            var song = new PianoSong("x", "", "", 0, 2, 4, PianoHand.Hold, "C5*3,D5:2 -:1 E5", "C");
+            var song = new PianoSong(PianoAlbum.Start, "x", "", "", 0, 0, 2, 4, PianoHand.Hold, "C5*3,D5:2 -:1 E5", "C");
             Assert.That(song.Melody.Count, Is.EqualTo(2));
             Assert.That(song.Melody[0].Notes[1].At, Is.EqualTo(1.5));
             Assert.That(song.Melody[1].Start, Is.EqualTo(3));
