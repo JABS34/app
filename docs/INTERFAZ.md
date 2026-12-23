@@ -34,6 +34,10 @@ Con el tema oscuro es de noche. Con el claro, amanece.
 
 Con «Movimiento reducido» todo esto se sustituye por un fundido.
 
+## El pase
+
+La insignia del inicio enseña el nivel y cuánto falta para el siguiente. Un número avisa de los premios que esperan. La página tiene tres pestañas (premios, estilos y cómo subir) y un solo botón principal: recoger lo que espera o, si no hay nada, ver el pase dorado. Detalles en [PASE.md](PASE.md).
+
 ## Mientras carga
 
 Si un juego tarda más de medio segundo, el telón enseña el esqueleto de la pantalla que viene: la silueta de sus botones, en el mismo sitio, con un brillo que la recorre. Así se sabe que algo avanza y nada salta de sitio al llegar. Con «Movimiento reducido» el brillo no se mueve. Está en `Scripts/Shared/UiSkeleton.cs`; al mover un botón de sitio hay que mover también su silueta. La sesión `bones` del simulador enseña las dos imágenes.

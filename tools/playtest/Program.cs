@@ -296,6 +296,16 @@ namespace Berneox.Playtest
             BerneoxStorage.Save("berneox.zombie.records", runs);
         }
 
+        /// <summary>As if a game of Trivia had just ended.</summary>
+        private static void PlayedTrivia(int hits)
+        {
+            TriviaRecords quiz = TriviaScreen.LoadRecords();
+            quiz.gamesPlayed++;
+            quiz.hits[0] += hits;
+            quiz.asked[0] += 10;
+            BerneoxStorage.Save("berneox.trivia.records", quiz);
+        }
+
         /// <summary>Goes into a game and comes back, which reads the records again.</summary>
         private static void Leave(string game)
         {
@@ -897,6 +907,27 @@ namespace Berneox.Playtest
             Screen.Resize(2400, 1080, 100f); player.Wait(2f); Shoot("pase_19_chaqueta");
             player.Tap("Pause"); player.Wait(0.3f); player.Tap("Salir al catálogo"); player.Wait(0.3f); player.Tap("Aceptar"); player.Wait(1.8f);
             Screen.Resize(1080, 2340, 90f); player.Wait(0.5f); CollectGifts(false);
+
+            // Two games in a row without going through the start screen: the second one does not announce the billetes of the first.
+            PlayedTrivia(10);
+            string one = PlayerProgress.PrizeNote(out _);
+            PlayedTrivia(1);
+            string two = PlayerProgress.PrizeNote(out _);
+            Expect(one.Contains("billete") && !two.Contains("billete") && two.Contains("+8 puntos"), "cada partida dice solo lo que ha dado ella: «" + one + "» y «" + two + "»");
+
+            // The records are deleted, and the next game gives its points as any other. The challenge of today is not paid again.
+            int completed = PlayerProgress.LoadDaily().completed;
+            player.Tap("Ajustes"); player.Wait(0.5f); player.Tap("Más opciones"); player.Wait(0.3f); player.Tap("Borrar mis récords"); player.Wait(0.3f); player.Tap("Toca otra vez para borrarlos"); player.Wait(0.3f);
+            int kept = pass.points;
+            PlayedTrivia(3); PlayerProgress.PrizeNote(out _);
+            Expect(pass.points == kept + 24 && PlayerProgress.LoadDaily().completed == completed, "borrar los récords no quita puntos ni deja la partida siguiente sin ellos");
+            player.Tap("Juegos"); player.Wait(0.5f);
+
+            // The server hears of a billete that was paid for, while nobody waits.
+            store.OnStore("settled\nabc123\n5\n0\n" + SeasonPass.Id + "=0"); wallet.gifts = 0; wallet.TrySpend(2);
+            store.OnStore("noted\notra\n2"); Expect(wallet.HasNews, "lo que se dice de otra cuenta no cuenta");
+            store.OnStore("noted\nabc123\n2"); Expect(!wallet.HasNews && wallet.Balance == 3 && TicketStore.Note == null, "el servidor sabe que se han usado 2 billetes");
+            player.Wait(0.3f);
 
             // A version for players in which the owner has not connected anything: only what can be had is seen.
             BerneoxPass.Wear(Looks.First(LookKind.Fire));

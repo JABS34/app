@@ -142,6 +142,7 @@ namespace Berneox.Survival.Tests
             PlayerRecords records = new PlayerRecords();
             records.Survival.totalZombies = Berneox.Device.Saved.Most;
             records.Survival.totalSeconds = Berneox.Device.Saved.Most;
+            foreach (var size in records.Memory.timed.sizes) size.timesSolved = Berneox.Device.Saved.Most;
             for (int i = 0; i < 3; i++) pass.Gain(records, Berneox.Device.Saved.Most);
             Assert.That(pass.points, Is.InRange(1, Berneox.Device.Saved.Most));
             Assert.That(pass.Level, Is.EqualTo(SeasonPass.Levels));

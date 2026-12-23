@@ -46,7 +46,7 @@ namespace Berneox.Pass
             new PassSource("choices", "Terminar una ronda de decisiones", 1, 40, (r, _) => r.Choices.rounds)
         };
 
-        private static int Pairs(MemoryModeRecords records) => records.sizes.Select((size, i) => size.timesSolved * MemoryLevels.Sizes[i].Pairs).Sum();
+        private static int Pairs(MemoryModeRecords records) => (int)Math.Min(Saved.Most, records.sizes.Select((size, i) => (long)size.timesSolved * MemoryLevels.Sizes[i].Pairs).Sum());
     }
 
     /// <summary>How the pass of this player is going. Whether the golden way is theirs is not here: it is with what was paid for.</summary>

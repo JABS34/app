@@ -4,9 +4,9 @@
 
 ## Reglas
 
-- Cada partida tiene 10 preguntas con cuatro respuestas, **elegidas totalmente al azar** entre todas: cualquier tema, cualquier dificultad y en cualquier orden.
+- Cada partida tiene 10 preguntas con cuatro respuestas, **elegidas totalmente al azar** entre todas: cualquier tema y cualquier dificultad. Después se ordenan de la más fácil a la más difícil.
 - Lo único que se evita es repetir las preguntas de las dos partidas anteriores.
-- Hay 20 s por pregunta. El tiempo se puede quitar, y entonces el récord va aparte.
+- Hay 20 s para la primera pregunta y un poco menos para cada una, hasta 12 s en la última. El tiempo se puede quitar, y entonces el récord va aparte.
 - Tras responder se ve la respuesta correcta y una explicación breve. No hay prisa para leerla.
 - Puntos: 100, 150 y 200 según la dificultad. Cada acierto seguido suma 10 más que el anterior, hasta 50. Como las preguntas son al azar, unas partidas dan más puntos que otras.
 - Tres, cinco, siete y diez aciertos seguidos se celebran con una palabra, un sonido y luz.
@@ -41,7 +41,7 @@ Récord con tiempo y sin él, mejor racha y aciertos por tema. Una partida aband
 | Criterio | Estado |
 | --- | --- |
 | No se repite ninguna pregunta en la misma partida ni en las dos siguientes | Con pruebas y simulado |
-| Todas las preguntas tienen la misma probabilidad de salir y de salir primero | Con pruebas: 7000 sorteos |
+| Todas las preguntas tienen la misma probabilidad de salir | Con pruebas: 7000 sorteos |
 | El orden de las respuestas cambia cada vez | Se mezclan al azar en cada pregunta; con pruebas |
 | No se publica ninguna pregunta sin fuente ni revisión | Con pruebas y simulado; falta comprobarlo en un APK |
 | El texto más largo cabe con el tamaño de letra grande | Simulado en pantalla corta con los textos más largos que admite `review.py` |

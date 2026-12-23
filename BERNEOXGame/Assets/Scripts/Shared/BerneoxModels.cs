@@ -12,6 +12,7 @@ public static class BerneoxModels
 
     private static readonly Dictionary<string, GameObject> Models = new Dictionary<string, GameObject>();
     private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
+    private static readonly Dictionary<(Color Color, bool Whole), Material> Dyes = new Dictionary<(Color Color, bool Whole), Material>();
     private static readonly Dictionary<string, Mesh> Meshes = new Dictionary<string, Mesh>();
     private static readonly Dictionary<string, List<(AnimationClip, string)>> Clips = new Dictionary<string, List<(AnimationClip, string)>>();
     private static readonly Dictionary<(string Model, string Part), Mesh> Parts = new Dictionary<(string Model, string Part), Mesh>();
@@ -31,6 +32,7 @@ public static class BerneoxModels
     {
         Models.Clear();
         Materials.Clear();
+        Dyes.Clear();
         Meshes.Clear();
         Parts.Clear();
         Clips.Clear();
@@ -142,10 +144,14 @@ public static class BerneoxModels
         Material shared = GetMaterial("Dyed");
         // The plain version of the shader does not know how: the model stays as it was.
         if (shared == null || !shared.HasProperty("_Dye")) return;
-        Material dyed = new Material(shared);
         color.a = whole ? 1f : 0f;
-        dyed.SetColor("_Dye", color);
-        if (whole) dyed.SetFloat("_Rim", 0f);
+        // One for each colour: trying them all on again and again does not leave any behind.
+        if (!Dyes.TryGetValue((color, whole), out Material dyed) || dyed == null)
+        {
+            dyed = Dyes[(color, whole)] = new Material(shared);
+            dyed.SetColor("_Dye", color);
+            if (whole) dyed.SetFloat("_Rim", 0f);
+        }
         foreach (Renderer view in body.GetComponentsInChildren<Renderer>(true)) view.sharedMaterial = dyed;
     }
 

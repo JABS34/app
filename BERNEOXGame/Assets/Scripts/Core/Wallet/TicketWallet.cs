@@ -19,6 +19,7 @@ namespace Berneox.Wallet
         public const int Most = 100_000;
         private const int MostNames = 500;
         private const int MostPasses = 50;
+        private const int MostAccounts = 50;
 
         /// <summary>Gifts that have not been used.</summary>
         public int gifts;
@@ -30,11 +31,17 @@ namespace Berneox.Wallet
         public List<string> passes = new List<string>();
         /// <summary>Which account the paid ones belong to, as the server names it. It is not a name nor a mail.</summary>
         public string owner = string.Empty;
+        /// <summary>How many used ones the server knows of.</summary>
+        public int told;
+        /// <summary>What other accounts had used on this phone when another one came, as "account=30".</summary>
+        public List<string> left = new List<string>();
         /// <summary>Gifts already collected, so that none is given twice.</summary>
         public List<string> collected = new List<string>();
         /// <summary>Challenges of the day already paid. They are counted, because there is one more every day.</summary>
         public int challenges;
 
+        /// <summary>Some of the paid ones have been used and the server has not heard of it.</summary>
+        public bool HasNews => owner.Length > 0 && spent > told;
         /// <summary>The golden way of the current pass is theirs.</summary>
         public bool OwnsPass => passes.Contains(SeasonPass.Id);
         public int Balance => Math.Min(Most, gifts + Math.Max(0, bought - spent));
@@ -44,8 +51,10 @@ namespace Berneox.Wallet
             gifts = Saved.Count(gifts, Most);
             bought = Saved.Count(bought, Most);
             spent = Saved.Count(spent, bought);
+            told = Saved.Count(told, bought);
             owner = owner ?? string.Empty;
             passes = Saved.Names(passes, MostPasses);
+            left = Saved.Names(left, MostAccounts);
             collected = Saved.Names(collected, MostNames);
             challenges = Saved.Count(challenges);
         }
@@ -77,28 +86,54 @@ namespace Berneox.Wallet
 
         /// <summary>
         /// What the server says about the paid ones. The same answer twice changes nothing, and an old one never
-        /// takes away what was used since. Another account brings its own billetes and its own passes.
+        /// takes away what was used since. Another account brings its own billetes and its own passes, and what
+        /// each one has used here is kept until it comes back.
         /// </summary>
         /// <returns>How many more can be used now.</returns>
         public int Settle(string account, int boughtSoFar, int spentSoFar, IEnumerable<string> boughtPasses = null)
         {
             if (string.IsNullOrEmpty(account) || boughtSoFar < 0 || spentSoFar < 0) return 0;
             int before = Balance;
-            bool same = owner == account || owner.Length == 0;
+            if (owner != account)
+            {
+                if (spent > 0) left.Add(NameIn(owner) + spent);
+                spent = TakeLeft(account);
+            }
             owner = account;
             bought = boughtSoFar;
-            spent = same ? Math.Max(spent, spentSoFar) : spentSoFar;
+            told = spentSoFar;
+            spent = Math.Max(spent, spentSoFar);
             passes = boughtPasses == null ? new List<string>() : boughtPasses.ToList();
             Check();
             return Balance - before;
         }
 
+        /// <summary>The server has written down how many this account has used.</summary>
+        public void Told(string account, int spentSoFar)
+        {
+            if (account == owner) told = Saved.Count(Math.Max(told, spentSoFar), bought);
+        }
+
         /// <summary>The account was deleted, and the paid ones went with it. Those earned by playing stay.</summary>
         public void Forget()
         {
+            TakeLeft(owner);
             owner = string.Empty;
-            bought = spent = 0;
+            bought = spent = told = 0;
             passes.Clear();
+        }
+
+        private static string NameIn(string account) => account + "=";
+
+        /// <summary>What an account had used here before another one came, which is no longer written apart.</summary>
+        private int TakeLeft(string account)
+        {
+            string name = NameIn(account);
+            int used = 0;
+            foreach (string each in left)
+                if (each.StartsWith(name, StringComparison.Ordinal) && int.TryParse(each.Substring(name.Length), out int here)) used = Math.Max(used, here);
+            left.RemoveAll(each => each.StartsWith(name, StringComparison.Ordinal));
+            return used;
         }
     }
 }

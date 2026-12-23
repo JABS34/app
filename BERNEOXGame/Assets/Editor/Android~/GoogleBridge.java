@@ -143,7 +143,8 @@ public final class GoogleBridge {
         lastTokenAt = SystemClock.elapsedRealtime();
     }
 
-    private static synchronized String kept() {
+    /** What Google signed a while ago, or null. It asks nobody. */
+    static synchronized String kept() {
         return lastToken != null && SystemClock.elapsedRealtime() - lastTokenAt < FRESHNESS ? lastToken : null;
     }
 

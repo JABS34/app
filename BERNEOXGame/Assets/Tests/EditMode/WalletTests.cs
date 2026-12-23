@@ -64,6 +64,40 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
+        public void WhatAnAccountUsedWaitsForItWhileAnotherOnePlays()
+        {
+            TicketWallet wallet = With(0);
+            wallet.Settle("ana", 40, 0);
+            Assert.That(wallet.TrySpend(30), Is.True);
+            Assert.That(wallet.HasNews, "the server has not heard of it");
+            Assert.That(wallet.Settle("luis", 15, 0), Is.EqualTo(5), "ten of the first one go, fifteen of the second come");
+            Assert.That((wallet.Balance, wallet.spent, wallet.HasNews), Is.EqualTo((15, 0, false)));
+            wallet.Settle("ana", 40, 0);
+            Assert.That((wallet.Balance, wallet.HasNews, wallet.left.Count), Is.EqualTo((10, true, 0)));
+            wallet.Told("luis", 30);
+            Assert.That(wallet.HasNews, "that was about another account");
+            wallet.Told("ana", 30);
+            Assert.That(wallet.HasNews, Is.False);
+        }
+
+        [Test]
+        public void ADeletedAccountLeavesNothingBehind()
+        {
+            TicketWallet wallet = With(0);
+            wallet.Settle("ana", 40, 0);
+            wallet.TrySpend(30);
+            wallet.Settle("luis", 15, 0);
+            wallet.TrySpend(1);
+            wallet.Settle("ana", 40, 30);
+            wallet.Forget();
+            Assert.That(wallet.left, Is.EqualTo(new[] { "luis=1" }));
+            wallet.left = new List<string> { null, "", "luis", "luis=no", "luis=-4", "luis=2", "luisa=9" };
+            wallet.Check();
+            wallet.Settle("luis", 15, 0);
+            Assert.That((wallet.spent, wallet.left.Contains("luisa=9")), Is.EqualTo((2, true)));
+        }
+
+        [Test]
         public void AnAnswerThatMakesNoSenseIsIgnored()
         {
             TicketWallet wallet = With(0, 5);

@@ -24,6 +24,10 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     private const float DailyHeight = 124f;
     // Share of the screen that a finger must cross to go to the next game.
     private const float SwipeShare = 0.16f;
+    /// <summary>Seconds of each frame that building the clearing may take while the logo moves.</summary>
+    private const double BuildSlice = 0.007;
+    private const int WarmFrames = 3;
+    private static readonly System.Func<double> Clock = () => Time.realtimeSinceStartupAsDouble;
 
     private static bool openingShown;
     /// <summary>Kept between scenes: coming back from a game shows that same game.</summary>
@@ -47,6 +51,11 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     private bool leaving;
     /// <summary>The logo, while it covers everything.</summary>
     private LogoIntro intro;
+    /// <summary>The scene is being drawn for the first time, under the logo, so that the phone gets it ready.</summary>
+    private bool warming;
+    /// <summary>What changes on the page of the games when another one is chosen, and how high it sits.</summary>
+    private RectTransform games, tokens;
+    private float tokensBottom, wordsBottom;
     /// <summary>What moves behind Profile and Settings, and the theme that it was painted with.</summary>
     private LivingBackdrop backdrop;
     private bool backdropDark;
@@ -70,24 +79,29 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         BerneoxPass.Refresh(records, daily);
         profile = selected.IsPlayable ? selected : BerneoxCatalog.Games[0];
 
+        StepQueue work = new StepQueue();
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
-        stage.Build();
+        stage.Build(work);
         FramePace.Begin(true, true);
         canvas = BerneoxUi.CreateCanvas("BERNEOX Hub", new Vector2(1080f, 1920f), false, 10);
         sparks = UiSparks.Create("Hub Sparks", new Vector2(1080f, 1920f), false, 20);
         BerneoxWallet.Changed += RefreshChip;
         BerneoxPass.Changed += RefreshPassChip;
         BerneoxPass.Dressed += stage.Dress;
-        Rebuild();
-        stage.Show(selected.Id, true);
+        work.Add(0f, () =>
+        {
+            Rebuild();
+            stage.Show(selected.Id, true);
+        });
         if (openingShown)
         {
+            work.Run(double.PositiveInfinity, Clock);
             StartCoroutine(OfferGifts(0.5f));
             BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f, BerneoxSound.NightAmbience, 0.35f);
             return;
         }
         openingShown = true;
-        StartCoroutine(PlayOpening());
+        StartCoroutine(PlayOpening(work));
     }
 
     private void OnDestroy()
@@ -107,6 +121,19 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         wordsSide = BerneoxPreferences.ReducedMotion ? 0f : Mathf.MoveTowards(wordsSide, 0f, Mathf.Max(0.6f, Mathf.Abs(wordsSide) * 9f) * Time.unscaledDeltaTime);
         words.anchoredPosition = new Vector2(wordsSide * 90f, words.anchoredPosition.y);
         wordsGroup.alpha = 1f - Mathf.Abs(wordsSide);
+    }
+
+    /// <summary>
+    /// Under a page that covers it all, neither the clearing nor this interface has any work. It goes after the
+    /// touches of the frame, so that both are back before the page that has just closed stops being seen.
+    /// </summary>
+    private void LateUpdate()
+    {
+        bool covered = TicketShop.IsOpen || PassPage.IsOpen;
+        stage.IsHidden = !warming && (intro != null || page != Page.Games || covered);
+        if (content == null || content.gameObject.activeSelf != covered) return;
+        content.gameObject.SetActive(!covered);
+        if (!covered) RefreshPassChip();
     }
 
     private void GoBack()
@@ -134,12 +161,11 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     {
         theme = BerneoxTheme.Current;
         stage.ApplyTheme(BerneoxPreferences.DarkTheme);
-        stage.IsHidden = intro != null || page != Page.Games;
         if (content != null) Destroy(content.gameObject);
         content = BerneoxUi.CreateRect(canvas, "Content").Fill();
         content.SetSiblingIndex(0);
         contentGroup = content.gameObject.AddComponent<CanvasGroup>();
-        words = null;
+        words = tokens = games = null;
         chip = passChip = null;
         chipLabel = null;
 
@@ -241,20 +267,29 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         BuildPassChip(parent);
         BuildDaily(parent);
 
+        games = parent;
         float bottom = NavigationHeight + 40f;
-        BuildTokens(parent, bottom);
+        tokensBottom = bottom;
         bottom += TokenSize + 40f;
         Button action = BerneoxUi.CreateButton(parent, selected.IsPlayable ? "Jugar" : "Todavía no disponible",
             selected.IsPlayable ? theme.Accent : theme.Raised, selected.IsPlayable ? theme.OnAccent : theme.Dim, Play, 58, 40f);
         action.interactable = selected.IsPlayable;
         ButtonShine.Add(action);
         PlaceRow((RectTransform)action.transform, bottom, 156f);
-        bottom += 156f + 34f;
+        wordsBottom = bottom + 156f + 34f;
+        ShowSelected();
+    }
 
-        words = BerneoxUi.CreateRect(parent, "Words");
+    /// <summary>The words and the tokens of the chosen game. The rest of the page does not depend on it, and stays.</summary>
+    private void ShowSelected()
+    {
+        if (tokens != null) Destroy(tokens.gameObject);
+        if (words != null) Destroy(words.gameObject);
+        BuildTokens(games, tokensBottom);
+        words = BerneoxUi.CreateRect(games, "Words");
         wordsGroup = words.gameObject.AddComponent<CanvasGroup>();
         wordsGroup.blocksRaycasts = false;
-        PlaceRow(words, bottom, 300f);
+        PlaceRow(words, wordsBottom, 300f);
         BerneoxUi.CreateText(words, "Title", selected.Title, 156, theme.Text, TextAnchor.LowerLeft, UiWeight.Display).rectTransform.Row(0f, 190f);
         BerneoxUi.CreateText(words, "Summary", selected.Summary, 44, theme.Text).rectTransform.Row(188f, 58f);
         BerneoxUi.CreateText(words, "Best", selected.IsPlayable ? Hook(selected.Id) : "Sus textos están en revisión", 40, theme.Dim).rectTransform.Row(246f, 54f);
@@ -263,7 +298,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     /// <summary>Five round tokens: every game at one touch, without competing with the main button.</summary>
     private void BuildTokens(RectTransform parent, float bottom)
     {
-        RectTransform row = BerneoxUi.CreateRect(parent, "Tokens");
+        RectTransform row = tokens = BerneoxUi.CreateRect(parent, "Tokens");
         PlaceRow(row, bottom, TokenSize);
         int count = BerneoxCatalog.Games.Count;
         for (int i = 0; i < count; i++)
@@ -370,11 +405,14 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     private void Select(BerneoxGame game, int way)
     {
         if (leaving || game == selected) return;
+        bool same = game.IsPlayable == selected.IsPlayable;
         selected = game;
         // The words answer at once; the camera takes its time.
         wordsSide = way;
         stage.Show(game.Id, false);
-        Rebuild();
+        // The main button only changes for a game that cannot be played yet.
+        if (same && games != null) ShowSelected();
+        else Rebuild();
     }
 
     private void Play()
@@ -415,30 +453,50 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     // ---- Opening -------------------------------------------------------------------------
 
     /// <summary>The logo draws itself, asks how to enter, and its bolt lights the campfire.</summary>
-    private IEnumerator PlayOpening()
+    private IEnumerator PlayOpening(StepQueue work)
     {
         intro = LogoIntro.Create();
-        stage.IsHidden = true;
         stage.FireLevel = 0f;
-        contentGroup.alpha = 0f;
-        contentGroup.blocksRaycasts = false;
-        // One frame to lay everything out before the first stroke.
+        // One frame to lay everything out before the first stroke: the logo is the first thing to be seen, whatever is left to build.
         yield return null;
+        Coroutine building = StartCoroutine(BuildBehind(work));
         yield return intro.Play();
-        FramePace.TellReady();
+        yield return building;
+        // The first time that something is drawn the phone has to get it ready, and it stops for a moment. The logo is
+        // still now and covers everything, so nobody sees it.
+        stage.FireLevel = 0.05f;
+        warming = true;
+        for (int i = 0; i < WarmFrames; i++) yield return null;
+        warming = false;
+        stage.FireLevel = 0f;
         // Whoever has an account goes in. Everybody else is offered it again, and can go on as a guest.
         if (BerneoxAccount.Current.Kind != AccountKind.Google && (BerneoxAccount.OffersGoogle || !BerneoxAccount.Current.HasEntered)) yield return intro.Ask();
         LogoIntro leavingIntro = intro;
         intro = null;
-        stage.IsHidden = page != Page.Games;
         BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f, BerneoxSound.NightAmbience, 0.35f);
         contentGroup.blocksRaycasts = true;
         contentGroup.alpha = 1f;
-        Rebuild();
         UiMotion.Arrive(words, 0f, -120f, 0.4f, 0.5f);
         yield return leavingIntro.Leave(level => stage.FireLevel = level, stage.FireOnScreen);
         if (dailyJustDone && content != null) sparks.Burst(new Vector2(0f, canvas.rect.height * 0.5f - DailyTop - DailyHeight * 0.5f), theme.Highlight, 30, 900f);
         yield return OfferGifts(0.5f);
+    }
+
+    /// <summary>The clearing and its interface, a few milliseconds of each frame, while the logo draws itself.</summary>
+    private IEnumerator BuildBehind(StepQueue work)
+    {
+        while (work.Left > 0)
+        {
+            work.Run(BuildSlice, Clock);
+            if (content != null)
+            {
+                contentGroup.alpha = 0f;
+                contentGroup.blocksRaycasts = false;
+            }
+            yield return null;
+        }
+        // From here on a touch on the logo is enough to play: this is what the app takes to be ready.
+        FramePace.TellReady();
     }
 
     /// <summary>Full-width row inside the margins, measured up from the bottom edge.</summary>

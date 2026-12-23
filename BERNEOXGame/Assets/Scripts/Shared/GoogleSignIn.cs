@@ -21,8 +21,13 @@ public sealed class GoogleSignIn : MonoBehaviour
     /// <param name="answer">The result, and the name to show when it went well.</param>
     public static void Ask(string clientId, Action<Result, string> answer)
     {
-        // One window at a time: a second touch does not open another.
-        if (waiting != null) return;
+        // One window at a time: a second touch does not open another, but it is the one that hears the answer,
+        // because the page of the first one may be closed already.
+        if (waiting != null)
+        {
+            waiting.done = answer;
+            return;
+        }
 #if UNITY_ANDROID && !UNITY_EDITOR
         waiting = new GameObject(Host).AddComponent<GoogleSignIn>();
         DontDestroyOnLoad(waiting.gameObject);

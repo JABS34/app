@@ -85,7 +85,7 @@ namespace Berneox.Piano
 
             // ---- Para bailar
 
-            new PianoSong(PianoAlbum.Dance, "cucaracha", "La cucaracha", "Tradicional mexicana", 0, 0, 3.9, 8, PianoHand.March,
+            new PianoSong(PianoAlbum.Dance, "cucaracha", "La cucaracha", "Tradicional mexicana", 0, 0, 3.0, 8, PianoHand.March,
                 @"C4 C4 C4 | F4:3 A4:2 C4 C4 C4 | F4:3 A4:5 | F4:2 F4 E4 E4 D4 D4:2 | C4:5 C4 C4 C4 |
                   E4:3 G4:2 C4 C4 C4 | E4:3 G4:5 | C5:2 D5 C5 A#4 A4 G4:2 | F4:5 C5 C5 C5 |
                   F5:3 A5:2 C5 C5 C5 | F5:3 A5:5 | F5:2 F5 E5 E5 D5 D5:2 | C5:5 C5 C5 C5 |
@@ -152,7 +152,7 @@ namespace Berneox.Piano
 
             // ---- Los clásicos
 
-            new PianoSong(PianoAlbum.Classics, "elisa", "Para Elisa", "Beethoven", 1827, 0, 3.3, 6, PianoHand.Rise,
+            new PianoSong(PianoAlbum.Classics, "elisa", "Para Elisa", "Beethoven", 1827, 0, 3.0, 6, PianoHand.Rise,
                 @"E5 D#5 | E5 D#5 E5 B4 D5 C5 | A4:3 C4 E4 A4 | B4:3 E4 G#4 B4 | C5:3 E4 E5 D#5 |
                   E5 D#5 E5 B4 D5 C5 | A4:3 C4 E4 A4 | B4:3 E4 C5 B4 | A4:3 B4 C5 D5 |
                   E5:3 G4 F5 E5 | D5:3 F4 E5 D5 | C5:3 E4 D5 C5 | B4:3 E4 E5 D#5 |
@@ -270,7 +270,7 @@ namespace Berneox.Piano
 
             // ---- Noche y misterio
 
-            new PianoSong(PianoAlbum.Night, "claro", "Claro de luna", "Beethoven", 1827, 0, 3.3, 12, PianoHand.Hold,
+            new PianoSong(PianoAlbum.Night, "claro", "Claro de luna", "Beethoven", 1827, 0, 2.9, 12, PianoHand.Hold,
                 @"G#3 C#4 E4 G#3 C#4 E4 G#3 C#4 E4 G#3 C#4 E4 | A3 C#4 E4 A3 C#4 E4 A3 D4 F#4 A3 D4 F#4 | G#3 C4 F#4 G#3 C#4 E4 G#3 C#4 D#4 F#3 C4 D#4 | E3 G#3 C#4 G#3 C#4 E4 G#3 C#4 E4 G#4 C#4 E4,G#4 |
                   G#4 D#4 F#4 G#3 D#4 F#4 G#3 D#4 F#4 G#4 D#4 F#4,G#4 | G#4 C#4 E4 G#3 C#4 E4 A4 C#4 F#4 A3 C#4 F#4 | G#4 B3 E4 G#3 B3 E4 F#4 B3 D#4 B4 B3 D#4 | E4 B3 E4 G#3 B3 E4 G#3 B3 E4 G#3 B3 E4",
                 @"C#m C#m | A D | G# G# | C#m C#m | G# G# | C#m F#m | E B | E E"),

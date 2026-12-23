@@ -80,7 +80,7 @@ public sealed class TicketStore : MonoBehaviour
         settledAt = google ? float.NegativeInfinity : now;
         List<string> packs = new List<string>();
         foreach (TicketPack pack in TicketPacks.OnSale) packs.Add(pack.Id);
-        Call("open", Host, BerneoxAccount.ClientId, BerneoxWallet.Keys.server, string.Join(",", packs.ToArray()), google, BerneoxWallet.Current.spent, BerneoxPass.Current.points);
+        Call("open", Host, BerneoxAccount.ClientId, BerneoxWallet.Keys.server, string.Join(",", packs.ToArray()), google, BerneoxWallet.Current.owner, BerneoxWallet.Current.spent, BerneoxPass.Current.points);
     }
 
     public static void Buy(TicketPack pack)
@@ -101,7 +101,18 @@ public sealed class TicketStore : MonoBehaviour
         IsBusy = true;
         Note = null;
         Changed?.Invoke();
-        Call("buy", pack.Id, BerneoxWallet.Current.spent, BerneoxPass.Current.points);
+        Call("buy", pack.Id, BerneoxWallet.Current.owner, BerneoxWallet.Current.spent, BerneoxPass.Current.points);
+    }
+
+    /// <summary>
+    /// Tells the server that a paid billete has been used, without anybody waiting for it. It never opens a window
+    /// of Google: if there is no connection, or Google has to ask who the player is, it is told when the shop opens.
+    /// </summary>
+    public static void Report()
+    {
+        TicketWallet wallet = BerneoxWallet.Current;
+        if (!IsConnected || !wallet.HasNews || BerneoxAccount.Current.Kind != AccountKind.Google) return;
+        TryCall("report", Host, BerneoxWallet.Keys.server, wallet.owner, wallet.spent, BerneoxPass.Current.points);
     }
 
     /// <summary>Deletes from the server everything about this account. It answers whether it could be done.</summary>
@@ -131,7 +142,16 @@ public sealed class TicketStore : MonoBehaviour
         Changed?.Invoke();
     }
 
+    /// <summary>For what the player has asked for: if it cannot be done, it is said.</summary>
     private static void Call(string method, params object[] values)
+    {
+        if (TryCall(method, values)) return;
+        IsBusy = false;
+        Forgotten(false);
+        Say(Application.isEditor ? "Las compras solo funcionan en un teléfono Android." : "Google Play no está disponible en este teléfono.");
+    }
+
+    private static bool TryCall(string method, params object[] values)
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
         if (instance == null)
@@ -142,23 +162,18 @@ public sealed class TicketStore : MonoBehaviour
         try
         {
             using (AndroidJavaClass bridge = new AndroidJavaClass(Bridge)) bridge.CallStatic(method, values);
+            return true;
         }
         catch (AndroidJavaException error)
         {
             Debug.LogWarning("BERNEOX: no se pudo usar Google Play. " + error.Message);
-            IsBusy = false;
-            Forgotten(false);
-            Say("Google Play no está disponible en este teléfono.");
         }
-#else
-        IsBusy = false;
-        Forgotten(false);
-        Say("Las compras solo funcionan en un teléfono Android.");
 #endif
+        return false;
     }
 
     /// <summary>The server has answered. The passes come as "pase_1=1200", with the points that it remembers of each one.</summary>
-    private static void Settle(string owner, int bought, int spent, string passes)
+    private static void Settle(string account, int bought, int spent, string passes)
     {
         settledAt = Time.realtimeSinceStartup;
         List<string> owned = new List<string>();
@@ -171,7 +186,7 @@ public sealed class TicketStore : MonoBehaviour
             if (each.Substring(0, cut) == SeasonPass.Id) int.TryParse(each.Substring(cut + 1), out points);
         }
         bool before = BerneoxWallet.Current.OwnsPass;
-        int more = BerneoxWallet.Current.Settle(owner, bought, spent, owned);
+        int more = BerneoxWallet.Current.Settle(account, bought, spent, owned);
         BerneoxWallet.Save();
         BerneoxPass.Remember(points);
         if (more > 0) Bought?.Invoke(more);
@@ -197,6 +212,11 @@ public sealed class TicketStore : MonoBehaviour
                 Note = null;
                 if (lines.Length == 5 && int.TryParse(lines[2], out int bought) && int.TryParse(lines[3], out int spent)) Settle(lines[1], bought, spent, lines[4]);
                 Changed?.Invoke();
+                return;
+            case "noted":
+                if (lines.Length != 3 || !int.TryParse(lines[2], out int noted)) return;
+                BerneoxWallet.Current.Told(lines[1], noted);
+                BerneoxWallet.Save();
                 return;
             case "cancelled":
                 IsBusy = false;

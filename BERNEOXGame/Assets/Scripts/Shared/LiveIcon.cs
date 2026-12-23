@@ -33,7 +33,7 @@ public sealed class LiveIcon : MonoBehaviour
     {
         rect = (RectTransform)transform;
         phase = Random.value * 6.28f;
-        enabled = false;
+        enabled = alive && !BerneoxPreferences.ReducedMotion;
     }
 
     /// <summary>Gives its movement to a drawing that already exists.</summary>
@@ -42,8 +42,9 @@ public sealed class LiveIcon : MonoBehaviour
     {
         LiveIcon live = image.gameObject.AddComponent<LiveIcon>();
         live.way = Ways.TryGetValue(icon, out Way way) ? way : Way.Beat;
-        live.alive = alive;
-        live.enabled = alive && !BerneoxPreferences.ReducedMotion;
+        live.IsAlive = alive;
+        // It changes in every frame: on its own, Unity does not join the whole page again each time.
+        if (live.enabled) image.rectTransform.Apart();
         return live;
     }
 

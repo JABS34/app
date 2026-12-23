@@ -51,8 +51,8 @@ public sealed class FramePace : MonoBehaviour
     }
 
     /// <summary>
-    /// The app can be used now. Android measures how long that took on every phone of the players, and Google Play
-    /// shows it in Android vitals. The app sends nothing by itself.
+    /// The app can be used now. Android writes down how long that took ("Fully drawn" in its log), so that it can be
+    /// measured on a phone. The first picture is measured by Android alone. Nothing is sent anywhere.
     /// </summary>
     public static void TellReady()
     {

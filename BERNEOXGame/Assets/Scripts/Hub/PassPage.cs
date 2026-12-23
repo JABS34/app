@@ -34,6 +34,9 @@ public sealed class PassPage : MonoBehaviour
     private Tab tab = Tab.Rewards;
     private float shown = -1f, scrolled = float.NaN;
     private bool askingGoogle, drawing;
+    private Text collecting;
+    /// <summary>What the page was drawn with.</summary>
+    private (int Points, bool Shows, bool Owns) drawn;
     private string accountNote;
 
     public static bool IsOpen => open != null;
@@ -54,7 +57,7 @@ public sealed class PassPage : MonoBehaviour
         open.safe = BerneoxUi.CreateSafeArea(canvas);
         open.Draw();
         for (int i = 0; i < open.page.childCount; i++) UiMotion.Arrive((RectTransform)open.page.GetChild(i), 0f, -90f, 0.03f + 0.04f * i);
-        TicketStore.Changed += open.Draw;
+        TicketStore.Changed += open.Hear;
         TicketStore.PassBought += open.CelebrateGold;
         TicketStore.Open();
     }
@@ -77,7 +80,7 @@ public sealed class PassPage : MonoBehaviour
 
     private void OnDestroy()
     {
-        TicketStore.Changed -= Draw;
+        TicketStore.Changed -= Hear;
         TicketStore.PassBought -= CelebrateGold;
         if (open == this) open = null;
     }
@@ -94,11 +97,22 @@ public sealed class PassPage : MonoBehaviour
 
     // ---- Structure -----------------------------------------------------------------------
 
+    private static (int, bool, bool) Now => (BerneoxPass.Current.points, BerneoxPass.ShowsGold, BerneoxPass.OwnsGold);
+
+    /// <summary>Google Play has said something. Prices and waits are only seen in the offer, so the page is left alone.</summary>
+    private void Hear()
+    {
+        if (drawing) return;
+        if (drawn != Now) Draw();
+        else if (offer != null) DrawOffer();
+    }
+
     private void Draw()
     {
         // Something that is drawn may announce a change that would draw everything again.
         if (drawing) return;
         drawing = true;
+        drawn = Now;
         if (list != null) scrolled = list.Position;
         if (page != null) Destroy(page.gameObject);
         list = null;
@@ -108,12 +122,21 @@ public sealed class PassPage : MonoBehaviour
         BerneoxUi.CreateText(page, "Title", SeasonPass.Name, 84, theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 124f, 200f, Margin);
         AddLevel();
         AddTabs();
+        body = null;
+        DrawBody();
+        if (offer != null) DrawOffer();
+        drawing = false;
+    }
+
+    /// <summary>What is under the tabs.</summary>
+    private void DrawBody()
+    {
+        if (body != null) Destroy(body.gameObject);
         body = BerneoxUi.CreateRect(page, "Body").Fill(0f, BodyTop, 0f, 0f);
+        collecting = null;
         if (tab == Tab.Rewards) AddRewards();
         else if (tab == Tab.Looks) AddLooks();
         else AddPoints();
-        if (offer != null) DrawOffer();
-        drawing = false;
     }
 
     private void AddLevel()
@@ -189,7 +212,7 @@ public sealed class PassPage : MonoBehaviour
         list.Position = scrolled;
 
         if (foot < ActionHeight) return;
-        Button action = BerneoxUi.CreateButton(body, offers ? "Ver el pase dorado" : waiting == 1 ? "Recoger mi premio" : "Recoger mis " + waiting + " premios", theme.Accent, theme.OnAccent, offers ? (Action)ShowOffer : CollectAll, 54, 40f);
+        Button action = BerneoxUi.CreateButton(body, offers ? "Ver el pase dorado" : Collecting(waiting), theme.Accent, theme.OnAccent, offers ? (Action)ShowOffer : CollectAll, 54, 40f);
         RectTransform at = (RectTransform)action.transform;
         at.anchorMin = Vector2.zero;
         at.anchorMax = new Vector2(1f, 0f);
@@ -197,7 +220,10 @@ public sealed class PassPage : MonoBehaviour
         at.offsetMin = new Vector2(Margin, 56f);
         at.offsetMax = new Vector2(-Margin, 56f + ActionHeight);
         ButtonShine.Add(action);
+        if (!offers) collecting = action.GetComponentInChildren<Text>();
     }
+
+    private static string Collecting(int waiting) => waiting == 1 ? "Recoger mi premio" : "Recoger mis " + waiting + " premios";
 
     /// <summary>A level: what it gives to everybody, its number, and what the golden way gives.</summary>
     private sealed class LevelRow
@@ -324,18 +350,30 @@ public sealed class PassPage : MonoBehaviour
 
     private void Collect(PassReward reward, RectTransform from)
     {
-        if (!BerneoxPass.TryCollect(reward)) return;
+        if (BerneoxPass.Collect(reward).Count == 0) return;
         BerneoxSound.Play(Sfx.Gift, 0.7f, 0.06f);
         Color light = reward.Look != null ? BerneoxPass.Sample(reward.Look) : theme.Highlight;
         if (sparks != null) sparks.BurstOver(from, light, 30, 880f);
-        Draw();
+        ShowCollected();
+    }
+
+    /// <summary>The rows and the figure of the button. With nothing left to collect there is another button, or none.</summary>
+    private void ShowCollected()
+    {
+        int waiting = BerneoxPass.Waiting;
+        if (waiting == 0 || list == null || collecting == null)
+        {
+            Draw();
+            return;
+        }
+        list.Refresh();
+        collecting.text = Collecting(waiting);
     }
 
     private void CollectAll()
     {
-        List<PassReward> rewards = BerneoxPass.Current.Pending(BerneoxPass.OwnsGold);
-        int given = rewards.Count(BerneoxPass.TryCollect);
-        if (given == 0) return;
+        List<PassReward> rewards = BerneoxPass.Collect(BerneoxPass.Current.Pending(BerneoxPass.OwnsGold).ToArray());
+        if (rewards.Count == 0) return;
         BerneoxSound.Play(Sfx.Gift, 0.9f, 0f);
         if (sparks != null)
             foreach (PassReward reward in rewards.Take(6))
@@ -343,7 +381,7 @@ public sealed class PassPage : MonoBehaviour
                 RectTransform row = list == null ? null : list.Find(reward.Level - 1);
                 if (row != null) sparks.BurstOver(row, reward.Look != null ? BerneoxPass.Sample(reward.Look) : theme.Highlight, 22, 900f);
             }
-        Draw();
+        ShowCollected();
     }
 
     // ---- The golden way ------------------------------------------------------------------
@@ -400,14 +438,14 @@ public sealed class PassPage : MonoBehaviour
         if (askingGoogle) return;
         askingGoogle = true;
         accountNote = null;
-        Draw();
+        Hear();
         BerneoxAccount.EnterWithGoogle(problem =>
         {
             askingGoogle = false;
             accountNote = string.IsNullOrEmpty(problem) ? null : problem;
             // The answer can come when this page is closed already.
             if (this == null) return;
-            Draw();
+            Hear();
             if (problem == null) TicketStore.Open(true);
         });
     }
@@ -466,7 +504,7 @@ public sealed class PassPage : MonoBehaviour
     {
         asked[(int)look.Kind] = look;
         if (!BerneoxPass.Wear(look)) BerneoxSound.Play(Sfx.Denied, 0.5f);
-        Draw();
+        DrawBody();
     }
 
     // ---- How to go up --------------------------------------------------------------------

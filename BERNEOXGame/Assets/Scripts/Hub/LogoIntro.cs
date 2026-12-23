@@ -205,7 +205,6 @@ public sealed class LogoIntro : MonoBehaviour
         Button guest = BerneoxUi.CreateButton(page, BerneoxAccount.Current.HasEntered ? "Seguir como invitado" : "Entrar como invitado", google ? Violet.WithAlpha(0.16f) : Violet,
             google ? Pale : Night, () =>
         {
-            if (waiting) return;
             BerneoxAccount.EnterAsGuest();
             entered = true;
         }, 48, 40f);
@@ -225,6 +224,8 @@ public sealed class LogoIntro : MonoBehaviour
                 label.text = "Esperando a Google…";
                 BerneoxAccount.EnterWithGoogle(problem =>
                 {
+                    // Google can be late, when whoever plays has gone in as a guest already.
+                    if (page == null) return;
                     waiting = false;
                     label.text = "Continuar con Google";
                     entered = problem == null;

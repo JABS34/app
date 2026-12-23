@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Berneox.Pass;
 using Berneox.Progress;
 using UnityEngine;
@@ -13,7 +14,7 @@ public static class BerneoxPass
     private static PassState current;
     private static Wardrobe wardrobe;
 
-    /// <summary>Another look is being worn.</summary>
+    /// <summary>Another jacket or another fire is being worn.</summary>
     public static event Action Dressed;
     /// <summary>There are more points, or something has been collected.</summary>
     public static event Action Changed;
@@ -53,21 +54,27 @@ public static class BerneoxPass
         Save();
     }
 
-    public static bool TryCollect(PassReward reward)
+    /// <summary>Gives these prizes. However many there are, it is all saved and told once.</summary>
+    /// <returns>Those that were really given.</returns>
+    public static List<PassReward> Collect(params PassReward[] rewards)
     {
-        if (!Current.TryCollect(reward, BerneoxWallet.Current, Wardrobe)) return false;
-        // First what says that it was given, so that closing the app in the middle never gives it twice.
-        BerneoxStorage.Save(PassKey, Current);
-        if (reward.Tickets > 0) BerneoxWallet.Save();
-        if (reward.Look != null) SaveWardrobe();
+        List<PassReward> given = new List<PassReward>();
+        foreach (PassReward reward in rewards)
+            if (Current.TryCollect(reward, BerneoxWallet.Current, Wardrobe)) given.Add(reward);
+        if (given.Count == 0) return given;
+        // What was given and what says so reach the disk together: closing the app in the middle neither loses a prize nor gives it twice.
+        BerneoxStorage.Write(PassKey, Current);
+        BerneoxStorage.Write(WardrobeKey, Wardrobe);
+        BerneoxWallet.Save();
+        if (given.Exists(r => r.Look != null && IsInClearing(r.Look.Kind))) Dressed?.Invoke();
         Changed?.Invoke();
-        return true;
+        return given;
     }
 
     public static bool Wear(Look look)
     {
         if (!Wardrobe.Wear(look)) return false;
-        SaveWardrobe();
+        SaveWardrobe(IsInClearing(look.Kind));
         return true;
     }
 
@@ -77,11 +84,14 @@ public static class BerneoxPass
         Changed?.Invoke();
     }
 
-    private static void SaveWardrobe()
+    private static void SaveWardrobe(bool seen)
     {
         BerneoxStorage.Save(WardrobeKey, Wardrobe);
-        Dressed?.Invoke();
+        if (seen) Dressed?.Invoke();
     }
+
+    /// <summary>The keys and the cards are only seen inside their games.</summary>
+    private static bool IsInClearing(LookKind kind) => kind == LookKind.Jacket || kind == LookKind.Fire;
 
     // ---- How they are seen ---------------------------------------------------------------
 

@@ -13,12 +13,15 @@ Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos
 | `tools/playtest/` | Partidas simuladas fuera de Unity. |
 | `tools/trivia/` y `tools/choices/` | Comprueban las preguntas de Trivia y las decisiones de ¿Qué prefieres?, y anotan quién las revisó. |
 | `tools/shaders/` | Lee los sombreadores del bosque fuera de Unity y busca errores de escritura. |
+| `server/` | El servidor que confirma los pagos, con sus pruebas y la prueba de carga. |
 | `docs/PROGRESS.md` | Qué funciona, qué se comprobó y qué falta. |
 | `docs/INTERFAZ.md` | La pantalla de inicio, la paleta y cómo se aplica la guía de buenas prácticas. |
 | `docs/CUENTA.md` | La entrada con Google o como invitado, y los pasos para conectarla. |
 | `docs/PROTOTIPO_ZOMBIE.md` | Cómo se juega Zombie Survival y sus cifras provisionales. |
 | `docs/DECISIONES_PENDIENTES.md` | Decisiones aprobadas y pendientes. |
 | `docs/MONETIZACION.md` | Seguir la partida con un anuncio o un billete, la tienda, y cómo conectar AdMob, Google Play y el servidor. |
+| `docs/PASE.md` | El pase: niveles, premios, estilos y lo que no tiene a propósito. |
+| `docs/RENDIMIENTO.md` | Las reglas de velocidad del propietario, la estrategia de caché, la cola de trabajo y la prueba de carga. |
 | `docs/IDEAS.md` | Ideas propuestas para que enganche más, para los anuncios (AdMob) y para la publicidad (Google Ads). |
 | `docs/juegos/` | Especificaciones de los otros juegos. |
 

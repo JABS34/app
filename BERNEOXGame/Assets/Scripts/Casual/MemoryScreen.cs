@@ -27,7 +27,7 @@ public sealed class MemoryScreen : CasualGameScreen
     private GameObject board;
     private bool timed;
     private int level;
-    private int shownSecond;
+    private int shownSecond, shownPairs, shownMistakes;
     private MemoryRecordKind beaten;
     private Text clock;
     private Text pairs;
@@ -80,7 +80,7 @@ public sealed class MemoryScreen : CasualGameScreen
         BerneoxUi.CreateText(row, "Number", "Nivel " + level, 54, Theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(28f, 66f, 170f, 170f);
         BerneoxUi.CreateText(row, "Board", DescribeLevel(level), 36, Theme.Dim, TextAnchor.MiddleCenter).rectTransform.Row(98f, 50f, 170f, 170f);
 
-        MemorySizeRecord best = records.sizes[MemoryLevels.SizeIndex(level)];
+        MemorySizeRecord best = records.sizes[MemoryLevels.SizeIndex(level, timed)];
         AddParagraph(page, 1150f, 60f, best.timesSolved == 0 ? "Aún no has resuelto este tablero."
             : "Tu mejor tiempo: " + Clock(best.bestMilliseconds) + ". Tu mejor partida: " + Mistakes(best.fewestMistakes).ToLowerInvariant() + ".");
         bool moving = MemoryLevels.MovesEvery(level) > 0;
@@ -94,7 +94,7 @@ public sealed class MemoryScreen : CasualGameScreen
     private string DescribeLevel(int number)
     {
         double? limit = MemoryLevels.LimitOf(number, timed);
-        return "Tablero de " + MemoryLevels.SizeOf(number) + (limit.HasValue ? ", tienes " + HudFormat.Clock((float)limit.Value) : string.Empty);
+        return "Tablero de " + MemoryLevels.SizeOf(number, timed) + (limit.HasValue ? ", tienes " + HudFormat.Clock((float)limit.Value) : string.Empty);
     }
 
     private void AddStep(RectTransform row, float side, string name, string icon, int change, bool available)
@@ -124,7 +124,7 @@ public sealed class MemoryScreen : CasualGameScreen
         game.CardChanged += OnCardChanged;
         game.PairTried += OnPairTried;
         game.CardsMoved += OnCardsMoved;
-        shownSecond = -1;
+        shownSecond = shownPairs = shownMistakes = -1;
         waveStart = Time.unscaledTime + 2f;
         waveAt = 0;
 
@@ -240,8 +240,9 @@ public sealed class MemoryScreen : CasualGameScreen
             clock.text = HudFormat.Clock(second);
             clock.color = hurry ? Theme.Alert : Theme.Text;
         }
-        pairs.text = game.PairsFound + " de " + game.Size.Pairs + " parejas";
-        mistakes.text = Mistakes(game.Mistakes);
+        // Texts only when they change: this goes in every frame.
+        if (game.PairsFound != shownPairs) pairs.text = (shownPairs = game.PairsFound) + " de " + game.Size.Pairs + " parejas";
+        if (game.Mistakes != shownMistakes) mistakes.text = Mistakes(shownMistakes = game.Mistakes);
     }
 
     // ---- Results -------------------------------------------------------------------------
@@ -321,7 +322,13 @@ public sealed class MemoryScreen : CasualGameScreen
         }
 
         /// <summary>Both are face down, so only what is under them changes.</summary>
-        public void Swap(Card other) => (drawing, other.drawing) = (other.drawing, drawing);
+        public void Swap(Card other)
+        {
+            // One of them may still be turning over, and it would show in the air what the other one hides.
+            Show();
+            other.Show();
+            (drawing, other.drawing) = (other.drawing, drawing);
+        }
 
         public void Mark(Color light)
         {

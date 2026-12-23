@@ -58,7 +58,7 @@ namespace Berneox.Piano.Tests
                 Assert.That(song.Melody.All(s => s.Length >= 1), song.Id);
                 Assert.That(song.Melody.Count, Is.InRange(36, 100), song.Id);
                 double seconds = song.Length / song.Tempo;
-                Assert.That(seconds, Is.InRange(16, 34), song.Id + " lasts " + seconds);
+                Assert.That(seconds, Is.InRange(16, 43), song.Id + " lasts " + seconds + ", and a star should not take longer");
                 Assert.That(song.Tempo * PianoGame.Pace(PianoMode.Normal, 99), Is.LessThan(9.1), song.Id);
             }
         }

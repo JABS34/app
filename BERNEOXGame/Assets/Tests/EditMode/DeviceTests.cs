@@ -93,7 +93,7 @@ namespace Berneox.Survival.Tests
             Assert.That(memory.relaxed.sizes.Length, Is.EqualTo(MemoryLevels.Sizes.Length));
             Assert.That(memory.relaxed.sizes[1].bestMilliseconds, Is.EqualTo(900), "what makes sense is kept");
             memory.Register(new MemoryResult { level = 3, timed = true, won = true, milliseconds = 1000 });
-            Assert.That(MemoryLevels.SizeOf(new MemoryModeRecords { highestLevel = 9999 }.NextLevel), Is.Not.Null);
+            Assert.That(MemoryLevels.SizeOf(new MemoryModeRecords { highestLevel = 9999 }.NextLevel, true), Is.Not.Null);
 
             var trivia = new TriviaRecords { hits = new[] { 9 }, asked = new[] { 4, 2, 1, 1, 1, 1, 1, 1, 50 }, recent = new List<string> { "a", null, "a", "", "b" }, bestStreak = int.MaxValue };
             trivia.Check();

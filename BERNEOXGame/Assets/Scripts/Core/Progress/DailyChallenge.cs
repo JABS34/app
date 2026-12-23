@@ -61,6 +61,11 @@ namespace Berneox.Progress
     [Serializable]
     public sealed class DailyState : ISaved
     {
+        /// <summary>One a day for more than 25 years. It only keeps a damaged figure from filling the start screen.</summary>
+        private const int MostCompleted = 10_000;
+        /// <summary>A clock set back by less than this does not bring a challenge that was already paid.</summary>
+        private const int DaysBack = 7;
+
         public int day = -1;
         public string challenge = string.Empty;
         public int baseline;
@@ -71,7 +76,7 @@ namespace Berneox.Progress
         {
             challenge = challenge ?? string.Empty;
             baseline = Saved.Count(baseline);
-            completed = Saved.Count(completed);
+            completed = Saved.Count(completed, MostCompleted);
         }
 
         /// <summary>Call when the start screen appears.</summary>
@@ -81,7 +86,7 @@ namespace Berneox.Progress
             // What was played late yesterday still counts for yesterday.
             bool late = Measure(records);
             DailyChallenge current = Current;
-            if (day == today && current != null && isPlayable(current.Game)) return late;
+            if (today <= day && day - today <= DaysBack && current != null && isPlayable(current.Game)) return late;
             DailyChallenge next = DailyChallenges.For(today, isPlayable);
             day = today;
             challenge = next == null ? string.Empty : next.Id;
@@ -107,7 +112,7 @@ namespace Berneox.Progress
             baseline = Math.Min(baseline, current.Total(records));
             if (Progress(records) < current.Target) return false;
             done = true;
-            completed++;
+            completed = Math.Min(MostCompleted, completed + 1);
             return true;
         }
     }

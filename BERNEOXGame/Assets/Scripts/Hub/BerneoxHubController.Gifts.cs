@@ -17,6 +17,8 @@ public sealed partial class BerneoxHubController
     private GiftPanel gift;
     /// <summary>What the chip says while the billetes are still flying to it.</summary>
     private int? counting;
+    /// <summary>The prizes of the pass that the badge has already announced.</summary>
+    private int announced;
 
     /// <summary>How many there are. It opens their page.</summary>
     private void BuildChip(RectTransform parent)
@@ -54,8 +56,9 @@ public sealed partial class BerneoxHubController
             Image badge = BerneoxUi.CreateImage(surface.transform, "Badge", BerneoxUi.Circle, BerneoxPalette.Lantern);
             badge.rectTransform.Place(1f, 1f, 12f, 14f, 58f, 58f);
             BerneoxUi.CreateText(badge.transform, "Count", waiting.ToString(), 40, BerneoxPalette.Night, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
-            UiMotion.Pop(badge.rectTransform, 0.5f, 0.4f);
+            if (waiting != announced) UiMotion.Pop(badge.rectTransform, 0.5f, 0.4f);
         }
+        announced = waiting;
         BerneoxUi.MakeButton(surface, () =>
         {
             if (!leaving && gift == null) PassPage.Open(theme, sparks);
@@ -67,7 +70,8 @@ public sealed partial class BerneoxHubController
 
     private void RefreshPassChip()
     {
-        if (passChip == null) return;
+        // Under a page that covers it, it is drawn once, when it is seen again.
+        if (passChip == null || !content.gameObject.activeSelf) return;
         Transform parent = passChip.parent;
         int place = passChip.GetSiblingIndex();
         Destroy(passChip.gameObject);
@@ -95,18 +99,18 @@ public sealed partial class BerneoxHubController
         while (SceneCurtain.IsBusy) yield return null;
         yield return new WaitForSecondsRealtime(delay);
         if (leaving || gift != null || page != Page.Games || TicketShop.IsOpen || PassPage.IsOpen) yield break;
-        List<TicketGift> gifts = TicketGifts.Pending(BerneoxWallet.Current, records, daily);
+        TicketStore.Report();
+        List<TicketGift> gifts = PlayerProgress.PendingGifts(records, daily);
         if (gifts.Count > 0) gift = GiftPanel.Open(canvas, gifts, theme, Collect);
+        // Here nothing is being played: if Google has to ask something about privacy, it does not cover a game.
+        else RewardedAds.Prepare();
     }
 
     private void Collect(List<TicketGift> gifts, RectTransform source)
     {
-        TicketWallet wallet = BerneoxWallet.Current;
-        int before = wallet.Balance;
-        foreach (TicketGift each in gifts) wallet.TryCollect(each);
-        int more = wallet.Balance - before;
+        int before = BerneoxWallet.Current.Balance;
         counting = before;
-        BerneoxWallet.Save();
+        int more = PlayerProgress.Collect(gifts);
         gift = null;
         BerneoxSound.Play(Sfx.Gift, 0.8f, 0f);
         // That layer and this canvas measure the screen in the same units.
@@ -124,6 +128,7 @@ public sealed partial class BerneoxHubController
             if (share < 1f) return;
             counting = null;
             RefreshChip();
+            RewardedAds.Prepare();
         });
     }
 

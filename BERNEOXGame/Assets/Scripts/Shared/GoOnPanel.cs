@@ -163,6 +163,7 @@ public sealed class GoOnPanel : MonoBehaviour
         BerneoxSound.Play(Sfx.Ticket, 0.7f, 0f);
         Accept(source);
         BerneoxWallet.Save();
+        TicketStore.Report();
     }
 
     private void Accept(Transform source)

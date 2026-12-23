@@ -38,7 +38,7 @@ namespace Berneox.Memory
         {
             Level = level;
             Timed = timed;
-            Size = MemoryLevels.SizeOf(level);
+            Size = MemoryLevels.SizeOf(level, timed);
             Limit = MemoryLevels.LimitOf(level, timed);
             random = new Random(seed);
             drawings = Deal(Size.Pairs, random);

@@ -10,12 +10,13 @@
 - Al fallar tras 12 teclas o más se puede [seguir con un anuncio o un billete](../MONETIZACION.md), hasta tres veces, desde la tecla fallada. Cuenta para el mismo récord.
 - A las 10, 25, 50 y 100 teclas seguidas se celebra la racha.
 - La música espera al primer toque, también después de una pausa o de perder una vida. Nunca hay una cuenta atrás que pille con el dedo lejos.
+- **La canción empieza lenta y acelera un poco con cada tecla**, nunca de golpe. El rayo junto a las vidas dice a qué velocidad va.
 - Al acabar la canción se da otra vuelta, más rápida. Desde la segunda aparecen dos teclas a la vez.
 
 | Ritmo | Velocidad | Fallos | Teclas dobles |
 | --- | --- | --- | --- |
-| Normal | Empieza en la de la canción y sube un 12,5 % por vuelta, hasta 2,2 veces | Uno y se acaba | Desde la segunda vuelta |
-| Tranquilo | Tres cuartos de la de la canción | Tres vidas | No |
+| Normal | Empieza al 70 % de la de la canción, llega al 100 % al acabar la primera vuelta y sube un 12,5 % más en cada una, hasta 2,2 veces | Uno y se acaba | Desde la segunda vuelta |
+| Tranquilo | Del 55 % al 75 % en la primera vuelta, y un 4,5 % más en cada una, hasta 1,1 veces | Tres vidas | No |
 
 Puntos: 10 por tecla, 10 más si se toca justo en la línea (a menos de 0,11 s) y hasta 10 por racha de teclas justas.
 

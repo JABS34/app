@@ -25,15 +25,23 @@ final class TicketServer {
     static final class Answer {
         /** The HTTP status, or 0 when there is no connection. */
         final int status;
+        /** How Google Play has to name who pays. */
         final String owner;
+        /** The account that the paid billetes belong to. The phone says it back with those that it has used. */
+        final String account;
         final int bought;
         final int spent;
         /** The passes of the account with their points, as "pase_1=1200", with commas between them. */
         final String passes;
 
-        private Answer(int status, String owner, int bought, int spent, String passes) {
+        private Answer(int status) {
+            this(status, "", "", 0, 0, "");
+        }
+
+        private Answer(int status, String owner, String account, int bought, int spent, String passes) {
             this.status = status;
             this.owner = owner;
+            this.account = account;
             this.bought = bought;
             this.spent = spent;
             this.passes = passes;
@@ -58,13 +66,14 @@ final class TicketServer {
      *
      * @param idToken  what Google signed about the player; it is sent to nobody else and is not kept
      * @param purchase token of the payment, or null when it is not about one
-     * @param spent    paid billetes that this phone has used
+     * @param account  account that this phone has used billetes of, or an empty text
+     * @param spent    how many paid billetes of that account it has used
      * @param points   points of the pass that this phone has
      */
-    static Answer ask(String address, String idToken, String action, String purchase, int spent, int points) {
+    static Answer ask(String address, String idToken, String action, String purchase, String account, int spent, int points) {
         HttpURLConnection connection = null;
         try {
-            JSONObject question = new JSONObject().put("action", action).put("spent", spent).put("points", points);
+            JSONObject question = new JSONObject().put("action", action).put("account", account).put("spent", spent).put("points", points);
             if (purchase != null) question.put("purchase", purchase);
             byte[] body = question.toString().getBytes(StandardCharsets.UTF_8);
 
@@ -83,11 +92,11 @@ final class TicketServer {
                 out.write(body);
             }
             int status = connection.getResponseCode();
-            if (status != 200) return new Answer(status, "", 0, 0, "");
+            if (status != 200) return new Answer(status);
             JSONObject answer = new JSONObject(read(connection.getInputStream()));
-            return new Answer(200, answer.getString("owner"), answer.getInt("bought"), answer.getInt("spent"), join(answer.getJSONObject("passes")));
+            return new Answer(200, answer.getString("owner"), answer.getString("account"), answer.getInt("bought"), answer.getInt("spent"), join(answer.getJSONObject("passes")));
         } catch (IOException | JSONException | IllegalArgumentException error) {
-            return new Answer(0, "", 0, 0, "");
+            return new Answer(0);
         } finally {
             if (connection != null) connection.disconnect();
         }

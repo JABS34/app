@@ -48,7 +48,7 @@ namespace Berneox.Memory
         {
             if (!game.won) return MemoryRecordKind.None;
             MemoryRecordKind beaten = MemoryRecordKind.None;
-            MemorySizeRecord best = sizes[MemoryLevels.SizeIndex(game.level)];
+            MemorySizeRecord best = sizes[MemoryLevels.SizeIndex(game.level, game.timed)];
             bool first = best.timesSolved == 0;
             if (first || game.milliseconds < best.bestMilliseconds)
             {

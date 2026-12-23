@@ -446,6 +446,8 @@ namespace UnityEngine
     public enum ThreadPriority { Low, BelowNormal, Normal, High }
     public static class Application
     {
+        /// <summary>It is not a phone, so whatever only a phone can do says so.</summary>
+        public static bool isEditor => true;
         public static bool isPlaying => true;
         public static bool isMobilePlatform => true;
         public static event Action lowMemory;

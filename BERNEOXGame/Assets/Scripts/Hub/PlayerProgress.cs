@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Berneox.Pass;
 using Berneox.Progress;
@@ -9,6 +10,12 @@ using UnityEngine;
 public static class PlayerProgress
 {
     private const string DailyKey = "berneox.daily";
+
+    /// <summary>Billetes that wait on the start screen and that the player already knows of.</summary>
+    private static int announced;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetAnnounced() => announced = 0;
 
     public static PlayerRecords Load() => new PlayerRecords
     {
@@ -32,6 +39,26 @@ public static class PlayerProgress
         return daily;
     }
 
+    /// <summary>What has been won and waits to be collected. Whoever asks for it is about to show it.</summary>
+    public static List<TicketGift> PendingGifts(PlayerRecords records, DailyState daily)
+    {
+        List<TicketGift> gifts = TicketGifts.Pending(BerneoxWallet.Current, records, daily);
+        announced = gifts.Sum(g => g.Tickets);
+        return gifts;
+    }
+
+    /// <summary>Gives these gifts, all at once.</summary>
+    /// <returns>How many billetes there were in them.</returns>
+    public static int Collect(List<TicketGift> gifts)
+    {
+        TicketWallet wallet = BerneoxWallet.Current;
+        int before = wallet.Balance;
+        foreach (TicketGift each in gifts) wallet.TryCollect(each);
+        announced = 0;
+        BerneoxWallet.Save();
+        return wallet.Balance - before;
+    }
+
     /// <summary>
     /// What a game that has just ended has given, in words. The points of the pass are added here; the billetes
     /// are only counted, because they are collected on the start screen.
@@ -43,7 +70,8 @@ public static class PlayerProgress
         PlayerRecords records = Load();
         DailyState daily = LoadDaily();
         daily.Refresh(DailyChallenges.DayNumber(DateTime.Now), records, BerneoxCatalog.IsPlayable);
-        int tickets = TicketGifts.Pending(BerneoxWallet.Current, records, daily).Sum(g => g.Tickets);
+        // Those of the games before this one were already announced, and they may still wait to be collected.
+        int known = announced, tickets = Math.Max(0, PendingGifts(records, daily).Sum(g => g.Tickets) - known);
         PassState pass = BerneoxPass.Current;
         int before = pass.Level, points = BerneoxPass.Refresh(records, daily), level = pass.Level;
         picture = tickets > 0 ? "ticket" : "pass";
@@ -54,6 +82,10 @@ public static class PlayerProgress
         return "+" + more + " del pase" + (level == SeasonPass.Levels ? "." : ". Te faltan " + (SeasonPass.PointsFor(level + 1) - pass.points) + " para el nivel " + (level + 1) + ".");
     }
 
+    /// <summary>
+    /// The records of every game. The challenge of today and those already completed stay: they say what has been
+    /// paid, and deleting them would pay the same day again.
+    /// </summary>
     public static void Delete()
     {
         SurvivalSession.DeleteRecords();
@@ -61,7 +93,6 @@ public static class PlayerProgress
         MemoryScreen.DeleteRecords();
         TriviaScreen.DeleteRecords();
         ChoicesScreen.DeleteRecords();
-        PlayerPrefs.DeleteKey(DailyKey);
         PlayerPrefs.Save();
     }
 }

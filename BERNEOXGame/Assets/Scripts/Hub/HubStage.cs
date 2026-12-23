@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Berneox.Pass;
+using Berneox.Survival;
 using UnityEngine;
 
 /// <summary>
@@ -66,7 +67,16 @@ public sealed class HubStage : MonoBehaviour
     public float ClearTop { get; set; } = 0.7f;
     public float ClearBottom { get; set; } = -0.3f;
     /// <summary>Behind a page that covers it all there is nothing to draw, and the battery notices.</summary>
-    public bool IsHidden { set => view.cullingMask = value ? 0 : ~0; }
+    public bool IsHidden
+    {
+        get => view.cullingMask == 0;
+        set
+        {
+            if (value == IsHidden) return;
+            view.cullingMask = value ? 0 : ~0;
+            view.clearFlags = sky != null && !value ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
+        }
+    }
     /// <summary>From 0 to 1, how far the way into the chosen game has gone. Null while nobody is entering.</summary>
     public float? Entry { get; set; }
     /// <summary>How the chosen corner takes the player into its game.</summary>
@@ -78,7 +88,8 @@ public sealed class HubStage : MonoBehaviour
     /// <summary>Where the fire is on the screen, from 0 to 1: the light of the opening comes from there.</summary>
     public Vector2 FireOnScreen => view.WorldToViewportPoint(new Vector3(0f, 0.6f, 0f));
 
-    public void Build()
+    /// <param name="work">Receives the pieces of the clearing, in order, so that it can be built while something else is seen.</param>
+    public void Build(StepQueue work)
     {
         view = Camera.main;
         if (view == null)
@@ -104,18 +115,21 @@ public sealed class HubStage : MonoBehaviour
         view.clearFlags = sky != null ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
         sparks = gameObject.AddComponent<SurvivalParticles>();
 
-        BuildFloor();
-        BuildFire();
-        BuildForest();
+        work.Add(0f, BuildFloor);
+        work.Add(0f, BuildFire);
+        BuildForest(work);
         // In the order of the catalog, all around the fire.
-        ForestCorner forest = new ForestCorner();
-        AddCorner(forest, "zombie", 0f);
-        survivor = forest.Survivor;
-        AddCorner(new PianoCorner(), "piano", 72f);
-        AddCorner(new StoneCorner(), "memory", 144f);
-        AddCorner(new OwlCorner(), "trivia", 216f);
-        AddCorner(new DoorCorner(), "choices", 288f);
-        Dress();
+        work.Add(0f, () =>
+        {
+            ForestCorner forest = new ForestCorner();
+            AddCorner(forest, "zombie", 0f);
+            survivor = forest.Survivor;
+        });
+        work.Add(0f, () => AddCorner(new PianoCorner(), "piano", 72f));
+        work.Add(0f, () => AddCorner(new StoneCorner(), "memory", 144f));
+        work.Add(0f, () => AddCorner(new OwlCorner(), "trivia", 216f));
+        work.Add(0f, () => AddCorner(new DoorCorner(), "choices", 288f));
+        work.Add(0f, Dress);
     }
 
     public void ApplyTheme(bool dark)
@@ -147,7 +161,7 @@ public sealed class HubStage : MonoBehaviour
 
     private void Update()
     {
-        if (current == null) return;
+        if (current == null || IsHidden) return;
         bool still = BerneoxPreferences.ReducedMotion;
         float time = Time.time;
         if (still)
@@ -299,9 +313,9 @@ public sealed class HubStage : MonoBehaviour
         if (survivor != null) BerneoxPass.DressSurvivor(survivor);
     }
 
-    private void BuildForest()
+    private void BuildForest(StepQueue work)
     {
-        // A fixed seed: the clearing is always the same place.
+        // A fixed seed: the clearing is always the same place. The places are thought at once and in order; only the models wait their turn.
         var random = new System.Random(21);
         float Between(float low, float high) => low + (float)random.NextDouble() * (high - low);
         string[] trees = { "Tree_Pine_A", "Tree_Pine_B", "Tree_Pine_C", "Tree_Bare_A", "Tree_Pine_B", "Tree_Maple", "Tree_Pine_A", "Tree_Birch_A" };
@@ -310,8 +324,9 @@ public sealed class HubStage : MonoBehaviour
             float angle = i * 360f / 34f + Between(-4f, 4f), away = i % 2 == 0 ? Between(11.5f, 14f) : Between(15f, 20f);
             // Room to breathe right behind each corner.
             if (Mathf.Abs(Mathf.DeltaAngle(angle * 5f, 0f)) < 75f) away = Mathf.Max(away, 14.5f);
-            Transform tree = Place(transform, trees[i % trees.Length], Around(angle, away), Between(0f, 360f));
-            if (tree != null) tree.localScale = Vector3.one * Between(0.95f, 1.35f);
+            string model = trees[i % trees.Length];
+            float yaw = Between(0f, 360f), scale = Between(0.95f, 1.35f);
+            work.Add(0f, () => Place(transform, model, Around(angle, away), yaw, scale));
         }
         string[] small = { "Plant_Grass_A", "Plant_Fern", "Plant_Grass_B", "Plant_Mushroom_Glow", "Plant_Grass_A", "Bush_Dry_A", "Plant_Mushroom_Red", "Rock_B" };
         for (int i = 0; i < 40; i++)
@@ -322,8 +337,8 @@ public sealed class HubStage : MonoBehaviour
             string model = small[i % small.Length];
             // A stone near the fire would cover half of the next corner.
             float near = model == "Rock_B" ? 9.5f : open ? 9.6f : 4.6f;
-            Transform plant = Place(transform, model, Around(angle, Between(near, 11f)), Between(0f, 360f));
-            if (plant != null) plant.localScale = Vector3.one * Between(0.8f, 1.2f);
+            float away = Between(near, 11f), yaw = Between(0f, 360f), scale = Between(0.8f, 1.2f);
+            work.Add(0f, () => Place(transform, model, Around(angle, away), yaw, scale));
         }
     }
 

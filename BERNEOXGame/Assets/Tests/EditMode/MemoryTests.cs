@@ -114,10 +114,12 @@ namespace Berneox.Memory.Tests
             Assert.That(MemoryLevels.LimitOf(6, false), Is.Null);
             Assert.That(MemoryLevels.LimitOf(9, true), Is.EqualTo(105.0));
             Assert.That(MemoryLevels.LimitOf(10, true), Is.LessThan(105.0));
-            Assert.That(MemoryLevels.LimitOf(99, true), Is.EqualTo(60.0));
-            Assert.That(MemoryLevels.SizeOf(5).Cards, Is.EqualTo(30));
-            Assert.That(MemoryLevels.SizeOf(6).Cards, Is.EqualTo(12));
-            Assert.That(MemoryLevels.SizeOf(99).Cards, Is.EqualTo(30));
+            Assert.That(MemoryLevels.LimitOf(16, true), Is.EqualTo(60.0));
+            Assert.That(MemoryLevels.LimitOf(17, true), Is.EqualTo(59.0));
+            Assert.That(MemoryLevels.LimitOf(99, true), Is.EqualTo(36.0));
+            Assert.That(MemoryLevels.SizeOf(5, true).Cards, Is.EqualTo(30));
+            Assert.That(MemoryLevels.SizeOf(6, true).Cards, Is.EqualTo(12), "the clock is new, so the board is easier");
+            Assert.That(MemoryLevels.SizeOf(99, true).Cards, Is.EqualTo(30));
 
             MemoryGame game = new MemoryGame(6, true, 6);
             game.Touch(0);
@@ -125,6 +127,17 @@ namespace Berneox.Memory.Tests
             Assert.That(game.Phase, Is.EqualTo(MemoryPhase.TimeUp));
             Assert.That(game.Touch(1), Is.False);
             Assert.That(game.Result.won, Is.False);
+        }
+
+        [Test]
+        public void NoLevelIsEasierThanTheOneBefore()
+        {
+            for (int level = 2; level <= 60; level++)
+            {
+                Assert.That(MemoryLevels.SizeOf(level, false).Cards, Is.GreaterThanOrEqualTo(MemoryLevels.SizeOf(level - 1, false).Cards), "level " + level);
+                // With the clock the large board comes back in the ninth level, and from there it only gets shorter.
+                if (level > 9 && level <= 40) Assert.That(MemoryLevels.LimitOf(level, true), Is.LessThan(MemoryLevels.LimitOf(level - 1, true)), "level " + level);
+            }
         }
 
         [Test]

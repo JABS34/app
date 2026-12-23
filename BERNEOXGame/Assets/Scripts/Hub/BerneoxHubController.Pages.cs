@@ -377,6 +377,8 @@ public sealed partial class BerneoxHubController
             PlayerProgress.Delete();
             records = PlayerProgress.Load();
             daily = PlayerProgress.RefreshDaily(records, out dailyJustDone);
+            // The pass begins to count from here. Otherwise the next game would only fill the hole.
+            BerneoxPass.Refresh(records, daily);
         }
         confirmingReset = !confirmingReset;
         Rebuild();

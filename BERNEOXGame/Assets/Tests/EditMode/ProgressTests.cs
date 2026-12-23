@@ -139,6 +139,35 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
+        public void SettingTheClockBackDoesNotPayTheSameDayAgain()
+        {
+            PlayerRecords records = new PlayerRecords();
+            DailyState daily = new DailyState();
+            daily.Refresh(2548, records, g => g == "choices");
+            for (int i = 0; i < 10; i++)
+            {
+                records.Choices.rounds += 2;
+                daily.Refresh(2548, records, g => g == "choices");
+                daily.Refresh(2548 - i % 8, records, g => g == "choices");
+            }
+            Assert.That((daily.completed, daily.day), Is.EqualTo((1, 2548)));
+            daily.Refresh(2549, records, g => g == "choices");
+            Assert.That(daily.done, Is.False, "tomorrow there is another one");
+            // It had been set years ahead by mistake: nobody waits for years.
+            daily.Refresh(9000, records, g => g == "choices");
+            daily.Refresh(2550, records, g => g == "choices");
+            Assert.That(daily.day, Is.EqualTo(2550));
+        }
+
+        [Test]
+        public void ADamagedCountOfChallengesDoesNotFillTheStartScreen()
+        {
+            DailyState daily = new DailyState { completed = int.MaxValue };
+            daily.Check();
+            Assert.That(daily.completed, Is.EqualTo(10_000));
+        }
+
+        [Test]
         public void DaysAreCountedFromTheCalendar()
         {
             Assert.That(DailyChallenges.DayNumber(new DateTime(2020, 1, 1, 23, 59, 0)), Is.EqualTo(0));

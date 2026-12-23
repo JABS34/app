@@ -28,6 +28,15 @@ const glow = (x, y, r, color, alpha = 0.9) => ({ glow: [x, y, r], color, alpha }
 const INK = '#23150f';
 const flame = 'M68 6c4 26 38 38 38 72 0 25-19 42-42 42S22 103 22 78c0-17 10-27 18-40 2 10 6 15 13 17 2-17 3-34 15-49z';
 const flameHeart = 'M65 66c-4 14-19 18-19 33 0 11 8 19 18 19s18-8 18-19c0-11-12-15-17-33z';
+/** The same shape, smaller and somewhere else. Only for paths of lines and curves. */
+const small = (d, k, x, y) => {
+  let command = '', turn = 0;
+  return d.replace(/[a-zA-Z]|-?\d*\.?\d+/g, word => {
+    if (/[a-zA-Z]/.test(word)) { command = word; turn = 0; return word; }
+    const moved = word * k + (command === command.toUpperCase() ? turn % 2 ? y : x : 0);
+    return (turn++ ? ' ' : '') + moved.toFixed(2);
+  });
+};
 const bolt = 'M76 5L22 71h33l-11 52 60-71H70z';
 const crescent = 'M84 10a55 55 0 1 0 34 76A47 47 0 0 1 84 10z';
 const leaf = 'M116 10C60 6 14 30 14 76c0 12 4 20 9 26 5 6 13 9 22 9 46 3 79-40 71-101z';
@@ -119,6 +128,13 @@ const pictures = {
   crown: { parts: [part('M8 36c0-6 7-8 11-4l21 20 18-34c3-6 9-6 12 0l18 34 21-20c4-4 11-2 11 4l-10 58H18z', '#ffe27a', '#e0861a'), part(box(16, 92, 96, 22, 7), '#ffcf52', '#c96a12'), part(circle(64, 74, 9), '#ff7a8e', '#b01e48', { thin: true }), part(circle(36, 78, 6), '#7ad0ff', '#1f6bb8', { thin: true }), part(circle(92, 78, 6), '#7ad0ff', '#1f6bb8', { thin: true }), mark(circle(40, 103, 4), '#fff', 0.8), mark(circle(64, 103, 4), '#fff', 0.8), mark(circle(88, 103, 4), '#fff', 0.8)] },
   back: { clear: true, parts: [stroke(box(6, 6, 116, 116, 12), '#c9b8ff', 3, 0.55), mark(circle(64, 64, 46), '#c9b8ff', 0.13), stroke(circle(64, 64, 46), '#c9b8ff', 2.500, 0.6), mark(star(64, 64, 44, 15, 8, -90), '#c9b8ff', 0.35), mark(star(64, 64, 34, 11, 4, -90), '#efe6ff', 0.95), mark(star(20, 20, 7, 2.600, 4), '#efe6ff', 0.8), mark(star(108, 20, 7, 2.600, 4), '#efe6ff', 0.8), mark(star(20, 108, 7, 2.600, 4), '#efe6ff', 0.8), mark(star(108, 108, 7, 2.600, 4), '#efe6ff', 0.8)] },
   cat: { parts: [part('M16 14c1-6 6-7 10-4l22 18c11-3 21-3 32 0l22-18c4-3 9-2 10 4 5 24 6 42 4 60-3 28-24 44-52 44S15 102 12 74c-2-18-1-36 4-60z', '#ff9f5a', '#c44f1e'), mark('M23 22l15 13c-7 3-12 8-15 14-2-9-2-18 0-27zM105 22L90 35c7 3 12 8 15 14 2-9 2-18 0-27z', '#ffd2b8', 0.9), mark('M58 28h12l-3 22h-6zM40 34l9 1 2 15zM88 34l-9 1-2 15z', '#8a2f0e', 0.65), part(circle(42, 68, 13), '#f6ffd9', '#a8d95a', { thin: true }), part(circle(86, 68, 13), '#f6ffd9', '#a8d95a', { thin: true }), mark(circle(42, 68, 4, 10), '#1d1208'), mark(circle(86, 68, 4, 10), '#1d1208'), mark('M56 84h16l-8 9z', '#7a1f2e'), stroke('M64 93c-2 8-12 8-14 3M64 93c2 8 12 8 14 3', '#7a2a0c', 3.500), stroke('M34 88L12 84M34 94l-20 5M94 88l22-4M94 94l20 5', '#fff3e0', 3, 0.85)] },
+
+  // ---- The pass and what it gives. The looks are drawn in white: the game gives them their colour --------
+  pass: { parts: [part('M64 4l49 17v41c0 32-19 52-49 63C34 114 15 94 15 62V21z', '#9a7bff', '#4527a8'), stroke('M64 15l39 14v33c0 25-14 41-39 51-25-10-39-26-39-51V29z', '#d9caff', 3, 0.55), part(small(flame, 0.58, 27, 27), '#ffd873', '#f0642a', { thin: true }), mark(small(flameHeart, 0.58, 27, 27), '#fff3c4')] },
+  look_keys: { parts: [part(box(6, 26, 36, 96, 9), '#ffffff', '#b4b4b4'), part(box(46, 6, 36, 96, 9), '#ffffff', '#b4b4b4'), part(box(86, 34, 36, 88, 9), '#ffffff', '#b4b4b4'), ...[[24, 102], [64, 82], [104, 102]].map(([x, y]) => mark(circle(x, y, 7), '#4a4a4a', 0.75)), ...[[13, 34], [53, 14], [93, 42]].map(([x, y]) => mark(box(x, y, 5, 44, 2.500), '#fff', 0.9))] },
+  look_cards: { parts: [{ ...part(box(20, 16, 62, 92, 11), '#dcdcdc', '#8f8f8f'), turn: [-12, 51, 62], group: [] }, { ...part(box(44, 18, 66, 96, 12), '#ffffff', '#b8b8b8'), turn: [7, 77, 66], group: [stroke(box(51, 25, 52, 82, 8), '#5a5a5a', 2.500, 0.55), mark(circle(77, 66, 21), '#5a5a5a', 0.28), mark(star(77, 66, 20, 7, 8), '#fff', 0.85), mark(star(60, 34, 5, 2, 4), '#fff', 0.8), mark(star(94, 98, 5, 2, 4), '#fff', 0.8)] }] },
+  look_jacket: { parts: [part('M34 24L8 50c-4 5-4 40-1 58 1 5 5 6 10 5l12-3 6-60z', '#e4e4e4', '#9c9c9c'), part('M94 24l26 26c4 5 4 40 1 58-1 5-5 6-10 5l-12-3-6-60z', '#e4e4e4', '#9c9c9c'), part('M46 10h36l18 14c3 24 3 60 0 92-1 6-4 8-9 8H37c-5 0-8-2-9-8-3-32-3-68 0-92z', '#ffffff', '#b2b2b2'), part('M46 10h36l-4 22-14 12-14-12z', '#8d8d8d', '#5c5c5c', { thin: true }), stroke('M64 44v80', '#4a4a4a', 4, 0.8), stroke('M38 88h16v18H38zM74 88h16v18H74z', '#4a4a4a', 3, 0.5), stroke('M29 114h70', '#4a4a4a', 4, 0.45), mark(box(36, 34, 6, 40, 3), '#fff', 0.85)] },
+  look_fire: { parts: [part(flame, '#c4c4c4', '#ffffff'), mark(flameHeart, '#fff', 0.95), mark('M40 58c-8 14-8 30 0 42-3-14-2-28 0-42z', '#fff', 0.6)] },
 
   // ---- Subjects of ¿Qué prefieres? ---------------------------------------------------------------
   topic_all: { parts: [part(circle(38, 38, 25), '#8fe6d3', '#2f8f8a'), part(box(72, 14, 44, 44, 11), '#ffc873', '#d9631f'), part('M38 72c3 0 5 1 7 5l19 34c3 6 0 10-6 10H18c-6 0-9-4-6-10l19-34c2-4 4-5 7-5z', '#ff8fa6', '#b01e58'), part(star(94, 95, 29, 13), '#ffe27a', '#e0861a')] },

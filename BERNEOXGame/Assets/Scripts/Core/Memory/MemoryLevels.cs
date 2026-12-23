@@ -27,8 +27,11 @@ namespace Berneox.Memory
         public const int Drawings = 15;
 
         private const double SecondsPerPair = 7.0;
-        private const double ShortestLimit = 60.0;
+        // It falls quickly to a minute and from there little by little, so that there is always a harder level.
+        private const double Minute = 60.0;
+        private const double ShortestLimit = 36.0;
         private const double LevelFactor = 0.92;
+        private const double SecondsPerLevel = 1.0;
         // The timed levels start again from an easier board, so that the clock is the only novelty.
         private const int EasiestTimedSize = 1;
 
@@ -42,11 +45,12 @@ namespace Berneox.Memory
             new MemorySize(2, 3), new MemorySize(3, 4), new MemorySize(4, 4), new MemorySize(4, 5), new MemorySize(5, 6)
         };
 
-        public static int SizeIndex(int level) => level < FirstTimedLevel
-            ? level - 1
+        /// <summary>Without a clock there is nothing new in the sixth level, so the board stays as large as it was.</summary>
+        public static int SizeIndex(int level, bool timed) => level < FirstTimedLevel || !timed
+            ? Math.Min(Sizes.Length, level) - 1
             : Math.Min(Sizes.Length - 1, EasiestTimedSize + level - FirstTimedLevel);
 
-        public static MemorySize SizeOf(int level) => Sizes[SizeIndex(level)];
+        public static MemorySize SizeOf(int level, bool timed) => Sizes[SizeIndex(level, timed)];
 
         /// <summary>Seconds that two different cards stay face up. Each level there is a little less to learn them.</summary>
         public static double LookOf(int level) => Math.Max(ShortestLook, LongestLook - LookStep * (level - 1));
@@ -59,9 +63,11 @@ namespace Berneox.Memory
         public static double? LimitOf(int level, bool timed)
         {
             if (!timed || level < FirstTimedLevel) return null;
-            double limit = SizeOf(level).Pairs * SecondsPerPair;
+            double limit = SizeOf(level, true).Pairs * SecondsPerPair;
             int lastNewSize = FirstTimedLevel + Sizes.Length - 1 - EasiestTimedSize;
-            return level <= lastNewSize ? limit : Math.Max(ShortestLimit, limit * Math.Pow(LevelFactor, level - lastNewSize));
+            if (level <= lastNewSize) return limit;
+            int toAMinute = (int)Math.Ceiling(Math.Log(Minute / limit) / Math.Log(LevelFactor)), more = level - lastNewSize;
+            return more < toAMinute ? limit * Math.Pow(LevelFactor, more) : Math.Max(ShortestLimit, Minute - SecondsPerLevel * (more - toAMinute));
         }
     }
 }
