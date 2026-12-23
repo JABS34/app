@@ -98,7 +98,7 @@ public sealed class SurvivalSounds : MonoBehaviour
         }
     }
 
-    /// <summary>Birds by day; crickets as soon as the evening falls.</summary>
+    /// <summary>A hollow wind by day; crickets, and what is under them, as soon as the evening falls.</summary>
     private void PlayCalm(bool hush = false)
     {
         hushed = hush;

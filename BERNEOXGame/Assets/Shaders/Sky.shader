@@ -98,7 +98,9 @@ Shader "BERNEOX/Sky"
                 half disc = (half)smoothstep(1.0 - _SunSize * 0.055, 1.0 - _SunSize * 0.045, facing);
                 half halo = (half)(pow(saturate(facing), 24.0) * 0.45 + pow(saturate(facing), 5.0) * 0.16) * _Halo;
                 color += _Sun.rgb * halo;
-                color = lerp(color, _Sun.rgb * 1.5h, disc);
+                // At night it is a moon, and it has its dark seas.
+                half seas = (half)(smoothstep(0.42, 0.68, Noise(way.xz * 34.0 + way.y * 21.0)) * _BerneoxFog.w);
+                color = lerp(color, _Sun.rgb * (1.5h - 0.62h * seas), disc);
 
                 float2 drift = way.xz / max(height + 0.12, 0.05) * 1.1 + _BerneoxWind.z * 0.006;
                 float puff = Noise(drift) * 0.62 + Noise(drift * 2.3 + 5.0) * 0.38;
@@ -114,7 +116,7 @@ Shader "BERNEOX/Sky"
                 float nearLine = 0.012 + sin(angle * 5.0 + 1.0) * 0.010 + (1.0 - saw) * 0.012 + (1.0 - tip) * 0.008;
                 color = lerp(color, _NearHills.rgb, 1.0h - (half)smoothstep(nearLine - 0.002, nearLine + 0.002, height));
                 color = lerp(color, _BerneoxFogColor.rgb, 1.0h - (half)smoothstep(-0.03, 0.03, height));
-                return half4(color, 1.0h);
+                return half4(BerneoxEdges(color, input.positionCS), 1.0h);
             }
             ENDHLSL
         }

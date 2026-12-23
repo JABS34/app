@@ -74,6 +74,29 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
+        public void TheSignsAreFoundFromTheTrailsAndNeverBlockThem()
+        {
+            Spot[] signs = ForestPlan.Furniture.Where(s => s.Model.StartsWith("Omen_") || s.Model == "Prop_Scarecrow").ToArray();
+            Assert.That(signs.Length, Is.GreaterThanOrEqualTo(14));
+            foreach (Spot sign in signs)
+            {
+                float trail = ForestPlan.DistanceToTrail(sign.X, sign.Z);
+                Assert.That(trail, Is.InRange(0.9f, 16f), $"{sign.Model} at {sign.X}, {sign.Z}");
+                Assert.That(ForestPlan.PlaceAt(sign.X, sign.Z), Is.Null, $"{sign.Model} at {sign.X}, {sign.Z}");
+                Assert.That(ForestPlan.IsWater(sign.X, sign.Z, 2f), Is.False);
+                foreach (Spot other in ForestPlan.Furniture)
+                    if (!other.Model.StartsWith("Plant_") && (other.X != sign.X || other.Z != sign.Z)) Assert.That(sign.DistanceTo(other.X, other.Z), Is.GreaterThan(2.4f), $"{sign.Model} and {other.Model}");
+            }
+        }
+
+        [Test]
+        public void MoreThanAThirdOfTheForestIsDead()
+        {
+            int dead = Plan.Trees.Count(t => t.Model.StartsWith("Tree_Bare") || t.Model.StartsWith("Tree_Twisted"));
+            Assert.That(dead / (float)Plan.Trees.Count, Is.InRange(0.33f, 0.7f));
+        }
+
+        [Test]
         public void ThereIsRoomToWalkBetweenTrees()
         {
             for (int i = 0; i < Plan.Trees.Count; i++)

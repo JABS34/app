@@ -3,24 +3,31 @@ using Berneox.Survival;
 using UnityEngine;
 
 /// <summary>
-/// The forest at night plays with whoever walks through it: eyes between the trees that go out when
-/// somebody comes near, twigs that break behind, lanterns that fail and a heart that is heard.
+/// The forest plays with whoever walks through it: eyes between the trees that go out when somebody
+/// comes near, steps that stop a moment after yours, scarecrows that have turned when you look again,
+/// lanterns that fail and a heart that is heard.
 /// None of it hurts, and nothing blinks for whoever asked for less motion.
 /// </summary>
 public sealed class ForestDread : MonoBehaviour
 {
     private const int Pairs = 5;
     private const float NearestEyes = 15f, FarthestEyes = 34f, ShyDistance = 12f;
-    private const float AloneDistance = 9f;
+    private const float AloneDistance = 9f, HouseDistance = 9f;
     private const float FailSeconds = 1.5f;
     private const float WeakHealth = 0.3f;
+    private const float StrideBehind = 1.9f, StopSeconds = 0.45f, BehindDistance = 3.2f;
+    private const float ScarecrowInterval = 0.3f, ScarecrowReach = 40f;
 
     private static readonly Color[] EyeColors = { BerneoxPalette.Hex(0xFFB03A), BerneoxPalette.Hex(0xFF7A2E), BerneoxPalette.Hex(0xE8F07A) };
 
     private readonly List<Vector3> hides = new List<Vector3>();
     private readonly Eyes[] eyes = new Eyes[Pairs];
     private Transform view;
-    private float nextEyes, nextNoise, nextFail, failedAt = -10f, nextBeat;
+    private float nextEyes, nextNoise = 12f, nextFail, failedAt = -10f, nextBeat, nextTurn;
+    private ForestPlaces places;
+    private Vector3 before, heading;
+    private float strode, still;
+    private int stepsBehind;
 
     /// <summary>What is left of the light of the lanterns: 1 most of the time.</summary>
     public static float LampPower { get; private set; } = 1f;
@@ -34,8 +41,10 @@ public sealed class ForestDread : MonoBehaviour
         Pulse = 0f;
     }
 
-    public void Build(IReadOnlyList<Spot> trees)
+    public void Build(IReadOnlyList<Spot> trees, ForestPlaces built)
     {
+        places = built;
+        nextNoise = Time.time + 12f;
         foreach (Spot tree in trees) hides.Add(new Vector3(tree.X, 0f, tree.Z));
     }
 
@@ -52,7 +61,36 @@ public sealed class ForestDread : MonoBehaviour
         UpdateEyes(player, night);
         UpdateLamps(night);
         UpdateHeart(session);
-        if (session.Player.IsAlive) UpdateNoises(session, player, night);
+        TurnScarecrows(player);
+        if (session.Player.IsAlive)
+        {
+            Follow(player);
+            UpdateNoises(session, player, night);
+        }
+    }
+
+    /// <summary>The lanterns fail now, unless they have just done it.</summary>
+    public void FailLamps()
+    {
+        if (Time.time < failedAt + FailSeconds * 3f) return;
+        nextFail = Time.time;
+    }
+
+    // ---- Scarecrows -----------------------------------------------------------------------------
+
+    /// <summary>They only move while nobody is looking.</summary>
+    private void TurnScarecrows(Vector3 player)
+    {
+        if (Time.time < nextTurn) return;
+        nextTurn = Time.time + ScarecrowInterval;
+        foreach (Transform figure in places.Scarecrows)
+        {
+            Vector3 way = player - figure.position;
+            way.y = 0f;
+            float distance = way.sqrMagnitude;
+            if (distance < 1f || distance > ScarecrowReach * ScarecrowReach || SceneryView.Sees(figure.position + Vector3.up, 2.2f)) continue;
+            figure.rotation = Quaternion.LookRotation(way);
+        }
     }
 
     // ---- Eyes -----------------------------------------------------------------------------------
@@ -137,23 +175,61 @@ public sealed class ForestDread : MonoBehaviour
         BerneoxSound.Play(Sfx.Heartbeat, 0.8f, 0.02f);
     }
 
+    /// <summary>Steps behind the survivor that sound with theirs, and one more when they stop.</summary>
+    private void Follow(Vector3 player)
+    {
+        Vector3 move = player - before;
+        move.y = 0f;
+        before = player;
+        if (stepsBehind == 0) return;
+        float length = move.magnitude;
+        if (length > 0.01f)
+        {
+            heading = move / length;
+            strode += length;
+            still = 0f;
+        }
+        else still += Time.deltaTime;
+        bool stopped = still > StopSeconds;
+        if (!stopped && strode < StrideBehind) return;
+        strode = 0f;
+        still = 0f;
+        stepsBehind = stopped ? 0 : stepsBehind - 1;
+        BerneoxSound.PlayAt(Sfx.Step, player - heading * BehindDistance, stopped ? 0.8f : 0.5f, 0.15f);
+    }
+
     private void UpdateNoises(SurvivalSession session, Vector3 player, float night)
     {
-        if (night < 0.3f)
-        {
-            nextNoise = Mathf.Max(nextNoise, Time.time + 2f);
-            return;
-        }
         if (Time.time < nextNoise) return;
-        nextNoise = Time.time + Random.Range(8f, 19f);
+        bool dark = night >= 0.3f;
+        nextNoise = Time.time + (dark ? Random.Range(8f, 18f) : Random.Range(13f, 28f));
         // With somebody close there is enough to listen to.
         foreach (PrototypeZombieEnemy zombie in session.Horde.ActiveZombies)
             if ((zombie.transform.position - player).sqrMagnitude < AloneDistance * AloneDistance) return;
-        Vector3 behind = -view.forward;
-        behind.y = 0f;
-        Vector3 place = player + Quaternion.Euler(0f, Random.Range(-50f, 50f), 0f) * behind.normalized * Random.Range(4f, 8f);
         float roll = Random.value;
-        BerneoxSound.PlayAt(roll < 0.55f ? Sfx.Twig : roll < 0.8f ? Sfx.Whisper : Sfx.CrawlerVoice, place, 0.7f, 0.12f);
+        // Behind the doors of the places there is still somebody.
+        Landmark near = ForestPlan.PlaceAt(player.x, player.z, HouseDistance);
+        if (near != null && roll < 0.5f)
+        {
+            BerneoxSound.PlayAt(roll < 0.25f ? Sfx.MusicBox : Sfx.Knock, new Vector3(near.Spot.X, 1.5f, near.Spot.Z), 0.75f, 0.04f);
+            return;
+        }
+        if (roll < 0.25f)
+        {
+            stepsBehind = Random.Range(4, 9);
+            strode = still = 0f;
+            heading = Flat(view.forward);
+            return;
+        }
+        Vector3 way = Quaternion.Euler(0f, Random.Range(-50f, 50f), 0f) * -Flat(view.forward);
+        if (roll < (dark ? 0.45f : 0.62f)) BerneoxSound.PlayAt(roll < 0.36f || dark ? Sfx.Howl : Sfx.Limb, player + way * Random.Range(17f, 24f), 1f, 0.1f);
+        else BerneoxSound.PlayAt(roll < 0.78f ? Sfx.Twig : roll < 0.92f || !dark ? Sfx.Whisper : Sfx.CrawlerVoice, player + way * Random.Range(4f, 8f), dark ? 0.7f : 0.5f, 0.12f);
+    }
+
+    private static Vector3 Flat(Vector3 way)
+    {
+        way.y = 0f;
+        return way.normalized;
     }
 
     private struct Eyes

@@ -126,6 +126,19 @@ class Stage:
         self.sun = Vector(TO_BLENDER @ np.array(self.globals["_BerneoxSunWay"][:3])) if "_BerneoxSunWay" in self.globals else None
 
     # -- materials ----------------------------------------------------------------------------
+    def withered(self, p, color):
+        """BerneoxWithered: the greens lose their life first."""
+        wither = self.globals.get("_BerneoxWither", (0, 0, 0, 0))
+        if not wither[3]:
+            return color
+        r, g, b = p.split(color)
+        plain = p.math("ADD", p.math("ADD", p.math("MULTIPLY", r, .3), p.math("MULTIPLY", g, .59)), p.math("MULTIPLY", b, .11))
+        green = p.math("DIVIDE", p.math("MULTIPLY", p.math("SUBTRACT", g, p.math("MAXIMUM", r, b)), 4), p.math("MAXIMUM", g, .04), clamp=True)
+        grey = p.nodes.new("ShaderNodeCombineColor")
+        for socket, tint in zip(grey.inputs[:3], wither):
+            p.links.new(p.math("MULTIPLY", plain, tint), socket)
+        return p.mix(p.math("MULTIPLY", p.math("ADD", .32, p.math("MULTIPLY", green, .68)), wither[3]), color, grey.outputs[0])
+
     def finish(self, material, surface, shine=None, strength=0):
         """BerneoxHaze over what a material already does. What shines goes through part of the haze."""
         output = next(n for n in material.node_tree.nodes if n.type == "OUTPUT_MATERIAL")
@@ -137,6 +150,16 @@ class Stage:
         camera, ray, where = p.nodes.new("ShaderNodeCameraData"), p.nodes.new("ShaderNodeLightPath"), p.nodes.new("ShaderNodeNewGeometry")
         amount = p.math("MINIMUM", p.math("MULTIPLY", p.math("SUBTRACT", camera.outputs["View Distance"], start), slope, clamp=True), most)
         amount = p.math("MULTIPLY", p.math("MULTIPLY", amount, amount), p.math("SUBTRACT", 3, p.math("MULTIPLY", amount, 2)))
+        high, thick, begin, _ = self.globals.get("_BerneoxMist", (0, 0, 0, 0))
+        if thick:
+            phase, spot = self.globals["_BerneoxWind"][2], p.nodes.new("ShaderNodeSeparateXYZ")
+            p.links.new(where.outputs["Position"], spot.inputs[0])
+            x, z, y = spot.outputs
+            waves = [p.math("SINE", p.math("ADD", p.math("ADD", p.math("MULTIPLY", a, j), p.math("MULTIPLY", c, k)), phase * m)) for a, j, c, k, m in ((x, .27, z, .11, .23), (z, .31, x, -.13, -.17))]
+            low = p.math("SUBTRACT", 1, p.math("DIVIDE", y, high), clamp=True)
+            mist = p.math("MULTIPLY", p.math("MULTIPLY", low, low), p.math("MULTIPLY", p.math("SUBTRACT", camera.outputs["View Distance"], begin), .09, clamp=True))
+            mist = p.math("MULTIPLY", mist, p.math("MULTIPLY", thick, p.math("ADD", .72, p.math("MULTIPLY", .14, p.math("ADD", *waves)))))
+            amount = p.math("SUBTRACT", 1, p.math("MULTIPLY", p.math("SUBTRACT", 1, amount), p.math("SUBTRACT", 1, mist)))
         dot = p.nodes.new("ShaderNodeVectorMath")
         dot.operation = "DOT_PRODUCT"
         p.links.new(where.outputs["Incoming"], dot.inputs[0])
@@ -171,7 +194,7 @@ class Stage:
         shader.inputs["Specular IOR Level"].default_value = 0
         p = Paint(material)
         if name == "Ground":
-            p.links.new(self.ground(p), shader.inputs["Base Color"])
+            p.links.new(self.withered(p, self.ground(p)), shader.inputs["Base Color"])
         elif name == "Water":
             self.finish(material, self.water(p, shader))
             return material
@@ -380,6 +403,9 @@ class Stage:
         night = self.globals.get("_BerneoxFog", (0, 0, 0, 1))[3]
         nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 2.2 * (.45 + .55 * night)
         glowing = nodes["Principled BSDF"].inputs["Emission Color"].links
+        base = nodes["Principled BSDF"].inputs["Base Color"]
+        p = Paint(self.atlas)
+        p.links.new(self.withered(p, base.links[0].from_socket), base)
         self.finish(self.atlas, nodes["Principled BSDF"].outputs[0], glowing[0].from_socket if glowing else None, 2.6 * .55 * night * night)
         for info in data["meshes"]:
             parts = data["shapes"].get(info["shape"], {}).get("parts")
@@ -471,7 +497,8 @@ class Stage:
         disc = smooth(1 - info["_SunSize"] * .055, 1 - info["_SunSize"] * .045, facing)
         halo = (facing ** 24 * .45 + facing ** 5 * .16) * info["_Halo"]
         color = color + c["_Sun"] * halo[..., None]
-        color = lerp(color, c["_Sun"] * 1.5, disc)
+        seas = smooth(.42, .68, noise(x * 34 + height * 21, z * 34 + height * 21)) * self.globals.get("_BerneoxFog", (0, 0, 0, 0))[3]
+        color = lerp(color, c["_Sun"] * (1.5 - .62 * seas)[..., None], disc)
         under, drift = np.maximum(height + .12, .05), self.globals["_BerneoxWind"][2] * .006
         a, b = x / under * 1.1 + drift, z / under * 1.1 + drift
         puff = noise(a, b) * .62 + noise(a * 2.3 + 5, b * 2.3 + 5) * .38
@@ -541,6 +568,27 @@ class Stage:
         scene.cycles.use_denoising = True
         scene.render.filepath = path
         bpy.ops.render.render(write_still=True)
+        self.edges(path)
+
+
+    def edges(self, path):
+        """BerneoxEdges, over the finished picture. It works on light, and the file keeps its root."""
+        dark = self.globals.get("_BerneoxMist", (0, 0, 0, 0))[3]
+        if not dark:
+            return
+        image = bpy.data.images.load(path)
+        image.colorspace_settings.name = "Non-Color"
+        wide, tall = image.size
+        pixels = np.empty(wide * tall * 4, dtype=np.float32)
+        image.pixels.foreach_get(pixels)
+        pixels = pixels.reshape(tall, wide, 4)
+        v, u = np.mgrid[0:tall, 0:wide]
+        from_middle = ((u + .5) / wide - .5) ** 2 + ((v + .5) / tall - .5) ** 2
+        pixels[..., :3] *= ((1 - dark * np.clip(from_middle * 2.6 - .3, 0, 1)) ** (1 / 2.2))[..., None]
+        image.pixels.foreach_set(pixels.ravel())
+        image.filepath_raw = path
+        image.file_format = "PNG"
+        image.save()
 
 
 def shape_is_ground(points):

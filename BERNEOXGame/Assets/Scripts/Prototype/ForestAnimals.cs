@@ -19,7 +19,7 @@ public sealed class ForestAnimals : MonoBehaviour
     private static readonly Kind Fox = new Kind { Model = "Animal_Fox", Count = 3, Walk = 1.2f, Run = 6.4f, Alarm = 7f, WalkClip = 1f, RunClip = 5f };
     private static readonly Kind Rabbit = new Kind { Model = "Animal_Rabbit", Count = 7, Walk = 0.9f, Run = 5.6f, Alarm = 5f, WalkClip = 0.9f, RunClip = 4.5f };
     private static readonly Kind Owl = new Kind { Model = "Animal_Owl", Count = 3, Run = 5.5f, Alarm = 4.5f, IsBird = true };
-    private static readonly Kind Crow = new Kind { Model = "Animal_Crow", Count = 5, Run = 6.5f, Alarm = 7f, IsBird = true };
+    private static readonly Kind Crow = new Kind { Model = "Animal_Crow", Count = 8, Run = 6.5f, Alarm = 7f, IsBird = true };
 
     private readonly List<Animal> animals = new List<Animal>();
     private readonly HashSet<int> takenPerches = new HashSet<int>();
@@ -157,6 +157,7 @@ public sealed class ForestAnimals : MonoBehaviour
             animal.Until = Time.time + 4.5f;
             animal.Heading = (offset.normalized + Vector3.up * 0.45f + new Vector3(Random.Range(-0.5f, 0.5f), 0f, Random.Range(-0.5f, 0.5f))).normalized;
             BerneoxSound.PlayAt(Sfx.Rustle, animal.Body.position, 0.45f, 0.25f);
+            if (animal.Kind == Crow) BerneoxSound.PlayAt(Sfx.Caw, animal.Body.position, 0.6f, 0.12f);
         }
         if (Time.time >= animal.Until || height > 26f) { SendAway(animal); return; }
         Show(animal, "Run", 1f);

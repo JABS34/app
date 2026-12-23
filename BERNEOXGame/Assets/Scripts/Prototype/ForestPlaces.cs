@@ -16,10 +16,13 @@ public sealed class ForestPlaces : MonoBehaviour
     private const float ThinPost = 0.7f;
     private const float BodyMargin = 0.45f;
     private const float SailSpeed = 14f, SailReach = 9f;
+    // The swing goes on alone and stops when somebody comes to see who is on it.
+    private const float SwingAngle = 17f, SwingPace = 1.75f, SwingHush = 7f, SwingHeard = 20f;
 
     private readonly List<Vector3> perches = new List<Vector3>();
     private readonly List<Vector3> chimneys = new List<Vector3>();
     private readonly List<SearchSpot> searches = new List<SearchSpot>();
+    private readonly List<Transform> scarecrows = new List<Transform>();
     private readonly HashSet<Landmark> found = new HashSet<Landmark>();
     private SurvivalWorld world;
     private PlaceBook book;
@@ -28,11 +31,14 @@ public sealed class ForestPlaces : MonoBehaviour
     private SceneryView view;
     private Transform sails;
     private Transform flame;
-    private float nextCheck;
+    private Transform swing;
+    private float nextCheck, swingLevel, swingPhase;
 
     public IReadOnlyList<Vector3> Perches => perches;
     public IReadOnlyList<Vector3> Chimneys => chimneys;
     public IReadOnlyList<SearchSpot> Searches => searches;
+    /// <summary>Those that are already in their place.</summary>
+    public IReadOnlyList<Transform> Scarecrows => scarecrows;
     public int FoundCount => found.Count;
     public bool IsFound(Landmark place) => found.Contains(place);
 
@@ -94,12 +100,28 @@ public sealed class ForestPlaces : MonoBehaviour
             }
         }
         SurvivalSession session = SurvivalSession.Current;
-        if (session == null || time < nextCheck) return;
-        nextCheck = time + FoundInterval;
+        if (session == null) return;
         Vector3 position = session.Player.transform.position;
+        if (swing != null && !BerneoxPreferences.ReducedMotion) Rock(position);
+        if (time < nextCheck) return;
+        nextCheck = time + FoundInterval;
         Landmark place = ForestPlan.PlaceAt(position.x, position.z, FoundMargin);
         if (place == null || !found.Add(place)) return;
         PlaceFound?.Invoke(place);
+    }
+
+    private void Rock(Vector3 player)
+    {
+        Vector3 offset = swing.position - player;
+        offset.y = 0f;
+        float distance = offset.magnitude;
+        swingLevel = Mathf.MoveTowards(swingLevel, distance < SwingHush ? 0f : 1f, Time.deltaTime * 0.3f);
+        float before = swingPhase;
+        swingPhase += Time.deltaTime * SwingPace;
+        // The branch complains each time it takes the weight that is not there.
+        if (distance < SwingHeard && swingLevel > 0.2f && Mathf.FloorToInt(before / Mathf.PI) != Mathf.FloorToInt(swingPhase / Mathf.PI))
+            BerneoxSound.PlayAt(Sfx.Creak, swing.position, 0.4f * swingLevel, 0.06f);
+        if (SceneryView.Sees(swing.position, 3f)) swing.localRotation = Quaternion.Euler(Mathf.Sin(swingPhase) * SwingAngle * swingLevel, 0f, 0f);
     }
 
     private void OnHordeCleared(int round)
@@ -130,6 +152,7 @@ public sealed class ForestPlaces : MonoBehaviour
             return;
         }
         if (spot.Model.StartsWith("Tree_", StringComparison.Ordinal)) { view.AddTree(model.transform); return; }
+        if (spot.Model == "Prop_Scarecrow") scarecrows.Add(model.transform);
         foreach (Renderer part in model.GetComponentsInChildren<Renderer>(true))
         {
             if (place == null) SceneryView.MarkIfSmall(part);
@@ -164,6 +187,14 @@ public sealed class ForestPlaces : MonoBehaviour
                     if (model == null || !BerneoxModels.TrySpawn("Place_Windmill_Sails", model, out GameObject blades)) return;
                     sails = blades.transform;
                     sails.localPosition = mark.Position;
+                });
+                break;
+            case "swing":
+                world.Later(spot.X, spot.Z, () =>
+                {
+                    if (model == null || !BerneoxModels.TrySpawn("Omen_Swing_Seat", model, out GameObject seat)) return;
+                    swing = seat.transform;
+                    swing.localPosition = mark.Position;
                 });
                 break;
             case "search":

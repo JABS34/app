@@ -5,6 +5,7 @@ player can find the way by looking. Metres, Z up, and the front looks at -Y.
 import math
 from mathutils import Vector
 from nature import GREEN, around, cluster
+from omens import OMENS
 
 TAU = 2 * math.pi
 
@@ -1287,3 +1288,4 @@ PLACES = {
     "Prop_Tent_B": lambda b, r: tent(b, r, "paint_teal", "canvas_dark"), "Prop_Signpost": signpost, "Prop_Lamppost": lamppost, "Prop_Scarecrow": scarecrow,
     "Prop_Cart": cart, "Prop_Supplies": supplies, "Prop_Fence": fence_piece, "Prop_HayBale": hay_bale,
 }
+PLACES.update(OMENS)

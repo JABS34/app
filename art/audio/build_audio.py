@@ -17,6 +17,8 @@ OUT = os.path.normpath(os.path.join(HERE, "../../BERNEOXGame/Assets/Resources/BE
 RATE = 32000
 TAU = 2 * np.pi
 rng = np.random.default_rng(34)
+# What was added to an ambience that already existed has its own dice, so nothing made after it changes.
+dark = np.random.default_rng(13)
 
 
 # ---- Building blocks -------------------------------------------------------------------------
@@ -29,9 +31,9 @@ def decay(t, tau, attack=.002):
     return np.minimum(t / attack, 1) * np.exp(-t / tau)
 
 
-def noise(length, low, high, slope=0.0):
+def noise(length, low, high, slope=0.0, dice=None):
     """Noise between two frequencies. It is periodic, so it can loop. The slope is in dB per octave."""
-    spectrum = np.fft.rfft(rng.standard_normal(length))
+    spectrum = np.fft.rfft((dice or rng).standard_normal(length))
     f = np.maximum(np.fft.rfftfreq(length, 1 / RATE), 1)
     shape = 1 / (1 + (low / f) ** 6) / (1 + (f / high) ** 6) * (f / 1000) ** (slope / 6.02)
     out = np.fft.irfft(spectrum * shape, length)
@@ -112,13 +114,13 @@ def knock(f, seconds=.22, crack=.5):
     return wood * np.minimum(t / .001, 1) + crack * noise(len(t), 900, 6500) * decay(t, .012, .0005)
 
 
-def zombie(f, seconds, shape):
+def zombie(f, seconds, shape, dice=None):
     """A throat: a rough low pulse through three moving resonances, with breath."""
     t = span(seconds)
-    wobble = np.interp(t, np.linspace(0, seconds, 14), rng.uniform(.88, 1.12, 14))
+    wobble = np.interp(t, np.linspace(0, seconds, 14), (dice or rng).uniform(.88, 1.12, 14))
     pitch = f * wobble * np.interp(t, [0, seconds * .3, seconds], [.85, 1.12, .7])
     phase = np.cumsum(pitch) / RATE
-    source = (2 * (phase % 1) - 1) + .5 * (2 * (phase / 2 % 1) - 1) + .45 * noise(len(t), 200, 5000)
+    source = (2 * (phase % 1) - 1) + .5 * (2 * (phase / 2 % 1) - 1) + .45 * noise(len(t), 200, 5000, dice=dice)
     out = np.zeros(len(t))
     spectrum = np.fft.rfft(source)
     freq = np.fft.rfftfreq(len(t), 1 / RATE)
@@ -274,6 +276,54 @@ def undead():
         yield f"Whisper_{i}", (words + .35 * noise(len(t), 350, 1300) * (.4 + .6 * np.abs(np.sin(TAU * 2.1 * t + i)))) * np.interp(t, [0, .3, 1.1, 1.5], [0, 1, .8, 0])
 
 
+def far(signal, seconds, near=.2):
+    """The same sound at the other end of a valley: what arrives is mostly its echo among the trunks."""
+    t = span(seconds)
+    echo = noise(len(t), 180, 2600, -2, dark) * np.exp(-t / (seconds / 5)) * np.minimum(t / .04, 1)
+    size = len(signal) + len(t)
+    wet = np.fft.irfft(np.fft.rfft(signal, size) * np.fft.rfft(echo, size), size)
+    dry = np.concatenate([signal, np.zeros(len(t))])
+    return near * dry / np.abs(dry).max() + (1 - near) * wet / np.abs(wet).max()
+
+
+def wail(f, seconds, bends):
+    """Something that is neither a wolf nor a person."""
+    t = span(seconds)
+    pitch = f * np.interp(t / seconds, np.linspace(0, 1, len(bends)), bends) * (1 + .022 * np.sin(TAU * 5.3 * t) * np.interp(t / seconds, [0, .3, 1], [0, 1, 1.6]))
+    phase = np.cumsum(pitch) / RATE
+    source = sum(np.sin(TAU * phase * n) / n ** 1.2 for n in range(1, 9)) + .6 * sum(np.sin(TAU * phase * n * 1.028 + 1) / n ** 1.2 for n in range(1, 6)) + .25 * noise(len(t), 600, 4000, dice=dark)
+    return source * np.interp(t / seconds, [0, .16, .6, 1], [0, 1, .7, 0])
+
+
+def caw(f, count):
+    t = span(.3)
+    parts = [(k * .36, (1 - .12 * k) * zombie(f * (1 - .04 * k), .3, [([(1150, 220, 1), (1900, 320, .8), (3000, 500, .4)], ([0, 1], [1, .6]))], dark)) for k in range(count)]
+    return at(.36 * count + .02, *parts)
+
+
+def dread():
+    """What is heard in the forest when there is nobody. Made last for the same reason."""
+    yield "Howl_1", far(wail(196, 2.3, (.72, 1.0, 1.34, 1.3, 1.02, .8, .7)), 2.2)
+    yield "Howl_2", far(wail(262, 1.7, (1.0, 1.42, 1.5, 1.18, 1.3, .86)), 2.0)
+    # Somebody calls at a door that is not there.
+    yield "Knock_1", far(at(1.7, *[(k * .56, (.75 + .12 * k) * at(.4, (0, knock(168, .3, .5)), (0, .6 * thud(92, .2)))) for k in range(3)]), 1.1, .5)
+    # A music box that nobody has wound for years: it slows down and never reaches the end.
+    for i, tune in enumerate((("A5", "C6", "E6", "D#6", "C6", "B5", "G#5", "B5"), ("E6", "D#6", "E6", "C6", "A5", "F5", "E5"))):
+        parts, start = [], 0
+        for k, name in enumerate(tune):
+            f = note(name) * (1 + (.006, -.004, .009, -.011)[k % 4])
+            t = span(1.3)
+            parts.append((start, modes(t, [(f, 1, .34), (f * 2.004, .3, .2), (f * 5.3, .16, .05)]) * np.minimum(t / .0015, 1) + .06 * noise(len(t), 2500, 8000, dice=dark) * decay(t, .008, .0005)))
+            start += .24 * 1.17 ** k
+        yield f"MusicBox_{i + 1}", far(at(start + 1.2, *parts), 1.2, .6)
+    # A bow on slack strings, for the moment in which it is seen.
+    t = span(2.8)
+    strings = sum(np.sin(TAU * np.cumsum(f * (1 + .004 * np.sin(TAU * (3 + k) * t + k))) / RATE * n + k) / n ** .9 for k, f in enumerate((110, 116.9, 155.2, 220.6, 233.4)) for n in range(1, 9))
+    yield "Sting_1", at(3.0, (0, strings / np.abs(strings).max() * np.interp(t, [0, .9, 1.25, 2.8], [0, .5, 1, 0]) ** 1.4 * (.8 + .2 * np.sin(TAU * 11 * t))), (0, .3 * noise(len(t), 1800, 5200, dice=dark) * np.interp(t, [0, 1.2, 1.5, 2.8], [0, 1, .3, 0]) ** 2), (1.18, .8 * thud(52, .8)))
+    for i, f in enumerate((370, 420)):
+        yield f"Caw_{i + 1}", caw(f, 3 - i)
+
+
 # ---- Loops -----------------------------------------------------------------------------------
 
 def passages():
@@ -374,34 +424,44 @@ def night():
     for start, f, length in ((7.0, 392, .28), (7.45, 370, .8), (17.6, 330, .26), (18.0, 311, .75)):
         p = span(length)
         ring(out, start, .07 * np.sin(TAU * f * p + .25 * np.sin(TAU * 5 * p)) * np.sin(np.pi * p / length) ** .7)
+    # Under everything, a chord that is never quite in tune, and something that answers from the other valley.
+    for k, (f, level) in enumerate(((55, .10), (82.5, .06), (110, .05), (116.625, .035), (330, .012), (349.625, .009))):
+        out += level * np.sin(TAU * f * t + k) * (.6 + .4 * np.sin(TAU * t * (k % 3 + 1) / seconds + k))
+    out += .10 * hollow(t, gusts)
+    ring(out, 12.4, .13 * far(wail(176, 2.1, (.8, 1.1, 1.28, 1.1, .82)), 2.6, .05))
     return out
 
 
+def hollow(t, gusts):
+    """Wind that whistles in an empty trunk: two narrow bands that come and go. It loops."""
+    out = np.zeros(len(t))
+    for low, high, turn in ((420, 470, 0), (610, 680, 2.1), (860, 930, 4.0)):
+        band = noise(len(t), low, high, dice=dark)
+        out += band * np.clip(gusts + .35 * np.sin(TAU * t * 3 / t[-1] + turn) - .35, 0, 1) ** 1.6
+    return out / np.abs(out).max()
+
+
 def day():
-    """Leaves in a light wind and four kinds of birds that answer each other."""
+    """The forest where no bird sings: a hollow wind, old wood that complains and crows far away."""
+    # The day that this forest had before used these throws of the dice. What is made later must not notice.
+    rng.standard_normal(1844800)
+    later = rng.bit_generator.state
     seconds = 28
     t = span(seconds)
     gusts = .5 + .3 * np.sin(TAU * t / 14 + .4) + .2 * np.sin(TAU * t / 7 + 2)
-    out = .3 * noise(len(t), 90, 800, -5) * gusts + .1 * noise(len(t), 1800, 7000, -3) * (.35 + gusts ** 2)
-
-    def chirp(start, low, high, length, level, turns=0.0):
-        p = span(length)
-        x = p / length
-        f = low + (high - low) * np.sin(np.pi * x) + turns * np.sin(TAU * 26 * p)
-        ring(out, start, level * np.sin(TAU * np.cumsum(f) / RATE) * np.sin(np.pi * x) ** 1.4)
-
-    for start, base, level in ((1.2, 3100, .1), (6.4, 3300, .06), (12.1, 3050, .11), (19.0, 3200, .07), (24.3, 3100, .1)):
-        for k, (step, length) in enumerate(((0, .11), (.17, .09), (.31, .16), (.52, .08), (.63, .22))):
-            chirp(start + step, base + 160 * (k % 3), base + 900 - 120 * k, length, level)
-    for start, level in ((4.0, .07), (15.2, .05), (21.6, .07)):
-        for k in range(9):
-            chirp(start + k * .075, 4300, 5000 - 60 * k, .05, level * (1 - k * .07))
-    for start, level in ((8.8, .09), (9.75, .09), (17.4, .06), (18.35, .06), (26.2, .08)):
-        chirp(start, 1950, 2150, .3, level, 40)
-        chirp(start + .38, 1580, 1660, .42, level, 25)
-    for start in (2.9, 13.6, 23.0):       # a woodpecker, far away
-        for k in range(11):
-            ring(out, start + k * .052, .035 * (1 - abs(k - 4) * .08) * knock(870, .05, .4))
+    out = .5 * noise(len(t), 90, 800, -5, dark) * gusts + .05 * noise(len(t), 1600, 6000, -3, dark) * (.3 + gusts ** 2) + .16 * hollow(t, gusts)
+    for k, (f, level) in enumerate(((61.75, .06), (92.5, .04), (123.5, .03), (130.75, .02))):
+        out += level * np.sin(TAU * f * t + k) * (.55 + .45 * np.sin(TAU * t * (k % 3 + 1) / seconds + k))
+    for start, f, count, level in ((3.1, 390, 3, .16), (4.9, 360, 2, .10), (15.8, 410, 2, .12), (23.6, 380, 3, .08)):
+        ring(out, start, level * far(caw(f, count), 1.6, .12))
+    for start, level in ((8.4, .12), (19.7, .15)):
+        p = span(1.5)
+        slips = np.diff(np.floor(np.cumsum(np.interp(p, [0, .5, 1.1, 1.5], [14, 30, 44, 18])) / RATE), prepend=0)
+        grain = modes(span(.05), [(240, 1, .016), (455, .7, .011), (760, .4, .007)])
+        ring(out, start, level * far(np.convolve(slips * (.6 + .4 * dark.random(len(p))), grain)[:len(p)], 1.0, .4))
+    for k in range(3):                    # an axe, or somebody who calls
+        ring(out, 12.2 + k * .8, .07 * far(knock(190, .25, .4), 1.4, .15))
+    rng.bit_generator.state = later
     return out
 
 
@@ -444,6 +504,7 @@ def main():
     made += [(name, write(name, finish(signal), .8), False) for name, signal in undead()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in passages()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in piano()]
+    made += [(name, write(name, finish(signal), .8), False) for name, signal in dread()]
     print(len(made), "files,", round(sum(len(s) for _, s, _ in made) * 2 / 1e6, 1), "MB in", OUT)
     if not check:
         return

@@ -33,12 +33,13 @@ Actualizado: 2026-12-23
 | Pared, pared con hueco, puerta, techo y barricada, con vista previa, giro y ajuste a la cuadrícula | Simulado y con pruebas |
 | Hordas con ocho clases de zombi (caminante, arrastrado, corredor, hinchado, armado, caído, gritón y bruto) y un jefe cada cinco, golpes en tres tiempos y esquiva | Simulado y con pruebas |
 | Caminante, bruto y armado pierden brazos, piernas o la cabeza, sin sangre, y eso cambia cómo pelean | Simulado y con pruebas |
-| Noche de miedo: niebla cerrada, ojos entre los árboles, faroles que fallan, silencio antes de la horda, susurros y latidos | Simulado |
+| Bosque de miedo: árboles muertos, colores marchitos, niebla baja, el Acechador, señales junto a los senderos, espantapájaros que se giran, pasos detrás, aullidos y caja de música | Simulado; **nadie ha oído los sonidos** |
+| Noche de miedo: niebla cerrada, luna enorme, ojos entre los árboles, faroles que fallan, silencio antes de la horda, susurros y latidos | Simulado |
 | 3 minutos entre el final de una y el inicio de la siguiente | Simulado y con pruebas |
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
 | Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
 | COINS, Firebase, anuncios y compras | No implementados |
-| 56 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
+| 61 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
 | Piano, con 12 canciones clásicas que se tocan con los dedos, dos ritmos, estrellas, coronas y récords | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords | Simulado y con pruebas |
 | Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
@@ -46,10 +47,11 @@ Actualizado: 2026-12-23
 
 ## Comprobaciones del 23 de diciembre
 
-- Pruebas de reglas: 151 de 151.
+- Pruebas de reglas: 153 de 153.
 - Compilación de los scripts del juego y del Editor: sin errores.
 - Sombreadores: `tools/shaders/check.py` los lee sin errores con un sustituto propio de las bibliotecas de Unity. **No equivale a compilarlos**: un error que solo vea Unity detendría la compilación para Android.
 - Recorrido simulado (sesión `tour`): se llega a los 17 lugares, pasan todas las horas del día y el jefe avisa antes de golpear.
+- Sustos del bosque (sesión `dread`, seis semillas): el Acechador viene, se queda lejos y se va; el columpio se para; los espantapájaros no se mueven si los miran.
 - Visita completa simulada (inicio, partida, refugio, derrota, resultados, reinicio y vuelta): sin fallos.
 - Cada clase de zombi frente al jugador (sesión `zombies`): hace lo que dice su descripción.
 - Inicio simulado: apertura, cinco rincones deslizando y tocando, reto, medallas, ajustes y borrado de récords, en pantallas larga, corta y de tableta y en los dos temas: sin fallos.

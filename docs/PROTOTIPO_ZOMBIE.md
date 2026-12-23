@@ -21,7 +21,12 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 - 17 lugares con nombre, todos con una estructura distinta: cabaña, granero, granja, molino, pozo, capilla, cementerio, tienda de carretera, autobús, torre de vigilancia, casa del árbol, caravana, invernadero, ruinas, mina, muelle y torre de agua. Un sendero lleva a cada uno.
 - Cada lugar se puede registrar una vez por ronda. Según el sitio da comida, chatarra, fibra, madera, piedra o flechas. El granero, la torre de vigilancia y la mina guardan además un hacha, un arco y un martillo la primera vez.
 - Los árboles, la hierba y los arbustos se mecen con el viento. Hay ciervos, zorros, conejos, cuervos y búhos, que huyen si te acercas.
-- De noche la niebla se cierra, algunos faroles fallan y hay ojos entre los árboles que se apagan si te acercas. Nueve segundos antes de la horda el bosque se queda en silencio. Con poca vida se oyen latidos.
+- El bosque está muerto en gran parte: árboles retorcidos con ramas como garras, zarzas, colores marchitos, niebla baja que se arrastra por el suelo y bordes oscuros. De día solo hay una luz gris; el atardecer es rojo sangre y de noche sale una luna enorme.
+- **El Acechador**, una figura muy alta con cráneo de ciervo, mira desde entre los árboles. Nunca se acerca ni hace daño: se deshace si caminas hacia él, si lo miras demasiado o si apartas la vista. No aparece con zombis cerca.
+- Junto a los senderos hay señales: figuras de palos colgadas, estacas con cráneos, tumbas solas, círculos de velas y un columpio que se mueve sin nadie y se para cuando te acercas. Los espantapájaros solo se giran cuando no los miras.
+- A veces unos pasos suenan detrás de los tuyos y dan uno más cuando te paras. También se oyen aullidos lejanos, golpes en una puerta, una caja de música cerca de las casas y cuervos.
+- De noche algunos faroles fallan y hay ojos entre los árboles que se apagan si te acercas. Nueve segundos antes de la horda el bosque se queda en silencio. Con poca vida se oyen latidos.
+- Todo esto solo asusta: no cambia la dificultad ni lo que se recoge, no hay sangre, y con «Movimiento reducido» nada parpadea ni se balancea.
 - La hora sigue a la ronda: día durante la preparación, atardecer en los últimos 26 s, noche con la horda y amanecer al superarla.
 - El mapa pequeño muestra senderos, lugares descubiertos, la hoguera y los zombis.
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -12,7 +13,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|bones|tour|piano|memory|trivia|choices|soak|load|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|bones|tour|dread|piano|memory|trivia|choices|soak|load|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -51,6 +52,7 @@ namespace Berneox.Playtest
                 else if (session == "moves") Moves();
                 else if (session == "damage") Damage();
                 else if (session == "tour") Tour();
+                else if (session == "dread") Dread();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else if (session == "soak") Soak();
                 else if (session == "load") Weigh();
@@ -680,7 +682,10 @@ namespace Berneox.Playtest
             Shoot("piano_9_coronas");
             // The same finger on a lane with nothing: it ends.
             FallingKey next = game.Next();
-            int empty = Enumerable.Range(0, PianoGame.Lanes).First(l => game.Falling.All(k => k.Lane != l || k.Start > game.Place + 2.2 || k.End < game.Place - 0.8));
+            // The mistake is a touch where there is nothing, and that is not so at every moment.
+            bool Empty(int lane) => game.Falling.All(k => k.Lane != lane || k.Start > game.Place + 2.2 || k.End < game.Place - 0.8);
+            Perform(game, hand, () => Enumerable.Range(0, PianoGame.Lanes).Any(Empty));
+            int empty = Enumerable.Range(0, PianoGame.Lanes).First(Empty);
             Finger(empty, 0.9);
             Expect(game.Phase == PianoPhase.Finished, "en Normal, tocar donde no hay tecla acaba la partida");
             Shoot("piano_10_fallo");
@@ -1220,6 +1225,116 @@ namespace Berneox.Playtest
             player.Wait(0.5f); Shoot("tour_jefe_avisa");
             player.Tap("Dodge"); player.Wait(0.1f); Shoot("tour_jefe_esquivar");
             player.Wait(1f); Shoot("tour_jefe_golpe");
+        }
+
+        /// <summary>What frightens: the signs beside the trails, the scarecrows that turn, the swing, and who looks from the trees.</summary>
+        private static void Dread()
+        {
+            Enter();
+            SurvivalSession s = SurvivalSession.Current;
+            PrototypeFollowCamera follow = Camera.main.GetComponent<PrototypeFollowCamera>();
+            bool Until(Func<bool> done, float limit) { for (float t = 0f; t < limit && !done(); t += 0.05f) player.Wait(0.05f); return done(); }
+            float Apart(Vector3 a, Vector3 b) => (float)Math.Acos(Mathf.Clamp(Vector3.Dot(a.normalized, b.normalized), -1f, 1f)) * Mathf.Rad2Deg;
+            void Stand(Vector3 place, Vector3 look)
+            {
+                s.Movement.Teleport(new Vector3(place.x, 1.05f, place.z));
+                look.y = 0f;
+                s.Player.transform.rotation = Quaternion.LookRotation(look);
+                follow.SetTarget(s.Player.transform);
+                player.Wait(0.5f);
+            }
+            Vector3 Beside(Spot sign, float away)
+            {
+                for (float turn = 0f; turn < 360f; turn += 20f)
+                {
+                    float around = sign.Turn + (turn % 40f == 0f ? turn : -turn) * 0.5f;
+                    Vector3 place = new Vector3(sign.X, 0f, sign.Z) + Quaternion.Euler(0f, around, 0f) * Vector3.forward * away;
+                    if (SurvivalWorld.IsInside(place) && SurvivalWorld.Current.Ways.IsFree(place.x, place.z)) return place;
+                }
+                Expect(false, "hay sitio junto a " + sign.Model);
+                return Vector3.zero;
+            }
+            var seen = new HashSet<string>();
+            foreach (Spot sign in ForestPlan.Furniture.Where(f => f.Model.StartsWith("Omen_")))
+            {
+                Vector3 place = Beside(sign, 4.2f), at = new Vector3(sign.X, 0f, sign.Z);
+                if (!seen.Add(sign.Model)) continue;
+                Stand(place, at - place);
+                Shoot("miedo_" + sign.Model);
+            }
+            // The swing: alone it moves; with somebody close it stops.
+            Spot tree = ForestPlan.Furniture.First(f => f.Model == "Omen_Swing");
+            Transform seat = UnityEngine.Object.FindObjectsByType<Transform>().First(t => t.name.StartsWith("Omen_Swing_Seat"));
+            float Reach(float seconds)
+            {
+                float most = 0f;
+                for (float t = 0f; t < seconds; t += 0.1f) { player.Wait(0.1f); most = Math.Max(most, Apart(Vector3.up, seat.localRotation * Vector3.up)); }
+                return most;
+            }
+            Vector3 swing = new Vector3(tree.X, 0f, tree.Z), far = Beside(tree, 11f);
+            Stand(far, swing - far);
+            player.Wait(4f);
+            float alone = Reach(4f);
+            Shoot("miedo_columpio");
+            Vector3 near = Beside(tree, 3.4f);
+            Stand(near, swing - near);
+            player.Wait(5f);
+            float watched = Reach(2f);
+            Expect(alone > 12f && watched < 1f, $"el columpio se mueve solo ({alone:0}°) y se para si alguien se acerca ({watched:0}°)");
+
+            // Scarecrows only turn while nobody looks.
+            Transform crow = SurvivalWorld.Current.Places.Scarecrows.OrderBy(c => (c.position - new Vector3(8.7f, 0f, 19.5f)).sqrMagnitude).First();
+            Vector3 front = crow.position + Vector3.back * 7f;
+            Stand(front, Vector3.forward);
+            Vector3 first = crow.forward;
+            player.Wait(1.5f);
+            Expect(Apart(first, crow.forward) < 0.5f, "mirándolo, el espantapájaros no se mueve");
+            Vector3 back = crow.position + Vector3.right * 6f + Vector3.forward * 5f;
+            Stand(back, Vector3.right);
+            player.Wait(1f);
+            Vector3 gaze = back - crow.position;
+            gaze.y = 0f;
+            Expect(Apart(crow.forward, gaze) < 6f, "de espaldas a él, se ha girado");
+            Stand(back, -gaze);
+            Shoot("miedo_espantapajaros");
+
+            // Who looks from between the trees, by day and by night.
+            ForestWatcher watcher = UnityEngine.Object.FindObjectsByType<ForestWatcher>().First();
+            Vector3 path = new Vector3(4f, 0f, 2f);
+            for (int visit = 0; visit < 5; visit++)
+            {
+                if (visit == 2)
+                {
+                    while (s.Horde.Cycle.TimeToNextHorde > 9f && !s.Horde.HordeActive) player.Wait(0.5f);
+                }
+                Stand(path, Vector3.forward);
+                Expect(Until(() => !watcher.IsHere, 30f), "no se queda para siempre");
+                // It does not come while there is somebody else to be afraid of.
+                Expect(Until(() =>
+                {
+                    foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies.ToArray()) if ((z.transform.position - path).sqrMagnitude < 200f) z.TakeDamage(1000f, path, 0f);
+                    return watcher.IsHere;
+                }, 90f), "viene a mirar, " + visit);
+                Transform body = watcher.GetComponentsInChildren<Transform>(true).First(t => t.name.StartsWith("Omen_Watcher"));
+                Vector3 way = body.position - path;
+                way.y = 0f;
+                Expect(way.magnitude > 12f && way.magnitude < 23f, $"se queda lejos: {way.magnitude:0} m");
+                s.Player.transform.rotation = Quaternion.LookRotation(Quaternion.Euler(0f, 9f, 0f) * way);
+                follow.SetTarget(s.Player.transform);
+                player.Wait(1.5f);
+                Shoot("miedo_acechador_" + visit);
+                float health = s.Player.CurrentHealth;
+                if (visit % 2 == 0) Expect(Until(() => !watcher.IsHere, 9f), "si lo miran, se va");
+                else
+                {
+                    Stand(body.position - way.normalized * 7f, way);
+                    Expect(Until(() => !watcher.IsHere, 2f), "si se acercan, se va");
+                }
+                Expect(s.Player.CurrentHealth >= health || s.Horde.HordeActive, "no hace daño");
+            }
+            player.Wait(25f);
+            string[] heard = { "Howl", "Knock", "MusicBox", "Sting", "Caw", "Creak", "Twig", "Whisper" };
+            Console.WriteLine("  se ha oído: " + string.Join(", ", heard.Select(h => h + " " + AudioSource.Played.Where(p => p.Key.StartsWith(h)).Sum(p => p.Value))));
         }
 
         /// <summary>Loose objects in the air, and how much the camera draws from the start.</summary>

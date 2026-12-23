@@ -94,6 +94,7 @@ Shader "BERNEOX/Stylized"
             {
                 half3 normalWS = normalize(input.normalWS);
                 half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
+                paint = BerneoxWithered(paint);
                 half3 light = BerneoxLight(input.positionWS, normalWS, input.positionCS, input.light, _Wrap);
                 half3 color = paint * light;
 
@@ -107,7 +108,8 @@ Shader "BERNEOX/Stylized"
                 color = lerp(color + glow, _Flash.rgb, _Flash.a);
                 // Eyes and windows are the last thing that the haze hides.
                 half4 haze = BerneoxHazeAt(input.positionWS);
-                return half4(lerp(color, haze.rgb, haze.a) + glow * (haze.a * 0.55h * (half)_BerneoxFog.w), 1.0h);
+                color = lerp(color, haze.rgb, haze.a) + glow * (haze.a * 0.55h * (half)_BerneoxFog.w);
+                return half4(BerneoxEdges(color, input.positionCS), 1.0h);
             }
             ENDHLSL
         }

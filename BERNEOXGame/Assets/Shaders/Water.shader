@@ -82,7 +82,7 @@ Shader "BERNEOX/Water"
                 float ring = sin(input.shore * 26.0 - phase * 0.9 + sin(spot.x * 1.3) + sin(spot.y * 1.1));
                 half foam = (half)(smoothstep(0.80, 0.95, input.shore + ring * 0.06) * 0.75);
                 color = lerp(color, _Foam.rgb * light, foam);
-                return half4(BerneoxHaze(color, input.positionWS), 1.0h);
+                return half4(BerneoxEdges(BerneoxHaze(color, input.positionWS), input.positionCS), 1.0h);
             }
             ENDHLSL
         }

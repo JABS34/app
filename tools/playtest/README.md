@@ -21,6 +21,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `memory` | Los seis primeros niveles de Memory, con pausa y tiempo agotado, y uno sin límite |
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
 | `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |
+| `dread` | Provoca los sustos del bosque y comprueba que ninguno hace daño |
 | `tour` | Visita los 17 lugares del bosque, las horas del día y al jefe, y guarda una imagen de cada uno |
 | `soak` | Una partida larga, con el resultado de cada horda |
 | `inspect` | Objetos en el aire y cantidad de objetos a la vista |

@@ -10,13 +10,18 @@ public struct ForestMood
     private static readonly int WindId = Shader.PropertyToID("_BerneoxWind"), FeetId = Shader.PropertyToID("_BerneoxFeet");
     private static readonly int FogId = Shader.PropertyToID("_BerneoxFog"), FogColorId = Shader.PropertyToID("_BerneoxFogColor");
     private static readonly int SunFogId = Shader.PropertyToID("_BerneoxSunFog"), SunWayId = Shader.PropertyToID("_BerneoxSunWay");
+    private static readonly int WitherId = Shader.PropertyToID("_BerneoxWither"), MistId = Shader.PropertyToID("_BerneoxMist");
     private static readonly int TopId = Shader.PropertyToID("_Top"), MiddleId = Shader.PropertyToID("_Middle"), HorizonId = Shader.PropertyToID("_Horizon");
     private static readonly int SunId = Shader.PropertyToID("_Sun"), SunSizeId = Shader.PropertyToID("_SunSize"), HaloId = Shader.PropertyToID("_Halo");
     private static readonly int StarsId = Shader.PropertyToID("_Stars"), CloudsId = Shader.PropertyToID("_Clouds"), CloudColorId = Shader.PropertyToID("_CloudColor");
     private static readonly int FarHillsId = Shader.PropertyToID("_FarHills"), NearHillsId = Shader.PropertyToID("_NearHills");
 
+    /// <summary>What the leaves turn into when they lose their life. Its alpha is how much; without it they keep their colours.</summary>
+    public Color Wither;
     public Color Sun, AmbientSky, AmbientSide, AmbientGround, Top, Middle, Horizon, Cloud, Fog, SunFog, FarHills, NearHills;
     public float SunPower, SunPitch, SunYaw, SunSize, Clouds, Halo, Stars, FogStart, FogLength, FogMost, SunFogAmount, Night, Wind;
+    /// <summary>The mist on the ground: metres up, how thick, and metres to where it begins. Then, how dark the edges of the picture are.</summary>
+    public float MistHeight, Mist, MistStart, Edges;
 
     public static ForestMood Blend(in ForestMood a, in ForestMood b, float t)
     {
@@ -25,6 +30,8 @@ public struct ForestMood
         if (t >= 1f) return b;
         return new ForestMood
         {
+            Wither = Color.Lerp(a.Wither, b.Wither, t), MistHeight = Mathf.Lerp(a.MistHeight, b.MistHeight, t), Mist = Mathf.Lerp(a.Mist, b.Mist, t),
+            MistStart = Mathf.Lerp(a.MistStart, b.MistStart, t), Edges = Mathf.Lerp(a.Edges, b.Edges, t),
             Sun = Color.Lerp(a.Sun, b.Sun, t), AmbientSky = Color.Lerp(a.AmbientSky, b.AmbientSky, t), AmbientSide = Color.Lerp(a.AmbientSide, b.AmbientSide, t),
             AmbientGround = Color.Lerp(a.AmbientGround, b.AmbientGround, t), Top = Color.Lerp(a.Top, b.Top, t), Middle = Color.Lerp(a.Middle, b.Middle, t),
             Horizon = Color.Lerp(a.Horizon, b.Horizon, t), Cloud = Color.Lerp(a.Cloud, b.Cloud, t), Fog = Color.Lerp(a.Fog, b.Fog, t),
@@ -63,6 +70,8 @@ public struct ForestMood
         sunFog.a = SunFogAmount;
         Shader.SetGlobalVector(SunFogId, sunFog);
         Shader.SetGlobalVector(SunWayId, angles * Vector3.back);
+        Shader.SetGlobalVector(WitherId, Wither);
+        Shader.SetGlobalVector(MistId, new Vector4(MistHeight, Mist, MistStart, Edges));
         Shader.SetGlobalVector(FeetId, new Vector4(feet.x, 0f, feet.z, 1f));
     }
 
@@ -97,5 +106,7 @@ public struct ForestMood
         Shader.SetGlobalVector(WindId, Vector4.zero);
         Shader.SetGlobalVector(FogId, Vector4.zero);
         Shader.SetGlobalVector(FeetId, Vector4.zero);
+        Shader.SetGlobalVector(WitherId, Vector4.zero);
+        Shader.SetGlobalVector(MistId, Vector4.zero);
     }
 }

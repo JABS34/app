@@ -105,10 +105,12 @@ public sealed class SurvivalWorld : MonoBehaviour
         gameObject.AddComponent<SurvivalParticles>();
         gameObject.AddComponent<LooseLimbs>();
         gameObject.AddComponent<ForestSky>();
-        gameObject.AddComponent<ForestDread>().Build(plan.Trees);
+        ForestDread dread = gameObject.AddComponent<ForestDread>();
         Places = gameObject.AddComponent<ForestPlaces>();
         Places.Build(this, book, lamps, view);
         foreach (Spot tree in plan.Trees) Places.AddPerches(tree);
+        dread.Build(plan.Trees, Places);
+        gameObject.AddComponent<ForestWatcher>().Build(this, dread, plan.Trees);
         gameObject.AddComponent<ForestAnimals>();
         SceneCurtain.HoldWhile(() => this != null && !IsReady);
     }

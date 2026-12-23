@@ -101,9 +101,10 @@ Shader "BERNEOX/Ground"
                 half path = smoothstep(0.38h, 0.62h, map.r + (grain.r - 0.5h) * 0.45h);
                 color = lerp(color, earth, path);
 
+                color = BerneoxWithered(color);
                 half open = 1.0h - map.b * 0.62h;
                 half3 light = BerneoxLight(input.positionWS, normalize(input.normalWS), input.positionCS, open, 0.05h);
-                return half4(BerneoxHaze(color * light, input.positionWS), 1.0h);
+                return half4(BerneoxEdges(BerneoxHaze(color * light, input.positionWS), input.positionCS), 1.0h);
             }
             ENDHLSL
         }

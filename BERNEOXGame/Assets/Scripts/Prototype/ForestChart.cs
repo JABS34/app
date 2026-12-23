@@ -23,7 +23,7 @@ public sealed class ForestChart
     private static readonly (string Family, Color32 Crown)[] Crowns =
     {
         ("Tree_Pine", BerneoxPalette.Hex(0x2E7A5C)), ("Tree_Leafy", BerneoxPalette.Hex(0x74B25A)), ("Tree_Birch", BerneoxPalette.Hex(0xB2CC68)),
-        ("Tree_Maple", BerneoxPalette.Hex(0xE08A48)), ("Tree_Willow", BerneoxPalette.Hex(0x7FC19A)), ("Tree_Bare", BerneoxPalette.Hex(0x8B7A64)),
+        ("Tree_Maple", BerneoxPalette.Hex(0xE08A48)), ("Tree_Willow", BerneoxPalette.Hex(0x7FC19A)), ("Tree_Bare", BerneoxPalette.Hex(0x8B7A64)), ("Tree_Twisted", BerneoxPalette.Hex(0x7A6A5C)),
         ("Tree_Fruit", BerneoxPalette.Hex(0x93BE52)), ("Tree_", BerneoxPalette.Hex(0x5E9A54))
     };
 

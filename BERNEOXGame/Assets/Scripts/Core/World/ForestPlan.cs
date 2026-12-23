@@ -156,7 +156,15 @@ namespace Berneox.Survival
             new Spot("Log_Mossy", -6f, 23f, 15f), new Spot("Log_Mossy", 30f, 9f, 150f), new Spot("Log_Mossy", -18f, -47f, 100f),
             new Spot("Log_Mossy", 16f, -39f, 60f), new Spot("Log_Mossy", -51f, 12f, 25f),
             new Spot("Rock_Tall", -12f, 25f, 20f), new Spot("Rock_Tall", -39f, 47f, 200f, 1.2f), new Spot("Rock_Tall", 58f, -7f, 90f),
-            new Spot("Rock_Tall", -56f, -29f, 40f, 1.25f), new Spot("Rock_Tall", 13f, -52f, 300f)
+            new Spot("Rock_Tall", -56f, -29f, 40f, 1.25f), new Spot("Rock_Tall", 13f, -52f, 300f),
+            // Signs that somebody else lives here. They stand beside the trails, where they are found without looking for them.
+            new Spot("Omen_Effigy", -1.8f, -1f, 165f), new Spot("Omen_Effigy", -30.5f, 6f, 60f), new Spot("Omen_Effigy", 28f, 31.5f, 110f),
+            new Spot("Omen_Totem", 13.4f, 1.6f, 200f), new Spot("Omen_Totem", -22.5f, 28.4f, 150f), new Spot("Omen_Totem", -27.5f, -34f, 30f),
+            new Spot("Omen_Grave", 19.8f, 12.2f, 300f), new Spot("Omen_Grave", -36.5f, 32.4f, 200f), new Spot("Omen_Grave", -10f, -35.5f, 40f),
+            new Spot("Omen_Ring", -4.6f, -39.8f, 0f), new Spot("Omen_Ring", -40f, -1.4f, 70f),
+            new Spot("Omen_Swing", 31.2f, 1.2f, 160f),
+            new Spot("Prop_Scarecrow", 25.6f, -11.2f, 250f), new Spot("Prop_Scarecrow", -16.4f, -15.6f, 140f), new Spot("Prop_Scarecrow", 8.7f, 19.5f, 270f),
+            new Spot("Prop_Scarecrow", -28f, -7f, 160f)
         };
 
         private static readonly Spot[] Wrecks =
@@ -169,6 +177,7 @@ namespace Berneox.Survival
         private static readonly string[] Leafy = { "Tree_Leafy_A", "Tree_Leafy_B" };
         private static readonly string[] Birches = { "Tree_Birch_A", "Tree_Birch_B" };
         private static readonly string[] Bare = { "Tree_Bare_A", "Tree_Bare_B" };
+        private static readonly string[] Twisted = { "Tree_Twisted_A", "Tree_Twisted_B" };
         private static readonly string[] Maples = { "Tree_Maple" };
         private static readonly string[] Willows = { "Tree_Willow" };
 
@@ -184,7 +193,7 @@ namespace Berneox.Survival
             var random = new Random(seed);
             phase = (float)random.NextDouble() * 50f;
             // First what the first minutes need, close to the clearing, and then the rest of the forest.
-            Ring(random, trees, 11, 17.2f, 21.5f, 3.4f, () => Pick(random, Pines, Leafy, Birches));
+            Ring(random, trees, 11, 17.2f, 21.5f, 3.4f, () => Pick(random, Pines, Twisted, Leafy));
             Ring(random, bushes, 6, 14.5f, 20f, 2.2f, () => "Bush_Dry_" + "AB"[random.Next(2)]);
             Ring(random, rocks, 5, 14.5f, 21f, 2.2f, () => "Rock_" + "ABC"[random.Next(3)]);
             Orchard();
@@ -264,12 +273,12 @@ namespace Berneox.Survival
         private static string Species(Random random, float x, float z)
         {
             double chance = random.NextDouble();
-            if (Distance(x, z, PondX, PondZ) < PondRadius + 9f) return chance < 0.6 ? Willows[0] : Pick(random, Leafy);
-            if (Distance(x, z, -47f, 31f) < 17f || Distance(x, z, -51f, -9f) < 14f) return chance < 0.7 ? Pick(random, Bare) : Pick(random, Pines);
-            if (x < -18f) return chance < 0.75 ? Pick(random, Pines) : Pick(random, Birches);
-            if (z > 26f) return chance < 0.6 ? Pick(random, Birches) : chance < 0.85 ? Pick(random, Leafy) : Pick(random, Pines);
-            if (x > 18f) return chance < 0.45 ? Maples[0] : chance < 0.85 ? Pick(random, Leafy) : Pick(random, Pines);
-            return chance < 0.4 ? Pick(random, Pines) : chance < 0.75 ? Pick(random, Leafy) : chance < 0.9 ? Pick(random, Birches) : Maples[0];
+            if (Distance(x, z, PondX, PondZ) < PondRadius + 9f) return chance < 0.6 ? Willows[0] : Pick(random, Twisted);
+            if (Distance(x, z, -47f, 31f) < 17f || Distance(x, z, -51f, -9f) < 14f) return chance < 0.5 ? Pick(random, Bare) : chance < 0.85 ? Pick(random, Twisted) : Pick(random, Pines);
+            if (x < -18f) return chance < 0.62 ? Pick(random, Pines) : chance < 0.88 ? Pick(random, Twisted) : Pick(random, Birches);
+            if (z > 26f) return chance < 0.5 ? Pick(random, Birches) : chance < 0.8 ? Pick(random, Twisted) : Pick(random, Pines);
+            if (x > 18f) return chance < 0.25 ? Maples[0] : chance < 0.65 ? Pick(random, Twisted) : chance < 0.8 ? Pick(random, Leafy) : Pick(random, Pines);
+            return chance < 0.4 ? Pick(random, Pines) : chance < 0.75 ? Pick(random, Twisted) : chance < 0.9 ? Pick(random, Leafy) : Pick(random, Birches);
         }
 
         private void Orchard()
@@ -360,8 +369,8 @@ namespace Berneox.Survival
                     else if (camp) { if (chance > 0.95) AddPlant(random, Flower(x, z), x, z, size); }
                     else if (chance < 0.70) AddPlant(random, density > 0.52f ? "Plant_Fern" : Flower(x, z), x, z, size);
                     else if (chance < 0.735 && density < 0.6f) AddPlant(random, Flower(x, z), x, z, size);
-                    else if (chance < 0.755) AddPlant(random, density > 0.72f ? "Plant_Mushroom_Glow" : "Plant_Mushroom_Red", x, z, size);
-                    else if (chance < 0.772 && trail > 0.8f) AddPlant(random, x > 18f ? "Bush_Gold" : "Bush_Green", x, z, size);
+                    else if (chance < 0.755) AddPlant(random, density > 0.72f && second < 0.3 ? "Plant_Mushroom_Glow" : "Plant_Mushroom_Red", x, z, size);
+                    else if (chance < 0.772 && trail > 0.8f) AddPlant(random, second < 0.6 ? "Plant_Thorns" : x > 18f ? "Bush_Gold" : "Bush_Green", x, z, size);
                 }
         }
 

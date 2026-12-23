@@ -234,6 +234,66 @@ def bare(b, rng, height, low, tile="bark_grey"):
         b.mark("perch", max(ends, key=lambda e: e.z))
 
 
+def twisted(b, rng, height, low, tile, bend, hollow):
+    """A tree that died in pain: a trunk that turns on itself and branches that end in claws."""
+    sides = 4 if low else 7
+    lean, turn = rng.uniform(0, TAU), rng.choice((-1, 1)) * bend
+    b.smooth = True
+    spine = []
+    for i in range(4 if low else 8):
+        t = i / (3 if low else 7)
+        a = lean + turn * t * 3.6
+        spine.append((around(a, .62 * t * math.sin(t * 2.6), t * height * .66 - .08), .33 * (1 - t) ** 1.2 + .11))
+    b.loft([(p, r, r * .9, None) for p, r in spine], tile, sides, caps=False, twist=0 if low else .22)
+    top = spine[-1][0]
+    b.loft([(top, .11, .11, None), (top + around(lean + turn * 4.2, .3, height * .16), .07, .07, None), (top + around(lean + turn * 5.4, .12, height * .33), .01, .01, None)], tile, sides, caps=False)
+    ends = [top + around(lean + turn * 5.4, .12, height * .33)]
+    for i in range(3 if low else 6):
+        at, a = .42 + .1 * i if not low else .5 + .2 * i, lean + i * 2.1 + rng.uniform(-.3, .3)
+        root = spine[min(len(spine) - 1, round(at * (len(spine) - 1)))][0]
+        reach = height * rng.uniform(.24, .36) * (1.15 - .3 * at)
+        # Up and out, and then down again, like an arm.
+        bow, hand = root + around(a, reach * .5, reach * .42), root + around(a + .25 * turn, reach, reach * rng.uniform(.1, .34))
+        b.loft([(root, .1, .1, None), (bow, .065, .065, None), (hand, .035, .035, None)], tile, 3 if low else 5, caps=False)
+        ends.append(bow)
+        if low:
+            continue
+        for finger in range(4):
+            f = a + (finger - 1.5) * .5
+            knuckle = hand + around(f, reach * .28, rng.uniform(-.04, .12))
+            b.loft([(hand, .028, .028, None), (knuckle, .018, .018, None), (knuckle + around(f + .2, reach * .16, -reach * rng.uniform(.18, .34)), .003, .003, None)], tile, 3, caps=False)
+        b.loft([(bow, .035, .035, None), (bow + around(a - .8, reach * .3, reach * .34), .004, .004, None)], tile, 3, caps=False)
+    if not low:
+        roots(b, rng, .32, 6, tile)
+    b.smooth = False
+    if hollow and not low:
+        # Three holes that, from the right side, are a face.
+        look = lean + 2
+        beside = around(look + math.pi / 2, 1)
+        for x, z, wide, tall in ((-.1, 1.74, .062, .085), (.1, 1.79, .07, .075), (.01, 1.36, .085, .2)):
+            i = min(len(spine) - 2, int(z / (height * .66) * 7))
+            t = z / (height * .66) * 7 - i
+            heart, thick = spine[i][0].lerp(spine[i + 1][0], t), spine[i][1] * (1 - t) + spine[i + 1][1] * t
+            b.blob(heart + around(look, thick * .86) + beside * x, (wide, wide, tall), "rubber", rng, .1, 1)
+    b.ground_shade(0, .9, .6)
+    b.breeze(0, .1, height * .35, height, 2)
+    b.mark("perch", max(ends, key=lambda e: e.z) if low else ends[0])
+
+
+def thorns(b, rng):
+    """Brambles without leaves."""
+    for i in range(6):
+        a, reach, high = TAU * i / 6 + rng.uniform(-.4, .4), rng.uniform(.5, .95), rng.uniform(.3, .75)
+        foot = around(rng.uniform(0, TAU), rng.uniform(.05, .34), -.03)
+        points = [foot, foot + around(a, reach * .35, high), foot + around(a + .4, reach * .75, high * .7), foot + around(a + .75, reach * 1.05, .02)]
+        b.loft([(p, r, r, None) for p, r in zip(points, (.022, .018, .014, .006))], "bark_dark", 3, caps=False)
+        for k in range(3):
+            t = rng.uniform(.3, 2.8)
+            root = points[int(t)].lerp(points[int(t) + 1], t % 1)
+            b.tube(root, root + Vector((rng.uniform(-.07, .07), rng.uniform(-.07, .07), rng.uniform(.02, .08))), .008, .001, "bark_dark", 3)
+    b.ground_shade(0, .3, .6)
+
+
 def ancient(b, rng, low):
     """The old oak: one of the places that help to find the way."""
     b.smooth = True
@@ -477,6 +537,8 @@ PLANTS = {
     "Tree_Fruit": (lambda b, r, low: broadleaf(b, r, 4.3, 1.4, GREEN, low, "bark_pine", True, .2, 6), True),
     "Tree_Bare_A": (lambda b, r, low: bare(b, r, 5.6, low), True),
     "Tree_Bare_B": (lambda b, r, low: bare(b, r, 4.6, low, "bark_dark"), True),
+    "Tree_Twisted_A": (lambda b, r, low: twisted(b, r, 6.4, low, "bark_dark", 1.0, True), True),
+    "Tree_Twisted_B": (lambda b, r, low: twisted(b, r, 5.2, low, "bark_grey", 1.5, False), True),
     "Tree_Willow": (lambda b, r, low: willow(b, r, 6.6, low), True),
     "Tree_Ancient": (lambda b, r, low: ancient(b, r, low), True),
     "Tree_Stump": (lambda b, r, low: stump(b, r), False),
@@ -490,6 +552,7 @@ PLANTS = {
     "Bush_Green": (lambda b, r, low: shrub(b, r, .62, GREEN), False),
     "Bush_Berry": (lambda b, r, low: shrub(b, r, .58, ("leaf_dark", "leaf_dark", "leaf_mid", "leaf_light"), "apple"), False),
     "Bush_Gold": (lambda b, r, low: shrub(b, r, .55, GOLD), False),
+    "Plant_Thorns": (lambda b, r, low: thorns(b, r), False),
     "Plant_Fern": (lambda b, r, low: fern(b, r), False),
     "Plant_Grass_A": (lambda b, r, low: grass(b, r, 9, .34, ("grass_dark", "grass_mid", "grass_mid", "grass_light"), .22), False),
     "Plant_Grass_B": (lambda b, r, low: grass(b, r, 12, .5, ("grass_mid", "grass_light", "grass_dark"), .26, .46, .05), False),
