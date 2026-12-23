@@ -23,9 +23,14 @@ public sealed class FramePace : MonoBehaviour
     private Camera lens;
     private float touchedAt, nextHeat;
     private int heat;
+    private static bool toldReady;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetState() => instance = null;
+    private static void ResetState()
+    {
+        instance = null;
+        toldReady = false;
+    }
 
     /// <summary>Call when a scene begins, once its camera exists.</summary>
     /// <param name="rests">Nothing is lost if it is drawn less often while nobody touches it.</param>
@@ -43,6 +48,28 @@ public sealed class FramePace : MonoBehaviour
         instance.lens = null;
         Application.targetFrameRate = PicturesPerSecond;
         OnDemandRendering.renderFrameInterval = 1;
+    }
+
+    /// <summary>
+    /// The app can be used now. Android measures how long that took on every phone of the players, and Google Play
+    /// shows it in Android vitals. The app sends nothing by itself.
+    /// </summary>
+    public static void TellReady()
+    {
+        if (toldReady) return;
+        toldReady = true;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        try
+        {
+            using (AndroidJavaClass player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+            using (AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                activity.Call("reportFullyDrawn");
+        }
+        catch (Exception error)
+        {
+            Debug.LogWarning("BERNEOX: Android no ha podido anotar cuánto tardó en abrir. " + error.Message);
+        }
+#endif
     }
 
     private void OnEnable() => Application.lowMemory += FreeMemory;

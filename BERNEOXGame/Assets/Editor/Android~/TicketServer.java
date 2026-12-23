@@ -10,9 +10,10 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
 
 /**
- * Asks the server of BERNEOX. It is the only one that knows how many billetes an account has bought.
+ * Asks the server of BERNEOX. It is the only one that knows what an account has bought.
  * It uses nothing of Android, so it can be tried on a computer against the server itself.
  */
 final class TicketServer {
@@ -27,16 +28,23 @@ final class TicketServer {
         final String owner;
         final int bought;
         final int spent;
+        /** The passes of the account with their points, as "pase_1=1200", with commas between them. */
+        final String passes;
 
-        private Answer(int status, String owner, int bought, int spent) {
+        private Answer(int status, String owner, int bought, int spent, String passes) {
             this.status = status;
             this.owner = owner;
             this.bought = bought;
             this.spent = spent;
+            this.passes = passes;
         }
 
         boolean isDone() {
             return status == 200;
+        }
+
+        boolean hasPass(String id) {
+            return ("," + passes).contains("," + id + "=");
         }
 
         /** Whether the same question can have another answer later. */
@@ -51,11 +59,12 @@ final class TicketServer {
      * @param idToken  what Google signed about the player; it is sent to nobody else and is not kept
      * @param purchase token of the payment, or null when it is not about one
      * @param spent    paid billetes that this phone has used
+     * @param points   points of the pass that this phone has
      */
-    static Answer ask(String address, String idToken, String action, String purchase, int spent) {
+    static Answer ask(String address, String idToken, String action, String purchase, int spent, int points) {
         HttpURLConnection connection = null;
         try {
-            JSONObject question = new JSONObject().put("action", action).put("spent", spent);
+            JSONObject question = new JSONObject().put("action", action).put("spent", spent).put("points", points);
             if (purchase != null) question.put("purchase", purchase);
             byte[] body = question.toString().getBytes(StandardCharsets.UTF_8);
 
@@ -74,14 +83,24 @@ final class TicketServer {
                 out.write(body);
             }
             int status = connection.getResponseCode();
-            if (status != 200) return new Answer(status, "", 0, 0);
+            if (status != 200) return new Answer(status, "", 0, 0, "");
             JSONObject answer = new JSONObject(read(connection.getInputStream()));
-            return new Answer(200, answer.getString("owner"), answer.getInt("bought"), answer.getInt("spent"));
+            return new Answer(200, answer.getString("owner"), answer.getInt("bought"), answer.getInt("spent"), join(answer.getJSONObject("passes")));
         } catch (IOException | JSONException | IllegalArgumentException error) {
-            return new Answer(0, "", 0, 0);
+            return new Answer(0, "", 0, 0, "");
         } finally {
             if (connection != null) connection.disconnect();
         }
+    }
+
+    private static String join(JSONObject passes) throws JSONException {
+        StringBuilder all = new StringBuilder();
+        for (Iterator<String> names = passes.keys(); names.hasNext(); ) {
+            String name = names.next();
+            if (all.length() > 0) all.append(',');
+            all.append(name).append('=').append(passes.getInt(name));
+        }
+        return all.toString();
     }
 
     private static String read(InputStream in) throws IOException {

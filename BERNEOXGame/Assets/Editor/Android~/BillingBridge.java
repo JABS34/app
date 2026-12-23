@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Sells billetes with Google Play. It never says how many the player has: it takes each payment to the server
+ * Sells billetes and the pass with Google Play. It never says what the player has: it takes each payment to the server
  * of BERNEOX, which asks Google about it, and repeats the answer. A payment that could not be taken there
  * stays in Google Play and is tried again the next time that the shop opens. Google gives back by itself the
  * money of those that nobody confirms in three days.
@@ -36,25 +36,27 @@ public final class BillingBridge {
 
     private static BillingClient client;
     private static String host = "", webClientId = "", server = "";
-    private static volatile int spent;
+    private static volatile int spent, points;
 
     private BillingBridge() { }
 
     /** Tells the prices and finishes what was left halfway. */
-    public static void open(final String gameObject, final String googleClient, final String address, final String packs, final boolean hasGoogleAccount, final int used) {
+    public static void open(final String gameObject, final String googleClient, final String address, final String packs, final boolean hasGoogleAccount, final int used, final int passPoints) {
         host = gameObject;
         webClientId = googleClient;
         server = address;
         spent = used;
+        points = passPoints;
         connect(() -> {
             askPrices(packs.split(","));
             if (hasGoogleAccount) settleAll();
         }, () -> { });
     }
 
-    /** The server says first who pays, so that nobody else can keep the billetes. */
-    public static void buy(final String pack, final int used) {
+    /** The server says first who pays, so that nobody else can keep the purchase. */
+    public static void buy(final String pack, final int used, final int passPoints) {
         spent = used;
+        points = passPoints;
         final Activity activity = UnityPlayer.currentActivity;
         final ProductDetails product = PRODUCTS.get(pack);
         if (activity == null || product == null) {
@@ -62,9 +64,14 @@ public final class BillingBridge {
             return;
         }
         GoogleBridge.token(webClientId, true, idToken -> WORK.execute(() -> {
-            TicketServer.Answer account = idToken == null ? null : TicketServer.ask(server, idToken, "balance", null, spent);
+            TicketServer.Answer account = idToken == null ? null : TicketServer.ask(server, idToken, "balance", null, spent, points);
             if (account == null || !account.isDone()) {
                 answer("account");
+                return;
+            }
+            // Bought on another phone: nobody pays twice for the same pass.
+            if (account.hasPass(pack)) {
+                tell(account);
                 return;
             }
             connect(() -> activity.runOnUiThread(() -> pay(activity, product, account.owner)), () -> answer("failed"));
@@ -75,7 +82,7 @@ public final class BillingBridge {
     public static void forget(final String gameObject, final String googleClient, final String address) {
         host = gameObject;
         GoogleBridge.token(googleClient, true, idToken -> WORK.execute(() -> {
-            boolean done = idToken != null && TicketServer.ask(address, idToken, "forget", null, 0).isDone();
+            boolean done = idToken != null && TicketServer.ask(address, idToken, "forget", null, 0, 0).isDone();
             answer(done ? "forgotten" : "kept");
         }));
     }
@@ -95,7 +102,7 @@ public final class BillingBridge {
     private static void heard(BillingResult result, List<Purchase> purchases) {
         switch (result.getResponseCode()) {
             case BillingResponseCode.OK:
-                if (purchases != null) for (Purchase purchase : purchases) settle(purchase);
+                if (purchases != null) settle(purchases);
                 break;
             case BillingResponseCode.USER_CANCELED:
                 answer("cancelled");
@@ -133,37 +140,43 @@ public final class BillingBridge {
     /** Payments that Google keeps because nobody has confirmed them, or only the balance when there are none. */
     private static void settleAll() {
         client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(), (result, purchases) -> {
-            boolean any = false;
+            List<Purchase> paid = new ArrayList<>();
             if (result.getResponseCode() == BillingResponseCode.OK)
-                for (Purchase purchase : purchases) {
-                    if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED) continue;
-                    any = true;
-                    settle(purchase);
-                }
-            if (!any) GoogleBridge.token(webClientId, false, idToken -> WORK.execute(() -> {
-                TicketServer.Answer account = idToken == null ? null : TicketServer.ask(server, idToken, "balance", null, spent);
-                if (account != null && account.isDone()) answer("settled\n" + account.owner + "\n" + account.bought + "\n" + account.spent);
+                for (Purchase purchase : purchases)
+                    if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) paid.add(purchase);
+            if (!paid.isEmpty()) settle(paid);
+            else GoogleBridge.token(webClientId, false, idToken -> WORK.execute(() -> {
+                TicketServer.Answer account = idToken == null ? null : TicketServer.ask(server, idToken, "balance", null, spent, points);
+                if (account != null && account.isDone()) tell(account);
             }));
         });
     }
 
-    private static void settle(Purchase purchase) {
-        if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED) {
-            answer("pending");
-            return;
-        }
+    /** However many there are, Google is asked once who the player is. */
+    private static void settle(List<Purchase> purchases) {
+        List<Purchase> paid = new ArrayList<>();
+        for (Purchase purchase : purchases)
+            if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) paid.add(purchase);
+        if (paid.size() < purchases.size()) answer("pending");
+        if (paid.isEmpty()) return;
         GoogleBridge.token(webClientId, true, idToken -> WORK.execute(() -> {
             if (idToken == null) {
                 answer("later");
                 return;
             }
-            TicketServer.Answer account = TicketServer.ask(server, idToken, "buy", purchase.getPurchaseToken(), spent);
-            if (account.isDone()) answer("settled\n" + account.owner + "\n" + account.bought + "\n" + account.spent);
-            else if (account.isWorthAsking()) answer("later");
-            else if (account.status == 402) answer("pending");
-            else if (account.status == 409) answer("other");
-            else answer("failed");
+            for (Purchase purchase : paid) {
+                TicketServer.Answer account = TicketServer.ask(server, idToken, "buy", purchase.getPurchaseToken(), spent, points);
+                if (account.isDone()) tell(account);
+                else if (account.isWorthAsking()) answer("later");
+                else if (account.status == 402) answer("pending");
+                else if (account.status == 409) answer("other");
+                else answer("failed");
+            }
         }));
+    }
+
+    private static void tell(TicketServer.Answer account) {
+        answer("settled\n" + account.owner + "\n" + account.bought + "\n" + account.spent + "\n" + account.passes);
     }
 
     private static void connect(Runnable then, Runnable otherwise) {

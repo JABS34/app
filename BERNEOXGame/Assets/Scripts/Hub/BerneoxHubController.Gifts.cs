@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Berneox.Pass;
 using Berneox.Wallet;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,7 +12,7 @@ public sealed partial class BerneoxHubController
     private const int MostGiftRows = 4;
     private const float ChipHeight = 112f;
 
-    private RectTransform chip;
+    private RectTransform chip, passChip;
     private Text chipLabel;
     private GiftPanel gift;
     /// <summary>What the chip says while the billetes are still flying to it.</summary>
@@ -32,6 +33,48 @@ public sealed partial class BerneoxHubController
         });
     }
 
+    /// <summary>The level of the pass and how much of the next one is done. It opens its page, and says when something waits there.</summary>
+    private void BuildPassChip(RectTransform parent)
+    {
+        PassState pass = BerneoxPass.Current;
+        Image surface = BerneoxUi.CreatePanel(parent, "Pase", theme.Raised.WithAlpha(0.86f), ChipHeight * 0.5f);
+        passChip = surface.rectTransform.Place(1f, 1f, PassChipSide, -18f, 268f, ChipHeight);
+        int waiting = BerneoxPass.Waiting;
+        BerneoxUi.CreatePicture(surface.transform, "pass", waiting > 0).rectTransform.Place(0f, 0.5f, 18f, 0f, 84f, 84f);
+        BerneoxUi.CreateText(surface.transform, "Level", "Nivel " + pass.Level, 42, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(18f, 50f, 110f, 14f);
+        Image track = BerneoxUi.CreatePanel(surface.transform, "Track", theme.Selected, 6f);
+        track.raycastTarget = false;
+        track.rectTransform.Row(74f, 12f, 110f, 34f);
+        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", theme.Highlight, 6f);
+        fill.raycastTarget = false;
+        fill.rectTransform.Fill();
+        fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp(SeasonPass.ShareAt(pass.points), 0.06f, 1f), 1f);
+        if (waiting > 0)
+        {
+            Image badge = BerneoxUi.CreateImage(surface.transform, "Badge", BerneoxUi.Circle, BerneoxPalette.Lantern);
+            badge.rectTransform.Place(1f, 1f, 12f, 14f, 58f, 58f);
+            BerneoxUi.CreateText(badge.transform, "Count", waiting.ToString(), 40, BerneoxPalette.Night, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
+            UiMotion.Pop(badge.rectTransform, 0.5f, 0.4f);
+        }
+        BerneoxUi.MakeButton(surface, () =>
+        {
+            if (!leaving && gift == null) PassPage.Open(theme, sparks);
+        });
+    }
+
+    /// <summary>To the left of the billetes, whatever their number takes.</summary>
+    private float PassChipSide => -Margin - chip.sizeDelta.x - 16f;
+
+    private void RefreshPassChip()
+    {
+        if (passChip == null) return;
+        Transform parent = passChip.parent;
+        int place = passChip.GetSiblingIndex();
+        Destroy(passChip.gameObject);
+        BuildPassChip((RectTransform)parent);
+        passChip.SetSiblingIndex(place);
+    }
+
     private void RefreshChip()
     {
         if (chipLabel == null || counting.HasValue) return;
@@ -43,6 +86,7 @@ public sealed partial class BerneoxHubController
         if (chipLabel == null) return;
         chipLabel.text = tickets.ToString();
         chip.sizeDelta = new Vector2(150f + 34f * chipLabel.text.Length, ChipHeight);
+        if (passChip != null) passChip.anchoredPosition = new Vector2(PassChipSide, passChip.anchoredPosition.y);
     }
 
     /// <summary>What has been won since the last time, once nothing else is moving.</summary>
@@ -50,7 +94,7 @@ public sealed partial class BerneoxHubController
     {
         while (SceneCurtain.IsBusy) yield return null;
         yield return new WaitForSecondsRealtime(delay);
-        if (leaving || gift != null || page != Page.Games || TicketShop.IsOpen) yield break;
+        if (leaving || gift != null || page != Page.Games || TicketShop.IsOpen || PassPage.IsOpen) yield break;
         List<TicketGift> gifts = TicketGifts.Pending(BerneoxWallet.Current, records, daily);
         if (gifts.Count > 0) gift = GiftPanel.Open(canvas, gifts, theme, Collect);
     }

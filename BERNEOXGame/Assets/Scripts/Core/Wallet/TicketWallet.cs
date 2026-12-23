@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Berneox.Device;
+using Berneox.Pass;
 
 namespace Berneox.Wallet
 {
@@ -16,6 +18,7 @@ namespace Berneox.Wallet
         /// <summary>More than anybody can win or buy in years.</summary>
         public const int Most = 100_000;
         private const int MostNames = 500;
+        private const int MostPasses = 50;
 
         /// <summary>Gifts that have not been used.</summary>
         public int gifts;
@@ -23,6 +26,8 @@ namespace Berneox.Wallet
         public int bought;
         /// <summary>How many of the paid ones have been used.</summary>
         public int spent;
+        /// <summary>Passes bought by the account. As with the paid billetes, only the server changes it.</summary>
+        public List<string> passes = new List<string>();
         /// <summary>Which account the paid ones belong to, as the server names it. It is not a name nor a mail.</summary>
         public string owner = string.Empty;
         /// <summary>Gifts already collected, so that none is given twice.</summary>
@@ -30,6 +35,8 @@ namespace Berneox.Wallet
         /// <summary>Challenges of the day already paid. They are counted, because there is one more every day.</summary>
         public int challenges;
 
+        /// <summary>The golden way of the current pass is theirs.</summary>
+        public bool OwnsPass => passes.Contains(SeasonPass.Id);
         public int Balance => Math.Min(Most, gifts + Math.Max(0, bought - spent));
 
         public void Check()
@@ -38,6 +45,7 @@ namespace Berneox.Wallet
             bought = Saved.Count(bought, Most);
             spent = Saved.Count(spent, bought);
             owner = owner ?? string.Empty;
+            passes = Saved.Names(passes, MostPasses);
             collected = Saved.Names(collected, MostNames);
             challenges = Saved.Count(challenges);
         }
@@ -60,16 +68,19 @@ namespace Berneox.Wallet
             if (gift == null || gift.Tickets <= 0 || HasCollected(gift)) return false;
             if (gift.Challenge > 0) challenges = gift.Challenge;
             else collected.Add(gift.Id);
-            gifts = Math.Min(Most, gifts + gift.Tickets);
+            Give(gift.Tickets);
             return true;
         }
 
+        /// <summary>Some that were won and that somebody else has already written down.</summary>
+        public void Give(int tickets) => gifts = Math.Min(Most, gifts + Math.Max(0, tickets));
+
         /// <summary>
         /// What the server says about the paid ones. The same answer twice changes nothing, and an old one never
-        /// takes away what was used since. Another account brings its own billetes.
+        /// takes away what was used since. Another account brings its own billetes and its own passes.
         /// </summary>
         /// <returns>How many more can be used now.</returns>
-        public int Settle(string account, int boughtSoFar, int spentSoFar)
+        public int Settle(string account, int boughtSoFar, int spentSoFar, IEnumerable<string> boughtPasses = null)
         {
             if (string.IsNullOrEmpty(account) || boughtSoFar < 0 || spentSoFar < 0) return 0;
             int before = Balance;
@@ -77,6 +88,7 @@ namespace Berneox.Wallet
             owner = account;
             bought = boughtSoFar;
             spent = same ? Math.Max(spent, spentSoFar) : spentSoFar;
+            passes = boughtPasses == null ? new List<string>() : boughtPasses.ToList();
             Check();
             return Balance - before;
         }
@@ -86,6 +98,7 @@ namespace Berneox.Wallet
         {
             owner = string.Empty;
             bought = spent = 0;
+            passes.Clear();
         }
     }
 }

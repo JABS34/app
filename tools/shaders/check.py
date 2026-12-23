@@ -44,7 +44,7 @@ def expand(code):
 
 def variants(code):
     """Every keyword off, each one on, and all the first choices together."""
-    sets = [m.split() for m in re.findall(r"#pragma multi_compile(?:_fragment)? ((?:_|\w+)(?: \w+)*)", code)]
+    sets = [m.split() for m in re.findall(r"#pragma (?:multi_compile|shader_feature_local)(?:_fragment)? ((?:_|\w+)(?: \w+)*)", code)]
     words = [w for group in sets for w in group if w != "_"]
     together = [next(w for w in group if w != "_") for group in sets]
     return [[]] + [[w] for w in words] + [together]

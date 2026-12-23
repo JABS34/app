@@ -5,8 +5,8 @@ using System.Linq;
 namespace Berneox.Trivia
 {
     /// <summary>
-    /// Chooses the questions of a game completely at random: any subject and any difficulty, in any
-    /// order. The only rule is that the ones just seen wait for a while.
+    /// Chooses the questions of a game completely at random: any subject and any difficulty. The ones just
+    /// seen wait for a while, and those that came out are asked from the easiest to the hardest.
     /// </summary>
     public static class TriviaDraw
     {
@@ -30,7 +30,8 @@ namespace Berneox.Trivia
                 drawn.Add(left[next]);
                 left.RemoveAt(next);
             }
-            return drawn;
+            // It keeps the order of the draw among those of the same difficulty.
+            return drawn.OrderBy(q => q.difficulty).ToList();
         }
     }
 }

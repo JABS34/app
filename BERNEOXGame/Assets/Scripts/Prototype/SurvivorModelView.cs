@@ -57,6 +57,7 @@ public sealed class SurvivorModelView : MonoBehaviour
         rightGrip = CharacterModelView.FindBone(pivot, "Grip");
         leftGrip = CharacterModelView.FindBone(pivot, "GripL");
         SortClips();
+        BerneoxPass.DressSurvivor(body);
         flash.Wear(body);
         lastYaw = transform.eulerAngles.y;
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Berneox.Pass;
 using Berneox.Piano;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -23,9 +24,19 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         public Color Tone;
     }
 
-    private struct Look
+    private struct Paint
     {
         public Color Lane, Edge, Top, Bottom, Lip, Mark, Shine;
+
+        /// <summary>The keys that were chosen in the pass. The lanes stay as they are, so that everything is seen as well as before.</summary>
+        public void Wear(Look look)
+        {
+            Top = BerneoxPass.ColorOf(look, 0);
+            Bottom = BerneoxPass.ColorOf(look, 1);
+            Lip = BerneoxPass.ColorOf(look, 2);
+            Mark = BerneoxPass.ColorOf(look, 3);
+            Shine = Color.white.WithAlpha(0.5f);
+        }
     }
 
     private readonly Beam[] beams = new Beam[PianoGame.Lanes];
@@ -34,7 +45,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     private readonly Vector2[] outline = new Vector2[(CornerSteps + 1) * 4];
     private PianoGame game;
     private BerneoxTheme theme;
-    private Look look;
+    private Paint paint;
     private float shade;
     /// <summary>What the drawing is still behind of the music, after a jump. It closes by itself.</summary>
     private float lag;
@@ -57,10 +68,12 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         board.theme = theme;
         board.shade = shade + (Screen.height - safe.yMax) / unit;
         for (int i = 0; i < board.beams.Length; i++) board.beams[i].At = -9f;
-        board.look = BerneoxPreferences.DarkTheme
+        board.paint = BerneoxPreferences.DarkTheme
             // Ivory that comes out of the night, or black lacquer over ivory in daylight.
-            ? new Look { Lane = theme.Background.WithAlpha(0.62f), Edge = theme.Text.WithAlpha(0.13f), Top = BerneoxPalette.Hex(0xFFF9EC), Bottom = BerneoxPalette.Hex(0xE4D3B4), Lip = BerneoxPalette.Hex(0xA88D69), Mark = BerneoxPalette.Flame, Shine = Color.white.WithAlpha(0.55f) }
-            : new Look { Lane = BerneoxPalette.Hex(0xFFFBF2).WithAlpha(0.74f), Edge = theme.Text.WithAlpha(0.16f), Top = BerneoxPalette.Hex(0x4A3F55), Bottom = BerneoxPalette.Hex(0x1D1722), Lip = BerneoxPalette.Hex(0x0C090F), Mark = BerneoxPalette.Lantern, Shine = Color.white.WithAlpha(0.2f) };
+            ? new Paint { Lane = theme.Background.WithAlpha(0.62f), Edge = theme.Text.WithAlpha(0.13f), Top = BerneoxPalette.Hex(0xFFF9EC), Bottom = BerneoxPalette.Hex(0xE4D3B4), Lip = BerneoxPalette.Hex(0xA88D69), Mark = BerneoxPalette.Flame, Shine = Color.white.WithAlpha(0.55f) }
+            : new Paint { Lane = BerneoxPalette.Hex(0xFFFBF2).WithAlpha(0.74f), Edge = theme.Text.WithAlpha(0.16f), Top = BerneoxPalette.Hex(0x4A3F55), Bottom = BerneoxPalette.Hex(0x1D1722), Lip = BerneoxPalette.Hex(0x0C090F), Mark = BerneoxPalette.Lantern, Shine = Color.white.WithAlpha(0.2f) };
+        Look worn = BerneoxPass.Worn(LookKind.Keys);
+        if (worn != null) board.paint.Wear(worn);
         return board;
     }
 
@@ -119,11 +132,11 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         Rect area = rectTransform.rect;
         float unit = Unit, line = Line, wide = LaneWidth, now = Time.unscaledTime, place = (float)game.Place + lag;
 
-        Quad(mesh, area.xMin, area.yMin, area.xMax, area.yMax, look.Lane, look.Lane);
+        Quad(mesh, area.xMin, area.yMin, area.xMax, area.yMax, paint.Lane, paint.Lane);
         for (int lane = 0; lane < PianoGame.Lanes; lane++)
         {
             float left = area.xMin + wide * lane, beam = 1f - Mathf.Clamp01((now - beams[lane].At) / BeamSeconds);
-            if (lane > 0) Quad(mesh, left - 1.5f, area.yMin, left + 1.5f, area.yMax, look.Edge, look.Edge.WithAlpha(0f));
+            if (lane > 0) Quad(mesh, left - 1.5f, area.yMin, left + 1.5f, area.yMax, paint.Edge, paint.Edge.WithAlpha(0f));
             if (beam > 0f) Quad(mesh, left, line, left + wide, line + unit * 2.6f, beams[lane].Tone.WithAlpha(0.42f * beam * beam), beams[lane].Tone.WithAlpha(0f));
             if (beam > 0f) Quad(mesh, left, area.yMin, left + wide, line, beams[lane].Tone.WithAlpha(0.2f * beam * beam), beams[lane].Tone.WithAlpha(0.42f * beam * beam));
         }
@@ -160,7 +173,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
             float shrink = (key.IsLong ? 5f : 12f) * Mathf.Min(1f, sunk * 3f);
             left += shrink; right -= shrink; low += shrink; high -= shrink;
         }
-        Color top = look.Top, bottom = look.Bottom, lip = look.Lip;
+        Color top = paint.Top, bottom = paint.Bottom, lip = paint.Lip;
         if (key.IsTouched && !key.IsLong) { top = Color.Lerp(top, BerneoxPalette.Lantern, 0.75f); bottom = Color.Lerp(bottom, BerneoxPalette.Flame, 0.6f); lip = bottom; }
         if (key.IsMissed && !key.IsTouched)
         {
@@ -173,17 +186,17 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         // The face of the key, a little shorter than its body: the strip that is left under it is its front.
         Block(mesh, left, low + edge, right, high, radius, bottom.WithAlpha(cover), top.WithAlpha(cover));
         if (key.IsLong && key.IsTouched) DrawHeld(mesh, key, left, right, low + edge, high, place, unit, line, radius, cover);
-        Quad(mesh, left + 16f, low + edge + 24f, left + 24f, high - 22f, look.Shine.WithAlpha(0f), look.Shine.WithAlpha(look.Shine.a * cover));
+        Quad(mesh, left + 16f, low + edge + 24f, left + 24f, high - 22f, paint.Shine.WithAlpha(0f), paint.Shine.WithAlpha(paint.Shine.a * cover));
         if (key.IsTouched) return;
 
         Vector2 mark = new Vector2((left + right) * 0.5f, line + ((float)key.Start - place) * unit);
-        Disc(mesh, mark, wide * 0.085f, look.Mark.WithAlpha(cover));
+        Disc(mesh, mark, wide * 0.085f, paint.Mark.WithAlpha(cover));
         if (key.IsLong)
         {
             // A long key carries a thread up to where it can be let go.
             float end = high - 58f;
-            Quad(mesh, mark.x - 5f, mark.y, mark.x + 5f, end, look.Mark.WithAlpha(0.8f * cover), look.Mark.WithAlpha(0.35f * cover));
-            Ring(mesh, new Vector2(mark.x, end), wide * 0.055f, 5f, look.Mark.WithAlpha(0.6f * cover));
+            Quad(mesh, mark.x - 5f, mark.y, mark.x + 5f, end, paint.Mark.WithAlpha(0.8f * cover), paint.Mark.WithAlpha(0.35f * cover));
+            Ring(mesh, new Vector2(mark.x, end), wide * 0.055f, 5f, paint.Mark.WithAlpha(0.6f * cover));
         }
     }
 

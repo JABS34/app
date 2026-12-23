@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Berneox.Pass;
 using UnityEngine;
 
 /// <summary>
@@ -16,6 +17,7 @@ public sealed class HubStage : MonoBehaviour
     /// <summary>Tangent of half of the widest view, from which things start to look bent.</summary>
     private const float WidestView = 0.74f;
     private const float FirePower = 5.2f;
+    private static readonly Color EmberLight = BerneoxPalette.Hex(0xFF9448);
 
     private static readonly ForestMood NightMood = new ForestMood
     {
@@ -39,6 +41,7 @@ public sealed class HubStage : MonoBehaviour
     private Light sun;
     private Light fire;
     private CampfireFlames flames;
+    private Transform survivor;
     private Material sky;
     private SurvivalParticles sparks;
     private ForestMood mood;
@@ -105,11 +108,14 @@ public sealed class HubStage : MonoBehaviour
         BuildFire();
         BuildForest();
         // In the order of the catalog, all around the fire.
-        AddCorner(new ForestCorner(), "zombie", 0f);
+        ForestCorner forest = new ForestCorner();
+        AddCorner(forest, "zombie", 0f);
+        survivor = forest.Survivor;
         AddCorner(new PianoCorner(), "piano", 72f);
         AddCorner(new StoneCorner(), "memory", 144f);
         AddCorner(new OwlCorner(), "trivia", 216f);
         AddCorner(new DoorCorner(), "choices", 288f);
+        Dress();
     }
 
     public void ApplyTheme(bool dark)
@@ -281,7 +287,16 @@ public sealed class HubStage : MonoBehaviour
         flames = CampfireFlames.Create(transform, Vector3.up * 0.08f);
         Place(transform, "Prop_Seat", new Vector3(-1.9f, 0f, -0.6f), 74f);
         Place(transform, "Prop_Seat", new Vector3(1.75f, 0f, 0.9f), 118f);
-        fire = AddLight(transform, new Vector3(0f, 1.15f, 0f), BerneoxPalette.Hex(0xFF9448), 15f, FirePower);
+        fire = AddLight(transform, new Vector3(0f, 1.15f, 0f), EmberLight, 15f, FirePower);
+    }
+
+    /// <summary>The fire and the jacket that have been chosen in the pass.</summary>
+    public void Dress()
+    {
+        Look look = BerneoxPass.Worn(LookKind.Fire);
+        flames.Dress(look == null ? (Color?)null : BerneoxPass.ColorOf(look));
+        fire.color = look == null ? EmberLight : BerneoxPass.ColorOf(look, 1);
+        if (survivor != null) BerneoxPass.DressSurvivor(survivor);
     }
 
     private void BuildForest()
@@ -441,12 +456,13 @@ public sealed class HubStage : MonoBehaviour
         protected override Vector3 Seat => new Vector3(0.35f, 1.75f, 13.4f);
         protected override Vector3 Middle => new Vector3(0.1f, 0.42f, 3f);
 
+        public Transform Survivor { get; private set; }
         private Transform hunter;
         private bool screamed;
 
         protected override void Furnish()
         {
-            Stand(Root, "Survivor", new Vector3(1.05f, 0f, 7.5f), 176f, 1f, 0f);
+            Survivor = Stand(Root, "Survivor", new Vector3(1.05f, 0f, 7.5f), 176f, 1f, 0f);
             hunter = Stand(Root, "Zombie_Walker", new Vector3(-1.15f, 0f, 3.4f), 6f, 1f, 0.4f);
             Stand(Root, "Zombie_Bloater", new Vector3(0.95f, 0f, 1.6f), -8f, 1f, 1.1f);
             Stand(Root, "Zombie_Screamer", new Vector3(-2.5f, 0f, 0.8f), 16f, 1f, 0.7f);

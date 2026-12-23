@@ -33,6 +33,13 @@ public sealed class CampfireFlames : MonoBehaviour
         return fire;
     }
 
+    /// <summary>Another colour for the fire, or the one of always.</summary>
+    public void Dress(Color? color)
+    {
+        if (color.HasValue) BerneoxModels.Dye(this, color.Value, true);
+        else BerneoxModels.Undye(this, "Hub_Flame_A");
+    }
+
     private void Build()
     {
         for (int i = 0; i < tongues.Length; i++)

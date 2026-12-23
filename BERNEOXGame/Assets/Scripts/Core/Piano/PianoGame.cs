@@ -5,7 +5,7 @@ namespace Berneox.Piano
 {
     public enum PianoMode
     {
-        /// <summary>One slip ends the piece, and every time round is faster.</summary>
+        /// <summary>One slip ends the piece, and it never stops getting faster.</summary>
         Normal,
         /// <summary>Slower, with three lives and one key at a time.</summary>
         Calm
@@ -87,10 +87,12 @@ namespace Berneox.Piano
         public const int MaximumStreakPoints = 10;
         public const int HoldPoints = 5;
 
+        // The first time round begins well below the tempo of the song and ends on it.
+        private const double FirstPace = 0.7, CalmFirstPace = 0.55;
         private const double CalmPace = 0.75;
         private const double RoundPace = 0.125;
-        private const double CalmRoundPace = 0.06;
-        private const double FastestPace = 2.2;
+        private const double CalmRoundPace = 0.045;
+        private const double FastestPace = 2.2, CalmFastestPace = 1.11;
         /// <summary>Around a key a finger may be off by this much without it being a slip.</summary>
         private const double Margin = 0.3;
         /// <summary>The end of a long key forgives whoever lifts a little early.</summary>
@@ -143,11 +145,20 @@ namespace Berneox.Piano
         /// <summary>Part of the current time round already played, from 0 to 1.</summary>
         public double Progress => (double)KeysOfRound / Song.Melody.Count;
         /// <summary>Keys per second.</summary>
-        public double Speed => Song.Tempo * Pace(Mode, Rounds);
+        public double Speed => Song.Tempo * Pace(Mode, Rounds + Progress);
 
-        public static double Pace(PianoMode mode, int round) => mode == PianoMode.Calm
-            ? CalmPace * (1 + CalmRoundPace * Math.Min(round, 8))
-            : Math.Min(FastestPace, 1 + RoundPace * round);
+        /// <summary>
+        /// How fast the music goes, compared with the song. It begins slowly and goes up a little with every
+        /// key, never all at once: whoever plays notices it in the hands before than in the eyes.
+        /// </summary>
+        /// <param name="place">Times round, with the part of the current one.</param>
+        public static double Pace(PianoMode mode, double place)
+        {
+            bool calm = mode == PianoMode.Calm;
+            double own = calm ? CalmPace : 1;
+            if (place < 1) return own + ((calm ? CalmFirstPace : FirstPace) - own) * (1 - Math.Max(0, place));
+            return Math.Min(calm ? CalmFastestPace : FastestPace, own + (calm ? CalmRoundPace : RoundPace) * (place - 1));
+        }
 
         public PianoResult Result => new PianoResult
         {
@@ -359,7 +370,7 @@ namespace Berneox.Piano
             }
         }
 
-        /// <summary>From the second time round, some strong beats need two fingers.</summary>
+        /// <summary>From the second time round, some strong beats need two fingers, and more each time.</summary>
         private bool ComesInPairs(PianoStep step)
         {
             if (Mode == PianoMode.Calm || nextRound == 0) return false;

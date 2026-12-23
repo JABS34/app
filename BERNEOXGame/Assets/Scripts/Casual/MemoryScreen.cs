@@ -1,4 +1,5 @@
 using Berneox.Memory;
+using Berneox.Pass;
 using Berneox.Progress;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,6 +20,7 @@ public sealed class MemoryScreen : CasualGameScreen
     };
     // Now and then a wave crosses the cards that are still face down.
     private const float WaveEvery = 5f, WaveStep = 0.07f;
+    private const float MoveSeconds = 0.5f;
 
     private MemoryGame game;
     private Card[] cards;
@@ -81,9 +83,13 @@ public sealed class MemoryScreen : CasualGameScreen
         MemorySizeRecord best = records.sizes[MemoryLevels.SizeIndex(level)];
         AddParagraph(page, 1150f, 60f, best.timesSolved == 0 ? "Aún no has resuelto este tablero."
             : "Tu mejor tiempo: " + Clock(best.bestMilliseconds) + ". Tu mejor partida: " + Mistakes(best.fewestMistakes).ToLowerInvariant() + ".");
-        AddHero(page, 1220f, 234f, Picture);
+        bool moving = MemoryLevels.MovesEvery(level) > 0;
+        if (moving) AddParagraph(page, 1206f, 60f, MovingNote);
+        AddHero(page, moving ? 1280f : 1220f, moving ? 190f : 234f, Picture);
         AddActions(page, "Empezar", Begin);
     }
+
+    private const string MovingNote = "Atención: cada pocos fallos, dos cartas cambian de sitio.";
 
     private string DescribeLevel(int number)
     {
@@ -117,6 +123,7 @@ public sealed class MemoryScreen : CasualGameScreen
         game = new MemoryGame(level, timed, System.Environment.TickCount);
         game.CardChanged += OnCardChanged;
         game.PairTried += OnPairTried;
+        game.CardsMoved += OnCardsMoved;
         shownSecond = -1;
         waveStart = Time.unscaledTime + 2f;
         waveAt = 0;
@@ -168,6 +175,20 @@ public sealed class MemoryScreen : CasualGameScreen
         if (pair) return;
         for (int i = 0; i < cards.Length; i++)
             if (game[i] == MemoryCard.Up) UiMotion.Shake(cards[i].Place, 12f);
+    }
+
+    /// <summary>Two cards change places. They are followed with the eye, and a light stays a moment on both.</summary>
+    private void OnCardsMoved(int a, int b)
+    {
+        BerneoxSound.Play(Sfx.CardFlip, 0.8f, 0.05f);
+        cards[a].Swap(cards[b]);
+        Vector2 way = cards[b].Place.anchoredPosition - cards[a].Place.anchoredPosition;
+        foreach ((Card card, Vector2 from) in new[] { (cards[a], way), (cards[b], -way) })
+        {
+            card.Place.SetAsLastSibling();
+            card.Mark(Theme.Highlight);
+            if (!BerneoxPreferences.ReducedMotion) UiMotion.Slide(card.Place, from.x, from.y, MoveSeconds);
+        }
     }
 
     protected override void Advance()
@@ -240,7 +261,7 @@ public sealed class MemoryScreen : CasualGameScreen
         AddFigure(figures, 0, Clock(result.milliseconds), "Tiempo", beaten.HasFlag(MemoryRecordKind.Time));
         AddFigure(figures, 1, result.mistakes.ToString(), "Fallos", beaten.HasFlag(MemoryRecordKind.Mistakes));
         if (result.won) level++;
-        AddParagraph(page, 600f, 60f, (result.won ? "Siguiente: " : "Otra vez: ") + LowerFirst(DescribeLevel(level)) + ".");
+        AddParagraph(page, 600f, 60f, (result.won ? "Siguiente: " : "Otra vez: ") + LowerFirst(DescribeLevel(level)) + (MemoryLevels.MovesEvery(level) > 0 ? ". Hay cartas que se mueven." : "."));
         AddPrizeNote(page, 690f);
         AddHero(page, 810f, 404f, result.won ? beaten == MemoryRecordKind.None ? Picture : "crown" : "moon");
         AddActions(page, result.won ? "Siguiente nivel" : "Repetir nivel", Begin, "Volver al catálogo", Leave);
@@ -251,14 +272,17 @@ public sealed class MemoryScreen : CasualGameScreen
     /// <summary>A card on the table. It turns by getting narrow and wide again, or at once with reduced motion.</summary>
     private sealed class Card
     {
-        private const float TurnSeconds = 0.2f;
+        private const float TurnSeconds = 0.2f, MarkSeconds = 1.1f;
 
         private readonly RectTransform body;
         private readonly Image surface;
         private readonly Image picture;
         private readonly LiveIcon life;
-        private readonly string drawing;
+        private readonly Image halo;
         private readonly BerneoxTheme theme;
+        private readonly Color back;
+        private string drawing;
+        private float marked;
         private MemoryCard shown = MemoryCard.Down;
         private MemoryCard wanted = MemoryCard.Down;
         private float turn = 1f;
@@ -271,11 +295,17 @@ public sealed class MemoryScreen : CasualGameScreen
             Place = place;
             this.drawing = drawing;
             this.theme = theme;
+            Look worn = BerneoxPass.Worn(LookKind.Cards);
+            back = worn == null ? theme.Back : BerneoxPass.ColorOf(worn);
             // The part that receives touches keeps its size while the card turns.
             Image area = BerneoxUi.CreateImage(place, "Card " + (index + 1), null, Color.clear);
             area.raycastTarget = true;
             area.rectTransform.Fill();
             area.gameObject.AddComponent<HoldButton>().Changed += down => { if (down) Touched?.Invoke(); };
+            // Behind the card, and only seen when it has just changed places.
+            halo = BerneoxUi.CreatePanel(area.transform, "Halo", Color.clear, side * 0.18f);
+            halo.raycastTarget = false;
+            halo.rectTransform.Fill(-10f, -10f, -10f, -10f);
             surface = BerneoxUi.CreatePanel(area.transform, "Body", theme.Selected, side * 0.14f);
             surface.raycastTarget = false;
             body = surface.rectTransform.Fill();
@@ -290,6 +320,15 @@ public sealed class MemoryScreen : CasualGameScreen
             if (shown == MemoryCard.Down && turn >= 1f) life.Play();
         }
 
+        /// <summary>Both are face down, so only what is under them changes.</summary>
+        public void Swap(Card other) => (drawing, other.drawing) = (other.drawing, drawing);
+
+        public void Mark(Color light)
+        {
+            marked = 1f;
+            halo.color = light;
+        }
+
         public void Turn(MemoryCard state)
         {
             wanted = state;
@@ -301,6 +340,11 @@ public sealed class MemoryScreen : CasualGameScreen
 
         public void Tick(float seconds)
         {
+            if (marked > 0f)
+            {
+                marked = Mathf.Max(0f, marked - seconds / MarkSeconds);
+                halo.color = halo.color.WithAlpha(marked);
+            }
             if (turn >= 1f) return;
             turn = Mathf.Min(1f, turn + seconds / TurnSeconds);
             if (turn >= 0.5f && shown != wanted) { shown = wanted; Paint(); }
@@ -320,7 +364,7 @@ public sealed class MemoryScreen : CasualGameScreen
         private void Paint()
         {
             bool down = shown == MemoryCard.Down;
-            surface.color = down ? theme.Back : shown == MemoryCard.Solved ? theme.Solved : theme.Card;
+            surface.color = down ? back : shown == MemoryCard.Solved ? theme.Solved : theme.Card;
             picture.SetIcon(down ? "pic_back" : drawing);
             float inset = Place.sizeDelta.x * (down ? 0.1f : 0.13f);
             picture.rectTransform.Fill(inset, inset, inset, inset);

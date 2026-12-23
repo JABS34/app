@@ -49,11 +49,32 @@ namespace Berneox.Trivia.Tests
                 first[ids.IndexOf(drawn[0].id)]++;
                 foreach (TriviaQuestion question in drawn) times[ids.IndexOf(question.id)]++;
             }
-            // 2000 times each and 200 times the first one, more or less.
+            // 2000 times each, more or less, and any of the easy ones can be the first.
             Assert.That(times.Min(), Is.GreaterThan(1800));
             Assert.That(times.Max(), Is.LessThan(2200));
-            Assert.That(first.Min(), Is.GreaterThan(130));
-            Assert.That(first.Max(), Is.LessThan(270));
+            int easiest = Bank().Min(q => q.difficulty);
+            for (int i = 0; i < first.Length; i++)
+                if (Bank()[i].difficulty == easiest) Assert.That(first[i], Is.GreaterThan(130));
+        }
+
+        [Test]
+        public void TheQuestionsThatComeOutAreAskedFromEasyToHard()
+        {
+            bool mixed = false;
+            for (int seed = 0; seed < 40; seed++)
+            {
+                List<int> difficulties = Draw(seed).Select(q => q.difficulty).ToList();
+                Assert.That(difficulties, Is.Ordered);
+                mixed |= difficulties.First() != difficulties.Last();
+            }
+            Assert.That(mixed);
+        }
+
+        [Test]
+        public void EachQuestionHasALittleLessTime()
+        {
+            for (int i = 1; i < 10; i++) Assert.That(TriviaGame.SecondsFor(i, 10), Is.LessThan(TriviaGame.SecondsFor(i - 1, 10)));
+            Assert.That((TriviaGame.SecondsFor(0, 10), TriviaGame.SecondsFor(9, 10), TriviaGame.SecondsFor(0, 1)), Is.EqualTo((20.0, 12.0, 20.0)));
         }
 
         [Test]
@@ -143,7 +164,7 @@ namespace Berneox.Trivia.Tests
             game.Tick(100.0);
             game.Next();
             Assert.That(game.Index, Is.EqualTo(1));
-            Assert.That(game.SecondsLeft, Is.EqualTo(20.0));
+            Assert.That(game.SecondsLeft, Is.EqualTo(TriviaGame.SecondsFor(1, game.Count)).And.EqualTo(game.SecondsAllowed));
 
             TriviaGame relaxed = new TriviaGame(Draw(2), false, 2);
             relaxed.Tick(1000.0);

@@ -68,10 +68,10 @@ public sealed class UiSkeleton : MaskableGraphic
         new Bone(0.5f, 1f, 0f, -1166f, 968f, 148f, 36f), new Bone(0.5f, 0f, 0f, 56f, 968f, 156f, 40f)
     };
 
-    /// <summary>The name, the challenge of the day, the chosen game, the main button and the five tokens.</summary>
+    /// <summary>The name, the pass, the billetes, the challenge of the day, the chosen game, the main button and the five tokens.</summary>
     private static readonly Bone[] Hub =
     {
-        new Bone(0f, 1f, 56f, -42f, 430f, 66f, 22f), new Bone(0.5f, 1f, 0f, -140f, 968f, 124f, 36f),
+        new Bone(0f, 1f, 56f, -42f, 300f, 66f, 22f), new Bone(1f, 1f, -56f, -18f, 184f, 112f, Round), new Bone(1f, 1f, -256f, -18f, 268f, 112f, Round), new Bone(0.5f, 1f, 0f, -140f, 968f, 124f, 36f),
         new Bone(0f, 0f, 56f, 702f, 620f, 120f, 34f), new Bone(0f, 0f, 56f, 618f, 760f, 38f, Round), new Bone(0f, 0f, 56f, 562f, 520f, 34f, Round),
         new Bone(0.5f, 0f, 0f, 360f, 968f, 156f, 40f),
         new Bone(0f, 0f, 56f, 188f, 132f, 132f, Round), new Bone(0.5f, 0f, -209f, 188f, 132f, 132f, Round), new Bone(0.5f, 0f, 0f, 188f, 132f, 132f, Round), new Bone(0.5f, 0f, 209f, 188f, 132f, 132f, Round), new Bone(1f, 0f, -56f, 188f, 132f, 132f, Round),

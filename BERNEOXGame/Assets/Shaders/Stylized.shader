@@ -12,6 +12,8 @@ Shader "BERNEOX/Stylized"
         _Wrap ("Light around edges", Range(0, 1)) = 0.2
         _Rim ("Rim light", Range(0, 1)) = 0
         _Flash ("Flash (alpha is the amount)", Color) = (1, 1, 1, 0)
+        _Dye ("Dye (alpha: 0 only what is violet, 1 everything)", Color) = (1, 1, 1, 0)
+        [Toggle(_DYED)] _Dyed ("Dyed", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -30,10 +32,12 @@ Shader "BERNEOX/Stylized"
             float4 _BaseMap_ST;
             half4 _BaseColor;
             half4 _Flash;
+            half4 _Dye;
             half _GlowStrength;
             half _Wrap;
             half _Rim;
             half _Cull;
+            half _Dyed;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -65,6 +69,7 @@ Shader "BERNEOX/Stylized"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_instancing
+            #pragma shader_feature_local_fragment _ _DYED
             #include "BerneoxLighting.hlsl"
 
             struct Varyings
@@ -90,11 +95,26 @@ Shader "BERNEOX/Stylized"
                 return output;
             }
 
+            #if defined(_DYED)
+            /// Another colour, with the same folds. Of everything that the survivor wears only the jacket is violet.
+            half3 Dyed(half3 paint)
+            {
+                half most = max(paint.b, 0.02h), shade = dot(paint, half3(0.30h, 0.59h, 0.11h));
+                half violet = saturate((paint.b - max(paint.r, paint.g)) * 3.0h / most) * saturate((paint.r - paint.g) * 16.0h / most);
+                // A flame stays pale where it is hottest.
+                half3 cloth = _Dye.rgb * (shade * 5.2h), fire = lerp(_Dye.rgb * (shade * 1.6h), 1.0h, saturate(shade * 1.5h - 0.75h));
+                return lerp(paint, lerp(cloth, fire, _Dye.a), max(violet, _Dye.a));
+            }
+            #endif
+
             half4 Fragment(Varyings input) : SV_Target
             {
                 half3 normalWS = normalize(input.normalWS);
                 half3 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
                 paint = BerneoxWithered(paint);
+                #if defined(_DYED)
+                paint = Dyed(paint);
+                #endif
                 half3 light = BerneoxLight(input.positionWS, normalWS, input.positionCS, input.light, _Wrap);
                 half3 color = paint * light;
 
@@ -104,6 +124,9 @@ Shader "BERNEOX/Stylized"
 
                 // Windows and lanterns wake up at night.
                 half3 glow = SAMPLE_TEXTURE2D(_GlowMap, sampler_GlowMap, input.uv).rgb;
+                #if defined(_DYED)
+                glow = lerp(glow, Dyed(glow), _Dye.a);
+                #endif
                 glow *= _GlowStrength * lerp(0.45h, 1.0h, (half)_BerneoxFog.w);
                 color = lerp(color + glow, _Flash.rgb, _Flash.a);
                 // Eyes and windows are the last thing that the haze hides.

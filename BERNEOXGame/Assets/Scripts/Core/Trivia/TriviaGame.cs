@@ -15,7 +15,8 @@ namespace Berneox.Trivia
     /// <summary>One game of Trivia: a list of questions with four answers each.</summary>
     public sealed class TriviaGame
     {
-        public const double SecondsPerQuestion = 20.0;
+        /// <summary>Time for the first question and for the last one. It goes down a little each time.</summary>
+        public const double MostSeconds = 20.0, LeastSeconds = 12.0;
 
         private const int EasyPoints = 100;
         private const int PointsPerDifficulty = 50;
@@ -49,6 +50,8 @@ namespace Berneox.Trivia
         /// <summary>The player's answer, or -1 when the time ran out.</summary>
         public int ChosenAnswer { get; private set; }
         public bool WasRight => Phase != TriviaPhase.Asking && ChosenAnswer == RightAnswer;
+        /// <summary>What there was for the current question.</summary>
+        public double SecondsAllowed => SecondsFor(Index, Count);
         public double SecondsLeft { get; private set; }
         public int Score { get; private set; }
         /// <summary>Points of the last answer.</summary>
@@ -59,6 +62,8 @@ namespace Berneox.Trivia
 
         public int HitsIn(int category) => hitsByCategory[category];
         public int AskedIn(int category) => askedByCategory[category];
+        public static double SecondsFor(int index, int count) =>
+            count < 2 ? MostSeconds : MostSeconds + (LeastSeconds - MostSeconds) * index / (count - 1);
         public static int PointsFor(int difficulty) => EasyPoints + PointsPerDifficulty * (difficulty - 1);
 
         /// <summary>Call once per frame with the time played since the last one; nothing during a pause.</summary>
@@ -92,7 +97,7 @@ namespace Berneox.Trivia
             RightAnswer = Array.IndexOf(answers, Question.answers[0]);
             ChosenAnswer = -1;
             LastPoints = 0;
-            SecondsLeft = SecondsPerQuestion;
+            SecondsLeft = SecondsAllowed;
             Phase = TriviaPhase.Asking;
         }
 

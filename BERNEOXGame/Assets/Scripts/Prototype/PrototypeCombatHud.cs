@@ -199,7 +199,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         }, chance, BerneoxTheme.Dark, null, OfferScale, false);
     }
 
-    private void ShowResults() => menus.ShowResults(session.CurrentResult(), session.FinishRun(), GoOnPanel.Told(chance), PlayerProgress.PrizeNote());
+    private void ShowResults() => menus.ShowResults(session.CurrentResult(), session.FinishRun(), GoOnPanel.Told(chance), PlayerProgress.PrizeNote(out _));
 
     private void Restart()
     {

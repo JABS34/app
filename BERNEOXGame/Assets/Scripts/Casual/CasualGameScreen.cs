@@ -357,14 +357,14 @@ public abstract class CasualGameScreen : MonoBehaviour
     /// <summary>What the game has given: billetes that wait on the start screen, or why there are no COINS.</summary>
     protected void AddPrizeNote(RectTransform parent, float top)
     {
-        string prize = PlayerProgress.PrizeNote();
+        string prize = PlayerProgress.PrizeNote(out string picture);
         if (prize.Length == 0)
         {
             AddParagraph(parent, top, 110f, "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados.");
             return;
         }
         RectTransform row = BerneoxUi.CreateRect(parent, "Prize").Row(top - 6f, 110f, Margin, Margin);
-        RectTransform ticket = BerneoxUi.CreatePicture(row, "ticket", true).rectTransform.Place(0f, 0.5f, 0f, 0f, 104f, 104f);
+        RectTransform ticket = BerneoxUi.CreatePicture(row, picture, true).rectTransform.Place(0f, 0.5f, 0f, 0f, 104f, 104f);
         BerneoxUi.CreateText(row, "Text", prize, 44, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold)
             .rectTransform.Fill(124f, 0f, 0f, 0f);
         UiMotion.Pop(ticket, 0.7f, 0.4f);

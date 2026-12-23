@@ -39,6 +39,8 @@ public sealed class PianoScreen : CasualGameScreen
     private RectTransform bar;
     private Text score;
     private Text streak;
+    private Text pace;
+    private RectTransform bolt;
     private StreakCheer cheer;
     private GameObject hint;
     private Text hintText;
@@ -46,7 +48,7 @@ public sealed class PianoScreen : CasualGameScreen
     /// <summary>The records before the game that has just ended, in case it goes on.</summary>
     private string before;
     private float scrolled, albumsScrolled = float.NaN;
-    private int shownScore = -1, shownStreak = -1;
+    private int shownScore = -1, shownStreak = -1, shownPace = -1;
 
     protected override string Title => "Piano";
     protected override string Picture => "piano";
@@ -229,7 +231,8 @@ public sealed class PianoScreen : CasualGameScreen
         while (alone.Place < PreviewKeys)
         {
             for (FallingKey next = alone.Next(); alone.Phase == PianoPhase.Waiting || alone.Place >= next.Start; next = alone.Next()) alone.Touch(next.Lane, 0);
-            alone.Tick(Mathf.Min(0.1f, Time.unscaledDeltaTime));
+            // A song is shown at its own tempo, without the slow start of a game.
+            alone.Tick(Mathf.Min(0.1f, Time.unscaledDeltaTime) * piece.Tempo / alone.Speed);
             yield return null;
         }
         preview = null;
@@ -247,7 +250,7 @@ public sealed class PianoScreen : CasualGameScreen
         game.Held += OnHeld;
         game.Slipped += OnSlipped;
         game.RoundEnded += OnRoundEnded;
-        shownScore = shownStreak = -1;
+        shownScore = shownStreak = shownPace = -1;
 
         board = PianoBoard.Create(page, game, Theme, Shade);
         board.rectTransform.SetAsFirstSibling();
@@ -260,6 +263,11 @@ public sealed class PianoScreen : CasualGameScreen
             hearts[i] = BerneoxUi.CreateIcon(page, "heart", BerneoxPalette.Ember);
             hearts[i].rectTransform.Place(0f, 1f, Margin + i * 74f, -56f, 60f, 60f);
         }
+        // How fast it goes now, compared with the song. It is the difficulty, and it is seen going up.
+        RectTransform speed = BerneoxUi.CreateRect(page, "Speed").Place(0f, 1f, Margin, mode == PianoMode.Calm ? -124f : -62f, 220f, 52f);
+        bolt = BerneoxUi.CreateIcon(speed, "memory_bolt", Theme.Highlight).rectTransform.Place(0f, 0.5f, 0f, 0f, 46f, 46f);
+        pace = BerneoxUi.CreateText(speed, "Pace", string.Empty, 44, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+        pace.rectTransform.Fill(54f, 0f, 0f, 0f);
         score = BerneoxUi.CreateText(page, "Score", "0", 104, Theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold);
         score.rectTransform.Row(24f, 124f, 280f, 280f);
 
@@ -405,6 +413,13 @@ public sealed class PianoScreen : CasualGameScreen
             int most = mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars;
             float done = game.Rounds >= most ? 1f : (game.Rounds % PianoGame.StarRounds + (float)game.Progress) / PianoGame.StarRounds;
             bar.anchorMax = new Vector2(Mathf.Max(0.016f, done), 1f);
+        }
+        int tenths = (int)System.Math.Round(game.Speed / song.Tempo * 10);
+        if (tenths != shownPace)
+        {
+            if (shownPace >= 0) UiMotion.Beat(bolt, 0.4f, 0.4f);
+            shownPace = tenths;
+            pace.text = "×" + tenths / 10 + "," + tenths % 10;
         }
         if (game.Streak == shownStreak) return;
         shownStreak = game.Streak;

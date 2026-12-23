@@ -221,14 +221,44 @@ class Stage:
         self.finish(material, shader.outputs[0])
         return material
 
-    def flashed(self, color):
+    def dyed(self, dye):
+        """The atlas with another colour for the jacket, or for a whole flame, as Stylized.shader does with _DYED."""
+        key = "dye %.3f %.3f %.3f %.0f" % tuple(dye)
+        if key not in self.materials:
+            material = self.materials[key] = self.atlas.copy()
+            p, tint, whole = Paint(material), linear(dye), dye[3] > .5
+            shader = p.nodes["Principled BSDF"]
+
+            def recolour(before):
+                r, g, b = p.split(before)
+                shade = p.math("ADD", p.math("ADD", p.math("MULTIPLY", r, .3), p.math("MULTIPLY", g, .59)), p.math("MULTIPLY", b, .11))
+                cloth = p.nodes.new("ShaderNodeCombineColor")
+                for socket, part in zip(cloth.inputs[:3], tint):
+                    p.links.new(p.math("MULTIPLY", shade, part * (1.6 if whole else 5.2)), socket)
+                if whole:
+                    return p.mix(p.math("SUBTRACT", p.math("MULTIPLY", shade, 1.5), .75, clamp=True), cloth.outputs[0], (1, 1, 1))
+                most = p.math("MAXIMUM", b, .02)
+                blue = p.math("DIVIDE", p.math("MULTIPLY", p.math("SUBTRACT", b, p.math("MAXIMUM", r, g)), 3), most, clamp=True)
+                red = p.math("DIVIDE", p.math("MULTIPLY", p.math("SUBTRACT", r, g), 16), most, clamp=True)
+                return p.mix(p.math("MULTIPLY", blue, red), before, cloth.outputs[0])
+
+            for name in ("Base Color", "Emission Color") if whole else ("Base Color",):
+                if shader.inputs[name].links:
+                    p.links.new(recolour(shader.inputs[name].links[0].from_socket), shader.inputs[name])
+        return self.materials[key]
+
+    def painted(self, info):
+        """The material of a model that is painted with the atlas."""
+        return self.dyed(info["dye"]) if info and info.get("dye") else self.atlas
+
+    def flashed(self, color, info=None):
         """The atlas while a body flashes because of a blow, or swells before it bursts."""
         amount = color[3]
         if amount < .02:
             return self.atlas
-        key = "flash %.2f %.2f %.2f %.2f" % tuple(color)
+        key = "flash %.2f %.2f %.2f %.2f " % tuple(color) + str(info and info.get("dye"))
         if key not in self.materials:
-            material = self.materials[key] = self.atlas.copy()
+            material = self.materials[key] = self.painted(info).copy()
             p = Paint(material)
             output = next(n for n in p.nodes if n.type == "OUTPUT_MATERIAL")
             white, mix = p.nodes.new("ShaderNodeEmission"), p.nodes.new("ShaderNodeMixShader")
@@ -430,7 +460,9 @@ class Stage:
                 before = set(bpy.data.actions)
                 rig, mesh = characters.make(info["model"], self.atlas) if info["model"] in characters.CHARACTERS else animals.ANIMALS[info["model"]](self.atlas)
                 if flash[3] > .02:
-                    mesh.data.materials[0] = self.flashed(flash)
+                    mesh.data.materials[0] = self.flashed(flash, info["material"])
+                elif info["material"] and info["material"].get("dye"):
+                    mesh.data.materials[0] = self.dyed(info["material"]["dye"])
                 clips = {a.name.split(".")[0]: a for a in bpy.data.actions if a not in before}
                 for move in info["moves"] or [{"clip": "Idle", "time": 0, "loops": True, "upper": False}]:
                     clip = clips[move["clip"]]
@@ -442,8 +474,8 @@ class Stage:
                 rigs[tuple(round(v, 3) for v in info["matrix"])] = rig
             else:
                 distance = (matrix.translation - self.eye).length
-                special = info["material"] and info["material"]["name"] not in ("Props", "Leaves", "Body")
-                item = self.add(self.model(info["model"], distance), matrix, self.material(info["material"]) if special else self.atlas)
+                special = info["material"] and info["material"]["name"] not in ("Props", "Leaves", "Body", "Dyed")
+                item = self.add(self.model(info["model"], distance), matrix, self.material(info["material"]) if special else self.painted(info["material"]))
                 item.visible_camera = not (info["material"] and info["material"]["onlyShadow"])
         bpy.context.view_layer.update()
         for info in data["models"]:

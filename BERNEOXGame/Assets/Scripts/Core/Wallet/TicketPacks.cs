@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Berneox.Pass;
 
 namespace Berneox.Wallet
 {
@@ -12,6 +13,9 @@ namespace Berneox.Wallet
         public readonly int Tickets;
         /// <summary>What to write in Google Play to begin with, in cents of euro. Only whoever develops sees it.</summary>
         public readonly int SuggestedCents;
+
+        /// <summary>The suggested price, marked as an example.</summary>
+        public string Example => SuggestedCents / 100 + "," + (SuggestedCents % 100).ToString("00") + " € (ej.)";
 
         public TicketPack(string id, int tickets, int suggestedCents)
         {
@@ -30,7 +34,12 @@ namespace Berneox.Wallet
             new TicketPack("billetes_40", 40, 499)
         };
 
-        public static TicketPack Find(string id) => All.FirstOrDefault(p => p.Id == id);
+        /// <summary>The golden way of the pass. It is bought in the same way and gives no billetes by itself.</summary>
+        public static readonly TicketPack Pass = new TicketPack(SeasonPass.Id, 0, SeasonPass.SuggestedCents);
+
+        /// <summary>Everything that is sold.</summary>
+        public static IEnumerable<TicketPack> OnSale => All.Concat(new[] { Pass });
+        public static TicketPack Find(string id) => OnSale.FirstOrDefault(p => p.Id == id);
     }
 
     /// <summary>

@@ -79,7 +79,7 @@ public sealed class TriviaScreen : CasualGameScreen
 
         AddHeading(start, 544f, "Reloj");
         RectTransform modes = BerneoxUi.CreateRect(start, "Modes").Row(626f, 200f, Margin, Margin);
-        AddChoice(modes, 0, "Con tiempo", (int)TriviaGame.SecondsPerQuestion + " segundos cada una", timed, () => Choose(true));
+        AddChoice(modes, 0, "Con tiempo", "De " + (int)TriviaGame.MostSeconds + " a " + (int)TriviaGame.LeastSeconds + " segundos", timed, () => Choose(true));
         AddChoice(modes, 1, "Sin tiempo", "Piénsalo con calma", !timed, () => Choose(false));
 
         int best = LoadRecords().BestScore(timed);
@@ -239,7 +239,7 @@ public sealed class TriviaScreen : CasualGameScreen
     private void RefreshClock()
     {
         if (!timed) return;
-        timeLeft.anchorMax = new Vector2((float)(game.SecondsLeft / TriviaGame.SecondsPerQuestion), 1f);
+        timeLeft.anchorMax = new Vector2((float)(game.SecondsLeft / game.SecondsAllowed), 1f);
         int second = Mathf.CeilToInt((float)game.SecondsLeft);
         if (second == shownSecond) return;
         shownSecond = second;

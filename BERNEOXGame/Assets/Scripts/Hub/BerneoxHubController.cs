@@ -67,6 +67,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         SurvivalSession.RecoverUnfinishedRun();
         records = PlayerProgress.Load();
         daily = PlayerProgress.RefreshDaily(records, out dailyJustDone);
+        BerneoxPass.Refresh(records, daily);
         profile = selected.IsPlayable ? selected : BerneoxCatalog.Games[0];
 
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
@@ -75,6 +76,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         canvas = BerneoxUi.CreateCanvas("BERNEOX Hub", new Vector2(1080f, 1920f), false, 10);
         sparks = UiSparks.Create("Hub Sparks", new Vector2(1080f, 1920f), false, 20);
         BerneoxWallet.Changed += RefreshChip;
+        BerneoxPass.Changed += RefreshPassChip;
+        BerneoxPass.Dressed += stage.Dress;
         Rebuild();
         stage.Show(selected.Id, true);
         if (openingShown)
@@ -87,7 +90,12 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         StartCoroutine(PlayOpening());
     }
 
-    private void OnDestroy() => BerneoxWallet.Changed -= RefreshChip;
+    private void OnDestroy()
+    {
+        BerneoxWallet.Changed -= RefreshChip;
+        BerneoxPass.Changed -= RefreshPassChip;
+        BerneoxPass.Dressed -= stage.Dress;
+    }
 
     private void Update()
     {
@@ -103,7 +111,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
 
     private void GoBack()
     {
-        if (TicketShop.Close()) return;
+        if (TicketShop.Close() || PassPage.Close()) return;
         if (gift != null) gift.Take();
         else if (page != Page.Games) Open(Page.Games);
     }
@@ -132,7 +140,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         content.SetSiblingIndex(0);
         contentGroup = content.gameObject.AddComponent<CanvasGroup>();
         words = null;
-        chip = null;
+        chip = passChip = null;
         chipLabel = null;
 
         ShowBackdrop(page != Page.Games);
@@ -230,6 +238,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
 
         BerneoxUi.CreateText(parent, "Wordmark", Wordmark, 76, theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(30f, 92f, Margin, 400f);
         BuildChip(parent);
+        BuildPassChip(parent);
         BuildDaily(parent);
 
         float bottom = NavigationHeight + 40f;
@@ -416,6 +425,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         // One frame to lay everything out before the first stroke.
         yield return null;
         yield return intro.Play();
+        FramePace.TellReady();
         // Whoever has an account goes in. Everybody else is offered it again, and can go on as a guest.
         if (BerneoxAccount.Current.Kind != AccountKind.Google && (BerneoxAccount.OffersGoogle || !BerneoxAccount.Current.HasEntered)) yield return intro.Ask();
         LogoIntro leavingIntro = intro;

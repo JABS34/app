@@ -21,7 +21,6 @@ namespace Berneox.Memory
     /// <summary>One level of Memory: find every pair, before the time ends when there is a limit.</summary>
     public sealed class MemoryGame
     {
-        public const double CompareSeconds = 0.9;
         /// <summary>What going on gives: a part of the limit, and never too little to be of use.</summary>
         public const double MoreTimeShare = 0.4;
         public const double LeastMoreTime = 20;
@@ -29,6 +28,8 @@ namespace Berneox.Memory
         private readonly int[] drawings;
         private readonly MemoryCard[] cards;
         private readonly bool[] seen;
+        private readonly Random random;
+        private int fails;
         private int first = -1;
         private int second = -1;
         private double compareLeft;
@@ -39,7 +40,8 @@ namespace Berneox.Memory
             Timed = timed;
             Size = MemoryLevels.SizeOf(level);
             Limit = MemoryLevels.LimitOf(level, timed);
-            drawings = Deal(Size.Pairs, new Random(seed));
+            random = new Random(seed);
+            drawings = Deal(Size.Pairs, random);
             cards = new MemoryCard[drawings.Length];
             seen = new bool[drawings.Length];
         }
@@ -68,6 +70,8 @@ namespace Berneox.Memory
         public event Action<int> CardChanged;
         /// <summary>Raised when a second card is shown, with whether it completed a pair.</summary>
         public event Action<bool> PairTried;
+        /// <summary>Raised when two cards that are face down have changed places.</summary>
+        public event Action<int, int> CardsMoved;
 
         public MemoryResult Result => new MemoryResult
         {
@@ -98,6 +102,30 @@ namespace Berneox.Memory
             Phase = MemoryPhase.Playing;
             CardChanged?.Invoke(a);
             CardChanged?.Invoke(b);
+            int every = MemoryLevels.MovesEvery(Level);
+            if (every > 0 && ++fails % every == 0) MoveTwo();
+        }
+
+        /// <summary>Two different cards that nobody has found yet change places. What was known of them goes with them.</summary>
+        private void MoveTwo()
+        {
+            int a = AnyDown(-1), b = AnyDown(a);
+            if (a < 0 || b < 0) return;
+            (drawings[a], drawings[b]) = (drawings[b], drawings[a]);
+            (seen[a], seen[b]) = (seen[b], seen[a]);
+            CardsMoved?.Invoke(a, b);
+        }
+
+        private int AnyDown(int other)
+        {
+            int count = 0;
+            for (int i = 0; i < cards.Length; i++) if (CanMove(i)) count++;
+            if (count == 0) return -1;
+            int turn = random.Next(count);
+            for (int i = 0; i < cards.Length; i++) if (CanMove(i) && turn-- == 0) return i;
+            return -1;
+
+            bool CanMove(int card) => cards[card] == MemoryCard.Down && card != other && (other < 0 || drawings[card] != drawings[other]);
         }
 
         /// <summary>The same board goes on with more time. The cards stay as they were.</summary>
@@ -106,7 +134,7 @@ namespace Berneox.Memory
             if (Phase != MemoryPhase.TimeUp) return false;
             Limit += MoreTime;
             // Two cards that were being compared are shown for a moment again.
-            compareLeft = CompareSeconds;
+            compareLeft = MemoryLevels.LookOf(Level);
             Phase = second >= 0 ? MemoryPhase.Comparing : MemoryPhase.Playing;
             return true;
         }
@@ -140,7 +168,7 @@ namespace Berneox.Memory
                 if (seen[card] || seen[PartnerOf(opened)]) Mistakes++;
                 cards[card] = MemoryCard.Up;
                 second = card;
-                compareLeft = CompareSeconds;
+                compareLeft = MemoryLevels.LookOf(Level);
                 Phase = MemoryPhase.Comparing;
             }
             seen[opened] = seen[card] = true;

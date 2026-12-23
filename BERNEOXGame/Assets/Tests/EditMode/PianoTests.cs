@@ -155,7 +155,7 @@ namespace Berneox.Piano.Tests
             Assert.That(game.Touch(EmptyLane(game), 0), Is.EqualTo(PianoTouch.Ignored), "nothing can go wrong before it starts");
             Assert.That(game.Touch(game.Next().Lane, 0), Is.EqualTo(PianoTouch.Perfect));
             game.Tick(1);
-            Assert.That(game.Place, Is.EqualTo(game.Song.Tempo).Within(0.001));
+            Assert.That(game.Place, Is.EqualTo(game.Speed).Within(0.001));
         }
 
         [Test]
@@ -173,6 +173,33 @@ namespace Berneox.Piano.Tests
                 Assert.That(game.Speed, Is.GreaterThan(slow * 1.5));
                 Assert.That(game.Perfects, Is.EqualTo(game.Keys), song.Id);
                 Assert.That(game.Result.Stars, Is.EqualTo(5));
+            }
+        }
+
+        [TestCase(PianoMode.Normal, 0.7, 1.0, 2.2)]
+        [TestCase(PianoMode.Calm, 0.55, 0.75, 1.11)]
+        public void ItBeginsSlowlyAndNeverStopsGettingFasterNorJumps(PianoMode mode, double first, double song, double last)
+        {
+            Assert.That(PianoGame.Pace(mode, 0), Is.EqualTo(first).Within(0.0001));
+            Assert.That(PianoGame.Pace(mode, 1), Is.EqualTo(song).Within(0.0001), "the first time round ends at the pace of the song");
+            Assert.That(PianoGame.Pace(mode, 99), Is.EqualTo(last).Within(0.0001));
+            for (double place = 0.01; place < 9; place += 0.01)
+            {
+                double more = PianoGame.Pace(mode, place) - PianoGame.Pace(mode, place - 0.01);
+                Assert.That(more, Is.GreaterThanOrEqualTo(0).And.LessThan(0.005), "at " + place);
+            }
+        }
+
+        [Test]
+        public void EveryKeyOfTheFirstTimeRoundIsALittleFaster()
+        {
+            PianoGame game = Start();
+            double speed = game.Speed;
+            for (int keys = 1; keys < game.Song.Melody.Count; keys++)
+            {
+                while (game.Keys < keys) PlayFrame(game);
+                Assert.That(game.Speed, Is.GreaterThan(speed));
+                speed = game.Speed;
             }
         }
 

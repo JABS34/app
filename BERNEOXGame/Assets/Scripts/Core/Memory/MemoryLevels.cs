@@ -32,6 +32,11 @@ namespace Berneox.Memory
         // The timed levels start again from an easier board, so that the clock is the only novelty.
         private const int EasiestTimedSize = 1;
 
+        /// <summary>From here on two cards change places now and then, in sight of everybody.</summary>
+        public const int FirstMovingLevel = 10;
+        private const int SlowestMoves = 4, FastestMoves = 2, LevelsPerMove = 3;
+        private const double LongestLook = 1.0, ShortestLook = 0.55, LookStep = 0.05;
+
         public static readonly MemorySize[] Sizes =
         {
             new MemorySize(2, 3), new MemorySize(3, 4), new MemorySize(4, 4), new MemorySize(4, 5), new MemorySize(5, 6)
@@ -42,6 +47,13 @@ namespace Berneox.Memory
             : Math.Min(Sizes.Length - 1, EasiestTimedSize + level - FirstTimedLevel);
 
         public static MemorySize SizeOf(int level) => Sizes[SizeIndex(level)];
+
+        /// <summary>Seconds that two different cards stay face up. Each level there is a little less to learn them.</summary>
+        public static double LookOf(int level) => Math.Max(ShortestLook, LongestLook - LookStep * (level - 1));
+
+        /// <summary>After how many failed pairs two cards change places, or 0 when they never do.</summary>
+        public static int MovesEvery(int level) =>
+            level < FirstMovingLevel ? 0 : Math.Max(FastestMoves, SlowestMoves - (level - FirstMovingLevel) / LevelsPerMove);
 
         /// <summary>Seconds allowed, or null when the level has no limit.</summary>
         public static double? LimitOf(int level, bool timed)

@@ -19,7 +19,7 @@ public static class BerneoxModels
     // What each painted material becomes on a device, or in an editor, that cannot run its shader.
     private static readonly Dictionary<string, string> PlainMaterials = new Dictionary<string, string>
     {
-        { "Props", "Props_Basic" }, { "Body", "Props_Basic" }, { "Leaves", "Leaves_Basic" }, { "Ground", "ForestFloor" },
+        { "Props", "Props_Basic" }, { "Body", "Props_Basic" }, { "Dyed", "Props_Basic" }, { "Leaves", "Leaves_Basic" }, { "Ground", "ForestFloor" },
         { "Water", "HubMatte" }, { "Sky", null }, { "Spark", null }
     };
 
@@ -133,6 +133,27 @@ public static class BerneoxModels
         }
         Materials[name] = material;
         return material;
+    }
+
+    /// <summary>Another colour for a model that is already in the scene, with the same light and the same folds.</summary>
+    /// <param name="whole">Everything, as with a flame, or only what is violet, which is the jacket of the survivor.</param>
+    public static void Dye(Component body, Color color, bool whole)
+    {
+        Material shared = GetMaterial("Dyed");
+        // The plain version of the shader does not know how: the model stays as it was.
+        if (shared == null || !shared.HasProperty("_Dye")) return;
+        Material dyed = new Material(shared);
+        color.a = whole ? 1f : 0f;
+        dyed.SetColor("_Dye", color);
+        if (whole) dyed.SetFloat("_Rim", 0f);
+        foreach (Renderer view in body.GetComponentsInChildren<Renderer>(true)) view.sharedMaterial = dyed;
+    }
+
+    /// <summary>Back to the colours of its atlas.</summary>
+    public static void Undye(Component body, string model)
+    {
+        Material own = GetMaterial(MaterialFor(model));
+        if (own != null) foreach (Renderer view in body.GetComponentsInChildren<Renderer>(true)) view.sharedMaterial = own;
     }
 
     private static string MaterialFor(string model)

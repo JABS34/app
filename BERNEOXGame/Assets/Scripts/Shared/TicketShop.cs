@@ -119,7 +119,7 @@ public sealed class TicketShop : MonoBehaviour
             Image price = BerneoxUi.CreatePanel(tile.transform, "Price", theme.Selected, 28f);
             price.raycastTarget = false;
             price.rectTransform.Row(308f, 88f, 20f, 20f);
-            BerneoxUi.CreateText(price.transform, "Label", Price(pack), 42, theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
+            BerneoxUi.CreateText(price.transform, "Label", TicketStore.LabelOf(pack), 42, theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
             Button buy = BerneoxUi.MakeButton(tile, () => TicketStore.Buy(pack));
             buy.interactable = !guest && !TicketStore.IsBusy;
         }
@@ -133,9 +133,6 @@ public sealed class TicketShop : MonoBehaviour
         ((RectTransform)enter.transform).Row(top, 130f, Margin, Margin);
         BerneoxUi.CreateImage(enter.transform, "Google", Resources.Load<Sprite>("BERNEOX/Logo/Google"), Color.white).rectTransform.Place(0f, 0.5f, 40f, 0f, 56f, 56f);
     }
-
-    /// <summary>What Google Play says. Whoever develops without it sees the suggested price, marked as an example.</summary>
-    private static string Price(TicketPack pack) => TicketStore.PriceOf(pack) ?? (TicketStore.IsConnected ? "…" : (pack.SuggestedCents / 100) + "," + (pack.SuggestedCents % 100).ToString("00") + " € (ej.)");
 
     private void EnterWithGoogle()
     {

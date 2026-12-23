@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Berneox.Account;
+using Berneox.Pass;
 using Berneox.Wallet;
 using UnityEngine;
 
 /// <summary>
-/// Buying billetes with Google Play. A purchase only counts when the server of BERNEOX has asked Google and
-/// answers how many this account has bought; the phone never adds paid billetes by itself. Without the
+/// Buying billetes and the pass with Google Play. A purchase only counts when the server of BERNEOX has asked Google and
+/// answers what this account has bought; the phone never adds by itself anything that is paid for. Without the
 /// identifiers of the owner nothing is sold and players do not even see it (see docs/MONETIZACION.md).
 /// </summary>
 public sealed class TicketStore : MonoBehaviour
@@ -15,7 +16,12 @@ public sealed class TicketStore : MonoBehaviour
     private const string Host = "BERNEOX Store";
 
     private static readonly Dictionary<string, string> Prices = new Dictionary<string, string>();
+    /// <summary>What the server said is still good for this long: opening a page twice does not ask twice.</summary>
+    private const float FreshSeconds = 300f;
+
     private static TicketStore instance;
+    private static float settledAt = float.NegativeInfinity, askedAt = float.NegativeInfinity;
+    private static string settledFor;
     private static Action<bool> forgetting;
 
     /// <summary>What the last try to buy has to say, or null.</summary>
@@ -26,6 +32,8 @@ public sealed class TicketStore : MonoBehaviour
     public static event Action Changed;
     /// <summary>The server has confirmed so many new ones.</summary>
     public static event Action<int> Bought;
+    /// <summary>The server has confirmed the golden way of the pass.</summary>
+    public static event Action PassBought;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState()
@@ -37,6 +45,9 @@ public sealed class TicketStore : MonoBehaviour
         forgetting = null;
         Changed = null;
         Bought = null;
+        PassBought = null;
+        settledAt = askedAt = float.NegativeInfinity;
+        settledFor = null;
     }
 
     /// <summary>Whether this version was built with a server that confirms accounts and payments.</summary>
@@ -47,14 +58,29 @@ public sealed class TicketStore : MonoBehaviour
     /// <summary>The price as Google Play writes it, in the money of the player. Null until it answers.</summary>
     public static string PriceOf(TicketPack pack) => Prices.TryGetValue(pack.Id, out string price) ? price : null;
 
-    /// <summary>Asks for the prices, and finishes any payment that was left halfway.</summary>
-    public static void Open()
+    /// <summary>What to write on a button: the price, or the suggested one for whoever develops without Google Play.</summary>
+    public static string LabelOf(TicketPack pack) => PriceOf(pack) ?? (IsConnected ? "…" : pack.Example);
+
+    /// <summary>
+    /// Asks for the prices, and finishes any payment that was left halfway. What was asked a moment ago is not
+    /// asked again, unless somebody is waiting for an answer.
+    /// </summary>
+    public static void Open(bool insist = false)
     {
         Note = null;
         if (!IsConnected) return;
+        bool google = BerneoxAccount.Current.Kind == AccountKind.Google;
+        string account = google ? "Google " + BerneoxAccount.Current.name : string.Empty;
+        float now = Time.realtimeSinceStartup;
+        bool known = Prices.Count > 0 && account == settledFor && now - settledAt < FreshSeconds, asking = account == settledFor && now - askedAt < 10f;
+        if (!insist && (known || asking)) return;
+        settledFor = account;
+        askedAt = now;
+        // Without an account only the prices are asked for.
+        settledAt = google ? float.NegativeInfinity : now;
         List<string> packs = new List<string>();
-        foreach (TicketPack pack in TicketPacks.All) packs.Add(pack.Id);
-        Call("open", Host, BerneoxAccount.ClientId, BerneoxWallet.Keys.server, string.Join(",", packs.ToArray()), BerneoxAccount.Current.Kind == AccountKind.Google, BerneoxWallet.Current.spent);
+        foreach (TicketPack pack in TicketPacks.OnSale) packs.Add(pack.Id);
+        Call("open", Host, BerneoxAccount.ClientId, BerneoxWallet.Keys.server, string.Join(",", packs.ToArray()), google, BerneoxWallet.Current.spent, BerneoxPass.Current.points);
     }
 
     public static void Buy(TicketPack pack)
@@ -69,13 +95,13 @@ public sealed class TicketStore : MonoBehaviour
         if (PriceOf(pack) == null)
         {
             Say("Google Play no responde. Comprueba la conexión.");
-            Open();
+            Open(true);
             return;
         }
         IsBusy = true;
         Note = null;
         Changed?.Invoke();
-        Call("buy", pack.Id, BerneoxWallet.Current.spent);
+        Call("buy", pack.Id, BerneoxWallet.Current.spent, BerneoxPass.Current.points);
     }
 
     /// <summary>Deletes from the server everything about this account. It answers whether it could be done.</summary>
@@ -92,6 +118,7 @@ public sealed class TicketStore : MonoBehaviour
         forgetting = null;
         if (done)
         {
+            settledAt = float.NegativeInfinity;
             BerneoxWallet.Current.Forget();
             BerneoxWallet.Save();
         }
@@ -130,6 +157,27 @@ public sealed class TicketStore : MonoBehaviour
 #endif
     }
 
+    /// <summary>The server has answered. The passes come as "pase_1=1200", with the points that it remembers of each one.</summary>
+    private static void Settle(string owner, int bought, int spent, string passes)
+    {
+        settledAt = Time.realtimeSinceStartup;
+        List<string> owned = new List<string>();
+        int points = 0;
+        foreach (string each in passes.Split(','))
+        {
+            int cut = each.IndexOf('=');
+            if (cut <= 0) continue;
+            owned.Add(each.Substring(0, cut));
+            if (each.Substring(0, cut) == SeasonPass.Id) int.TryParse(each.Substring(cut + 1), out points);
+        }
+        bool before = BerneoxWallet.Current.OwnsPass;
+        int more = BerneoxWallet.Current.Settle(owner, bought, spent, owned);
+        BerneoxWallet.Save();
+        BerneoxPass.Remember(points);
+        if (more > 0) Bought?.Invoke(more);
+        if (!before && BerneoxWallet.Current.OwnsPass) PassBought?.Invoke();
+    }
+
     /// <summary>Called from Java: a word, and in the lines below what goes with it.</summary>
     public void OnStore(string message)
     {
@@ -147,12 +195,7 @@ public sealed class TicketStore : MonoBehaviour
             case "settled":
                 IsBusy = false;
                 Note = null;
-                if (lines.Length == 4 && int.TryParse(lines[2], out int bought) && int.TryParse(lines[3], out int spent))
-                {
-                    int more = BerneoxWallet.Current.Settle(lines[1], bought, spent);
-                    BerneoxWallet.Save();
-                    if (more > 0) Bought?.Invoke(more);
-                }
+                if (lines.Length == 5 && int.TryParse(lines[2], out int bought) && int.TryParse(lines[3], out int spent)) Settle(lines[1], bought, spent, lines[4]);
                 Changed?.Invoke();
                 return;
             case "cancelled":
@@ -161,15 +204,17 @@ public sealed class TicketStore : MonoBehaviour
                 return;
             case "pending":
                 IsBusy = false;
-                Say("El pago está pendiente. Los billetes llegarán cuando se confirme.");
+                settledAt = float.NegativeInfinity;
+                Say("El pago está pendiente. La compra llegará cuando se confirme.");
                 return;
             case "later":
                 IsBusy = false;
-                Say("El pago está hecho. Los billetes llegarán en cuanto haya conexión.");
+                settledAt = float.NegativeInfinity;
+                Say("El pago está hecho. La compra llegará en cuanto haya conexión.");
                 return;
             case "other":
                 IsBusy = false;
-                Say("Hay un pago hecho con otra cuenta de Google. Entra con ella para recibir los billetes.");
+                Say("Hay un pago hecho con otra cuenta de Google. Entra con ella para recibir la compra.");
                 return;
             case "forgotten":
             case "kept":
