@@ -11,9 +11,9 @@ El orden importa: primero que la app enganche, luego AdMob, y al final Google Ad
 
 ## Las cinco que haría primero
 
-1. **«Te faltaron 3 teclas»**: al perder, decir lo cerca que se quedó el jugador y un botón grande para repetir al instante.
+1. **«Te faltaron 2 zombis para la horda 6»**: Piano ya dice cuántas teclas faltaron para la siguiente estrella. Llevarlo a todos los juegos, con repetir en un toque.
 2. **El misterio del Acechador**: páginas de un diario escondidas en el bosque, una por noche superada, que cuentan quién es.
-3. **Un reto diario igual para todos**, con una imagen para compartir el resultado.
+3. **Compartir el reto de hoy**: ya existe y es el mismo para todos. Falta una imagen bonita con el resultado para mandarla a los amigos: es publicidad gratis.
 4. **Un solo anuncio con premio por partida**, siempre elegido por el jugador: seguir la canción o levantarse una vez.
 5. **Medir** con Firebase Analytics antes de gastar un euro en publicidad.
 
@@ -21,12 +21,12 @@ El orden importa: primero que la app enganche, luego AdMob, y al final Google Ad
 
 | Idea | Dónde | Por qué funciona | Trabajo |
 | --- | --- | --- | --- |
-| Lo cerca que te quedaste y repetir en un toque | Todos | El «casi» es lo que más invita a otra partida | Poco |
-| Tres misiones al día que mezclan juegos («toca 100 teclas», «sobrevive a dos hordas») | Inicio | Lleva a probar juegos que no se habrían abierto | Medio |
-| Racha de días con **un día libre por semana** | Inicio | Crea costumbre sin castigar a quien falla un día | Poco |
+| Lo cerca que te quedaste y repetir en un toque | Todos; Piano ya lo dice | El «casi» es lo que más invita a otra partida | Poco |
+| Que el reto de hoy sean tres, de juegos distintos («toca 100 teclas», «sobrevive a dos hordas») | Inicio | Lleva a probar juegos que no se habrían abierto | Medio |
+| Racha de días jugados con **un día libre por semana** | Inicio | Crea costumbre sin castigar a quien falla un día | Poco |
 | Diario del Acechador, 20 páginas | Zombie Survival | Una historia a medias hace volver | Medio |
 | Noche especial cada fin de semana: niebla total, solo corredores, luna roja | Zombie Survival | Cambia el juego sin hacer otro mapa | Medio |
-| Canción nueva cada semana y otras que se abren con estrellas | Piano | Siempre hay algo por conseguir | Poco: las canciones son datos |
+| Una canción nueva cada semana, además de las que ya se abren con estrellas | Piano | Siempre hay algo por conseguir | Poco: las canciones son datos. Solo obras de dominio público |
 | Tocar contra tu mejor intento, que se ve como una sombra | Piano | El rival perfecto es uno mismo | Medio |
 | El claro del inicio crece: cada medalla añade un objeto alrededor de la hoguera | Inicio | El progreso se ve, no solo se lee | Medio |
 | «El 62 % eligió lo mismo que tú», con datos reales | ¿Qué prefieres? | Curiosidad inmediata; necesita servidor | Alto |
