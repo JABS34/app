@@ -48,6 +48,7 @@ namespace Berneox.Playtest
                 else if (session == "choices") Choices();
                 else if (session == "zombies") Zombies();
                 else if (session == "limbs") Limbs();
+                else if (session == "moves") Moves();
                 else if (session == "damage") Damage();
                 else if (session == "tour") Tour();
                 else if (session == "inspect") { Enter(); Inspect(); }
@@ -741,7 +742,7 @@ namespace Berneox.Playtest
             {
                 s.Movement.Teleport(wall + new Vector3(0f, s.Player.transform.position.y, -0.6f));
                 s.Player.transform.rotation = Quaternion.identity;
-                zombie.Activate(s.Horde, s.Player, ZombieKind.Walker, 1f, wall + new Vector3(0f, zombie.transform.position.y, 0.6f), false);
+                zombie.Activate(s.Horde, s.Player, ZombieKind.Walker, new RoundStrength(1f), wall + new Vector3(0f, zombie.transform.position.y, 0.6f), false);
                 if (!closed) foreach (PrototypeShelterPiece piece in UnityEngine.Object.FindObjectsByType<PrototypeShelterPiece>()) piece.TakeDamage(1000f);
                 player.Wait(0.1f);
                 bool hit = false;
@@ -810,7 +811,137 @@ namespace Berneox.Playtest
             for (float t = 0f; t < 20f && !s.Horde.HordeActive; t += 0.5f) player.Wait(0.5f);
         }
 
-        /// <summary>What comes off a zombie: with one arm, without the tool, without a leg and after the last blow.</summary>
+        /// <summary>Every weapon, step and job of the survivor: each one has to show its own movement.</summary>
+        private static void Moves()
+        {
+            Enter();
+            SurvivalSession s = SurvivalSession.Current;
+            Animation body = s.Player.GetComponentInChildren<Animation>();
+            s.Horde.enabled = false;
+            // On the path that leaves the yard there is room to run.
+            Vector3 stand = SurvivalWorld.YardCenter + new Vector3(0f, s.Player.transform.position.y, -2f);
+            string Now() => body.GestureState?.clip.name.Split('|').Last() ?? body.Main;
+            void Back()
+            {
+                s.Movement.Teleport(stand);
+                s.Player.transform.rotation = Quaternion.identity;
+                Camera.main.GetComponent<PrototypeFollowCamera>().SetTarget(s.Player.transform);
+            }
+            string Pace(float strength, bool sprint)
+            {
+                Back();
+                if (sprint) player.HoldDown("Sprint");
+                string seen = null;
+                for (int i = 0; i < 26; i++) { player.Push(Vector3.back, strength); player.Wait(1f / 30f); if (i == 22) seen = body.Main; }
+                if (sprint) player.LetGo();
+                player.StopPushing();
+                return seen;
+            }
+
+            foreach (ItemId weapon in new[] { ItemId.Knife, ItemId.Bat, ItemId.Axe, ItemId.Hammer, ItemId.Bow }) if (s.Backpack.GetAmount(weapon) == 0) s.Backpack.TryAdd(weapon, 1);
+            s.Backpack.TryAdd(ItemId.Arrow, 20);
+            PrototypeZombieEnemy target = UnityEngine.Object.Instantiate(ZombieTemplate(s)).GetComponent<PrototypeZombieEnemy>();
+            target.gameObject.SetActive(true);
+            foreach (ItemId? weapon in new ItemId?[] { ItemId.Knife, ItemId.Bat, ItemId.Axe, ItemId.Hammer, ItemId.Bow, null })
+            {
+                if (weapon.HasValue && s.Combat.Equipped != weapon) { s.Combat.Equip(weapon.Value); player.Wait(0.1f); Expect(Now() == "Draw", "saca " + weapon); }
+                if (!weapon.HasValue)
+                {
+                    for (int i = 0; i < SurvivalInventory.SlotCount; i++) if (!s.Backpack.GetSlot(i).IsEmpty && ItemCatalog.IsWeapon(s.Backpack.GetSlot(i).Item)) s.Backpack.TakeSlot(i);
+                    s.Combat.RefreshEquipped();
+                }
+                string name = weapon?.ToString() ?? "Manos";
+                player.Wait(4f);
+                Expect(body.Main == SurvivorMoves.Rest(weapon), name + ": en calma " + body.Main);
+                Shoot("mov_" + name + "_calma");
+                string walk = Pace(0.38f, false), jog = Pace(1f, false), run = Pace(1f, true);
+                Expect(walk.StartsWith("Walk") && jog.StartsWith("Jog") && run.StartsWith("Run"), name + ": " + walk + ", " + jog + " y " + run);
+                Shoot("mov_" + name + "_corre");
+
+                // Somebody that does not defend itself.
+                System.Collections.Generic.List<string> blows = new System.Collections.Generic.List<string>();
+                Back();
+                target.Activate(s.Horde, s.Player, ZombieKind.Colossus, new RoundStrength(50f), stand + new Vector3(0f, PrototypeZombieEnemy.SizeOf(ZombieKind.Colossus) - 1f, weapon == ItemId.Bow ? 6f : 1.75f), false);
+                target.enabled = false;
+                ((System.Collections.Generic.List<PrototypeZombieEnemy>)s.Horde.ActiveZombies).Add(target);
+                player.Wait(0.5f);
+                Expect(body.Main == SurvivorMoves.Guard(weapon), name + ": en guardia " + body.Main);
+                int wanted = weapon == ItemId.Bow ? 1 : 3;
+                float health = target.Health, start = Time.time, landed = 0f;
+                void Attacked() { start = Time.time; }
+                s.Combat.Attacked += Attacked;
+                player.HoldDown("Attack");
+                for (int i = 0; i < 200 && blows.Count < wanted; i++)
+                {
+                    player.Wait(1f / 30f);
+                    string now = Now();
+                    if (target.Health < health && landed == 0f) { landed = Time.time - start; }
+                    if (now.Contains('_') && !now.StartsWith("Guard") && !now.StartsWith("Idle") && (blows.Count == 0 || blows[blows.Count - 1] != now)) { blows.Add(now); player.Wait(s.Combat.Stats.WindUp * 0.55f); Shoot("mov_" + now + "_a"); player.Wait(s.Combat.Stats.WindUp * 0.45f); Shoot("mov_" + now + "_b"); }
+                }
+                player.LetGo();
+                s.Combat.Attacked -= Attacked;
+                Expect(blows.SequenceEqual(Enumerable.Range(1, wanted).Select(i => SurvivorMoves.Blow(weapon, i))), name + ": golpes propios " + string.Join(", ", blows));
+                Expect(target.Health < health, name + ": el golpe llega");
+                ((System.Collections.Generic.List<PrototypeZombieEnemy>)s.Horde.ActiveZombies).Remove(target);
+                target.transform.position = stand + new Vector3(60f, 0f, 60f);
+                player.Wait(0.4f);
+            }
+
+            foreach (ItemId weapon in new[] { ItemId.Knife, ItemId.Axe, ItemId.Hammer }) s.Backpack.TryAdd(weapon, 1);
+            foreach ((ItemId? tool, ItemId resource, string gesture) in new (ItemId?, ItemId, string)[] { (null, ItemId.Wood, "Tug"), (ItemId.Axe, ItemId.Wood, "Chop"), (ItemId.Hammer, ItemId.Stone, "Mine"), (ItemId.Hammer, ItemId.Scrap, "Mine"), (ItemId.Knife, ItemId.Stone, "Hack"), (ItemId.Knife, ItemId.Fiber, "Gather"), (ItemId.Axe, ItemId.Food, "Gather") })
+            {
+                if (tool.HasValue) s.Combat.Equip(tool.Value);
+                ResourceNode node = SurvivalInteractable.All.OfType<ResourceNode>().Where(n => n.Resource == resource && n.isActiveAndEnabled).OrderBy(n => (n.transform.position - stand).sqrMagnitude).First();
+                Vector3 beside = node.transform.position + (stand - node.transform.position).normalized * (node.InteractionRange - 0.7f);
+                beside.y = stand.y;
+                s.Movement.Teleport(beside);
+                s.Player.transform.rotation = Quaternion.LookRotation(new Vector3(node.transform.position.x - beside.x, 0f, node.transform.position.z - beside.z), Vector3.up);
+                Camera.main.GetComponent<PrototypeFollowCamera>().SetTarget(s.Player.transform);
+                player.Wait(0.6f);
+                if (!(s.Interactor.Target is ResourceNode)) { Log("tapado: " + (s.Interactor.Target ? s.Interactor.Target.name : "nada")); }
+                player.HoldDown("Interact");
+                player.Wait(0.12f);
+                string seen = Now();
+                Shoot("mov_trabajo_" + gesture + "_" + resource + "_a");
+                player.Wait(0.09f);
+                Shoot("mov_trabajo_" + gesture + "_" + resource + "_b");
+                player.LetGo();
+                Expect(seen == gesture, resource + " con " + (tool?.ToString() ?? "las manos") + ": " + seen);
+                player.Wait(0.7f);
+            }
+
+            Back();
+            s.Player.TakeDamage(20f);
+            player.Wait(0.05f);
+            Expect(Now().StartsWith("Hit"), "acusa el golpe: " + Now());
+            s.Backpack.TryAdd(ItemId.Food, 2);
+            player.Wait(0.5f);
+            s.TryEat();
+            player.Wait(0.3f);
+            Expect(Now() == "Eat", "come");
+            Shoot("mov_come");
+            PrototypeResourcePickup.Spawn(stand + new Vector3(0f, 0f, 1f), ItemId.Wood, 1);
+            player.Wait(0.8f);
+            player.Tap("Interact");
+            Expect(body.Played.Contains("PickUp"), "se agacha a recoger");
+            player.Wait(0.7f);
+            player.Tap("Dodge");
+            Expect(Now() == "Dodge", "rueda por el suelo");
+            player.Wait(0.8f);
+            s.Movement.TryGrab(1f);
+            player.Wait(0.3f);
+            Expect(body.Main == "Struggle", "forcejea cuando lo agarran");
+            player.Wait(1.2f);
+            string[] all = BerneoxModels.GetClips("Survivor").Select(c => c.Title).ToArray();
+            string[] never = all.Where(c => !body.Played.Contains(c)).ToArray();
+            Log(body.Played.Count(c => !c.EndsWith("_Legs")) + " movimientos vistos de " + all.Length + "; no vistos aquí: " + string.Join(", ", never));
+        }
+
+        /// <summary>The disabled zombie that the director copies.</summary>
+        private static GameObject ZombieTemplate(SurvivalSession s) =>
+            (GameObject)typeof(PrototypeHordeDirector).GetField("zombieTemplate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(s.Horde);
+
+        /// <summary>Zombies that lose a limb before or when they fall.</summary>
         private static void Limbs()
         {
             Enter();
@@ -829,7 +960,7 @@ namespace Berneox.Playtest
                 s.Player.Heal(100f);
                 PrototypeZombieEnemy z = one;
                 z.gameObject.SetActive(true);
-                z.Activate(s.Horde, s.Player, kind, 50f, stand + new Vector3(side, PrototypeZombieEnemy.SizeOf(kind) - 1f, distance), false);
+                z.Activate(s.Horde, s.Player, kind, new RoundStrength(50f), stand + new Vector3(side, PrototypeZombieEnemy.SizeOf(kind) - 1f, distance), false);
                 Camera.main.GetComponent<PrototypeFollowCamera>().SetTarget(s.Player.transform);
                 player.Wait(0.3f);
                 return z;
@@ -888,7 +1019,7 @@ namespace Berneox.Playtest
                 s.Player.transform.rotation = Quaternion.identity;
                 s.Player.Heal(100f);
                 foreach (PrototypeZombieEnemy z in all) if (z != all[who]) z.enabled = false;
-                all[who].Activate(s.Horde, s.Player, kind, 1f, stand + new Vector3(side, PrototypeZombieEnemy.SizeOf(kind) - 1f, distance), false, lies);
+                all[who].Activate(s.Horde, s.Player, kind, new RoundStrength(1f), stand + new Vector3(side, PrototypeZombieEnemy.SizeOf(kind) - 1f, distance), false, lies);
                 Camera.main.GetComponent<PrototypeFollowCamera>().SetTarget(s.Player.transform);
             }
             void Away() { foreach (PrototypeZombieEnemy z in all) { z.enabled = false; z.transform.position = stand + new Vector3(30f, 0f, 30f); } }

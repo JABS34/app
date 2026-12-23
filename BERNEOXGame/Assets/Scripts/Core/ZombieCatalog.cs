@@ -38,6 +38,12 @@ namespace Berneox.Survival
         /// <summary>Seconds that a zombie takes to climb out of the ground.</summary>
         public const float RiseSeconds = 1.8f;
 
+        /// <summary>Nobody goes faster than the survivor at an easy run, however furious or late in the run.</summary>
+        public const float Fastest = 4.46f;
+
+        /// <summary>Metres per second in a round with that pace.</summary>
+        public float SpeedAt(float pace, bool furious) => System.Math.Min(Fastest, Speed * pace * (furious ? Scream.FuryPace : 1f));
+
         private static readonly ZombieStats[] All =
         {
             new ZombieStats { Health = 30f, Damage = 8f, Speed = 1.2f },

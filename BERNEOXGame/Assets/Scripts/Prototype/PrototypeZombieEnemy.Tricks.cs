@@ -186,7 +186,7 @@ public sealed partial class PrototypeZombieEnemy
 
     // ---- Coming apart ---------------------------------------------------------------------------
 
-    private float Strength => LostLimb.DamageWithout(MissingArm);
+    private float Strength => LostLimb.DamageWithout(MissingArm) * strength.Damage;
     private float Reach => MissingArm == Limb.RightArm ? ZombieStats.For(ZombieKind.Walker).Reach : stats.Reach;
 
     /// <summary>With one arm it goes on, but hits less. The one with the tool loses it too.</summary>

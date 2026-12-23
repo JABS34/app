@@ -2,16 +2,48 @@ using System;
 
 namespace Berneox.Survival
 {
+    /// <summary>
+    /// How much stronger everybody is in a round than in the first one. Nothing ever goes down, and health
+    /// has no limit, so each round is harder than the one before however far a run goes.
+    /// </summary>
+    public readonly struct RoundStrength
+    {
+        private const float HealthStep = 0.04f, DamageStep = 0.03f, PaceStep = 0.012f, IntervalStep = 0.02f;
+        // Blows that kill at once or zombies that cannot be outrun would not be a challenge.
+        private const float MostDamage = 2f, MostPace = 1.2f, ShortestInterval = 0.35f, FirstInterval = 0.7f;
+
+        public readonly float Health;
+        public readonly float Damage;
+        public readonly float Pace;
+        /// <summary>Seconds between one zombie and the next one while a horde arrives.</summary>
+        public readonly float SpawnInterval;
+
+        public RoundStrength(float health, float damage = 1f, float pace = 1f, float spawnInterval = FirstInterval)
+        {
+            Health = health;
+            Damage = damage;
+            Pace = pace;
+            SpawnInterval = spawnInterval;
+        }
+
+        public static RoundStrength For(int round)
+        {
+            int passed = Math.Max(0, round - 1);
+            return new RoundStrength(1f + passed * HealthStep, Math.Min(MostDamage, 1f + passed * DamageStep),
+                Math.Min(MostPace, 1f + passed * PaceStep), Math.Max(ShortestInterval, FirstInterval - passed * IntervalStep));
+        }
+    }
+
     /// <summary>Who takes part in one round, how tough they are and in which order they arrive.</summary>
     public sealed class HordePlan
     {
         /// <summary>Before the first round there is nobody.</summary>
-        public static readonly HordePlan None = new HordePlan(1f);
+        public static readonly HordePlan None = new HordePlan(1);
 
         private readonly int[] counts = new int[ZombieCatalog.Kinds];
         private readonly ZombieKind[] order;
 
-        public readonly float HealthMultiplier;
+        public readonly RoundStrength Strength;
 
         public int Total => order.Length;
         public int Walkers => Count(ZombieKind.Walker);
@@ -19,9 +51,9 @@ namespace Berneox.Survival
         public int Brutes => Count(ZombieKind.Brute);
         public int Bosses => Count(ZombieKind.Colossus);
 
-        private HordePlan(float healthMultiplier, params (ZombieKind Kind, int Amount)[] guests)
+        private HordePlan(int round, params (ZombieKind Kind, int Amount)[] guests)
         {
-            HealthMultiplier = healthMultiplier;
+            Strength = RoundStrength.For(round);
             int total = 0;
             foreach ((ZombieKind kind, int amount) in guests)
             {
@@ -36,28 +68,28 @@ namespace Berneox.Survival
 
         /// <summary>
         /// Round one stays at three walkers so the player can learn. Every round up to the sixth brings
-        /// somebody new, a Colossus closes every fifth one, and from round six on health also grows by
-        /// 5 % a round.
+        /// somebody new and a Colossus closes every fifth one. Health, blows, pace and hurry grow in all of them.
         /// </summary>
         public static HordePlan ForRound(int round)
         {
             switch (Math.Max(1, round))
             {
-                case 1: return new HordePlan(1f, (ZombieKind.Walker, 3));
-                case 2: return new HordePlan(1f, (ZombieKind.Walker, 4), (ZombieKind.Crawler, 1));
-                case 3: return new HordePlan(1f, (ZombieKind.Walker, 4), (ZombieKind.Runner, 2), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1));
-                case 4: return new HordePlan(1f, (ZombieKind.Walker, 5), (ZombieKind.Runner, 2), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1), (ZombieKind.Armed, 2));
-                case 5: return new HordePlan(1f, (ZombieKind.Walker, 5), (ZombieKind.Runner, 3), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1), (ZombieKind.Armed, 1),
+                case 1: return new HordePlan(1, (ZombieKind.Walker, 3));
+                case 2: return new HordePlan(2, (ZombieKind.Walker, 4), (ZombieKind.Crawler, 1));
+                case 3: return new HordePlan(3, (ZombieKind.Walker, 4), (ZombieKind.Runner, 2), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1));
+                case 4: return new HordePlan(4, (ZombieKind.Walker, 5), (ZombieKind.Runner, 2), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1), (ZombieKind.Armed, 2));
+                case 5: return new HordePlan(5, (ZombieKind.Walker, 5), (ZombieKind.Runner, 3), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1), (ZombieKind.Armed, 1),
                     (ZombieKind.Fallen, 2), (ZombieKind.Colossus, 1));
             }
             int total = 14 + (round - 5) * 3;
             int bosses = HasBoss(round) ? 1 : 0;
-            // The Colossus takes the place of a brute.
-            int brutes = Math.Max(0, Share(total, 0.08) - bosses);
+            // The Colossus takes the place of a brute, and the round after it brings one more: without its
+            // guardian it would be easier than the one before.
+            int brutes = Math.Max(0, Share(total, 0.08) - bosses) + (HasBoss(round - 1) ? 1 : 0);
             int runners = Share(total, 0.20), armed = Share(total, 0.11), bloaters = Share(total, 0.08), crawlers = Share(total, 0.07), fallen = Share(total, 0.08);
             int screamers = 1 + (round - 6) / 5;
             int walkers = total - bosses - brutes - runners - armed - bloaters - crawlers - fallen - screamers;
-            return new HordePlan(1f + (round - 5) * 0.05f, (ZombieKind.Walker, walkers), (ZombieKind.Runner, runners), (ZombieKind.Brute, brutes), (ZombieKind.Crawler, crawlers),
+            return new HordePlan(round, (ZombieKind.Walker, walkers), (ZombieKind.Runner, runners), (ZombieKind.Brute, brutes), (ZombieKind.Crawler, crawlers),
                 (ZombieKind.Bloater, bloaters), (ZombieKind.Armed, armed), (ZombieKind.Fallen, fallen), (ZombieKind.Screamer, screamers), (ZombieKind.Colossus, bosses));
         }
 
@@ -123,7 +155,6 @@ namespace Berneox.Survival
     public sealed class HordeCycle
     {
         public const int MaximumActive = 25;
-        private const float SpawnInterval = 0.7f;
 
         private readonly float preparationSeconds;
         private HordePlan plan = HordePlan.None;
@@ -146,7 +177,7 @@ namespace Berneox.Survival
         public int Defeated { get; private set; }
         public int Remaining => Phase == HordePhase.Horde ? plan.Total - released + Active : 0;
         public int CompletedRounds => Phase == HordePhase.Horde ? Round - 1 : Round;
-        public float HealthMultiplier => plan.HealthMultiplier;
+        public RoundStrength Strength => plan.Strength;
         /// <summary>Who takes part in the horde that is running, or in the last one.</summary>
         public HordePlan Plan => plan;
 
@@ -183,7 +214,7 @@ namespace Berneox.Survival
             kind = plan.KindAt(released);
             released++;
             Active++;
-            spawnTimer = SpawnInterval;
+            spawnTimer = plan.Strength.SpawnInterval;
             return true;
         }
 

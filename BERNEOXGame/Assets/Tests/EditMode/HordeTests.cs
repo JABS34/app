@@ -58,9 +58,37 @@ namespace Berneox.Survival.Tests
             {
                 int growth = HordePlan.ForRound(round).Total - HordePlan.ForRound(round - 1).Total;
                 Assert.That(growth, Is.InRange(2, 3), "round " + round);
-                Assert.That(HordePlan.ForRound(round).HealthMultiplier,
-                    Is.GreaterThanOrEqualTo(HordePlan.ForRound(round - 1).HealthMultiplier));
             }
+        }
+
+        [Test]
+        public void EveryRoundIsHarderThanTheOneBefore()
+        {
+            for (int round = 2; round <= 200; round++)
+            {
+                HordePlan plan = HordePlan.ForRound(round), before = HordePlan.ForRound(round - 1);
+                Assert.That(plan.Total, Is.GreaterThan(before.Total), "round " + round);
+                Assert.That(Sum(plan, s => s.Health * plan.Strength.Health), Is.GreaterThan(Sum(before, s => s.Health * before.Strength.Health)), "health to beat, round " + round);
+                Assert.That(Sum(plan, s => s.Damage * plan.Strength.Damage), Is.GreaterThan(Sum(before, s => s.Damage * before.Strength.Damage)), "damage of everybody, round " + round);
+                Assert.That(plan.Strength.Health, Is.GreaterThan(before.Strength.Health), "round " + round);
+                Assert.That(plan.Strength.Damage, Is.GreaterThanOrEqualTo(before.Strength.Damage));
+                Assert.That(plan.Strength.Pace, Is.GreaterThanOrEqualTo(before.Strength.Pace));
+                Assert.That(plan.Strength.SpawnInterval, Is.LessThanOrEqualTo(before.Strength.SpawnInterval).And.GreaterThan(0.3f));
+            }
+        }
+
+        [Test]
+        public void TheFirstRoundIsTheOneToLearn()
+        {
+            RoundStrength first = HordePlan.ForRound(1).Strength;
+            Assert.That(new[] { first.Health, first.Damage, first.Pace }, Is.All.EqualTo(1f));
+        }
+
+        private static float Sum(HordePlan plan, System.Func<ZombieStats, float> value)
+        {
+            float sum = 0f;
+            foreach (ZombieKind kind in System.Enum.GetValues(typeof(ZombieKind))) sum += plan.Count(kind) * value(ZombieStats.For(kind));
+            return sum;
         }
 
         [Test]
@@ -134,7 +162,7 @@ namespace Berneox.Survival.Tests
             Assert.That(Burst.WarningAfterFall * walking + 0.9f, Is.GreaterThan(Burst.Radius));
             foreach (ZombieKind kind in System.Enum.GetValues(typeof(ZombieKind)))
             {
-                Assert.That(ZombieStats.For(kind).Speed * Scream.FuryPace, Is.LessThan(walking), kind.ToString());
+                Assert.That(ZombieStats.For(kind).SpeedAt(HordePlan.ForRound(200).Strength.Pace, true), Is.LessThan(walking), kind.ToString());
                 Assert.That(ZombieStats.SlamWarning * walking, Is.GreaterThan(ZombieStats.For(kind).SlamRadius), kind.ToString());
                 Assert.That(ZombieCatalog.Advice(kind), Is.Not.Empty);
             }

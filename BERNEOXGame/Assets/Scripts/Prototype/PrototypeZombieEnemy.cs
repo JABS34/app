@@ -34,6 +34,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     private CharacterController targetBody;
     private PrototypeShelterPiece obstacle;
     private ZombieStats stats;
+    private RoundStrength strength;
     private float nextAttackTime;
     private float strikeAt = -1f;
     private float slamAt = -1f;
@@ -83,14 +84,15 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     /// <param name="rises">It climbs out of the ground.</param>
     /// <param name="lies">It plays dead until somebody comes near.</param>
     public void Activate(PrototypeHordeDirector owner, PrototypePlayerHealth player, ZombieKind kind,
-        float healthMultiplier, Vector3 position, bool rises, bool lies = false)
+        RoundStrength round, Vector3 position, bool rises, bool lies = false)
     {
         director = owner;
         target = player;
         targetBody = player.GetComponent<CharacterController>();
         Kind = kind;
         stats = ZombieStats.For(kind);
-        Health = MaximumHealth = stats.Health * healthMultiplier;
+        Health = MaximumHealth = stats.Health * round.Health;
+        strength = round;
         IsDefeated = false;
         IsRising = rises;
         obstacle = null;
@@ -187,8 +189,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(heading, Vector3.up), 8f * Time.deltaTime);
 
         verticalSpeed = controller.isGrounded && verticalSpeed < 0f ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
-        float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.Speed : 0f;
-        Vector3 velocity = heading * (IsFurious ? pace * Scream.FuryPace : pace) + hitImpulse + Vector3.up * verticalSpeed;
+        float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.SpeedAt(strength.Pace, IsFurious) : 0f;
+        Vector3 velocity = heading * pace + hitImpulse + Vector3.up * verticalSpeed;
         controller.Move(velocity * Time.deltaTime);
         hitImpulse = Vector3.MoveTowards(hitImpulse, Vector3.zero, 9f * Time.deltaTime);
 

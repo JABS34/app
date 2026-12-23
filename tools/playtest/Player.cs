@@ -86,6 +86,11 @@ namespace Berneox.Playtest
             Fingers.Move(Left, at);
         }
         private static void Halt() => Fingers.Lift(Left);
+        /// <summary>The same, for the sessions that move the thumbs by themselves.</summary>
+        public void Push(Vector3 direction, float strength) => Steer(direction, strength);
+        public void StopPushing() => Halt();
+        public void HoldDown(string name) => Hold(name);
+        public void LetGo() => Release();
         private void Hold(string name)
         {
             if (Fingers.IsDown(Right)) return;

@@ -198,7 +198,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
             foreach (PrototypeZombieEnemy other in lurkers) crowded |= (other.transform.position - point).magnitude < LurkerDistance;
             if (crowded || Physics.CheckSphere(point + Vector3.up * 0.3f, 0.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
             PrototypeZombieEnemy zombie = Take();
-            zombie.Activate(this, player, ZombieKind.Fallen, Cycle.HealthMultiplier, point, false, true);
+            zombie.Activate(this, player, ZombieKind.Fallen, Cycle.Strength, point, false, true);
             zombie.transform.rotation = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
             zombie.WaitForever();
             active.Add(zombie);
@@ -222,7 +222,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
         // The origin of a body is a metre above its feet, and larger bodies are taller.
         float height = zombieTemplate.transform.position.y + (PrototypeZombieEnemy.SizeOf(kind) - 1f);
         Vector3 position = rises ? PickPoint(height, NearestRise, FarthestRise) : PickSpawnPoint(height);
-        zombie.Activate(this, player, kind, Cycle.HealthMultiplier, position, rises, kind == ZombieKind.Fallen);
+        zombie.Activate(this, player, kind, Cycle.Strength, position, rises, kind == ZombieKind.Fallen);
         active.Add(zombie);
         if (rises) BerneoxSound.PlayAt(Sfx.Emerge, position, 0.7f);
         return zombie;
