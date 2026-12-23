@@ -12,8 +12,13 @@ from mathutils import Matrix, Vector
 from atlas import tile_rect
 
 
+# Pieces smaller than this are not seen from where the simple version is used.
+TINY, THIN = .07, .045
+
+
 class Builder:
-    def __init__(self):
+    def __init__(self, low=False):
+        self.low = low          # the version for far away: rounder things have fewer sides and details are left out
         self.verts, self.faces, self.uvs, self.weights = [], [], [], []
         self.wind, self.light, self.tremble = [], [], []
         self.normals = {}       # vertex: direction it is lit from
@@ -109,6 +114,8 @@ class Builder:
     # -- shapes ------------------------------------------------------------------------
     def box(self, center, size, tile, rotation=(0, 0, 0), taper=1, weight=None, ends=None):
         """Axis-aligned box, then rotated (degrees). `taper` scales the top; `ends` changes the tile of the X ends."""
+        if self.low and max(size) < TINY:
+            return
         matrix = Matrix.Translation(center) @ euler(rotation)
         hx, hy, hz = (s / 2 for s in size)
         corners = [(-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz), (-hx, hy, -hz)]
@@ -124,6 +131,11 @@ class Builder:
         """
         ids = []
         centers = [Vector(r[0]) for r in rings]
+        if self.low:
+            thick = max(max(r[1], r[2]) for r in rings)
+            if (centers[-1] - centers[0]).length + 2 * thick < TINY:
+                return
+            sides, caps = (3, False) if thick < THIN else (max(4, (sides + 1) // 2), caps)
         for i, (center, rx, ry, weight) in enumerate(rings):
             along = centers[min(i + 1, len(rings) - 1)] - centers[max(i - 1, 0)]
             along = along.normalized() if along.length > 1e-6 else Vector((0, 0, 1))
@@ -157,7 +169,13 @@ class Builder:
         mesh = bpy.data.meshes.new("blob")
         import bmesh
         bm = bmesh.new()
-        bmesh.ops.create_icosphere(bm, subdivisions=detail + 1, radius=1)
+        if self.low:
+            # The same luck as in the detailed version, so that everything after it stays where it was.
+            luck, faces = random.Random(rng.random()), 20 * 4 ** detail
+            for _ in range(faces // 2 + 2 + faces * 2 - 1):
+                rng.random()
+            rng, detail = luck, detail - 1
+        bmesh.ops.create_icosphere(bm, subdivisions=max(1, detail + 1), radius=1)
         bm.to_mesh(mesh)
         bm.free()
         radius = Vector(radius) if hasattr(radius, "__len__") else Vector((radius,) * 3)

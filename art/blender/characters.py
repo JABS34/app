@@ -936,10 +936,10 @@ def splinters(b, at, way, thick, on, rng, long=1.0):
     b.smooth = False
 
 
-def dressed_body(name):
+def dressed_body(name, low=False):
     body, tiles, gear = CHARACTERS[name]
     rng = seeded(name)
-    builder = Builder()
+    builder = Builder(low)
     flesh_out(builder, body, tiles, rng)
     gear(builder, body, rng)
     return body, builder, rng
@@ -962,16 +962,22 @@ def parts(name, material):
 COMES_APART = [name for name in CHARACTERS if name not in ("Survivor", "Zombie_Bloater", "Zombie_Colossus")]
 
 
-def make(name, material):
-    body, builder, rng = dressed_body(name)
-    rig = skeleton(name + "_Rig", body)
+def skin(name, material, rig, title, low=False):
+    """What covers a skeleton. Several skins can share the same one: the simple version is for far away."""
+    body, builder, rng = dressed_body(name, low)
     if name in COMES_APART:     # what is seen where a limb was; it hides inside of the body meanwhile
         for at, way, _, stays, thick in joints(body).values():
             splinters(builder, at + way.normalized() * thick * .1, way, thick * .82, {stays: 1}, rng, .55)
     builder.shade(0, lambda p: .7 + .3 * min(1, max(0, p.z) / (body.top * .6)))
-    mesh = builder.build(name, material)
+    mesh = builder.build(title, material)
     mesh.parent = rig
     mesh.modifiers.new("Armature", "ARMATURE").object = rig
+    return mesh
+
+
+def make(name, material):
+    rig = skeleton(name + "_Rig", CHARACTERS[name][0])
+    mesh = skin(name, material, rig, name)
     if name == "Survivor":
         survivor_clips(rig)
     else:

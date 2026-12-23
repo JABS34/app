@@ -123,9 +123,14 @@ def jobs():
 
     def rigged(name, function):
         def run():
-            rig, mesh = function(reset())
-            export(name, [rig, mesh], animated=True)
-            return triangles(mesh), None
+            material = reset()
+            rig, mesh = function(material)
+            skins = [mesh]
+            if name.startswith("Zombie_"):      # a crowd, so those that are far wear a simple skin over the same bones
+                skins.append(characters.skin(name, material, rig, name + "_LOD1", low=True))
+                mesh.name = mesh.data.name = name + "_LOD0"
+            export(name, [rig] + skins, animated=True)
+            return [triangles(s) for s in skins], None
         return run
 
     def pieces(name):

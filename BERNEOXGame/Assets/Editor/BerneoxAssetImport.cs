@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -14,8 +15,10 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
     // Share of the screen height at which a tree changes to its simple version and then disappears in the fog.
     private const float SimpleTreeHeight = 0.18f;
     private const float HiddenTreeHeight = 0.055f;
+    // The same for a zombie, some nine metres away. It never disappears: it has to be seen coming.
+    private const float SimpleBodyHeight = 0.16f;
 
-    public override uint GetVersion() => 6;
+    public override uint GetVersion() => 7;
 
     private bool IsRigged
     {
@@ -53,7 +56,26 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
 
     private void OnPostprocessModel(GameObject model)
     {
-        if (!assetPath.StartsWith(Root) || !model.TryGetComponent(out LODGroup group)) return;
+        if (!assetPath.StartsWith(Root)) return;
+        SkinnedMeshRenderer[] skins = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        // Nothing here blurs with the movement, so nobody needs to know where each vertex was before.
+        foreach (SkinnedMeshRenderer skin in skins) skin.skinnedMotionVectors = false;
+        LODGroup group = model.GetComponent<LODGroup>();
+        if (Path.GetFileName(assetPath).StartsWith("Zombie_"))
+        {
+            // Two skins over the same bones: only the one that is seen is bent and drawn.
+            SkinnedMeshRenderer fine = Array.Find(skins, s => s.name.EndsWith("_LOD0")), simple = Array.Find(skins, s => s.name.EndsWith("_LOD1"));
+            if (fine == null || simple == null)
+            {
+                Debug.LogWarning(assetPath + " no trae sus dos pieles, _LOD0 y _LOD1.");
+                return;
+            }
+            if (group == null) group = model.AddComponent<LODGroup>();
+            group.SetLODs(new[] { new LOD(SimpleBodyHeight, new Renderer[] { fine }), new LOD(0f, new Renderer[] { simple }) });
+            group.RecalculateBounds();
+            return;
+        }
+        if (group == null) return;
         LOD[] levels = group.GetLODs();
         if (levels.Length != 2) return;
         levels[0].screenRelativeTransitionHeight = SimpleTreeHeight;
@@ -98,8 +120,9 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         // The logo is drawn at about its own size, so smaller copies of it would only take memory.
         importer.mipmapEnabled = !logo;
         if (logo) importer.npotScale = TextureImporterNPOTScale.None;
-        bool picture = Path.GetFileName(assetPath).StartsWith("pic_");
-        importer.maxTextureSize = picture ? 512 : icon && !logo ? 256 : assetPath.Contains("Props_") ? 2048 : 1024;
+        // The joystick and the frame of the map take a good part of the screen; the rest are drawn small.
+        bool picture = Path.GetFileName(assetPath).StartsWith("pic_"), large = picture || Path.GetFileName(assetPath).StartsWith("hud_");
+        importer.maxTextureSize = large ? 512 : icon && !logo ? 256 : assetPath.Contains("Props_") ? 2048 : 1024;
         if (icon)
         {
             importer.textureType = TextureImporterType.Sprite;
