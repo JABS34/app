@@ -14,6 +14,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     private const float FarthestRise = 17f;
     private const float YardMargin = 2.5f;
     private const int SpawnAttempts = 14;
+    private const float ReadyInterval = 0.15f;
     private const float LurkerDistance = 22f;
     private const float LurkerNearest = 2.6f, LurkerFarthest = 4.6f;
 
@@ -29,6 +30,8 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     private readonly List<float> approachAngles = new List<float>();
     private HordeCycle cycle;
     private int lurkersDefeated;
+    private int zombiesWanted;
+    private float nextReady = float.MaxValue;
 
     public HordeCycle Cycle => cycle ?? (cycle = new HordeCycle(firstHordeDelay, preparationInterval));
     public IReadOnlyList<PrototypeZombieEnemy> ActiveZombies => active;
@@ -56,6 +59,8 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
         Cycle.HordeCleared += OnHordeCleared;
     }
 
+    private void Start() => OrderNextHorde();
+
     private void OnDestroy()
     {
         Cycle.HordeStarted -= OnHordeStarted;
@@ -67,6 +72,29 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
         if (player == null || !player.IsAlive || zombieTemplate == null) return;
         Cycle.Tick(Time.deltaTime);
         if (Cycle.TryReleaseZombie(out ZombieKind kind)) Release(kind);
+        else if (!HordeActive && Time.time >= nextReady) GetOneReady();
+    }
+
+    /// <summary>What the next horde will need, a little at a time while there is nothing to fight.</summary>
+    private void OrderNextHorde()
+    {
+        HordePlan next = HordePlan.ForRound(Round + 1);
+        zombiesWanted = Mathf.Min(next.Total, HordeCycle.MaximumActive);
+        ZombieBodies.Order(CharacterModelView.LooksOf(next, HordeCycle.MaximumActive));
+        nextReady = Time.time + ReadyInterval;
+    }
+
+    private void GetOneReady()
+    {
+        nextReady = Time.time + ReadyInterval;
+        if (pool.Count + active.Count < zombiesWanted)
+        {
+            PrototypeZombieEnemy zombie = Make();
+            zombie.gameObject.SetActive(true);
+            zombie.enabled = false;
+            Recycle(zombie);
+        }
+        else if (!ZombieBodies.MakeOne()) nextReady = float.MaxValue;
     }
 
     public bool StartNow() => Cycle.SkipPreparation();
@@ -74,7 +102,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     /// <summary>Called by a zombie once its fall has been shown and it can be reused.</summary>
     public void Recycle(PrototypeZombieEnemy zombie)
     {
-        zombie.gameObject.SetActive(false);
+        zombie.Retire();
         pool.Push(zombie);
     }
 
@@ -152,6 +180,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     {
         HordeCleared?.Invoke(round);
         PlaceLurkers(Ambush.LurkersAfter(round));
+        OrderNextHorde();
     }
 
     /// <summary>Between hordes some lie beside the houses that are worth searching.</summary>
@@ -203,8 +232,10 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     {
         PrototypeZombieEnemy zombie = null;
         while (zombie == null && pool.Count > 0) zombie = pool.Pop();
-        if (zombie == null) zombie = Instantiate(zombieTemplate).GetComponent<PrototypeZombieEnemy>();
+        if (zombie == null) zombie = Make();
         zombie.gameObject.SetActive(true);
         return zombie;
     }
+
+    private PrototypeZombieEnemy Make() => Instantiate(zombieTemplate).GetComponent<PrototypeZombieEnemy>();
 }

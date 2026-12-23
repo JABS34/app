@@ -29,6 +29,8 @@ public sealed class UiMotion : MonoBehaviour
 
     private static UiMotion Instance => instance != null ? instance : instance = new GameObject("Interface Motion").AddComponent<UiMotion>();
 
+    public static bool IsMoving => instance != null && instance.moves.Count > 0;
+
     // ---- What a screen asks for ------------------------------------------------------------------
 
     /// <summary>Grows into its place and goes a little too far.</summary>

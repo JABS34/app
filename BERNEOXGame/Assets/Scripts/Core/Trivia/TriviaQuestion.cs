@@ -21,6 +21,10 @@ namespace Berneox.Trivia
         public string reviewer;
         public string reviewedOn;
 
+        /// <summary>It can be asked: nothing is missing and its four answers are different.</summary>
+        public bool IsComplete => !string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(question) && TriviaCategories.IndexOf(category) >= 0
+            && answers != null && answers.Length == 4 && Array.TrueForAll(answers, a => !string.IsNullOrWhiteSpace(a)) && new System.Collections.Generic.HashSet<string>(answers).Count == 4;
+
         public bool IsReviewed => !string.IsNullOrEmpty(source) && !string.IsNullOrEmpty(reviewer) && !string.IsNullOrEmpty(reviewedOn);
     }
 

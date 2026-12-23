@@ -12,7 +12,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|run|cases|zombies|tour|reflex|memory|trivia|choices|soak|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|tour|reflex|memory|trivia|choices|soak|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -48,9 +48,11 @@ namespace Berneox.Playtest
                 else if (session == "choices") Choices();
                 else if (session == "zombies") Zombies();
                 else if (session == "limbs") Limbs();
+                else if (session == "damage") Damage();
                 else if (session == "tour") Tour();
                 else if (session == "inspect") { Enter(); Inspect(); }
-                else Soak();
+                else if (session == "soak") Soak();
+                else throw new InvalidOperationException("No hay ninguna sesión llamada " + session);
             }
             catch (InvalidOperationException e) { failure = e.Message; Shoot("fallo"); }
 
@@ -62,6 +64,9 @@ namespace Berneox.Playtest
             if (session != "catalog")
                 foreach (var cost in World.Cost.OrderByDescending(c => c.Value).Take(6))
                     Console.WriteLine($"  {cost.Key}: {cost.Value * 1e6 / Stopwatch.Frequency / World.Frame:0.0} us por fotograma");
+            if (Environment.GetEnvironmentVariable("PLAYTEST_GARBAGE") != null)
+                foreach (var left in World.Garbage.Where(g => g.Key.EndsWith("Update")).OrderByDescending(g => g.Value).Take(14))
+                    Console.WriteLine($"  {left.Key}: {left.Value / (double)World.Frame:0} bytes por fotograma");
             return failure == null && World.Problems.Count == 0 ? 0 : 1;
         }
 
@@ -183,6 +188,63 @@ namespace Berneox.Playtest
                 player.Wait(1.2f);
                 Expect(Player.Shows("Jugar") && Player.Reads(game), "al volver se ve el mismo juego");
             }
+        }
+
+        /// <summary>Saved data that was cut short or edited by hand, little memory, and a page that nobody touches.</summary>
+        private static void Damage()
+        {
+            string[] games = { "¿Qué prefieres?", "Trivia", "Memory", "Reflex" };
+            string[][] all =
+            {
+                new[] { "berneox.zombie.records", "{\"runsPlayed\":-5,\"bestSeconds\":2147483647,\"totalSeconds\":2147483647,\"totalZombies\":-9}", "{\"runsPlayed\":", "[]" },
+                new[] { "berneox.zombie.unfinished", "{\"round\":-3,\"hordesCleared\":999999999,\"zombiesDefeated\":2147483647,\"secondsSurvived\":-1}", "nada", "{}" },
+                new[] { "berneox.daily", "{\"day\":-2147483648,\"challenge\":\"otro\",\"baseline\":-7}", "}{", "{\"completed\":-3}" },
+                new[] { "berneox.account", "{\"kind\":77,\"name\":\"\"}", "{", "null" },
+                new[] { "berneox.reflex.records", "{\"normal\":{\"bestScore\":-1,\"bestAccuracy\":5000}}", "{\"normal\":3", "{}" },
+                new[] { "berneox.memory.records", "{\"timed\":{\"highestLevel\":-50,\"sizes\":[]},\"relaxed\":{\"highestLevel\":2000000000,\"sizes\":[{\"timesSolved\":-1}]}}", "x", "{\"timed\":{}}" },
+                new[] { "berneox.trivia.records", "{\"hits\":[1,2],\"asked\":[],\"recent\":[\"\",\"no-existe\"],\"bestStreak\":-4}", "{\"hits\":", "{\"recent\":[]}" },
+                new[] { "berneox.choices.records", "{\"rounds\":-1,\"completed\":[9],\"seen\":[\"\"],\"last\":[\"no-existe\"]}", "\"", "{}" }
+            };
+            player.Wait(1f); player.Tap("Ground"); player.Wait(0.8f); player.Tap("Entrar como invitado"); player.Wait(1.5f);
+            for (int kind = 1; kind <= 3; kind++)
+            {
+                foreach (string[] each in all) PlayerPrefs.SetString(each[0], each[kind]);
+                foreach (string number in new[] { "berneox.choices.category", "berneox.memory.timed", "berneox.trivia.timed", "berneox.reflex.mode" }) PlayerPrefs.SetInt(number, kind * 1000 - 2000);
+                PlayerPrefs.SetFloat("berneox.camera.sensitivity", kind == 1 ? float.NaN : kind == 2 ? -4f : 1e9f);
+                foreach (string game in games)
+                {
+                    player.Tap(game); player.Wait(0.5f); player.Tap("Jugar"); player.Wait(2.6f);
+                    Expect(Player.Shows("Empezar"), game + " abre con datos dañados " + kind);
+                    player.Tap("Empezar"); player.Wait(1.5f);
+                    for (int step = 0; step < 8 && World.SceneName != "BERNEOXHub"; step++)
+                    {
+                        string way = new[] { "Aceptar", "Salir al catálogo", "Volver" }.FirstOrDefault(Player.Shows);
+                        if (way == null) Fingers.PressBack(); else player.Tap(way);
+                        player.Wait(0.8f);
+                    }
+                    player.Wait(1.2f);
+                    Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), game + " vuelve al inicio");
+                }
+                foreach (object read in new object[] { SurvivalSession.LoadRecords(), ReflexScreen.LoadRecords(), MemoryScreen.LoadRecords(), TriviaScreen.LoadRecords(), ChoicesScreen.LoadRecords() })
+                    Expect(!System.Text.RegularExpressions.Regex.IsMatch(JsonUtility.ToJson(read), ":-?[0-9]*-[0-9]|:[0-9]{10}"), read.GetType().Name + " se lee sin cifras imposibles: " + JsonUtility.ToJson(read));
+                player.Tap("Perfil"); player.Wait(1.5f); Shoot("dam_perfil_" + kind);
+                Expect(!UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => System.Text.RegularExpressions.Regex.IsMatch(t.text ?? "", "-[0-9]|NaN|Infinity")), "el perfil no enseña cifras imposibles");
+                player.Tap("Juegos"); player.Wait(0.5f);
+            }
+            // Unity's own warnings about what was thrown away are expected here.
+            World.Problems.RemoveAll(p => p.Contains("no se pudieron leer") || p.Contains("no se pudo leer"));
+
+            player.Wait(6f);
+            Expect(UnityEngine.Rendering.OnDemandRendering.renderFrameInterval == 2, "una página que nadie toca se dibuja la mitad de veces");
+            player.Tap("Perfil");
+            Expect(UnityEngine.Rendering.OnDemandRendering.renderFrameInterval == 1, "al tocarla vuelve a ir fina");
+            typeof(Application).GetMethod("RunOutOfMemory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+            player.Wait(0.5f); player.Tap("Juegos"); player.Wait(0.5f); player.Tap("Reflex"); player.Wait(1f);
+            Expect(Player.Shows("Jugar"), "sigue funcionando después de soltar memoria");
+            string[] idle = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Graphic>()
+                .Where(g => g.raycastTarget && UnityEngine.EventSystems.Ui.Handler<UnityEngine.EventSystems.IEventSystemHandler>(g.transform) == null)
+                .Select(g => g.name).Distinct().ToArray();
+            Log("reciben toques sin usarlos: " + string.Join(", ", idle));
         }
 
         private static void DeleteRecords()
@@ -1006,11 +1068,14 @@ namespace Berneox.Playtest
         {
             Enter();
             SurvivalSession s = SurvivalSession.Current;
+            int Bodies() => World.Objects.Count(o => o.name.StartsWith("Zombie_") && o.name.EndsWith(" Pivot"));
             while (s.Player.IsAlive && s.ElapsedSeconds < 1200f)
             {
                 Prepare(s);
+                int ready = Bodies();
                 float health = s.Player.CurrentHealth, at = s.ElapsedSeconds;
                 player.Fight(400f);
+                Log($"cuerpos listos {ready}, hechos en plena horda {Bodies() - ready}");
                 Log($"horda {s.Horde.Round}: {(s.Player.IsAlive ? s.Horde.HordeActive ? "SIN TERMINAR" : "superada" : "derrota")} en {s.ElapsedSeconds - at:0} s, vida {health:0} a {s.Player.CurrentHealth:0}, arma {s.Combat.Equipped}, piezas {s.Shelter.PieceCount}");
                 if (s.Horde.HordeActive && s.Player.IsAlive) throw new InvalidOperationException("Una horda no se puede terminar");
             }

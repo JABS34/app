@@ -93,6 +93,9 @@ public sealed class SceneCurtain : MonoBehaviour
         Show(1f);
         yield return null;
         Application.backgroundLoadingPriority = ThreadPriority.High;
+        // The forest does not have to wait in memory while somebody plays Memory: Unity frees what nobody keeps.
+        BerneoxModels.Forget();
+        BerneoxUi.ForgetIcons();
         loading.allowSceneActivation = true;
         while (!loading.isDone) yield return null;
         loading = null;

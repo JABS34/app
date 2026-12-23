@@ -46,7 +46,7 @@ public sealed class TriviaScreen : CasualGameScreen
             TextAsset file = Resources.Load<TextAsset>(BankPath);
             if (file == null) return available;
             foreach (TriviaQuestion question in JsonUtility.FromJson<TriviaBank>(file.text).questions)
-                if (question.IsReviewed || Debug.isDebugBuild) available.Add(question);
+                if (question.IsComplete && (question.IsReviewed || Debug.isDebugBuild)) available.Add(question);
             return available;
         }
     }

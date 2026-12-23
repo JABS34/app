@@ -61,7 +61,6 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     {
         Screen.orientation = ScreenOrientation.Portrait;
         Screen.sleepTimeout = SleepTimeout.SystemSetting;
-        Application.targetFrameRate = 60;
         Time.timeScale = 1f;
         SurvivalSession.RecoverUnfinishedRun();
         records = PlayerProgress.Load();
@@ -70,6 +69,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
 
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
         stage.Build();
+        FramePace.Begin(true, true);
         canvas = BerneoxUi.CreateCanvas("BERNEOX Hub", new Vector2(1080f, 1920f), false, 10);
         sparks = UiSparks.Create("Hub Sparks", new Vector2(1080f, 1920f), false, 20);
         Rebuild();

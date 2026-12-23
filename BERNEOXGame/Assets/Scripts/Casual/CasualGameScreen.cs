@@ -57,10 +57,13 @@ public abstract class CasualGameScreen : MonoBehaviour
 
     private bool IsPaused => pause.activeSelf || confirm.activeSelf;
 
+    /// <summary>Whether it may be drawn less often while nobody touches it.</summary>
+    protected virtual bool Rests => true;
+
     protected virtual void Awake()
     {
         Screen.orientation = ScreenOrientation.Portrait;
-        Application.targetFrameRate = 60;
+        FramePace.Begin(Rests, false);
         Time.timeScale = 1f;
         Theme = BerneoxTheme.Current;
         BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.22f);

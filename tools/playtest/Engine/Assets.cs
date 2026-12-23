@@ -192,6 +192,7 @@ namespace UnityEngine
     public class Camera : Behaviour
     {
         public int cullingMask { get; set; } = ~0;
+        public bool allowDynamicResolution { get; set; }
         public static Camera main => World.Objects.Where(o => o.tag == "MainCamera" && o.activeInHierarchy).Select(o => o.GetComponent<Camera>()).FirstOrDefault(c => c);
         public float fieldOfView { get; set; } = 60f;
         public float nearClipPlane { get; set; } = 0.3f;
@@ -309,6 +310,7 @@ namespace UnityEngine
             if (typeof(T) == typeof(AudioClip)) return File.Exists(file + ".wav") ? (T)(Object)new AudioClip { name = Path.GetFileName(path) } : null;
             throw new NotSupportedException(typeof(T).Name);
         }
+        public static AsyncOperation UnloadUnusedAssets() => new AsyncOperation();
         public static T[] LoadAll<T>(string path) where T : Object
         {
             string file = Path.Combine(Root, path + ".fbx");
@@ -366,13 +368,20 @@ namespace UnityEngine
     {
         private static readonly System.Text.Json.JsonSerializerOptions Options = new System.Text.Json.JsonSerializerOptions { IncludeFields = true, IgnoreReadOnlyProperties = true };
         public static string ToJson(object value) => System.Text.Json.JsonSerializer.Serialize(value, Options);
-        public static T FromJson<T>(string json) => System.Text.Json.JsonSerializer.Deserialize<T>(json, Options);
+        /// <summary>As in Unity, a text that is not an object is an ArgumentException.</summary>
+        public static T FromJson<T>(string json)
+        {
+            try { return System.Text.Json.JsonSerializer.Deserialize<T>(json, Options); }
+            catch (System.Text.Json.JsonException e) { throw new ArgumentException("JSON parse error: " + e.Message); }
+        }
     }
     public enum ThreadPriority { Low, BelowNormal, Normal, High }
     public static class Application
     {
         public static bool isPlaying => true;
         public static bool isMobilePlatform => true;
+        public static event Action lowMemory;
+        internal static void RunOutOfMemory() => lowMemory?.Invoke();
         public static int targetFrameRate { get; set; }
         public static ThreadPriority backgroundLoadingPriority { get; set; }
         public static string version => SceneFile.Setting("bundleVersion");

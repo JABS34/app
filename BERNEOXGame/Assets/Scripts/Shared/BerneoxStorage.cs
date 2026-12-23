@@ -1,4 +1,5 @@
 using System;
+using Berneox.Device;
 using UnityEngine;
 
 /// <summary>Small objects kept on this device as text.</summary>
@@ -17,7 +18,9 @@ public static class BerneoxStorage
         if (string.IsNullOrEmpty(json)) return new T();
         try
         {
-            return JsonUtility.FromJson<T>(json) ?? new T();
+            T saved = JsonUtility.FromJson<T>(json) ?? new T();
+            if (saved is ISaved data) data.Check();
+            return saved;
         }
         catch (ArgumentException)
         {

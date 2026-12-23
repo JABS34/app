@@ -1,4 +1,5 @@
 using System;
+using Berneox.Device;
 
 namespace Berneox.Survival
 {
@@ -16,6 +17,21 @@ namespace Berneox.Survival
 
         /// <summary>10 per zombie, 100 per horde beaten, 1 per second.</summary>
         public int Score => 10 * zombiesDefeated + 100 * hordesCleared + secondsSurvived;
+
+        /// <summary>The same run with every figure within what can be played.</summary>
+        public RunResult Checked()
+        {
+            const int most = 500_000;
+            int last = Saved.Count(round, most);
+            return new RunResult
+            {
+                round = last,
+                hordesCleared = Math.Min(last, Saved.Count(hordesCleared, most)),
+                zombiesDefeated = Saved.Count(zombiesDefeated, most),
+                secondsSurvived = Saved.Count(secondsSurvived, most),
+                resourcesGathered = Saved.Count(resourcesGathered, most)
+            };
+        }
     }
 
     [Flags]
@@ -33,7 +49,7 @@ namespace Berneox.Survival
     /// will own those once accounts exist.
     /// </summary>
     [Serializable]
-    public sealed class RunRecords
+    public sealed class RunRecords : ISaved
     {
         public int runsPlayed;
         public int bestSeconds;
@@ -60,6 +76,19 @@ namespace Berneox.Survival
             totalSeconds += run.secondsSurvived;
             totalResources += run.resourcesGathered;
             return hasBaseline ? beaten : RecordKind.None;
+        }
+
+        public void Check()
+        {
+            runsPlayed = Saved.Count(runsPlayed);
+            bestSeconds = Saved.Count(bestSeconds);
+            bestRound = Saved.Count(bestRound);
+            bestHordesCleared = Saved.Count(bestHordesCleared);
+            bestScore = Saved.Count(bestScore);
+            bestZombies = Saved.Count(bestZombies);
+            totalZombies = Saved.Count(totalZombies);
+            totalSeconds = Saved.Count(totalSeconds);
+            totalResources = Saved.Count(totalResources);
         }
     }
 }

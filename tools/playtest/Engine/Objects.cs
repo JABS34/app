@@ -360,6 +360,8 @@ namespace UnityEngine
 
         public static readonly List<string> Problems = new List<string>();
         public static readonly Dictionary<string, long> Cost = new Dictionary<string, long>();
+        /// <summary>Bytes that each script leaves for the garbage collector. Those of the substitute engine are in here too.</summary>
+        public static readonly Dictionary<string, long> Garbage = new Dictionary<string, long>();
         public static string SceneName { get; private set; }
         public static int Frame { get; private set; }
 
@@ -386,10 +388,11 @@ namespace UnityEngine
                 Messages[(type, message)] = method;
             }
             if (method == null) return;
-            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            long start = System.Diagnostics.Stopwatch.GetTimestamp(), memory = GC.GetAllocatedBytesForCurrentThread();
             try { method.Invoke(target, args); }
             catch (TargetInvocationException e) { Report(type.Name + "." + message, e.InnerException); }
             string key = type.Name + "." + message;
+            Garbage[key] = Garbage.GetValueOrDefault(key) + GC.GetAllocatedBytesForCurrentThread() - memory;
             Cost[key] = Cost.GetValueOrDefault(key) + System.Diagnostics.Stopwatch.GetTimestamp() - start;
         }
         internal static void Report(string where, Exception e)

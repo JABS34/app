@@ -1,4 +1,5 @@
 using System;
+using Berneox.Device;
 
 namespace Berneox.Reflex
 {
@@ -28,7 +29,7 @@ namespace Berneox.Reflex
     }
 
     [Serializable]
-    public sealed class ReflexModeRecords
+    public sealed class ReflexModeRecords : ISaved
     {
         /// <summary>Averages need this many hits: two lucky touches are not a record.</summary>
         public const int HitsForAverages = 10;
@@ -59,6 +60,15 @@ namespace Berneox.Reflex
             return beaten;
         }
 
+        public void Check()
+        {
+            gamesPlayed = Saved.Count(gamesPlayed);
+            bestScore = Saved.Count(bestScore);
+            bestReactionMs = Saved.Count(bestReactionMs);
+            bestAccuracy = Saved.Count(bestAccuracy, 100);
+            bestStreak = Saved.Count(bestStreak);
+        }
+
         private static bool Improve(ref int best, int value)
         {
             if (value <= best) return false;
@@ -70,12 +80,20 @@ namespace Berneox.Reflex
 
     /// <summary>Personal bests on this device, apart for each mode.</summary>
     [Serializable]
-    public sealed class ReflexRecords
+    public sealed class ReflexRecords : ISaved
     {
         public ReflexModeRecords normal = new ReflexModeRecords();
         public ReflexModeRecords calm = new ReflexModeRecords();
 
         public ReflexModeRecords For(ReflexMode mode) => mode == ReflexMode.Calm ? calm : normal;
         public ReflexRecordKind Register(ReflexResult game) => For(game.mode).Register(game);
+
+        public void Check()
+        {
+            normal = normal ?? new ReflexModeRecords();
+            calm = calm ?? new ReflexModeRecords();
+            normal.Check();
+            calm.Check();
+        }
     }
 }

@@ -13,6 +13,7 @@ public static class BerneoxModels
     private static readonly Dictionary<string, GameObject> Models = new Dictionary<string, GameObject>();
     private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
     private static readonly Dictionary<string, Mesh> Meshes = new Dictionary<string, Mesh>();
+    private static readonly Dictionary<string, List<(AnimationClip, string)>> Clips = new Dictionary<string, List<(AnimationClip, string)>>();
     private static readonly Dictionary<(string Model, string Part), Mesh> Parts = new Dictionary<(string Model, string Part), Mesh>();
 
     // What each painted material becomes on a device, or in an editor, that cannot run its shader.
@@ -23,12 +24,16 @@ public static class BerneoxModels
     };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetCache()
+    private static void ResetCache() => Forget();
+
+    /// <summary>Lets go of everything it kept at hand. What is on the screen stays; the rest is read again when needed.</summary>
+    public static void Forget()
     {
         Models.Clear();
         Materials.Clear();
         Meshes.Clear();
         Parts.Clear();
+        Clips.Clear();
     }
 
     public static bool Has(string name) => Load(name) != null;
@@ -64,13 +69,21 @@ public static class BerneoxModels
         TrySpawn(name, pivot, out GameObject model);
         if (!model.TryGetComponent(out player)) player = model.AddComponent<Animation>();
         player.playAutomatically = false;
+        foreach ((AnimationClip clip, string title) in GetClips(name)) player.AddClip(clip, title);
+        return true;
+    }
+
+    private static List<(AnimationClip, string)> GetClips(string name)
+    {
+        if (Clips.TryGetValue(name, out List<(AnimationClip, string)> clips)) return clips;
+        Clips[name] = clips = new List<(AnimationClip, string)>();
         foreach (AnimationClip clip in Resources.LoadAll<AnimationClip>(ModelFolder + name))
         {
             // Blender exports "Armature|Walk"; the editor also lists hidden "__preview__" copies.
-            if (clip.name.StartsWith("__preview__", System.StringComparison.Ordinal)) continue;
-            player.AddClip(clip, clip.name.Substring(clip.name.LastIndexOf('|') + 1));
+            string title = clip.name;
+            if (!title.StartsWith("__preview__", System.StringComparison.Ordinal)) clips.Add((clip, title.Substring(title.LastIndexOf('|') + 1)));
         }
-        return true;
+        return clips;
     }
 
     /// <summary>Shape of a model, to join many copies into one. The simple version is the one trees use far away.</summary>

@@ -14,6 +14,10 @@ namespace Berneox.Choices
         public string reviewer;
         public string reviewedOn;
 
+        /// <summary>It can be shown: nothing is missing and there is something to choose.</summary>
+        public bool IsComplete => !string.IsNullOrEmpty(id) && DilemmaCategories.IndexOf(category) >= 0
+            && !string.IsNullOrWhiteSpace(first) && !string.IsNullOrWhiteSpace(second) && first != second;
+
         public bool IsReviewed => !string.IsNullOrEmpty(reviewer) && !string.IsNullOrEmpty(reviewedOn);
     }
 

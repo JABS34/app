@@ -1,4 +1,5 @@
 using System;
+using Berneox.Device;
 
 namespace Berneox.Memory
 {
@@ -31,8 +32,11 @@ namespace Berneox.Memory
     }
 
     [Serializable]
-    public sealed class MemoryModeRecords
+    public sealed class MemoryModeRecords : ISaved
     {
+        /// <summary>Nobody gets this far. It only keeps a damaged figure from breaking the next level.</summary>
+        private const int LastLevel = 9999;
+
         public int highestLevel;
         public MemorySizeRecord[] sizes = CreateSizes();
 
@@ -65,6 +69,20 @@ namespace Berneox.Memory
             return beaten;
         }
 
+        public void Check()
+        {
+            highestLevel = Saved.Count(highestLevel, LastLevel);
+            MemorySizeRecord[] whole = CreateSizes();
+            for (int i = 0; i < whole.Length && sizes != null && i < sizes.Length; i++)
+            {
+                if (sizes[i] == null) continue;
+                whole[i].timesSolved = Saved.Count(sizes[i].timesSolved);
+                whole[i].bestMilliseconds = Saved.Count(sizes[i].bestMilliseconds);
+                whole[i].fewestMistakes = Saved.Count(sizes[i].fewestMistakes);
+            }
+            sizes = whole;
+        }
+
         private static MemorySizeRecord[] CreateSizes()
         {
             MemorySizeRecord[] created = new MemorySizeRecord[MemoryLevels.Sizes.Length];
@@ -75,12 +93,20 @@ namespace Berneox.Memory
 
     /// <summary>Personal bests on this device, apart for playing with and without a time limit.</summary>
     [Serializable]
-    public sealed class MemoryRecords
+    public sealed class MemoryRecords : ISaved
     {
         public MemoryModeRecords timed = new MemoryModeRecords();
         public MemoryModeRecords relaxed = new MemoryModeRecords();
 
         public MemoryModeRecords For(bool withLimit) => withLimit ? timed : relaxed;
         public MemoryRecordKind Register(MemoryResult game) => For(game.timed).Register(game);
+
+        public void Check()
+        {
+            timed = timed ?? new MemoryModeRecords();
+            relaxed = relaxed ?? new MemoryModeRecords();
+            timed.Check();
+            relaxed.Check();
+        }
     }
 }

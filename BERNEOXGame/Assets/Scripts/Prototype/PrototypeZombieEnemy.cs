@@ -71,6 +71,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     public event System.Action Fell;
     /// <summary>Raised when the zombie enters play, new or reused.</summary>
     public event System.Action Activated;
+    /// <summary>Raised when it leaves play and waits to be used again.</summary>
+    public event System.Action Retired;
 
     private void Awake()
     {
@@ -116,6 +118,12 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
             busyUntil = Time.time + RoarSeconds;
             Roared?.Invoke();
         }
+    }
+
+    public void Retire()
+    {
+        Retired?.Invoke();
+        gameObject.SetActive(false);
     }
 
     public static float SizeOf(ZombieKind kind)

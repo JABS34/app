@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Berneox.Device;
 
 namespace Berneox.Trivia
 {
@@ -14,7 +15,7 @@ namespace Berneox.Trivia
 
     /// <summary>Personal bests on this device, and the questions of the last games. Nothing here grants COINS.</summary>
     [Serializable]
-    public sealed class TriviaRecords
+    public sealed class TriviaRecords : ISaved
     {
         public int gamesPlayed;
         public int bestTimedScore;
@@ -24,6 +25,18 @@ namespace Berneox.Trivia
         public int[] asked = new int[TriviaCategories.Count];
         /// <summary>Questions that must not come out yet, the oldest first.</summary>
         public List<string> recent = new List<string>();
+
+        public void Check()
+        {
+            gamesPlayed = Saved.Count(gamesPlayed);
+            bestTimedScore = Saved.Count(bestTimedScore);
+            bestRelaxedScore = Saved.Count(bestRelaxedScore);
+            bestStreak = Saved.Count(bestStreak, TriviaDraw.QuestionsPerGame);
+            hits = Saved.Counts(hits, TriviaCategories.Count);
+            asked = Saved.Counts(asked, TriviaCategories.Count);
+            for (int i = 0; i < hits.Length; i++) hits[i] = Math.Min(hits[i], asked[i]);
+            recent = Saved.Names(recent, TriviaDraw.QuestionsPerGame * TriviaDraw.GamesWithoutRepeating);
+        }
 
         public int BestScore(bool timed) => timed ? bestTimedScore : bestRelaxedScore;
 

@@ -319,6 +319,9 @@ public static class BerneoxUi
         return sprite;
     }
 
+    /// <summary>Lets go of the drawings that no screen is showing. They are read again when needed.</summary>
+    public static void ForgetIcons() => Icons.Clear();
+
     private static Font GetFont(UiWeight weight)
     {
         if (Fonts.TryGetValue(weight, out Font font)) return font;

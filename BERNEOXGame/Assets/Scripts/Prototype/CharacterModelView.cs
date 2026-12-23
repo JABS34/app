@@ -44,7 +44,6 @@ public sealed class CharacterModelView : MonoBehaviour
         }
     }
 
-    private readonly Dictionary<string, Animation> bodies = new Dictionary<string, Animation>();
     private CharacterController controller;
     private PrototypeZombieEnemy zombie;
     private PrototypeMeleeAttack combat;
@@ -84,7 +83,7 @@ public sealed class CharacterModelView : MonoBehaviour
         combat = GetComponent<PrototypeMeleeAttack>();
         if (zombie != null)
         {
-            Show("Zombie_Walker");
+            zombie.Retired += Undress;
             zombie.Activated += OnActivated;
             zombie.AttackStarted += PlayAttack;
             zombie.SlamStarted += PlaySlam;
@@ -114,34 +113,47 @@ public sealed class CharacterModelView : MonoBehaviour
     {
         down = false;
         string[] looks = Looks[zombie.Kind];
-        Show(looks[nextLook++ % looks.Length]);
+        int pick = nextLook++;
+        // Each one in its turn, but a body that is ready goes before one that would have to be made now.
+        for (int i = 0; i < looks.Length; i++)
+            if (ZombieBodies.HasSpare(looks[(pick + i) % looks.Length])) { pick += i; break; }
+        Show(looks[pick % looks.Length]);
         if (zombie.IsLow) Hide(Limb.Leg);
         if (zombie.IsRising) PlayGesture("Rise");
     }
 
     private void Show(string model)
     {
-        if (body != null) body.transform.parent.gameObject.SetActive(false);
-        foreach (Transform bone in missing) bone.localScale = Vector3.one;
-        missing.Clear();
+        Undress();
         look = model;
-        if (!bodies.TryGetValue(model, out body)) bodies[model] = body = Create(model);
-        body.transform.parent.gameObject.SetActive(true);
+        body = zombie != null ? ZombieBodies.Take(model, transform) : Create(model, transform);
+        grip = zombie != null ? null : FindBone(body.transform, "Grip");
         body.Stop();
         gait = null;
         skins = body.GetComponentsInChildren<Renderer>(true);
         EndFlash();
     }
 
-    private Animation Create(string model)
+    /// <summary>Leaves its body for another one to wear.</summary>
+    private void Undress()
     {
-        if (!BerneoxModels.TrySpawnCharacter(model, transform, out Transform pivot, out Animation player))
-            BerneoxModels.TrySpawnCharacter("Zombie_Walker", transform, out pivot, out player);
+        if (body == null) return;
+        EndFlash();
+        foreach (Transform bone in missing) bone.localScale = Vector3.one;
+        missing.Clear();
+        ZombieBodies.Return(look, body);
+        body = null;
+    }
+
+    /// <summary>Puts a body together: the model, its clips and which of them move only the upper half.</summary>
+    public static Animation Create(string model, Transform wearer)
+    {
+        if (!BerneoxModels.TrySpawnCharacter(model, wearer, out Transform pivot, out Animation player))
+            BerneoxModels.TrySpawnCharacter("Zombie_Walker", wearer, out pivot, out player);
         pivot.localPosition = Vector3.up * FeetOffset;
         player.cullingType = AnimationCullingType.BasedOnRenderers;
 
         Transform spine = FindBone(pivot, "Spine");
-        grip = FindBone(pivot, "Grip");
         foreach (AnimationState state in player)
         {
             string name = state.name;
@@ -155,8 +167,20 @@ public sealed class CharacterModelView : MonoBehaviour
         return player;
     }
 
+    /// <summary>The bodies of a horde, as they would come in their turn.</summary>
+    public static IEnumerable<string> LooksOf(HordePlan plan, int most)
+    {
+        int[] seen = new int[ZombieCatalog.Kinds];
+        for (int i = 0; i < plan.Total; i++)
+        {
+            ZombieKind kind = plan.KindAt(i);
+            if (i < most || kind == ZombieKind.Colossus) yield return Looks[kind][seen[(int)kind]++ % Looks[kind].Length];
+        }
+    }
+
     private void Update()
     {
+        if (body == null) return;
         if (zombie != null && zombie.Swelling > 0f) ShowSwelling();
         else if (flash > 0f) UpdateFlash();
         if (down) return;

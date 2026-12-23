@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Berneox.Device;
 
 namespace Berneox.Progress
 {
@@ -58,13 +59,20 @@ namespace Berneox.Progress
     /// takes nothing away: only the challenges that were completed are counted.
     /// </summary>
     [Serializable]
-    public sealed class DailyState
+    public sealed class DailyState : ISaved
     {
         public int day = -1;
         public string challenge = string.Empty;
         public int baseline;
         public bool done;
         public int completed;
+
+        public void Check()
+        {
+            challenge = challenge ?? string.Empty;
+            baseline = Saved.Count(baseline);
+            completed = Saved.Count(completed);
+        }
 
         /// <summary>Call when the start screen appears.</summary>
         /// <returns>True when the challenge has just been completed.</returns>

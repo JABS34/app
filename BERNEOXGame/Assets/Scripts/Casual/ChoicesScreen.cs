@@ -48,7 +48,7 @@ public sealed class ChoicesScreen : CasualGameScreen
             TextAsset file = Resources.Load<TextAsset>(BankPath);
             if (file == null) return available;
             foreach (Dilemma dilemma in JsonUtility.FromJson<DilemmaBank>(file.text).dilemmas)
-                if (dilemma.IsReviewed || Debug.isDebugBuild) available.Add(dilemma);
+                if (dilemma.IsComplete && (dilemma.IsReviewed || Debug.isDebugBuild)) available.Add(dilemma);
             return available;
         }
     }

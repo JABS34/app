@@ -30,6 +30,8 @@ public sealed class ReflexScreen : CasualGameScreen
     protected override Color UpperLight => BerneoxPalette.Lantern;
     protected override Color LowerLight => BerneoxPalette.Flame;
     protected override string[] Floating => new[] { "reflex_signal", "clock", "moon", "fire" };
+    // Waiting is part of this game, and what appears must be seen at once.
+    protected override bool Rests => false;
 
     public static ReflexRecords LoadRecords() => BerneoxStorage.Load<ReflexRecords>(RecordsKey);
 

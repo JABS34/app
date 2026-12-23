@@ -53,7 +53,7 @@ public sealed class SurvivalSession : MonoBehaviour
         Inventory = Player.GetComponent<PrototypeResourceInventory>();
         Player.gameObject.AddComponent<SurvivorEffects>();
         gameObject.AddComponent<SurvivalSounds>();
-        Application.targetFrameRate = 60;
+        FramePace.Begin(false, true);
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
     }
 
@@ -168,7 +168,7 @@ public sealed class SurvivalSession : MonoBehaviour
         if (string.IsNullOrEmpty(json)) return;
         try
         {
-            Store(JsonUtility.FromJson<RunResult>(json));
+            Store(JsonUtility.FromJson<RunResult>(json).Checked());
         }
         catch (ArgumentException)
         {
