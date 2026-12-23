@@ -110,11 +110,11 @@ Conteo simulado por fotograma, con la sesión `load` y la misma semilla. **Cuent
 | | Antes | Ahora |
 | --- | --- | --- |
 | Objetos que el motor revisa, de día | 770 | 403 |
-| Objetos que revisa en la horda 8 | 876 | 482 |
+| Objetos que revisa en la horda 8 | 876 | 481 |
 | Piezas de la interfaz que se rehacen, de día | 103 | 28 |
-| Piezas que se rehacen en la horda 8 | 115 | 51 |
+| Piezas que se rehacen en la horda 8 | 115 | 54 |
 | Partículas enviadas a la tarjeta gráfica | 63 KB | de 5 a 12 KB |
-| Triángulos en la horda 8, con sombras | 307 000 | 263 000 |
+| Triángulos en la horda 8, con sombras | 307 000 | 266 000 |
 
 Lo que se dibuja delante de la cámara es lo mismo que antes: Unity ya descartaba lo que queda fuera. Lo que se ahorra es revisarlo, moverlo y prepararlo.
 
