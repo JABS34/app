@@ -11,6 +11,9 @@ public sealed class PrototypePickupInteractor : MonoBehaviour
     private float nextAction;
     private bool buttonHeld;
     private bool pressPending;
+    // The stroke that is on its way to the target.
+    private SurvivalInteractable worked;
+    private float landsAt;
 
     public SurvivalInteractable Target { get; private set; }
 
@@ -29,6 +32,7 @@ public sealed class PrototypePickupInteractor : MonoBehaviour
         if (Time.timeScale <= 0f) return;
         SurvivalSession session = SurvivalSession.Current;
         if (session == null) return;
+        if (worked != null && Time.time >= landsAt) Land(session);
 
         if (Time.time >= nextSearch || Target == null || !Target.isActiveAndEnabled)
         {
@@ -48,14 +52,24 @@ public sealed class PrototypePickupInteractor : MonoBehaviour
         nextAction = Time.time + Mathf.Max(0.25f, target.RepeatSeconds);
         FaceTowards(target.InteractionPoint);
         Interacted?.Invoke(target);
-        target.Interact(session);
+        worked = target;
+        landsAt = Time.time + target.ContactSeconds;
+        if (target.ContactSeconds <= 0f) Land(session);
+    }
+
+    private void Land(SurvivalSession session)
+    {
+        SurvivalInteractable target = worked;
+        worked = null;
         nextSearch = 0f;
+        if (target.isActiveAndEnabled) target.Interact(session);
     }
 
     private void OnDisable()
     {
         buttonHeld = false;
         pressPending = false;
+        worked = null;
         Target = null;
     }
 

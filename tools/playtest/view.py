@@ -405,12 +405,10 @@ class Stage:
                 if flash[3] > .02:
                     mesh.data.materials[0] = self.flashed(flash)
                 clips = {a.name.split(".")[0]: a for a in bpy.data.actions if a not in before}
-                clip = clips[info["clip"] or "Idle"]
-                rig.animation_data.action = clip
-                length = clip.frame_end - clip.frame_start
-                at = info["time"] * characters.FPS
-                once = info["clip"] not in (None, "Idle", "Walk", "Run", "Crawl", "CrawlIdle", "Lie") if info["model"] in characters.CHARACTERS else info["clip"] == "Dive"
-                pose_at(rig, clip, clip.frame_start + (min(at, length) if once else at % length))
+                for move in info["moves"] or [{"clip": "Idle", "time": 0, "loops": True, "upper": False}]:
+                    clip = clips[move["clip"]]
+                    length, at = clip.frame_end - clip.frame_start, max(0, move["time"]) * characters.FPS
+                    pose_at(rig, clip, clip.frame_start + (at % length if move["loops"] else min(at, length)), "Spine" if move["upper"] else None)
                 for bone in info.get("missing") or ():
                     rig.pose.bones[bone].scale = (.001,) * 3
                 rig.matrix_world = matrix
@@ -425,7 +423,7 @@ class Stage:
             rig = rigs.get(tuple(round(v, 3) for v in info["heldBy"])) if info["heldBy"] is not None else None
             if rig is None:
                 continue
-            bone = rig.matrix_world @ rig.pose.bones["Grip"].matrix
+            bone = rig.matrix_world @ rig.pose.bones[info["hand"]].matrix
             x, y, z = bone.to_3x3().transposed()
             turn = Matrix((x, -z, y)).transposed().to_4x4()
             turn.translation = bone.translation
@@ -548,12 +546,16 @@ def shape_is_ground(points):
     return len(points) > 30 and np.ptp(points[:, 0]) > 15
 
 
-def pose_at(rig, clip, frame):
-    """Evaluates a clip on one rig without moving the time of the others."""
+def pose_at(rig, clip, frame, above=None):
+    """Evaluates a clip on one rig without moving the time of the others, or only from one bone up."""
     curves = [c for layer in clip.layers for strip in layer.strips for bag in strip.channelbags for c in bag.fcurves]
     rig.animation_data_clear()
     for curve in curves:
         target, _, name = curve.data_path.rpartition(".")
+        if above:
+            bone = rig.path_resolve(target).bone
+            if bone.name != above and above not in [b.name for b in bone.parent_recursive]:
+                continue
         values = getattr(rig.path_resolve(target), name)
         values[curve.array_index] = curve.evaluate(frame)
 

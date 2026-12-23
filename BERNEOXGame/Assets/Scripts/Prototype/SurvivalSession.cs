@@ -34,6 +34,9 @@ public sealed class SurvivalSession : MonoBehaviour
     /// <summary>Short feedback for the player, with the item it refers to when there is one.</summary>
     public event Action<string, ItemId?> MessageShown;
 
+    /// <summary>The survivor ate something.</summary>
+    public event Action Ate;
+
     private void Awake()
     {
         Current = this;
@@ -140,6 +143,7 @@ public sealed class SurvivalSession : MonoBehaviour
         if (!Player.Heal(SurvivorVitals.FoodHealing)) { ShowMessage("Ya tienes la vida completa"); return false; }
         Backpack.TrySpend(ItemId.Food, 1);
         BerneoxSound.Play(Sfx.Eat, 0.8f);
+        Ate?.Invoke();
         ShowMessage("+" + SurvivorVitals.FoodHealing.ToString("0") + " de vida", ItemId.Food);
         return true;
     }

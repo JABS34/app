@@ -73,10 +73,11 @@ public static class BerneoxModels
         return true;
     }
 
-    private static List<(AnimationClip, string)> GetClips(string name)
+    /// <summary>The clips of a character with their short names.</summary>
+    public static List<(AnimationClip Clip, string Title)> GetClips(string name)
     {
-        if (Clips.TryGetValue(name, out List<(AnimationClip, string)> clips)) return clips;
-        Clips[name] = clips = new List<(AnimationClip, string)>();
+        if (Clips.TryGetValue(name, out List<(AnimationClip Clip, string Title)> clips)) return clips;
+        Clips[name] = clips = new List<(AnimationClip Clip, string Title)>();
         foreach (AnimationClip clip in Resources.LoadAll<AnimationClip>(ModelFolder + name))
         {
             // Blender exports "Armature|Walk"; the editor also lists hidden "__preview__" copies.

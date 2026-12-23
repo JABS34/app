@@ -7,7 +7,6 @@ using UnityEngine.InputSystem;
 /// <summary>Uses the equipped weapon: melee arc or bow shot, with a light aim assist for touch.</summary>
 public sealed class PrototypeMeleeAttack : MonoBehaviour
 {
-    private const float StrikeDelay = 0.14f;
     private const float ArcThreshold = 0.35f;
     private const float AssistMargin = 0.9f;
     private const float BlowHeight = 0.4f;
@@ -86,7 +85,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
             return;
         }
         nextAttackTime = Time.time + Stats.Cooldown;
-        strikeAt = Time.time + StrikeDelay;
+        strikeAt = Time.time + Stats.WindUp;
         if (Stats.IsRanged) combo.Break();
         else combo.Next(Time.time, Stats.Cooldown);
         FaceNearestZombie(session);

@@ -235,9 +235,11 @@ namespace UnityEngine
                     models.Add(new
                     {
                         renderer.model, matrix = M(o.transform), material,
-                        clip = body is null ? null : body.Gesture ?? body.Main, time = body is null ? 0f : body.Gesture != null ? body.GestureTime : body.MainTime,
+                        // The steps, a gesture of the whole body over them and another one from the waist up.
+                        moves = body is null ? new object[0] : new[] { body.MainState, body.UnderState, body.GestureState }.Where(s => s is object)
+                            .Select(s => (object)new { clip = s.clip.name.Substring(s.clip.name.LastIndexOf('|') + 1), s.time, loops = s.wrapMode != WrapMode.Once && s.wrapMode != WrapMode.ClampForever, s.upper }).ToArray(),
                         missing = o.transform.children.Where(b => b.localScale.x < 0.01f).Select(b => b.name).ToArray(),
-                        heldBy = grip is object && grip.name == "Grip" ? M(grip.parent) : null
+                        heldBy = grip is object && grip.name.StartsWith("Grip") ? M(grip.parent) : null, hand = grip is object ? grip.name : null
                     });
                     continue;
                 }
@@ -245,7 +247,7 @@ namespace UnityEngine
                 if (!shape) continue;
                 if (shape.model != null && shape.parts == null)
                 {
-                    models.Add(new { shape.model, matrix = M(o.transform), material, clip = (string)null, time = 0f, missing = new string[0], heldBy = (float[])null });
+                    models.Add(new { shape.model, matrix = M(o.transform), material, moves = new object[0], missing = new string[0], heldBy = (float[])null, hand = (string)null });
                     continue;
                 }
                 string key = shape.kind?.ToString();

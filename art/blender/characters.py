@@ -2,6 +2,7 @@
 import math
 import bpy
 from mathutils import Matrix, Quaternion, Vector
+import moves
 from shapes import Builder, seeded
 
 FPS = 30
@@ -58,6 +59,9 @@ def skeleton(name, body):
     # Weapons are attached here: their long axis follows the bone and their edge its Z axis.
     grip = Vector(data.edit_bones["HandR"].head).lerp(data.edit_bones["HandR"].tail, .75)
     bone("Grip", grip, grip + Vector((0, -.12, .02)), "HandR", (0, 0, -1))
+    if name.startswith("Survivor"):     # the bow goes in the other hand
+        grip = Vector((-grip.x, grip.y, grip.z))
+        bone("GripL", grip, grip + Vector((0, -.12, .02)), "HandL", (0, 0, -1))
     bpy.ops.object.mode_set(mode="OBJECT")
     return rig
 
@@ -758,35 +762,19 @@ def gait(base, seconds, stride, knee, swing, elbow, bob, lean, steps=8, sway=3, 
 
 
 def survivor_clips(rig):
+    """The roll and the fall, told bone by bone. The rest of what the survivor does is in moves.py."""
     ready = {"UpperArmL": (-6, -5, 0), "UpperArmR": (-14, 7, 0), "ForearmL": (-16, 0, 0), "ForearmR": (-34, 0, 0), "HandR": (-14, 0, 0), "ThighL": (-3, -2, 0), "ThighR": (3, 2, 0), "ShinL": (5, 0, 0), "ShinR": (4, 0, 0)}
-    breath = {"Spine": (2.4, 0, 0), "Head": (-1.6, 0, 3), "UpperArmL": (2, -1.5, 0), "UpperArmR": (2, 1.5, 0)}
-    action(rig, "Idle", [(0, ready, 0), (.9, merged(ready, breath), -.008), (1.8, merged(ready, {"Head": (0, 0, -5)}), 0), (2.7, merged(ready, breath, {"Head": (0, 0, -6)}), -.008), (3.6, ready, 0)])
-    action(rig, "Walk", gait({"UpperArmL": (0, -5, 0), "UpperArmR": (0, 7, 0)}, 1.0, 26, 42, 22, 14, .02, 4))
-    action(rig, "Run", gait({"UpperArmL": (0, -8, 0), "UpperArmR": (0, 9, 0)}, .64, 42, 82, 38, 62, .045, 14, floor=.015))
-    windup = {"Spine": (-7, 0, -26), "UpperArmR": (-128, 24, 0), "ForearmR": (-72, 0, 0), "UpperArmL": (-34, -10, 0), "ForearmL": (-48, 0, 0), "Head": (0, 0, 16)}
-    strike = {"Spine": (20, 0, 24), "UpperArmR": (-62, -16, 0), "ForearmR": (-12, 0, 0), "HandR": (22, 0, 0), "UpperArmL": (18, -16, 0), "ForearmL": (-42, 0, 0), "Head": (-8, 0, -14)}
-    follow = {"Spine": (24, 0, 34), "UpperArmR": (-28, -30, 0), "ForearmR": (-18, 0, 0), "HandR": (10, 0, 0), "UpperArmL": (24, -18, 0), "ForearmL": (-38, 0, 0), "Head": (-8, 0, -18)}
-    action(rig, "Attack", [(0, ready, 0), (.1, windup, 0), (.2, strike, -.02), (.3, follow, -.02), (.5, ready, 0)])
-    back_up = {"Spine": (-4, 0, 34), "UpperArmR": (-86, -44, 0), "ForearmR": (-84, 0, 0), "UpperArmL": (-20, -12, 0), "ForearmL": (-40, 0, 0), "Head": (0, 0, -20)}
-    across = {"Spine": (14, 0, -20), "UpperArmR": (-72, 22, 0), "ForearmR": (-10, 0, 0), "HandR": (12, 0, 0), "UpperArmL": (22, -18, 0), "ForearmL": (-34, 0, 0), "Head": (-6, 0, 12)}
-    rest = {"Spine": (16, 0, -34), "UpperArmR": (-40, 44, 0), "ForearmR": (-20, 0, 0), "UpperArmL": (26, -20, 0), "ForearmL": (-30, 0, 0), "Head": (-6, 0, 20)}
-    action(rig, "Attack2", [(0, ready, 0), (.1, back_up, 0), (.2, across, -.02), (.3, rest, -.02), (.5, ready, 0)])
     tuck = {"Spine": (46, 0, 0), "Neck": (18, 0, 0), "Head": (22, 0, 0), "UpperArmL": (-52, -8, 0), "UpperArmR": (-52, 8, 0), "ForearmL": (-74, 0, 0), "ForearmR": (-74, 0, 0),
             "ThighL": (-104, -4, 0), "ThighR": (-98, 4, 0), "ShinL": (118, 0, 0), "ShinR": (112, 0, 0)}
     leap = {"Spine": (30, 0, 0), "UpperArmL": (-96, -6, 0), "UpperArmR": (-92, 6, 0), "ForearmL": (-18, 0, 0), "ForearmR": (-18, 0, 0), "ThighL": (-28, 0, 0), "ThighR": (22, 0, 0), "ShinL": (52, 0, 0), "ShinR": (28, 0, 0)}
     roll = lambda x: merged(tuck, {"Hips": (x, 0, 0)})
     action(rig, "Dodge", [(0, ready, 0), (.08, merged(leap, {"Hips": (26, 0, 0)}), -.22), (.17, roll(105), -.5), (.26, roll(195), -.52), (.35, roll(285), -.5), (.43, merged(ready, {"Hips": (360, 0, 0), "Spine": (28, 0, 0), "ThighL": (-60, 0, 0), "ThighR": (-40, 0, 0), "ShinL": (88, 0, 0), "ShinR": (80, 0, 0)}), -.24), (.55, merged(ready, {"Hips": (360, 0, 0)}), 0)])
-    draw = {"Spine": (0, 0, -52), "UpperArmL": (-88, -8, 34), "ForearmL": (-6, 0, 0), "UpperArmR": (-82, 34, 0), "ForearmR": (-112, 0, 0), "Head": (0, 0, 50)}
-    release = merged(draw, {"UpperArmR": (6, 16, 0), "ForearmR": (22, 0, 0)})
-    action(rig, "Shoot", [(0, ready, 0), (.12, draw, 0), (.18, release, 0), (.42, draw, 0), (.62, ready, 0)])
-    reach = {"Spine": (38, 0, 0), "Head": (-20, 0, 0), "UpperArmL": (-62, 4, 0), "UpperArmR": (-66, -4, 0), "ForearmL": (-22, 0, 0), "ForearmR": (-18, 0, 0)}
-    action(rig, "Interact", [(0, ready, 0), (.2, reach, -.03), (.36, merged(reach, {"ForearmL": (-30, 0, 0), "ForearmR": (-30, 0, 0)}), -.03), (.6, ready, 0)])
-    action(rig, "Hit", [(0, ready, 0), (.08, merged(ready, {"Spine": (-17, 0, 12), "Head": (-16, 0, 12), "UpperArmL": (-28, -24, 0), "UpperArmR": (-22, 24, 0)}), 0), (.34, ready, 0)])
     knees = merged(ready, {"Spine": (26, 0, 0), "Head": (24, 0, 0), "ThighL": (-34, -5, 0), "ThighR": (-14, 5, 0), "ShinL": (112, 0, 0), "ShinR": (96, 0, 0)})
     down = {"Hips": (82, 0, 8), "Spine": (6, 0, 6), "Head": (-6, 0, 42), "UpperArmL": (-96, -34, 0), "UpperArmR": (-48, 34, 0), "ForearmL": (-32, 0, 0), "ForearmR": (-22, 0, 0), "ThighL": (-4, -8, 0), "ThighR": (-14, 8, 0),
             "ShinL": (10, 0, 0), "ShinR": (24, 0, 0), "FootL": (40, 0, 0), "FootR": (30, 0, 0)}
     low = rig.data.bones["Hips"].head_local.z
     action(rig, "Die", [(0, ready, 0), (.16, merged(ready, {"Spine": (-16, 0, 0), "Head": (-18, 0, 0)}), 0), (.55, knees, -low * .52), (.95, down, -low + .17, .25), (1.05, down, -low + .15, .25), (1.3, down, -low + .15, .25)])
+    moves.survivor(rig)
 
 
 def zombie_clips(rig, name):

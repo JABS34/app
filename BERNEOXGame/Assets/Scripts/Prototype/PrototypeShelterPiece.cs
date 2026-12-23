@@ -35,6 +35,8 @@ public sealed class PrototypeShelterPiece : SurvivalInteractable
     public override float InteractionRange => PieceType == ShelterPieceType.Roof ? 3.2f : 2.6f;
     public override string Verb => IsDamaged && !NeedsQuickDoor ? "Reparar" : IsOpen ? "Cerrar" : "Abrir";
 
+    public override string GestureWith(ItemId? tool) => IsDamaged && !NeedsQuickDoor ? "Repair" : "Push";
+
     /// <summary>During a horde a door must always answer as a door, even when it is damaged.</summary>
     private bool NeedsQuickDoor => PieceType == ShelterPieceType.Door && SurvivalSession.Current.Horde.HordeActive;
 

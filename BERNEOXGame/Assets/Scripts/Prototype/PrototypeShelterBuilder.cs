@@ -47,6 +47,7 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         IsBuilding && (Selected == ShelterPieceType.Door ? doors : structures).TryGetValue(slot, out PrototypeShelterPiece piece) ? piece : null;
 
     public event Action ModeChanged;
+    public event Action PiecePlaced;
 
     public bool IsUnderRoof(Vector3 position) => grid.IsUnderRoof(position.x, position.z);
 
@@ -98,6 +99,7 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         session.Backpack.TrySpend(definition.Costs);
         CreatePiece(Selected, slot);
         BerneoxSound.Play(Sfx.Build, 0.8f);
+        PiecePlaced?.Invoke();
         pinnedPoint = null;
         return true;
     }

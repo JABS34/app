@@ -225,12 +225,18 @@ namespace UnityEngine
     public sealed class AnimationState : TrackedReference
     {
         public string name { get; internal set; }
-        public float speed { get; set; } = 1f;
+        private float pace = 1f;
+        public float speed { get => pace; set { float now = time; pace = value; time = now; } }
         public int layer { get; set; }
         public WrapMode wrapMode { get; set; }
-        internal float startedAt = -1f;
-        public float time { get => Time.time - startedAt; set => startedAt = Time.time - value; }
-        public void AddMixingTransform(Transform t, bool recursive) { if (!t) throw new ArgumentNullException(); }
+        internal float startedAt = -1f, until = float.MaxValue;
+        internal bool upper;
+        public AnimationClip clip { get; internal set; }
+        public float length => clip.length;
+        public float weight { get; set; }
+        public float time { get => (Time.time - startedAt) * speed; set => startedAt = Time.time - value / Math.Max(0.01f, speed); }
+        public float normalizedTime { get => time / length; set => time = value * length; }
+        public void AddMixingTransform(Transform t, bool recursive) { if (!t) throw new ArgumentNullException(); upper = true; }
     }
     public sealed class Animation : Behaviour, IEnumerable
     {
@@ -240,19 +246,34 @@ namespace UnityEngine
         public AnimationState this[string clip] => states.GetValueOrDefault(clip);
         internal string Main { get; private set; }
         internal string Gesture { get; private set; }
-        internal float GestureTime => Gesture == null ? 0f : Time.time - states[Gesture].startedAt;
-        internal float MainTime => Main == null ? 0f : (Time.time - states[Main].startedAt) * states[Main].speed;
-        public void AddClip(AnimationClip clip, string name) => states[name] = new AnimationState { name = name };
+        internal AnimationState MainState => Main == null ? null : states[Main];
+        /// <summary>The highest layer that is playing now, over the steps.</summary>
+        internal AnimationState GestureState => states.Values.Where(s => s.layer > 0 && s.weight > 0f && Time.time < s.until && (s.wrapMode != WrapMode.Once || s.time < s.length)).OrderBy(s => s.layer).LastOrDefault();
+        /// <summary>The whole body below a gesture that only moves the upper half.</summary>
+        internal AnimationState UnderState => states.Values.Where(s => s.layer > 0 && !s.upper && s.weight > 0f && Time.time < s.until && (s.wrapMode != WrapMode.Once || s.time < s.length)).OrderBy(s => s.layer).LastOrDefault();
+        /// <summary>Names of everything that has been played, for the sessions that check it.</summary>
+        internal readonly HashSet<string> Played = new HashSet<string>();
+        public void AddClip(AnimationClip clip, string name) => states[name] = new AnimationState { name = name, clip = clip };
+        public void Blend(string clip, float weight, float seconds)
+        {
+            if (!states.TryGetValue(clip, out AnimationState state)) { Debug.LogError("The animation state " + clip + " could not be blended"); return; }
+            if (weight > 0f) { state.weight = weight; state.until = float.MaxValue; }
+            else state.until = Math.Min(state.until, Time.time + seconds);
+        }
         public bool Play(string clip) { CrossFade(clip, 0f); return states.ContainsKey(clip); }
         public void CrossFade(string clip, float seconds)
         {
             if (!states.TryGetValue(clip, out AnimationState state)) { Debug.LogError("The animation state " + clip + " could not be played"); return; }
-            state.startedAt = Time.time;
+            if (state.startedAt < 0f) state.startedAt = Time.time;
+            foreach (AnimationState other in states.Values) if (other.layer == state.layer && other != state) other.weight = 0f;
+            state.weight = 1f;
+            state.until = float.MaxValue;
+            Played.Add(clip);
             if (state.layer == 0) Main = clip; else Gesture = clip;
         }
-        public void Rewind(string clip) { }
-        public void Stop() { Main = Gesture = null; }
-        public void Stop(string clip) { if (Gesture == clip) Gesture = null; if (Main == clip) Main = null; }
+        public void Rewind(string clip) { if (states.TryGetValue(clip, out AnimationState state)) state.startedAt = Time.time; }
+        public void Stop() { Main = Gesture = null; foreach (AnimationState s in states.Values) s.weight = 0f; }
+        public void Stop(string clip) { if (states.TryGetValue(clip, out AnimationState state)) state.weight = 0f; if (Gesture == clip) Gesture = null; if (Main == clip) Main = null; }
         public IEnumerator GetEnumerator() => states.Values.ToArray().GetEnumerator();
     }
 
@@ -316,7 +337,17 @@ namespace UnityEngine
             string file = Path.Combine(Root, path + ".fbx");
             if (!File.Exists(file)) return new T[0];
             string text = Encoding.Latin1.GetString(File.ReadAllBytes(file));
-            return Regex.Matches(text, @"(\w+\|\w+)\x00\x01AnimStack").Select(m => m.Groups[1].Value).Distinct().Select(n => new AnimationClip { name = n }).Cast<T>().ToArray();
+            return Regex.Matches(text, @"(\w+\|\w+)\x00\x01AnimStack").GroupBy(m => m.Groups[1].Value).Select(g => new AnimationClip { name = g.Key, length = Length(text, g.First().Index) }).Cast<T>().ToArray();
+        }
+        /// <summary>Seconds of a clip, from the property LocalStop of its AnimStack.</summary>
+        private static float Length(string file, int stack)
+        {
+            const string end = "S\u0005\0\0\0KTimeS\u0004\0\0\0TimeS\0\0\0\0L";
+            int stop = file.IndexOf("LocalStop", stack, StringComparison.Ordinal);
+            int value = stop < 0 ? -1 : file.IndexOf(end, stop, StringComparison.Ordinal);
+            if (value < 0) return 1f;
+            long ticks = BitConverter.ToInt64(Encoding.Latin1.GetBytes(file.Substring(value + end.Length, 8)), 0);
+            return ticks / 46186158000f;
         }
 
         private static readonly Dictionary<string, GameObject> Prefabs = new Dictionary<string, GameObject>();
@@ -340,7 +371,7 @@ namespace UnityEngine
                 piece.transform.SetParent(prefab.transform, false);
                 piece.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = piece.name, model = piece.name };
             }
-            foreach (string bone in new[] { "Spine", "Grip", "Head", "UpperArmL", "UpperArmR", "ShinR" })
+            foreach (string bone in new[] { "Spine", "Grip", "GripL", "Head", "UpperArmL", "UpperArmR", "ShinR" })
                 if (text.Contains(bone + "\0\u0001Model")) new GameObject(bone).transform.SetParent(prefab.transform, false);
             if (text.Contains("AnimStack")) prefab.AddComponent<Animation>();
             World.Objects.Remove(prefab);

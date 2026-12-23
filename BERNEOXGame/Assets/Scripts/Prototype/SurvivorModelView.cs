@@ -1,0 +1,312 @@
+using Berneox.Survival;
+using UnityEngine;
+
+/// <summary>
+/// Moves the body of the survivor: steps for each speed and load, blows for each weapon, and work.
+/// A gesture is played twice at the same time: from the waist up, always, and with the whole body,
+/// which gives way to the steps as soon as the survivor moves.
+/// </summary>
+public sealed class SurvivorModelView : MonoBehaviour
+{
+    private const string Legs = "_Legs";
+    private const float FeetOffset = -1f;
+    private const float StepFade = 0.18f, GestureIn = 0.06f, GestureOut = 0.14f;
+    // Metres to somebody at which the weapon is held ready, and seconds that it stays so after a blow.
+    private const float ThreatDistance = 7f, ThreatInterval = 0.25f, GuardSeconds = 2.5f;
+    private const float TiredShare = 0.22f, RestedShare = 0.6f;
+    // Degrees that the body leans into a turn and into a start.
+    private const float MostBank = 11f, MostPitch = 7f, LeanSharpness = 9f;
+    // The hand stops for an instant when a blow lands.
+    private const float StopSeconds = 0.045f, HeavyStopSeconds = 0.09f;
+    private const float CheerDelay = 0.5f;
+    private static readonly string[] Loops = { "Idle", "Guard", "Tired", "Walk", "Jog", "Run", "Struggle" };
+
+    private CharacterController controller;
+    private PrototypeMeleeAttack combat;
+    private PrototypePlayerController movement;
+    private SurvivalSession session;
+    private readonly BodyFlash flash = new BodyFlash();
+    private Animation body;
+    private Transform pivot;
+    private Transform rightGrip, leftGrip;
+    private GameObject heldItem;
+    private string gait;
+    private bool stepping;
+    private string gesture;
+    private float gestureSince, gestureEnds;
+    private bool legsFree;
+    private float stoppedUntil;
+    private bool down;
+    private bool otherHit;
+    private bool tired;
+    private bool threatened;
+    private float nextThreat, guardUntil;
+    private float lastYaw, lastSpeed, bank, pitch;
+    private float cheerAt;
+
+    private void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        combat = GetComponent<PrototypeMeleeAttack>();
+        movement = GetComponent<PrototypePlayerController>();
+        session = SurvivalSession.Current;
+        BerneoxModels.TrySpawnCharacter("Survivor", transform, out pivot, out body);
+        pivot.localPosition = Vector3.up * FeetOffset;
+        body.cullingType = AnimationCullingType.BasedOnRenderers;
+        rightGrip = CharacterModelView.FindBone(pivot, "Grip");
+        leftGrip = CharacterModelView.FindBone(pivot, "GripL");
+        SortClips();
+        flash.Wear(body);
+        lastYaw = transform.eulerAngles.y;
+
+        combat.Attacked += OnAttacked;
+        combat.HitConfirmed += OnHitConfirmed;
+        combat.EquipmentChanged += OnEquipmentChanged;
+        PrototypePlayerHealth health = GetComponent<PrototypePlayerHealth>();
+        health.Damaged += OnDamaged;
+        health.Defeated += OnDefeated;
+        movement.Dodged += OnDodged;
+        GetComponent<PrototypePickupInteractor>().Interacted += OnInteracted;
+        if (session != null)
+        {
+            session.Ate += OnAte;
+            session.Shelter.PiecePlaced += OnPiecePlaced;
+            session.Horde.HordeCleared += OnHordeCleared;
+        }
+        Hold();
+    }
+
+    /// <summary>Steps below, then whole gestures, then the same gestures from the waist up.</summary>
+    private void SortClips()
+    {
+        Transform spine = CharacterModelView.FindBone(pivot, "Spine");
+        foreach ((AnimationClip clip, string title) in BerneoxModels.GetClips("Survivor"))
+        {
+            AnimationState state = body[title];
+            if (IsLoop(title)) { state.wrapMode = WrapMode.Loop; continue; }
+            // They wait in their last pose until the steps take over again.
+            state.wrapMode = WrapMode.ClampForever;
+            state.layer = title == "Die" ? 4 : title == "Dodge" ? 3 : 2;
+            if (state.layer != 2) continue;
+            if (spine != null) state.AddMixingTransform(spine, true);
+            body.AddClip(clip, title + Legs);
+            body[title + Legs].wrapMode = WrapMode.ClampForever;
+            body[title + Legs].layer = 1;
+        }
+    }
+
+    private static bool IsLoop(string clip)
+    {
+        foreach (string loop in Loops)
+            if (clip.StartsWith(loop, System.StringComparison.Ordinal)) return true;
+        return false;
+    }
+
+    private void OnDestroy()
+    {
+        if (combat != null)
+        {
+            combat.Attacked -= OnAttacked;
+            combat.HitConfirmed -= OnHitConfirmed;
+            combat.EquipmentChanged -= OnEquipmentChanged;
+        }
+        if (movement != null) movement.Dodged -= OnDodged;
+        if (session == null) return;
+        session.Ate -= OnAte;
+        if (session.Shelter != null) session.Shelter.PiecePlaced -= OnPiecePlaced;
+        if (session.Horde != null) session.Horde.HordeCleared -= OnHordeCleared;
+    }
+
+    private void Update()
+    {
+        if (Time.timeScale <= 0f) return;
+        flash.Tick();
+        if (down) return;
+        Vector3 velocity = controller.enabled ? controller.velocity : Vector3.zero;
+        velocity.y = 0f;
+        float speed = velocity.magnitude;
+        UpdateGesture(speed);
+        UpdateSteps(speed);
+        Lean(speed);
+    }
+
+    // ---- Steps ------------------------------------------------------------------------------
+    private void UpdateSteps(float speed)
+    {
+        ItemId? weapon = combat.Equipped;
+        float rate = 1f;
+        bool moves = speed >= SurvivorMoves.Still;
+        string next = movement.IsGrabbed ? "Struggle"
+            : moves ? SurvivorMoves.Step(speed, weapon, out rate)
+            : IsThreatened() ? SurvivorMoves.Guard(weapon)
+            : IsTired() ? "Tired"
+            : SurvivorMoves.Rest(weapon);
+        moves &= !movement.IsGrabbed;
+        AnimationState state = body[next];
+        if (state == null) return;
+        if (next != gait)
+        {
+            // From one step to another the same boot stays in front.
+            if (moves && stepping) state.normalizedTime = body[gait].normalizedTime;
+            else if (moves) state.time = 0f;
+            gait = next;
+            stepping = moves;
+            body.CrossFade(next, StepFade);
+        }
+        state.speed = moves ? Mathf.Clamp(rate, 0.55f, 1.75f) : 1f;
+    }
+
+    private bool IsThreatened()
+    {
+        if (Time.time < guardUntil) return true;
+        if (Time.time < nextThreat || session == null) return threatened;
+        nextThreat = Time.time + ThreatInterval;
+        threatened = false;
+        foreach (PrototypeZombieEnemy zombie in session.Horde.ActiveZombies)
+            threatened |= !zombie.IsLying && (zombie.transform.position - transform.position).sqrMagnitude < ThreatDistance * ThreatDistance;
+        return threatened;
+    }
+
+    private bool IsTired()
+    {
+        float share = movement.CurrentStamina / movement.MaximumStamina;
+        return tired = share < (tired ? RestedShare : TiredShare);
+    }
+
+    /// <summary>The whole body goes into the turn, as on a bicycle, and forward when it starts.</summary>
+    private void Lean(float speed)
+    {
+        float yaw = transform.eulerAngles.y, time = Mathf.Max(Time.deltaTime, 0.001f);
+        float turn = Mathf.DeltaAngle(lastYaw, yaw) / time;
+        float push = (speed - lastSpeed) / time;
+        lastYaw = yaw;
+        lastSpeed = speed;
+        bool free = !movement.IsDodging && !combat.IsStriking;
+        float ease = 1f - Mathf.Exp(-LeanSharpness * Time.deltaTime);
+        bank = Mathf.Lerp(bank, free ? Mathf.Clamp(turn * speed * 0.006f, -MostBank, MostBank) : 0f, ease);
+        pitch = Mathf.Lerp(pitch, free ? Mathf.Clamp(push * 0.35f, -MostPitch, MostPitch) : 0f, ease);
+        pivot.localRotation = Quaternion.Euler(pitch, 0f, -bank);
+    }
+
+    // ---- Gestures -----------------------------------------------------------------------------
+    private void Play(string clip)
+    {
+        if (down || body[clip] == null) return;
+        // The same movement asked for again before its middle goes on instead of starting over.
+        if (gesture == clip && Time.time - gestureSince < body[clip].length * 0.45f) return;
+        if (gesture != clip) Release(GestureIn);
+        gesture = clip;
+        gestureSince = Time.time;
+        gestureEnds = Time.time + body[clip].length;
+        stoppedUntil = 0f;
+        Restart(clip, GestureIn);
+        legsFree = body[clip + Legs] == null;
+        if (!legsFree) Restart(clip + Legs, GestureIn);
+    }
+
+    private void Restart(string clip, float fade)
+    {
+        body[clip].time = 0f;
+        body[clip].speed = 1f;
+        body.CrossFade(clip, fade);
+    }
+
+    private void UpdateGesture(float speed)
+    {
+        if (cheerAt > 0f && gesture == null && Time.time >= cheerAt)
+        {
+            cheerAt = 0f;
+            Play("Cheer");
+        }
+        if (gesture == null) return;
+        if (stoppedUntil > 0f && Time.time >= stoppedUntil)
+        {
+            stoppedUntil = 0f;
+            SetGestureSpeed(1f);
+        }
+        if (!legsFree && speed > SurvivorMoves.Still * 3f)
+        {
+            legsFree = true;
+            body.Blend(gesture + Legs, 0f, 0.1f);
+        }
+        if (Time.time >= gestureEnds - GestureOut) Release(GestureOut);
+    }
+
+    /// <summary>Gives the body back to the steps.</summary>
+    private void Release(float fade)
+    {
+        if (gesture == null) return;
+        body.Blend(gesture, 0f, fade);
+        if (body[gesture + Legs] != null) body.Blend(gesture + Legs, 0f, fade);
+        gesture = null;
+    }
+
+    private void SetGestureSpeed(float value)
+    {
+        body[gesture].speed = value;
+        if (body[gesture + Legs] != null) body[gesture + Legs].speed = value;
+    }
+
+    private void OnAttacked()
+    {
+        guardUntil = Time.time + GuardSeconds;
+        Play(SurvivorMoves.Blow(combat.Equipped, combat.ComboStep));
+    }
+
+    /// <summary>The weapon meets something: it holds still for a moment and then goes through.</summary>
+    private void OnHitConfirmed(int hits)
+    {
+        if (gesture == null || combat.Stats.IsRanged) return;
+        float stop = combat.IsHeavyBlow ? HeavyStopSeconds : StopSeconds;
+        stoppedUntil = Time.time + stop;
+        gestureEnds += stop;
+        SetGestureSpeed(0.05f);
+    }
+
+    private void OnInteracted(SurvivalInteractable target) => Play(target.GestureWith(combat.Equipped));
+    private void OnDodged() => Play("Dodge");
+    private void OnAte() => Play("Eat");
+    private void OnPiecePlaced() => Play("Repair");
+
+    private void OnHordeCleared(int round)
+    {
+        guardUntil = 0f;
+        // The blow that finished it has to end first.
+        cheerAt = Time.time + CheerDelay;
+    }
+
+    private void OnEquipmentChanged()
+    {
+        Hold();
+        if (!movement.IsDodging) Play("Draw");
+    }
+
+    private void OnDamaged()
+    {
+        flash.Begin(BerneoxPalette.Ember);
+        guardUntil = Time.time + GuardSeconds;
+        // A blow that is on its way, or a roll, goes on.
+        if (combat.IsStriking || movement.IsDodging) return;
+        otherHit = !otherHit;
+        Play(otherHit ? "Hit_2" : "Hit");
+    }
+
+    private void OnDefeated()
+    {
+        Release(0.1f);
+        down = true;
+        pivot.localRotation = Quaternion.identity;
+        if (body["Die"] != null) body.CrossFade("Die", 0.1f);
+    }
+
+    /// <summary>Puts the weapon in its hand.</summary>
+    private void Hold()
+    {
+        if (heldItem != null) Destroy(heldItem);
+        heldItem = null;
+        if (!combat.Equipped.HasValue) return;
+        ItemId weapon = combat.Equipped.Value;
+        Transform grip = SurvivorMoves.IsLeftHanded(weapon) && leftGrip != null ? leftGrip : rightGrip;
+        if (grip != null) BerneoxModels.TrySpawn("Item_" + weapon, grip, out heldItem);
+    }
+}

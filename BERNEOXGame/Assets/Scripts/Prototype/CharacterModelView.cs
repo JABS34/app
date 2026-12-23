@@ -2,20 +2,18 @@ using System.Collections.Generic;
 using Berneox.Survival;
 using UnityEngine;
 
-/// <summary>Shows a skinned model from Blender and picks its clip from what the character is doing.</summary>
+/// <summary>Shows the skinned model of a zombie and picks its clip from what it is doing. The survivor has its own view.</summary>
 public sealed class CharacterModelView : MonoBehaviour
 {
     private const float Fade = 0.16f;
     private const float FeetOffset = -1f;
-    private const float FlashSeconds = 0.14f;
     // Moment of the clip in which the fists touch the ground.
     private const float BruteSlamContact = 0.4f, ColossusSlamContact = 0.52f;
     private const float DirtInterval = 0.16f;
     private static readonly string[] Loops = { "Idle", "Walk", "Run", "Crawl", "CrawlIdle", "Lie" };
     // Gestures of the whole body. The rest move from the waist up, so the legs keep walking underneath.
-    private static readonly string[] WholeGestures = { "Rise", "Roar", "Dodge", "Swell", "Pounce", "GetUp", "LoseLeg", "CrawlAttack", "CrawlHit" };
+    private static readonly string[] WholeGestures = { "Rise", "Roar", "Swell", "Pounce", "GetUp", "LoseLeg", "CrawlAttack", "CrawlHit" };
 
-    private static readonly int FlashId = Shader.PropertyToID("_Flash");
     // Every kind has several bodies, so a horde is not a crowd of twins.
     private static readonly Dictionary<ZombieKind, string[]> Looks = new Dictionary<ZombieKind, string[]>
     {
@@ -46,18 +44,12 @@ public sealed class CharacterModelView : MonoBehaviour
 
     private CharacterController controller;
     private PrototypeZombieEnemy zombie;
-    private PrototypeMeleeAttack combat;
     private Animation body;
     private string look;
-    private Transform grip;
-    private GameObject heldItem;
     private string gait;
     private bool down;
     private bool secondSwing;
-    private Renderer[] skins;
-    private MaterialPropertyBlock paint;
-    private Color flashColor;
-    private float flash;
+    private readonly BodyFlash flash = new BodyFlash();
     private float nextDirt;
     // Bones of what has come off, folded into the joint after the clips have posed the body.
     private readonly List<Transform> missing = new List<Transform>();
@@ -72,7 +64,8 @@ public sealed class CharacterModelView : MonoBehaviour
         foreach (Transform child in character.transform)
             if (child.GetComponentInChildren<Renderer>(true) != null) child.gameObject.SetActive(false);
         if (character.TryGetComponent(out MeshRenderer primitive)) primitive.enabled = false;
-        character.AddComponent<CharacterModelView>();
+        if (isZombie) character.AddComponent<CharacterModelView>();
+        else character.AddComponent<SurvivorModelView>();
         return true;
     }
 
@@ -80,33 +73,19 @@ public sealed class CharacterModelView : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         zombie = GetComponent<PrototypeZombieEnemy>();
-        combat = GetComponent<PrototypeMeleeAttack>();
-        if (zombie != null)
-        {
-            zombie.Retired += Undress;
-            zombie.Activated += OnActivated;
-            zombie.AttackStarted += PlayAttack;
-            zombie.SlamStarted += PlaySlam;
-            zombie.Roared += PlayRoar;
-            zombie.Hurt += PlayHit;
-            zombie.Fell += PlayFall;
-            zombie.SwellStarted += PlaySwell;
-            zombie.Exploded += Hide;
-            zombie.ScreamStopped += StopRoar;
-            zombie.Woke += PlayGetUp;
-            zombie.LimbLost += OnLimbLost;
-            zombie.Lunged += PlayPounce;
-            return;
-        }
-        Show("Survivor");
-        combat.Attacked += PlayAttack;
-        combat.EquipmentChanged += RefreshHeldItem;
-        PrototypePlayerHealth health = GetComponent<PrototypePlayerHealth>();
-        health.Damaged += PlayHit;
-        health.Defeated += PlayFall;
-        GetComponent<PrototypePlayerController>().Dodged += PlayDodge;
-        GetComponent<PrototypePickupInteractor>().Interacted += OnInteracted;
-        RefreshHeldItem();
+        zombie.Retired += Undress;
+        zombie.Activated += OnActivated;
+        zombie.AttackStarted += PlayAttack;
+        zombie.SlamStarted += PlaySlam;
+        zombie.Roared += PlayRoar;
+        zombie.Hurt += PlayHit;
+        zombie.Fell += PlayFall;
+        zombie.SwellStarted += PlaySwell;
+        zombie.Exploded += Hide;
+        zombie.ScreamStopped += StopRoar;
+        zombie.Woke += PlayGetUp;
+        zombie.LimbLost += OnLimbLost;
+        zombie.Lunged += PlayPounce;
     }
 
     private void OnActivated()
@@ -126,19 +105,17 @@ public sealed class CharacterModelView : MonoBehaviour
     {
         Undress();
         look = model;
-        body = zombie != null ? ZombieBodies.Take(model, transform) : Create(model, transform);
-        grip = zombie != null ? null : FindBone(body.transform, "Grip");
+        body = ZombieBodies.Take(model, transform);
         body.Stop();
         gait = null;
-        skins = body.GetComponentsInChildren<Renderer>(true);
-        EndFlash();
+        flash.Wear(body);
     }
 
     /// <summary>Leaves its body for another one to wear.</summary>
     private void Undress()
     {
         if (body == null) return;
-        EndFlash();
+        flash.End();
         foreach (Transform bone in missing) bone.localScale = Vector3.one;
         missing.Clear();
         ZombieBodies.Return(look, body);
@@ -181,10 +158,11 @@ public sealed class CharacterModelView : MonoBehaviour
     private void Update()
     {
         if (body == null) return;
-        if (zombie != null && zombie.Swelling > 0f) ShowSwelling();
-        else if (flash > 0f) UpdateFlash();
+        // It gets brighter without blinking until it bursts.
+        if (zombie.Swelling > 0f) flash.Hold(BerneoxPalette.Hex(0xB9E04A), zombie.Swelling * 0.45f);
+        else flash.Tick();
         if (down) return;
-        if (zombie != null && zombie.IsRising && Time.time >= nextDirt && SurvivalParticles.Current != null)
+        if (zombie.IsRising && Time.time >= nextDirt && SurvivalParticles.Current != null)
         {
             nextDirt = Time.time + DirtInterval;
             Vector3 feet = transform.position;
@@ -194,10 +172,9 @@ public sealed class CharacterModelView : MonoBehaviour
         Vector3 velocity = controller.enabled ? controller.velocity : Vector3.zero;
         velocity.y = 0f;
         float speed = velocity.magnitude / transform.localScale.x;
-        float runFrom = zombie != null ? 2f : 3f;
-        string next = speed < 0.2f ? "Idle" : speed < runFrom ? "Walk" : "Run";
-        if (zombie != null && zombie.IsLying) next = "Lie";
-        else if (zombie != null && zombie.IsLow) next = next == "Idle" ? "CrawlIdle" : "Crawl";
+        string next = speed < 0.2f ? "Idle" : speed < 2f ? "Walk" : "Run";
+        if (zombie.IsLying) next = "Lie";
+        else if (zombie.IsLow) next = next == "Idle" ? "CrawlIdle" : "Crawl";
         AnimationState state = body[next];
         if (state == null) return;
         if (next != gait)
@@ -205,7 +182,7 @@ public sealed class CharacterModelView : MonoBehaviour
             gait = next;
             body.CrossFade(next, Fade);
         }
-        float reference = next == "Crawl" ? 0.85f : zombie == null ? (next == "Run" ? 4.6f : 1.8f) : next == "Walk" ? 1.2f : zombie.Kind == ZombieKind.Runner ? 3.4f : 2.8f;
+        float reference = next == "Crawl" ? 0.85f : next == "Walk" ? 1.2f : zombie.Kind == ZombieKind.Runner ? 3.4f : 2.8f;
         state.speed = next == "Idle" || next == "CrawlIdle" || next == "Lie" ? 1f : Mathf.Clamp(speed / reference, 0.6f, 1.8f);
     }
 
@@ -229,17 +206,11 @@ public sealed class CharacterModelView : MonoBehaviour
             LooseLimbs.Current.Throw(look, limb, joint.position, transform.rotation, transform.localScale.x, zombie.LastBlowWay, zombie.LastBlowHeavy);
         // Whoever loses a leg and is still in the fight goes on along the ground.
         if (limb == Limb.Leg && !zombie.IsDefeated) PlayGesture("LoseLeg");
-        flashColor = Color.white;
-        flash = 1f;
+        flash.Begin(Color.white);
     }
 
     private void PlayAttack()
     {
-        if (combat != null)
-        {
-            PlayGesture(combat.Stats.IsRanged ? "Shoot" : combat.ComboStep == 2 ? "Attack2" : "Attack");
-            return;
-        }
         if (zombie.IsLow)
         {
             PlayGesture("CrawlAttack");
@@ -252,7 +223,6 @@ public sealed class CharacterModelView : MonoBehaviour
 
     private void PlaySlam() => PlayGesture("Attack2", (zombie.Kind == ZombieKind.Colossus ? ColossusSlamContact : BruteSlamContact) / ZombieStats.SlamWarning);
     private void PlayRoar() => PlayGesture("Roar");
-    private void PlayDodge() => PlayGesture("Dodge");
     private void PlaySwell() => PlayGesture("Swell");
     private void PlayPounce() => PlayGesture("Pounce");
     private void PlayGetUp() => PlayGesture("GetUp");
@@ -262,51 +232,18 @@ public sealed class CharacterModelView : MonoBehaviour
     private void Hide()
     {
         down = true;
-        EndFlash();
+        flash.End();
         body.transform.parent.gameObject.SetActive(false);
     }
 
     private void PlayHit()
     {
-        bool heavy = zombie != null && zombie.LastBlowHeavy;
-        flashColor = zombie == null ? BerneoxPalette.Ember : heavy ? BerneoxPalette.Lantern : Color.white;
-        flash = 1f;
+        bool heavy = zombie.LastBlowHeavy;
+        flash.Begin(heavy ? BerneoxPalette.Lantern : Color.white);
         // Whoever is hammering or climbing out of the ground does not stop for a light blow.
-        bool steady = zombie != null && (zombie.Kind == ZombieKind.Brute || zombie.Kind == ZombieKind.Colossus || zombie.Kind == ZombieKind.Armed || zombie.Swelling > 0f);
-        if (zombie == null || !zombie.IsRising && (heavy || !steady)) PlayGesture(zombie != null && zombie.IsLow ? "CrawlHit" : "Hit");
+        bool steady = zombie.Kind == ZombieKind.Brute || zombie.Kind == ZombieKind.Colossus || zombie.Kind == ZombieKind.Armed || zombie.Swelling > 0f;
+        if (!zombie.IsRising && (heavy || !steady)) PlayGesture(zombie.IsLow ? "CrawlHit" : "Hit");
     }
-
-    /// <summary>It gets brighter without blinking until it bursts.</summary>
-    private void ShowSwelling()
-    {
-        flash = 0f;
-        Paint(BerneoxPalette.Hex(0xB9E04A), zombie.Swelling * 0.45f);
-    }
-
-    private void Paint(Color color, float amount)
-    {
-        if (paint == null) paint = new MaterialPropertyBlock();
-        color.a = amount;
-        paint.SetColor(FlashId, color);
-        foreach (Renderer skin in skins) skin.SetPropertyBlock(paint);
-    }
-
-    private void UpdateFlash()
-    {
-        flash -= Time.deltaTime / FlashSeconds;
-        if (flash <= 0f) { EndFlash(); return; }
-        Paint(flashColor, flash * 0.7f);
-    }
-
-    private void EndFlash()
-    {
-        flash = 0f;
-        // Without its own values a body is drawn together with the others again.
-        foreach (Renderer skin in skins) skin.SetPropertyBlock(null);
-    }
-
-    private void OnInteracted(SurvivalInteractable target) =>
-        PlayGesture(target is ResourceNode node && node.Resource != ItemId.Food && node.Resource != ItemId.Fiber ? "Attack" : "Interact");
 
     private void PlayGesture(string clip, float speed = 1f)
     {
@@ -319,20 +256,13 @@ public sealed class CharacterModelView : MonoBehaviour
     private void PlayFall()
     {
         down = true;
-        if (zombie != null) { flashColor = Color.white; flash = 1f; }
-        string fall = zombie != null && zombie.IsLow ? "CrawlDie" : "Die";
+        flash.Begin(Color.white);
+        string fall = zombie.IsLow ? "CrawlDie" : "Die";
         if (body[fall] != null) body.CrossFade(fall, 0.1f);
     }
 
-    private void RefreshHeldItem()
-    {
-        if (heldItem != null) Destroy(heldItem);
-        heldItem = null;
-        if (grip == null || !combat.Equipped.HasValue) return;
-        BerneoxModels.TrySpawn("Item_" + combat.Equipped.Value, grip, out heldItem);
-    }
-
-    private static Transform FindBone(Transform root, string bone)
+    /// <summary>A bone of a character, or null.</summary>
+    public static Transform FindBone(Transform root, string bone)
     {
         foreach (Transform item in root.GetComponentsInChildren<Transform>(true))
             if (item.name == bone) return item;

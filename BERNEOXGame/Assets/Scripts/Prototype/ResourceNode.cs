@@ -29,6 +29,10 @@ public sealed class ResourceNode : SurvivalInteractable
     public override float InteractionRange => reach;
     public override float RepeatSeconds => UsesRightTool(SurvivalSession.Current) ? 0.45f : 0.6f;
 
+    public override string GestureWith(ItemId? tool) => SurvivorMoves.Work(resource, tool);
+    // The tree shakes when the axe gets there, not when the button is pressed.
+    public override float ContactSeconds => SurvivorMoves.WorkContact;
+
     /// <param name="depleted">Optional object shown while the node grows back, such as a stump.</param>
     public void Configure(ItemId item, string action, int work, int minimum, int maximum, float respawn,
         float interactionReach, Transform visualRoot, Transform depleted, bool fallsOver)

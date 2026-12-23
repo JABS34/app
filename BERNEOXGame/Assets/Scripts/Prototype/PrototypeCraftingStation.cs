@@ -1,4 +1,5 @@
 using System;
+using Berneox.Survival;
 using UnityEngine;
 
 /// <summary>Workbench that unlocks the advanced recipes while the player stands next to it.</summary>
@@ -10,6 +11,7 @@ public sealed class PrototypeCraftingStation : SurvivalInteractable
 
     public override string Verb => "Fabricar";
     public override float InteractionRange => WorkRange;
+    public override string GestureWith(ItemId? tool) => "Search";
 
     private void Awake()
     {

@@ -30,9 +30,12 @@ namespace Berneox.Survival
         public readonly float Cooldown;
         public readonly int Durability;
         public readonly bool IsRanged;
+        /// <summary>Seconds from the start of a blow until it lands. A heavy tool has to be raised first.</summary>
+        public readonly float WindUp;
 
-        public WeaponStats(float damage, float reach, float cooldown, int durability, bool isRanged = false)
+        public WeaponStats(float damage, float reach, float cooldown, int durability, float windUp, bool isRanged = false)
         {
+            WindUp = windUp;
             Damage = damage;
             Reach = reach;
             Cooldown = cooldown;
@@ -65,7 +68,7 @@ namespace Berneox.Survival
         public const int ResourceStackLimit = 30;
 
         /// <summary>Used when no usable weapon is equipped, so a broken weapon never leaves the player helpless.</summary>
-        public static readonly WeaponStats Unarmed = new WeaponStats(5f, 0.9f, 0.5f, 0);
+        public static readonly WeaponStats Unarmed = new WeaponStats(5f, 0.9f, 0.5f, 0, 0.12f);
 
         private static readonly Dictionary<ItemId, ItemDefinition> Definitions = new Dictionary<ItemId, ItemDefinition>
         {
@@ -74,11 +77,11 @@ namespace Berneox.Survival
             { ItemId.Fiber, new ItemDefinition(ItemId.Fiber, "Fibra", ResourceStackLimit) },
             { ItemId.Scrap, new ItemDefinition(ItemId.Scrap, "Chatarra", ResourceStackLimit) },
             { ItemId.Food, new ItemDefinition(ItemId.Food, "Comida", ResourceStackLimit) },
-            { ItemId.Knife, new ItemDefinition(ItemId.Knife, "Cuchillo", 1, new WeaponStats(10f, 1.0f, 0.4f, 60)) },
-            { ItemId.Bat, new ItemDefinition(ItemId.Bat, "Bate", 1, new WeaponStats(18f, 1.4f, 0.7f, 80)) },
-            { ItemId.Axe, new ItemDefinition(ItemId.Axe, "Hacha", 1, new WeaponStats(28f, 1.3f, 1.0f, 70)) },
-            { ItemId.Hammer, new ItemDefinition(ItemId.Hammer, "Martillo", 1, new WeaponStats(35f, 1.2f, 1.4f, 60)) },
-            { ItemId.Bow, new ItemDefinition(ItemId.Bow, "Arco", 1, new WeaponStats(22f, 12f, 1.2f, 50, true)) },
+            { ItemId.Knife, new ItemDefinition(ItemId.Knife, "Cuchillo", 1, new WeaponStats(10f, 1.0f, 0.4f, 60, 0.12f)) },
+            { ItemId.Bat, new ItemDefinition(ItemId.Bat, "Bate", 1, new WeaponStats(18f, 1.4f, 0.7f, 80, 0.17f)) },
+            { ItemId.Axe, new ItemDefinition(ItemId.Axe, "Hacha", 1, new WeaponStats(28f, 1.3f, 1.0f, 70, 0.21f)) },
+            { ItemId.Hammer, new ItemDefinition(ItemId.Hammer, "Martillo", 1, new WeaponStats(35f, 1.2f, 1.4f, 60, 0.28f)) },
+            { ItemId.Bow, new ItemDefinition(ItemId.Bow, "Arco", 1, new WeaponStats(22f, 12f, 1.2f, 50, 0.16f, true)) },
             { ItemId.Arrow, new ItemDefinition(ItemId.Arrow, "Flechas", ResourceStackLimit) }
         };
 

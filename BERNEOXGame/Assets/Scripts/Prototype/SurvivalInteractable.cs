@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Berneox.Survival;
 using UnityEngine;
 
 /// <summary>
@@ -26,6 +27,13 @@ public abstract class SurvivalInteractable : MonoBehaviour
 
     /// <summary>Seconds between actions while the button stays pressed. Zero acts once per press.</summary>
     public virtual float RepeatSeconds => 0f;
+
+    /// <summary>Movement of the survivor while acting on it, as a clip name.</summary>
+    /// <param name="tool">What is in the hand, or null with bare hands.</param>
+    public virtual string GestureWith(ItemId? tool) => "Push";
+
+    /// <summary>Seconds from the start of that movement until it has an effect.</summary>
+    public virtual float ContactSeconds => 0f;
 
     public virtual bool IsAvailable(SurvivalSession session) => true;
     public abstract void Interact(SurvivalSession session);
