@@ -84,7 +84,7 @@ namespace UnityEngine
         public int sortingOrder { get; set; }
         public bool pixelPerfect { get; set; }
         /// <summary>Those that are not inside of another one.</summary>
-        internal static IEnumerable<Canvas> Roots => Object.FindObjectsByType<Canvas>().Where(c => c.transform.parentRaw is null || c.transform.parentRaw.GetComponentInParent<Canvas>() is null);
+        internal static IEnumerable<Canvas> Roots => Object.FindObjectsByType<Canvas>().Where(c => c.enabled && (c.transform.parentRaw is null || c.transform.parentRaw.GetComponentInParent<Canvas>() is null));
     }
     public class CanvasGroup : Behaviour
     {

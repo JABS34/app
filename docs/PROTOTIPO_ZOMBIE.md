@@ -28,10 +28,22 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 ## Una partida
 
 1. Hay 120 s para reunir material antes de la primera horda. «Horda ya» la adelanta.
-2. La primera horda tiene 3 zombis. Hasta la sexta, cada una trae alguno nuevo. Desde entonces también aumenta su resistencia.
+2. La primera horda tiene 3 zombis. Hasta la sexta, cada una trae alguno nuevo.
 3. Cada cinco hordas llega el Coloso del bosque. Antes de golpear el suelo aparece un círculo rojo durante 1 s: hay que salir de él o esquivar. Los brutos dan un golpe parecido, más pequeño.
 4. Al derrotar al último zombi empiezan 3 minutos de preparación.
 5. La partida acaba al perder toda la vida. El resumen muestra tiempo, horda, zombis, recursos y puntos: 10 por zombi, 100 por horda superada y 1 por segundo.
+
+### Cada horda, más difícil
+
+| Por cada horda | Cuánto sube | Hasta |
+| --- | --- | --- |
+| Cantidad de zombis | Siempre hay más que en la anterior | Sin límite; 25 a la vez |
+| Vida | 4 % | Sin límite |
+| Daño | 3 % | El doble |
+| Velocidad | 1,2 % | Un 20 % más |
+| Tiempo entre un zombi y otro | 0,02 s menos | 0,35 s |
+
+Ningún zombi corre más que el paso normal del superviviente, por avanzada que esté la partida; solo es más rápido el salto del corredor. Las cifras están en `RoundStrength`, en `Scripts/Core/HordeCycle.cs`, y las pruebas comprueban que cada horda supera a la anterior hasta la 200.
 
 ## Los zombis
 
@@ -64,6 +76,22 @@ No hay sangre: el corte es de madera y saltan astillas. Es la opción elegida pa
 Las partidas no dan COINS. Los récords se guardan en el dispositivo, también si Android cierra la aplicación en segundo plano.
 
 El tercer golpe seguido hace un 60 % más de daño y empuja más lejos. Esquivar protege durante 0,4 s. Junto a la hoguera se recupera 1 de vida cada 1,2 s, solo entre hordas; bajo techo, cada 5 s y en cualquier momento.
+
+## Cómo se mueve el superviviente
+
+| Situación | Movimiento |
+| --- | --- |
+| Andar | Camina, trota o corre según el joystick, con las manos libres, con algo pesado o con el arco |
+| Cuchillo | Estocada, tajo y remate |
+| Bate | De un lado, del otro y desde arriba |
+| Hacha | Dos tajos cruzados y uno con todo el cuerpo |
+| Martillo | Golpes lentos de arriba abajo |
+| Arco | Tensa, suelta y vuelve a cargar |
+| Sin arma | Tres puñetazos |
+| Trabajar | Talar con el hacha o el bate, picar con el martillo, cortar con el cuchillo, recoger plantas con las manos y tirar de lo que se resiste si no hay herramienta |
+| Lo demás | Recoger, comer, reparar, registrar, empujar, rodar, forcejear, recibir un golpe, cansarse, celebrar y caer |
+
+El daño y el material llegan cuando la herramienta toca, no al pulsar el botón. Las reglas están en `Scripts/Core/SurvivorMoves.cs` y las animaciones en `art/blender/moves.py`.
 
 ## Fabricación
 

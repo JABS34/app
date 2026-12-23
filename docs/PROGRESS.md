@@ -16,7 +16,11 @@ Actualizado: 2026-12-23
 | Reto diario, cinco medallas por juego y perfil con récords | Simulado y con pruebas |
 | Apertura con el logo del propietario, que se arma desde los bordes, y entrada como invitado | Simulado |
 | Entrada con Google | Código completo; **falta conectarla**: pasos en [CUENTA.md](CUENTA.md). Nunca se ha probado con Google |
-| Transición propia al entrar en cada juego, iconos con transparencia que se mueven al tocarlos y dibujos a color | Simulado |
+| Rincones del inicio modelados de nuevo, transición propia al entrar en cada juego y otra al abrirse, iconos que se mueven al tocarlos y dibujos a color | Simulado |
+| Pantalla esqueleto mientras carga un juego: la silueta de sus botones, con un brillo que la recorre | Simulado |
+| 50 animaciones del superviviente: caminar, trotar y correr según lo que lleva, tres golpes propios por arma, talar, picar, recoger, comer, reparar | Simulado; la sesión `moves` ve jugar 43 de las 50 |
+| Cada horda es más difícil que la anterior: más zombis, más vida, golpes más fuertes, más rápidos y más seguidos | Simulado y con pruebas hasta la horda 200 |
+| Botones con relieve, joystick con luz de dirección y mapa redondo dibujado a más resolución | Simulado |
 | Icono de la aplicación y color de arranque | Puestos en el proyecto; sin comprobar en un teléfono |
 | Permiso de internet quitado de la versión final | Probado con manifiestos de ejemplo; sin comprobar en un APK |
 | Jugar abre cada juego, y se vuelve al inicio con confirmación | Simulado |
@@ -42,7 +46,7 @@ Actualizado: 2026-12-23
 
 ## Comprobaciones del 23 de diciembre
 
-- Pruebas de reglas: 130 de 130.
+- Pruebas de reglas: 144 de 144.
 - Compilación de los scripts del juego y del Editor: sin errores.
 - Sombreadores: `tools/shaders/check.py` los lee sin errores con un sustituto propio de las bibliotecas de Unity. **No equivale a compilarlos**: un error que solo vea Unity detendría la compilación para Android.
 - Recorrido simulado (sesión `tour`): se llega a los 17 lugares, pasan todas las horas del día y el jefe avisa antes de golpear.
@@ -51,11 +55,12 @@ Actualizado: 2026-12-23
 - Inicio simulado: apertura, cinco rincones deslizando y tocando, reto, medallas, ajustes y borrado de récords, en pantallas larga, corta y de tableta y en los dos temas: sin fallos.
 - Situaciones concretas simuladas (sesión `cases`): sin fallos.
 - Entrada y transición de los cinco juegos (sesión `entries`) y zombis que se desarman (sesión `limbs`): sin fallos.
+- Animaciones del superviviente con cada arma y trabajo (sesión `moves`) y pantallas esqueleto (sesión `bones`): sin fallos.
 - Datos guardados cortados, vacíos o con cifras imposibles en todos los juegos, y aviso de poca memoria (sesión `damage`): todo se abre y nada enseña cifras imposibles.
 - Reflex, Memory, Trivia y ¿Qué prefieres? simulados con dos semillas cada uno, en tema oscuro y claro y en pantalla larga y corta: sin fallos.
 - Preguntas de Trivia: el dato de cada una se contrastó con una búsqueda en la fuente que se cita. No sustituye a la revisión de una persona.
 - Sonidos: medidos el volumen, lo que queda en un altavoz de teléfono, los cortes y las uniones de los bucles. La medida no dice si gustan.
-- Partidas largas simuladas: el jugador automático, que esquiva al jefe y descansa junto a la hoguera, cayó en la horda 9 con la semilla 1 y en la 10 con la 2, tras 9 y 13 minutos. Orienta sobre la dificultad, no sustituye a personas jugando.
+- Partidas largas simuladas: el jugador automático, que esquiva al jefe y descansa junto a la hoguera, cayó en las hordas 10, 8 y 8 con tres semillas, tras 9 a 13 minutos. Antes de optimizar, con las mismas semillas, cayó en la 9, la 11 y la 8: la diferencia es la de una partida a otra. Orienta sobre la dificultad, no sustituye a personas jugando.
 - Interfaz a 2400 × 1080, 1080 × 2340, 1080 × 1920, 720 × 1280 y 1200 × 1920: ningún texto cortado ni control solapado en las pantallas revisadas.
 
 ## Rendimiento
@@ -86,7 +91,32 @@ Añadido el 23 de diciembre, después de buscar qué recomiendan Unity y Google:
 
 Todo está en `Scripts/Shared/FramePace.cs` y `Scripts/Prototype/ZombieBodies.cs`. **Falta medirlo en un teléfono**: la simulación comprueba que funciona, no cuánto gana.
 
-Conteo estático de la escena al empezar, que no equivale a una medición: 778 objetos y 6 materiales, y entre 174 y 400 objetos a la vista según hacia dónde se mire. Antes de este cambio eran 1189 objetos y 52 materiales. El bosque entero suma unos 145 000 triángulos, y unos 175 000 con una horda grande; solo se dibuja la parte que se ve.
+### Solo lo que se ve
+
+| Medida | Qué hace | Dónde |
+| --- | --- | --- |
+| Primero los huesos y luego la carne | Al empezar se crean paredes, troncos, caminos y luces, que cuestan poco. Lo que se ve llega por pasos de pocos milisegundos, de lo que hay delante a lo que queda detrás, y la partida empieza cuando no falta nada delante. El suelo y el mapa se pintan en otro hilo | `SurvivalWorld.cs`, `StepQueue.cs` |
+| Paisaje por cuadros de 16 m | Lo que queda detrás de la cámara se apaga entero. Si su sombra cae delante, se queda. Es la idea de los [grupos de Unity](https://docs.unity3d.com/Manual/CullingGroupAPI.html) | `SceneryView.cs` |
+| Atención | Zombis y animales que nadie ve, o que están muy lejos, piensan cada 2 o 4 fotogramas y avanzan lo mismo. A menos de 9 m, o en medio de un golpe, siempre en todos | `Attention.cs` |
+| Dos pieles sobre un esqueleto | A partir de unos 9 m se dibuja una piel del zombi con menos de la mitad de triángulos, con los mismos huesos y animaciones | `BerneoxAssetImport.cs` |
+| Partículas | No se escriben las que no se ven, y solo viaja a la tarjeta gráfica lo escrito | `SurvivalParticles.cs` |
+| Interfaz por partes | El mapa, el joystick, la vida, el reloj y las flechas tienen su propio lienzo: si uno cambia, los demás no se rehacen | `BerneoxUi.Apart` |
+| Física | Trabaja 25 veces por segundo en vez de 50; en el juego nada depende de ella | `TimeManager.asset` |
+
+Conteo simulado por fotograma, con la sesión `load` y la misma semilla. **Cuenta trabajo, no milisegundos**: cuánto se gana solo lo dirá un teléfono.
+
+| | Antes | Ahora |
+| --- | --- | --- |
+| Objetos que el motor revisa, de día | 770 | 394 |
+| Objetos que revisa en la horda 8 | 876 | 466 |
+| Piezas de la interfaz que se rehacen, de día | 103 | 28 |
+| Piezas que se rehacen en la horda 8 | 115 | 54 |
+| Partículas enviadas a la tarjeta gráfica | 63 KB | de 5 a 12 KB |
+| Triángulos en la horda 8, con sombras | 307 000 | 296 000 |
+
+Lo que se dibuja delante de la cámara es lo mismo que antes: Unity ya descartaba lo que queda fuera. Lo que se ahorra es revisarlo, moverlo y prepararlo.
+
+No se ha usado el [GPU Resident Drawer](https://docs.unity3d.com/6000.3/Documentation/Manual/urp/gpu-resident-drawer.html): necesita el modo Forward+ y no funciona con OpenGL ES, y en los equipos sencillos [puede ir peor](https://docs.unity3d.com/Manual/urp/gpu-resident-drawer-performance.html).
 
 El inicio tiene un centenar de objetos y como mucho cuatro luces encendidas a la vez, y deja de dibujarse detrás de Perfil y Ajustes.
 
@@ -94,7 +124,7 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 
 ## Qué falta, por prioridad
 
-1. Abrir en Unity la rama `claude/gifted-goldberg-6wjvsr`, no `main`, que está más de 30 cambios por detrás. Dejar que importe los recursos y mirar si la consola muestra errores en los sombreadores. Comprobar también que el icono aparece en `Project Settings > Player > Icon`. Es el mayor riesgo de lo que hay hoy.
+1. Abrir en Unity la rama `claude/gifted-goldberg-6wjvsr`, no `main`, que está más de 40 cambios por detrás. Dejar que importe los recursos y mirar si la consola muestra errores en los sombreadores. Comprobar también que el icono aparece en `Project Settings > Player > Icon` y que cada `Zombie_` tiene un `LOD Group` con dos niveles. Es el mayor riesgo de lo que hay hoy.
 2. Generar un APK, instalarlo en un teléfono real y medir el rendimiento del bosque y del inicio.
 3. Conectar la entrada con Google ([pasos](CUENTA.md)).
 4. Revisar las 56 preguntas de Trivia y las 150 decisiones de ¿Qué prefieres?. Sin eso, los dos juegos no aparecen en la versión final.

@@ -11,12 +11,15 @@ Las únicas piezas externas son tres tipografías con licencia SIL Open Font Lic
 | `blender/atlas.py` | Textura compartida, brillo y grano del suelo |
 | `blender/shapes.py` | Piezas básicas de modelado |
 | `blender/nature.py` | Árboles, arbustos, hierba, rocas y plantas |
-| `blender/structures.py` | Las 17 estructuras del bosque, los objetos del campamento y los rincones del inicio (`Hub_`) |
+| `blender/structures.py` | Las 17 estructuras del bosque y los objetos del campamento |
+| `blender/hub.py` | Los rincones del inicio (`Hub_`): hoguera, faroles, piedras, libros y puertas, y el búho con gafas |
 | `blender/animals.py` | Ciervo, zorro, conejo, cuervo y búho |
 | `blender/props.py` | Objetos, refugio y banco |
-| `blender/characters.py` | Superviviente, zombis, jefe, esqueletos y animaciones |
+| `blender/characters.py` | Superviviente, zombis, jefe, esqueletos y animaciones de los zombis |
+| `blender/moves.py` | Las 50 animaciones del superviviente. Se dice dónde van manos, pies y cadera, y el programa dobla los brazos y las piernas |
 | `blender/build.py` | Exportación a Unity |
 | `icons/build_icons.js` | Símbolos de la interfaz, con capas transparentes |
+| `icons/build_hud.js` | Botones, joystick y mapa de Zombie Survival (`hud_`) |
 | `icons/build_pictures.js` | Dibujos a color de los juegos y las tarjetas (`pic_`) |
 | `logo/build_logo.js` | Logo del propietario redibujado por piezas desde `logo/storyboard.png`, su palabra, los rayos y el icono de la aplicación |
 | `audio/build_audio.py` | Efectos, músicas y ambiente, sintetizados sin grabaciones |
@@ -40,6 +43,10 @@ node art/icons/build_pictures.js
 ```
 
 ```bash
+node art/icons/build_hud.js
+```
+
+```bash
 node art/logo/build_logo.js
 ```
 
@@ -57,6 +64,7 @@ Los archivos llegan a `BERNEOXGame/Assets/Resources/BERNEOX/`, y el icono de la 
 - Los modelos comparten la textura del atlas y los materiales `Props`, `Leaves` (se mueve con el viento) y `Body` (personajes). El suelo, el agua, el cielo y las partículas tienen el suyo.
 - Los sombreadores están en `Assets/Shaders/`. `tools/shaders/check.py` busca errores de escritura; solo Unity los compila de verdad.
 - Los árboles llevan dos niveles de detalle, `_LOD0` y `_LOD1`.
+- Los zombis llevan dos pieles sobre el mismo esqueleto, con esos mismos nombres. La sencilla sale del mismo dibujo (`Builder(low=True)`): sin las piezas más pequeñas y con menos lados.
 - Los personajes comparten nombres de huesos; las armas se sujetan en `Grip`.
 - Los zombis que se desarman tienen sus piezas sueltas en `Parts_`, con los mismos nombres de hueso.
 - Los sonidos llevan un número al final. Con varios números, el juego elige uno al azar.

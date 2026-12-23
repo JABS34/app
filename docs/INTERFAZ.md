@@ -30,7 +30,17 @@ Con el tema oscuro es de noche. Con el claro, amanece.
 | Trivia | El búho nos mira, abre las alas y viene a picar la pantalla, que se queda negra |
 | ¿Qué prefieres? | Una de las dos puertas brilla y la cámara sube los escalones y la cruza |
 
+- **Al abrirse el juego**, el telón se retira a su manera: dos párpados en Zombie Survival y Trivia, un anillo de luz en Reflex, una mesa de cartas en Memory y las dos hojas de una puerta en ¿Qué prefieres?
+
 Con «Movimiento reducido» todo esto se sustituye por un fundido.
+
+## Mientras carga
+
+Si un juego tarda más de medio segundo, el telón enseña el esqueleto de la pantalla que viene: la silueta de sus botones, en el mismo sitio, con un brillo que la recorre. Así se sabe que algo avanza y nada salta de sitio al llegar. Con «Movimiento reducido» el brillo no se mueve. Está en `Scripts/Shared/UiSkeleton.cs`; al mover un botón de sitio hay que mover también su silueta. La sesión `bones` del simulador enseña las dos imágenes.
+
+## La partida de zombis
+
+Los botones tienen cuerpo, borde y brillo, y al tocarlos sale una onda. El joystick enciende una luz hacia donde se camina, para que se vea aunque el pulgar lo tape. El mapa es redondo, gira con la cámara, dibuja caminos y copas de árboles sin dientes y marca lo que ve la cámara.
 
 ## Paleta
 
@@ -56,7 +66,7 @@ Los títulos usan Londrina Solid y el resto Barlow Semi Condensed. Las dos tiene
 | Nunca dos botones con la misma jerarquía | El segundo va siempre en un tono apagado |
 | Solo lo relevante | El inicio muestra un juego cada vez, con una sola frase y tu récord |
 | Respuesta inmediata | El título cambia al tocar y la cámara llega después; «Jugar» funde la pantalla antes de cargar |
-| Peso de las imágenes | Texturas comprimidas en ASTC; iconos de 256 px y dibujos a color de 512 px; la escena 3D no se dibuja detrás de Perfil y Ajustes |
+| Peso de las imágenes | Texturas comprimidas en ASTC; iconos de 256 px, y dibujos a color, joystick y marco del mapa de 512 px; la escena 3D no se dibuja detrás de Perfil y Ajustes |
 | Copia antes de un cambio grande | La versión anterior está en Git (`81019af`) |
 
 No se aplican las tablas de precios, porque no hay compras, ni las etiquetas Open Graph, que son de páginas web.

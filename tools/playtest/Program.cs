@@ -12,7 +12,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|tour|reflex|memory|trivia|choices|soak|load|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|bones|tour|reflex|memory|trivia|choices|soak|load|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;

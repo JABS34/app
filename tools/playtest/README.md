@@ -15,6 +15,8 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `cases` | Situaciones que fallaron una vez |
 | `zombies` | Se encuentra con cada clase de zombi y comprueba lo que hace |
 | `limbs` | Zombis que pierden brazos, cabeza o piernas |
+| `moves` | Las animaciones del superviviente con cada arma y en cada trabajo |
+| `bones` | La pantalla esqueleto de cada juego junto a la de verdad |
 | `reflex` | Dos partidas de Reflex, con pausas, fallos y récords |
 | `memory` | Los seis primeros niveles de Memory, con pausa y tiempo agotado, y uno sin límite |
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
@@ -22,6 +24,15 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `tour` | Visita los 17 lugares del bosque, las horas del día y al jefe, y guarda una imagen de cada uno |
 | `soak` | Una partida larga, con el resultado de cada horda |
 | `inspect` | Objetos en el aire y cantidad de objetos a la vista |
+| `load` | Cuánto trabajo pide cada fotograma de día, en el bosque y en la horda 8 |
+
+`load` cuenta objetos revisados y dibujados, triángulos, pasos y consultas de física, piezas de la interfaz que se rehacen y kilobytes de partículas. Usa el tamaño real de cada modelo, que `measure.py` guarda en `sizes.json`; hay que repetirlo al cambiar un modelo:
+
+```bash
+python tools/playtest/measure.py Zombie_Walker
+```
+
+Cuenta trabajo, no tiempo.
 
 El número es la semilla. En `catalog`, `reflex`, `memory`, `trivia` y `choices`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados.
 
