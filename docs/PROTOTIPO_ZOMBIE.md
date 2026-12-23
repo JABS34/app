@@ -47,7 +47,19 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 | Bruto | 6 | Aguanta mucho y golpea el suelo | Salir del círculo |
 | Coloso | Cada cinco | El jefe | Salir del círculo rojo |
 
-La primera vez que aparece cada uno, un aviso explica cómo responder. No hay sangre: la clasificación prevista empieza en 13 años.
+La primera vez que aparece cada uno, un aviso explica cómo responder.
+
+### Zombis que se desarman
+
+| Zombi | Cuándo pierde un brazo |
+| --- | --- |
+| Caminante | 40 % de los golpes fuertes |
+| Bruto | 75 % de los golpes fuertes, por debajo del 55 % de su vida |
+| Armado | 45 % de los golpes fuertes: pierde el brazo de la herramienta y su alcance |
+
+Sin un brazo, el caminante y el bruto hacen el 65 % de su daño; el armado, el 50 %. Con el último golpe puede salir volando la cabeza, un brazo o una pierna: 80 % si es fuerte y 35 % si es ligero. Las piezas rebotan, se quedan 7 s y se hunden.
+
+No hay sangre: el corte es de madera y saltan astillas. Es la opción elegida para un público desde 13 años.
 
 Las partidas no dan COINS. Los récords se guardan en el dispositivo, también si Android cierra la aplicación en segundo plano.
 

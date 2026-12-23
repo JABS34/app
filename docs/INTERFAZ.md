@@ -16,6 +16,22 @@ Todos los juegos ocurren en el mismo claro de bosque, de noche, alrededor de una
 
 Con el tema oscuro es de noche. Con el claro, amanece.
 
+## Movimiento
+
+- **Al abrir**, el logo se arma desde los bordes hacia el centro. Después se elige entrar con Google o como invitado ([detalles](CUENTA.md)).
+- **Al tocar**, cada icono hace un gesto propio: el engranaje gira, la llama se aviva, el corazón late, las puertas se abren.
+- **Al entrar en un juego**, cada uno tiene su transición:
+
+| Juego | Transición |
+| --- | --- |
+| Zombie Survival | Una ráfaga apaga la hoguera, y uno de ellos estaba mucho más cerca de lo que parecía |
+| Reflex | Los faroles parpadean cada vez más rápido, se encienden todos y el último es un destello |
+| Memory | Las piedras giran en ola y la del centro se suelta, dando vueltas, hasta taparlo todo |
+| Trivia | El búho nos mira, abre las alas y viene a picar la pantalla, que se queda negra |
+| ¿Qué prefieres? | Una de las dos puertas brilla y la cámara sube los escalones y la cruza |
+
+Con «Movimiento reducido» todo esto se sustituye por un fundido.
+
 ## Paleta
 
 | Color | Uso |
@@ -40,7 +56,7 @@ Los títulos usan Londrina Solid y el resto Barlow Semi Condensed. Las dos tiene
 | Nunca dos botones con la misma jerarquía | El segundo va siempre en un tono apagado |
 | Solo lo relevante | El inicio muestra un juego cada vez, con una sola frase y tu récord |
 | Respuesta inmediata | El título cambia al tocar y la cámara llega después; «Jugar» funde la pantalla antes de cargar |
-| Peso de las imágenes | Texturas comprimidas en ASTC; iconos de 256 px; la escena 3D no se dibuja detrás de Perfil y Ajustes |
+| Peso de las imágenes | Texturas comprimidas en ASTC; iconos de 256 px y dibujos a color de 512 px; la escena 3D no se dibuja detrás de Perfil y Ajustes |
 | Copia antes de un cambio grande | La versión anterior está en Git (`81019af`) |
 
 No se aplican las tablas de precios, porque no hay compras, ni las etiquetas Open Graph, que son de páginas web.
@@ -52,6 +68,7 @@ No se aplican las tablas de precios, porque no hay compras, ni las etiquetas Ope
 | Sin claves ni contraseñas en Git | Revisado: no hay ninguna |
 | Modo de depuración fuera de la versión final | Los textos sin revisar solo aparecen en versiones de desarrollo |
 | HTTPS obligatorio | Unity bloquea las conexiones sin cifrar. Además, la versión final no pide permiso de internet: lo quita `Assets/Editor/BerneoxAndroidPrivacy.cs` |
+| Datos guardados en el teléfono | Se revisan al leerlos: si están cortados o tienen cifras imposibles, vuelven a un valor válido |
 | Estadísticas y diagnósticos de Unity | Apagados |
 | Precios y premios calculados en el servidor | No hay precios. COINS no se puede ganar hasta que exista el servidor |
 | RLS, CORS, SQL, límites de uso | Se aplicarán cuando haya servidor; hoy no existe |

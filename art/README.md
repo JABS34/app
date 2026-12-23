@@ -16,7 +16,8 @@ Las únicas piezas externas son tres tipografías con licencia SIL Open Font Lic
 | `blender/props.py` | Objetos, refugio y banco |
 | `blender/characters.py` | Superviviente, zombis, jefe, esqueletos y animaciones |
 | `blender/build.py` | Exportación a Unity |
-| `icons/build_icons.js` | Símbolos de la interfaz |
+| `icons/build_icons.js` | Símbolos de la interfaz, con capas transparentes |
+| `icons/build_pictures.js` | Dibujos a color de los juegos y las tarjetas (`pic_`) |
 | `logo/build_logo.js` | Logo del propietario redibujado por piezas desde `logo/storyboard.png`, su palabra, los rayos y el icono de la aplicación |
 | `audio/build_audio.py` | Efectos, músicas y ambiente, sintetizados sin grabaciones |
 
@@ -32,6 +33,10 @@ Los símbolos necesitan Node.js y Playwright con Chromium:
 
 ```bash
 node art/icons/build_icons.js
+```
+
+```bash
+node art/icons/build_pictures.js
 ```
 
 ```bash
@@ -53,5 +58,6 @@ Los archivos llegan a `BERNEOXGame/Assets/Resources/BERNEOX/`, y el icono de la 
 - Los sombreadores están en `Assets/Shaders/`. `tools/shaders/check.py` busca errores de escritura; solo Unity los compila de verdad.
 - Los árboles llevan dos niveles de detalle, `_LOD0` y `_LOD1`.
 - Los personajes comparten nombres de huesos; las armas se sujetan en `Grip`.
+- Los zombis que se desarman tienen sus piezas sueltas en `Parts_`, con los mismos nombres de hueso.
 - Los sonidos llevan un número al final. Con varios números, el juego elige uno al azar.
 - El juego busca los modelos por nombre. Si falta uno, usa una versión sencilla.

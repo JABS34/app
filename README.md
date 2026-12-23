@@ -15,6 +15,7 @@ Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos
 | `tools/shaders/` | Lee los sombreadores del bosque fuera de Unity y busca errores de escritura. |
 | `docs/PROGRESS.md` | Qué funciona, qué se comprobó y qué falta. |
 | `docs/INTERFAZ.md` | La pantalla de inicio, la paleta y cómo se aplica la guía de buenas prácticas. |
+| `docs/CUENTA.md` | La entrada con Google o como invitado, y los pasos para conectarla. |
 | `docs/PROTOTIPO_ZOMBIE.md` | Cómo se juega Zombie Survival y sus cifras provisionales. |
 | `docs/DECISIONES_PENDIENTES.md` | Decisiones aprobadas y pendientes. |
 | `docs/juegos/` | Especificaciones de los otros juegos. |
