@@ -25,6 +25,9 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |
 | `dread` | Provoca los sustos del bosque y comprueba que ninguno hace daño |
 | `tour` | Visita los 17 lugares del bosque, las horas del día y al jefe, y guarda una imagen de cada uno |
+| `monkey` | Alguien que lo toca todo sin leer: dobles toques, dos dedos, pantallas que cambian de forma, pausas y la app cerrada a medias. Tras cada paso comprueba lo que siempre debe cumplirse |
+| `finds` | El camino más corto a cada fallo que encontró `monkey`, para que ninguno vuelva |
+| `look` | Todas las páginas en una pantalla: 0 baja, 2 plegable abierto, 4 normal, 6 muy larga y 8 tableta; el número siguiente es la misma con el tema claro |
 | `soak` | Una partida larga, con el resultado de cada horda |
 | `inspect` | Objetos en el aire y cantidad de objetos a la vista |
 | `load` | Cuánto trabajo pide cada fotograma de día, en el bosque y en la horda 8 |
@@ -38,6 +41,8 @@ python tools/playtest/measure.py Zombie_Walker
 Cuenta trabajo, no tiempo.
 
 El número es la semilla. En `catalog`, `billetes`, `pase`, `piano`, `memory`, `trivia` y `choices`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados.
+
+`monkey` da 400 pasos; se cambia con `MONKEY_STEPS`. Con `MONKEY_SHOTS=40` guarda además hasta 40 pantallas distintas, y con `MONKEY_TELL=1` cuenta cada paso. `monkey-shots.js` revisa las imágenes de `look` y de `monkey` con más detalle que `shots.js`: textos que se pisan, botones encima de textos y botones de menos de 48 dp.
 
 `view.py` necesita el módulo `bpy` de Blender y repite las fórmulas de los sombreadores, así que la imagen es aproximada. Se ajusta con variables:
 

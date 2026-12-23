@@ -62,7 +62,7 @@ namespace UnityEngine
                 else if (graphic is Text text) { kind = " class=t"; content = Words(style, text, tint); }
                 else content = graphic.mainTexture is Texture2D picture ? picture.path != null ? Window(graphic, at.rect, picture, tint) : Painted(graphic, at.rect, picture, folder) : graphic is CurtainCloth || graphic is UiSkeleton || graphic is PianoBoard ? Painted(graphic, at.rect, null, folder) : Shape(graphic, at.rect, tint);
             }
-            string touch = at.TryGetComponent(out Button button) && button.IsInteractable() ? " data-touch=1" : string.Empty;
+            string touch = at.TryGetComponent(out Button button) && button.IsInteractable() ? $" data-touch=1 data-reach={(at.TryGetComponent(out Graphic surface) ? -surface.raycastPadding.x : 0f):0}" : string.Empty;
             html.Append($"<div{kind}{touch} title=\"{Escape(at.name)}\" style=\"{style}\">{content}");
             foreach (Transform child in at.children) if (child is RectTransform next) Element(html, next, folder);
             html.Append("</div>");
@@ -80,7 +80,7 @@ namespace UnityEngine
             if (image.type == Image.Type.Sliced && image.sprite.border.x > 0f)
             {
                 float border = image.sprite.border.x;
-                if (shaded) { style.Append($"border-image:url({file}) {F(border)} fill / {F(border / image.pixelsPerUnitMultiplier)}px stretch;opacity:{F(tint.a)};"); return string.Empty; }
+                if (shaded) return Alone($"border-image:url({file}) {F(border)} fill / {F(border / image.pixelsPerUnitMultiplier)}px stretch;opacity:{F(tint.a)};");
                 return $"<div style=\"left:0;top:0;width:100%;height:100%;background-color:{Css(tint)};-webkit-mask-box-image:url({file}) {F(border)} fill / {F(border / image.pixelsPerUnitMultiplier)}px stretch\"></div>";
             }
             string size = image.preserveAspect ? "contain" : "100% 100%", mask = $"url({file}) center/{size} no-repeat";
@@ -89,10 +89,12 @@ namespace UnityEngine
                 if (image.fillMethod == Image.FillMethod.Radial360) mask += $",conic-gradient(#000 {F(image.fillAmount * 360f)}deg,transparent 0);-webkit-mask-composite:source-in;mask-composite:intersect";
                 else throw new NotSupportedException("Fill " + image.fillMethod);
             }
-            if (shaded) { style.Append($"background:url({file}) center/{size} no-repeat;opacity:{F(tint.a)};{(image.type == Image.Type.Filled ? $"-webkit-mask:{mask};" : string.Empty)}"); return string.Empty; }
-            style.Append($"background:url({file}) center/{size} no-repeat {Css(new Color(tint.r, tint.g, tint.b))};{(tint.a < 1f ? $"opacity:{F(tint.a)};" : string.Empty)}background-blend-mode:multiply;-webkit-mask:{mask};");
-            return string.Empty;
+            if (shaded) return Alone($"background:url({file}) center/{size} no-repeat;opacity:{F(tint.a)};{(image.type == Image.Type.Filled ? $"-webkit-mask:{mask};" : string.Empty)}");
+            return Alone($"background:url({file}) center/{size} no-repeat {Css(new Color(tint.r, tint.g, tint.b))};{(tint.a < 1f ? $"opacity:{F(tint.a)};" : string.Empty)}background-blend-mode:multiply;-webkit-mask:{mask};");
         }
+
+        /// <summary>A layer of its own: what hangs from a picture is neither cut by its edge nor as clear as it is.</summary>
+        private static string Alone(string style) => $"<div style=\"left:0;top:0;width:100%;height:100%;{style}\"></div>";
 
         private static string Words(StringBuilder style, Text text, Color tint)
         {
@@ -138,9 +140,10 @@ namespace UnityEngine
         {
             VertexHelper mesh = graphic.Draw();
             if (mesh.Indices.Count == 0) return string.Empty;
-            const float detail = 0.5f;
+            // On its side, a page that is measured standing up has more than four thousand units across.
+            float detail = area.width > 2600f ? 0.3f : 0.5f, aside = Math.Max(1500f, area.width * 0.5f + 60f);
             // What is far outside of the screen is not worth painting.
-            float left = Math.Max(mesh.Verts.Min(v => v.position.x), area.center.x - 1500f), right = Math.Min(mesh.Verts.Max(v => v.position.x), area.center.x + 1500f);
+            float left = Math.Max(mesh.Verts.Min(v => v.position.x), area.center.x - aside), right = Math.Min(mesh.Verts.Max(v => v.position.x), area.center.x + aside);
             float low = Math.Max(mesh.Verts.Min(v => v.position.y), area.center.y - 1800f), high = Math.Min(mesh.Verts.Max(v => v.position.y), area.center.y + 1800f);
             int w = (int)((right - left) * detail) + 2, h = (int)((high - low) * detail) + 2;
             if (w < 3 || h < 3) return string.Empty;

@@ -83,6 +83,8 @@ namespace UnityEngine
         public RenderMode renderMode { get; set; }
         public int sortingOrder { get; set; }
         public bool pixelPerfect { get; set; }
+        public Canvas rootCanvas { get { Canvas root = this; for (Transform t = transform; t is object; t = t.parentRaw) if (t.TryGetComponent(out Canvas c)) root = c; return root; } }
+        public float scaleFactor => ((RectTransform)transform).CanvasFactor;
         /// <summary>Those that are not inside of another one.</summary>
         internal static IEnumerable<Canvas> Roots => Object.FindObjectsByType<Canvas>().Where(c => c.enabled && (c.transform.parentRaw is null || c.transform.parentRaw.GetComponentInParent<Canvas>() is null));
     }
@@ -132,6 +134,14 @@ namespace UnityEngine.EventSystems
             }
             return null;
         }
+        /// <summary>A negative padding makes a control answer beyond its edge.</summary>
+        private static bool Reaches(RectTransform at, Vector4 padding, Vector2 screen)
+        {
+            if (padding.x >= 0f && padding.y >= 0f && padding.z >= 0f && padding.w >= 0f) return false;
+            Rect on = at.OnScreen;
+            float f = on.width / Math.Max(1e-4f, at.Size.x);
+            return screen.x >= on.x + padding.x * f && screen.y >= on.y + padding.y * f && screen.x < on.x + on.width - padding.z * f && screen.y < on.y + on.height - padding.w * f;
+        }
         /// <param name="touches">Whether the nearest canvas above answers to the fingers.</param>
         private static void Walk(RectTransform at, Vector2 screen, bool touches, ref UI.Graphic found)
         {
@@ -144,7 +154,7 @@ namespace UnityEngine.EventSystems
             if (at.TryGetComponent(out CanvasGroup group) && !group.blocksRaycasts) return;
             bool inside = at.OnScreen.Contains(screen);
             if (!inside && at.TryGetComponent(out UI.RectMask2D _)) return;
-            if (inside && touches && at.TryGetComponent(out UI.Graphic graphic) && graphic.raycastTarget && graphic.enabled) found = graphic;
+            if (touches && at.TryGetComponent(out UI.Graphic graphic) && graphic.raycastTarget && graphic.enabled && (inside || Reaches(at, graphic.raycastPadding, screen))) found = graphic;
             foreach (Transform child in at.children) if (child is RectTransform next) Walk(next, screen, touches, ref found);
         }
         public static T Handler<T>(Transform from) where T : class
@@ -190,6 +200,7 @@ namespace UnityEngine.UI
     {
         public virtual Color color { get; set; } = Color.white;
         public virtual bool raycastTarget { get; set; } = true;
+        public Vector4 raycastPadding { get; set; }
         public RectTransform rectTransform => (RectTransform)transform;
         public Canvas canvas => GetComponentInParent<Canvas>();
         public virtual Texture mainTexture => null;

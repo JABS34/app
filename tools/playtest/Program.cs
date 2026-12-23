@@ -15,7 +15,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|bones|tour|dread|piano|memory|trivia|choices|billetes|pase|soak|load|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|bones|tour|dread|piano|memory|trivia|choices|billetes|pase|soak|load|inspect|monkey|finds|look] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -61,6 +61,17 @@ namespace Berneox.Playtest
                 else if (session == "soak") Soak();
                 else if (session == "load") Weigh();
                 else if (session == "bones") Bones();
+                else if (session == "finds") failure = new MonkeyFinds(player, Shoot).All();
+                else if (session == "look") new MonkeyFinds(player, Shoot).Look(seed);
+                else if (session == "monkey")
+                {
+                    Monkey.Seed(seed);
+                    if (seed % 3 > 0) World.Boot("BERNEOXHub");
+                    Monkey monkey = new Monkey(seed, folder);
+                    monkey.Play();
+                    monkey.Report();
+                    if (monkey.Faults > 0) failure = monkey.Faults + " reglas rotas";
+                }
                 else throw new InvalidOperationException("No hay ninguna sesión llamada " + session);
             }
             catch (InvalidOperationException e) { failure = e.Message; Shoot("fallo"); }
@@ -989,7 +1000,8 @@ namespace Berneox.Playtest
             Expect(AudioListener.pause, "el anuncio calla el juego");
             player.Tap("Cerrar el anuncio"); player.Wait(0.3f); Shoot("bil_8_sin_terminar");
             Expect(song.Phase == PianoPhase.Finished && !AudioListener.pause, "salir antes de tiempo no da nada");
-            player.Tap("Ver un anuncio y seguir"); player.Wait(5.4f); player.Tap("Cerrar el anuncio"); player.Wait(0.8f); Shoot("bil_9_sigue");
+            // The second tap of a hurried finger must not choose anything there.
+            player.Wait(0.5f); player.Tap("Ver un anuncio y seguir"); player.Wait(5.4f); player.Tap("Cerrar el anuncio"); player.Wait(0.8f); Shoot("bil_9_sigue");
             Expect(song.Phase == PianoPhase.Waiting && song.Keys == keys && wallet.Balance == 3, "el anuncio entero devuelve a la misma tecla sin gastar billetes");
             Expect(PianoScreen.LoadRecords().gamesPlayed == 1, "y la partida vuelve a estar sin acabar");
             Lose(keys + 8);
