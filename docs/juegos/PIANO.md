@@ -7,6 +7,8 @@
 - Cuatro carriles. Las teclas bajan con la música y se toca cada una cuando su marca llega a la línea. **La nota suena al tocarla**: si se toca a tiempo, la melodía sale entera; la mano izquierda acompaña sola.
 - Tocar donde no hay ninguna tecla, o dejar que una se escape, es un fallo.
 - Las teclas largas se mantienen: dan puntos mientras el dedo sigue. Soltarlas antes no es un fallo.
+- Al fallar tras 12 teclas o más se puede [seguir con un anuncio o un billete](../MONETIZACION.md), hasta tres veces, desde la tecla fallada. Cuenta para el mismo récord.
+- A las 10, 25, 50 y 100 teclas seguidas se celebra la racha.
 - La música espera al primer toque, también después de una pausa o de perder una vida. Nunca hay una cuenta atrás que pille con el dedo lejos.
 - Al acabar la canción se da otra vuelta, más rápida. Desde la segunda aparecen dos teclas a la vez.
 

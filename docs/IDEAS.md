@@ -1,6 +1,6 @@
 # Ideas para mejorar BERNEOX y ganar dinero con Google
 
-Actualizado: 2026-12-23. **Nada de esto está hecho**: son propuestas para que el propietario elija. Las normas de Google salen de su ayuda oficial, leída a través de un buscador; conviene abrir cada enlace antes de aplicarlas, porque cambian.
+Actualizado: 2026-12-23. Son propuestas para que el propietario elija. **Hecho**: seguir la partida con un anuncio o un billete, sin conectar todavía ([MONETIZACION.md](MONETIZACION.md)), y las 52 canciones de Piano. Lo demás no está hecho. Las normas de Google salen de su ayuda oficial, leída a través de un buscador; conviene abrir cada enlace antes de aplicarlas, porque cambian.
 
 ## Dos cosas distintas que se llaman parecido
 
@@ -14,7 +14,7 @@ El orden importa: primero que la app enganche, luego AdMob, y al final Google Ad
 1. **«Te faltaron 2 zombis para la horda 6»**: Piano ya dice cuántas teclas faltaron para la siguiente estrella. Llevarlo a todos los juegos, con repetir en un toque.
 2. **El misterio del Acechador**: páginas de un diario escondidas en el bosque, una por noche superada, que cuentan quién es.
 3. **Compartir el reto de hoy**: ya existe y es el mismo para todos. Falta una imagen bonita con el resultado para mandarla a los amigos: es publicidad gratis.
-4. **Un solo anuncio con premio por partida**, siempre elegido por el jugador: seguir la canción o levantarse una vez.
+4. ~~**Un solo anuncio con premio por partida**~~: hecho. Falta conectarlo con tu cuenta de AdMob.
 5. **Medir** con Firebase Analytics antes de gastar un euro en publicidad.
 
 ## Que enganche
@@ -61,7 +61,7 @@ Límites que propongo (son míos, no de Google): **ningún anuncio en la primera
 1. **Jugadores de 13 a 17 años.** Recomiendo anuncios no personalizados para ellos y contenido apto para adolescentes. La ayuda de Google Play avisa de que [los de 16 y 17 cuentan como niños en algunos países](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en).
 2. **COINS.** Siguen sin darse por ver anuncios hasta que un servidor lo compruebe. AdMob permite [validar cada anuncio visto desde un servidor](https://support.google.com/admob/answer/9603226?hl=en), así que es posible, pero necesita ese servidor. Los premios de la tabla no lo necesitan: se gastan en la misma partida.
 
-Además, la versión final **no pide hoy permiso de internet**. Al añadir anuncios vuelve a hacer falta, y habrá que cuidar que todo siga funcionando sin conexión.
+Además, la versión final **no pide hoy permiso de internet**. Vuelve solo al conectar los anuncios, y todo lo demás sigue funcionando sin conexión.
 
 ## Traer jugadores (Google Ads)
 

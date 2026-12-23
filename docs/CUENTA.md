@@ -7,11 +7,11 @@ Al abrir la aplicación se arma el logo y después se elige cómo entrar.
 | Quién | Qué ve al abrir | Qué puede hacer |
 | --- | --- | --- |
 | Invitado | El logo y la página de entrada. Si Google no está conectado, solo la primera vez | Jugar a todo, con sus récords en el teléfono |
-| Con sesión de Google | El logo y directamente los juegos | Lo mismo, y comprar o mejorar cuando exista la tienda |
+| Con sesión de Google | El logo y directamente los juegos | Lo mismo, y comprar billetes cuando la tienda esté conectada |
 
 Desde Perfil se puede entrar o cerrar la sesión. Los récords son del teléfono: no se borran al cambiar de cuenta.
 
-Solo se guarda el nombre para saludar. No se guardan el correo, la foto ni ninguna clave de Google.
+En el teléfono solo se guarda el nombre para saludar. No se guardan el correo, la foto ni ninguna clave de Google.
 
 ## Estado
 
@@ -40,9 +40,11 @@ Al compilar, `Assets/Editor/BerneoxGoogleBuild.cs` añade las bibliotecas de Goo
 
 ## Qué comprobar la primera vez
 
-- Que Gradle encuentra las bibliotecas. La versión `1.1.1` de `googleid` no se pudo confirmar; la última está en la [guía de Android](https://developer.android.com/identity/sign-in/credential-manager-siwg-implementation).
-- Que la entrada también funciona en la versión final. Esa versión no pide permiso de internet, porque la conexión la hace Google Play Services. Si solo falla ahí, revisa primero `Assets/Editor/BerneoxAndroidPrivacy.cs`.
+- Que la cuenta se elige y vuelve el nombre. El puente ya se compiló con estas mismas bibliotecas en una APK de prueba, pero nunca ha hablado con Google.
+- Que la entrada también funciona en la versión final. Sin anuncios ni tienda, esa versión no pide permiso de internet, porque la conexión la hace Google Play Services. Si solo falla ahí, revisa primero `Assets/Editor/BerneoxAndroidPrivacy.cs`.
 
 ## Compras y mejoras
 
-Comprar exige haber entrado con Google, y además un servidor que confirme la cuenta y el pago. Ese servidor no existe, así que hoy no se vende nada ni se dan COINS. La regla está en `Purchases.GateFor`, con pruebas.
+Comprar exige haber entrado con Google, y además un servidor que confirme la cuenta y el pago. El servidor está escrito en `server/` pero **sin desplegar**, así que hoy no se vende nada. Los pasos están en [MONETIZACION.md](MONETIZACION.md). La regla está en `Purchases.GateFor`, con pruebas.
+
+Con la tienda conectada, en Ajustes aparece «Borrar mi cuenta de BERNEOX», que la quita del servidor con los billetes comprados que queden.

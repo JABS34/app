@@ -22,7 +22,7 @@ Actualizado: 2026-12-23
 | Cada horda es más difícil que la anterior: más zombis, más vida, golpes más fuertes, más rápidos y más seguidos | Simulado y con pruebas hasta la horda 200 |
 | Botones con relieve, joystick con luz de dirección y mapa redondo dibujado a más resolución | Simulado |
 | Icono de la aplicación y color de arranque | Puestos en el proyecto; sin comprobar en un teléfono |
-| Permiso de internet quitado de la versión final | Probado con manifiestos de ejemplo; sin comprobar en un APK |
+| Permiso de internet quitado de la versión final mientras no haya anuncios ni tienda | Probado con manifiestos de ejemplo; sin comprobar en una APK del juego |
 | Jugar abre cada juego, y se vuelve al inicio con confirmación | Simulado |
 | Bosque con 17 estructuras distintas para registrar, senderos, lago, árboles que se mecen y cinco clases de animales | Simulado; **los sombreadores no se han compilado en Unity** |
 | Día, atardecer, noche y amanecer según la ronda; hoguera que cura entre hordas | Simulado |
@@ -38,16 +38,22 @@ Actualizado: 2026-12-23
 | 3 minutos entre el final de una y el inicio de la siguiente | Simulado y con pruebas |
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
 | Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
-| COINS, Firebase, anuncios y compras | No implementados |
+| Seguir una partida perdida con un anuncio, con un billete o no seguir, en Piano, Memory y Zombie Survival | Simulado y con pruebas |
+| Billetes: regalo de bienvenida, reto de hoy, medallas, cartera y tienda; rachas celebradas en Piano, Memory y Trivia | Simulado y con pruebas |
+| Anuncios de AdMob y compras de Google Play | Código completo y compilado con las bibliotecas de Google; **falta conectarlos**: pasos en [MONETIZACION.md](MONETIZACION.md) |
+| Servidor que confirma los pagos | Con pruebas, también en el emulador de Firestore; **sin desplegar** |
+| COINS | No implementadas |
 | 66 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
-| Piano, con 12 canciones clásicas que se tocan con los dedos, dos ritmos, estrellas, coronas y récords | Simulado y con pruebas; **nadie lo ha oído todavía** |
+| Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords | Simulado y con pruebas |
 | Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
 | ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen | Simulado y con pruebas; decisiones **sin revisar por una persona** |
 
 ## Comprobaciones del 23 de diciembre
 
-- Pruebas de reglas: 153 de 153.
+- Pruebas de reglas: 188 de 188. Pruebas del servidor: 19 de 19.
+- Puentes de Android: compilados con AdMob 1.7.0, Google Play Billing 9.2.1 y la entrada con Google en una APK de prueba sin el juego, con el reductor de código. El identificador de publicidad no queda entre los permisos.
+- Seguir la partida, billetes, tienda y anuncio de prueba (sesión `billetes`), en los dos temas y en pantalla larga y corta: sin fallos.
 - Compilación de los scripts del juego y del Editor: sin errores.
 - Sombreadores: `tools/shaders/check.py` los lee sin errores con un sustituto propio de las bibliotecas de Unity. **No equivale a compilarlos**: un error que solo vea Unity detendría la compilación para Android.
 - Recorrido simulado (sesión `tour`): se llega a los 17 lugares, pasan todas las horas del día y el jefe avisa antes de golpear.

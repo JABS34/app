@@ -175,7 +175,7 @@ namespace Berneox.Playtest
             Expect(Player.Shows("Continuar con Google") && Player.Shows("Entrar como invitado"), "después del logo se elige cómo entrar");
             player.Tap("Continuar con Google"); player.Wait(0.5f); Shoot("ent_sin_google");
             Expect(Player.Shows("Entrar como invitado"), "si Google no responde se puede seguir como invitado");
-            player.Tap("Entrar como invitado"); player.Wait(1.5f);
+            player.Tap("Entrar como invitado"); player.Wait(1.5f); CollectGifts();
             foreach (string game in new[] { "¿Qué prefieres?", "Trivia", "Memory", "Piano", "Zombie Survival" })
             {
                 string name = game == "¿Qué prefieres?" ? "choices" : game == "Zombie Survival" ? "zombie" : game.ToLowerInvariant();

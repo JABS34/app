@@ -7,6 +7,8 @@
 - Tablero de cartas boca abajo. Se destapan dos; si forman pareja, quedan resueltas. Si no, se tapan a los 0,9 s.
 - El nivel termina al resolver todas.
 - El reloj empieza con la primera carta y se detiene en la pausa, que esconde el tablero.
+- Si se acaba el tiempo con alguna pareja hecha, se puede [seguir](../MONETIZACION.md) con un anuncio o un billete, hasta tres veces. Se suma un 40 % del tiempo del nivel, 20 segundos como mínimo.
+- Dos, cuatro, seis y ocho parejas seguidas se celebran.
 - Un intento cuenta como fallo solo si la carta elegida, o la pareja de la primera, ya se había visto. Descubrir cartas nuevas no penaliza.
 
 | Nivel | Tablero | Tiempo |

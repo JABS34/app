@@ -9,6 +9,7 @@
 - Hay 20 s por pregunta. El tiempo se puede quitar, y entonces el récord va aparte.
 - Tras responder se ve la respuesta correcta y una explicación breve. No hay prisa para leerla.
 - Puntos: 100, 150 y 200 según la dificultad. Cada acierto seguido suma 10 más que el anterior, hasta 50. Como las preguntas son al azar, unas partidas dan más puntos que otras.
+- Tres, cinco, siete y diez aciertos seguidos se celebran con una palabra, un sonido y luz.
 - La pausa esconde la pregunta.
 
 ## Preguntas

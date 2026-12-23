@@ -36,7 +36,7 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 2. La primera horda tiene 3 zombis. Hasta la sexta, cada una trae alguno nuevo.
 3. Cada cinco hordas llega el Coloso del bosque. Antes de golpear el suelo aparece un círculo rojo durante 1 s: hay que salir de él o esquivar. Los brutos dan un golpe parecido, más pequeño.
 4. Al derrotar al último zombi empiezan 3 minutos de preparación.
-5. La partida acaba al perder toda la vida. El resumen muestra tiempo, horda, zombis, recursos y puntos: 10 por zombi, 100 por horda superada y 1 por segundo.
+5. Al perder toda la vida tras 45 segundos o más se puede [levantar con un anuncio o un billete](MONETIZACION.md), hasta tres veces: vuelve con el 60 % de la vida, los zombis cercanos retroceden y hay 3 segundos sin daño. Si no, la partida acaba. El resumen muestra tiempo, horda, zombis, recursos y puntos: 10 por zombi, 100 por horda superada y 1 por segundo.
 
 ### Cada horda, más difícil
 

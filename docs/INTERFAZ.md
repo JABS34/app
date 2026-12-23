@@ -69,7 +69,7 @@ Los títulos usan Londrina Solid y el resto Barlow Semi Condensed. Las dos tiene
 | Peso de las imágenes | Texturas comprimidas en ASTC; iconos de 256 px, y dibujos a color, joystick y marco del mapa de 512 px; la escena 3D no se dibuja detrás de Perfil y Ajustes |
 | Copia antes de un cambio grande | La versión anterior está en Git (`81019af`) |
 
-No se aplican las tablas de precios, porque no hay compras, ni las etiquetas Open Graph, que son de páginas web.
+La tienda de billetes enseña los tres paquetes a la vez, con su precio en dinero y sin ninguno preelegido. No se aplican las etiquetas Open Graph, que son de páginas web.
 
 ## Seguridad
 
@@ -77,21 +77,22 @@ No se aplican las tablas de precios, porque no hay compras, ni las etiquetas Ope
 | --- | --- |
 | Sin claves ni contraseñas en Git | Revisado: no hay ninguna |
 | Modo de depuración fuera de la versión final | Los textos sin revisar solo aparecen en versiones de desarrollo |
-| HTTPS obligatorio | Unity bloquea las conexiones sin cifrar. Además, la versión final no pide permiso de internet: lo quita `Assets/Editor/BerneoxAndroidPrivacy.cs` |
+| HTTPS obligatorio | Unity bloquea las conexiones sin cifrar. La dirección del servidor solo se acepta con `https`. Sin anuncios ni tienda, la versión final ni siquiera pide permiso de internet: lo quita `Assets/Editor/BerneoxAndroidPrivacy.cs` |
 | Datos guardados en el teléfono | Se revisan al leerlos: si están cortados o tienen cifras imposibles, vuelven a un valor válido |
 | Estadísticas y diagnósticos de Unity | Apagados |
-| Precios y premios calculados en el servidor | No hay precios. COINS no se puede ganar hasta que exista el servidor |
-| RLS, CORS, SQL, límites de uso | Se aplicarán cuando haya servidor; hoy no existe |
+| Precios y pagos calculados en el servidor | El precio lo pone Google Play y los billetes comprados los suma el servidor. Los que se ganan jugando viven en el teléfono. COINS no se puede ganar |
+| RLS, CORS, SQL, límites de uso | Servidor escrito y sin desplegar: la base de datos no deja entrar a nadie más que a él, no abre la puerta a otras páginas, no usa SQL y admite 30 peticiones por minuto y cuenta |
 
-Al integrar Firebase habrá que devolver el permiso de internet. Los récords se guardan en el dispositivo; la copia de seguridad de Android puede incluirlos si la persona la tiene activada.
+El permiso de internet vuelve solo al conectar los anuncios o la tienda. Los récords se guardan en el dispositivo; la copia de seguridad de Android puede incluirlos si la persona la tiene activada.
 
 ## Motivos para volver
 
 - **Reto de hoy**: uno al día, el mismo para todos, y solo de juegos que se pueden jugar. Mide lo que se hace desde que empieza el día. No hay castigo por faltar un día ni cuenta atrás.
 - **Medallas**: cinco por juego. Se calculan con los récords guardados, así que no se pueden perder.
 - **Tu récord** aparece en el inicio, junto al siguiente objetivo.
+- **Rachas**: en Piano, Memory y Trivia, varios aciertos seguidos traen una palabra grande, un sonido y luz en los bordes. Con movimiento reducido solo queda la palabra.
 
-No dan COINS ni premios. Las reglas están en `Scripts/Core/Progress/` y tienen pruebas.
+El reto y las medallas dan billetes, que se recogen en el inicio y sirven para [seguir una partida perdida](MONETIZACION.md). No dan COINS. Las reglas están en `Scripts/Core/Progress/` y tienen pruebas.
 
 ## Accesibilidad
 

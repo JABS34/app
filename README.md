@@ -18,6 +18,7 @@ Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos
 | `docs/CUENTA.md` | La entrada con Google o como invitado, y los pasos para conectarla. |
 | `docs/PROTOTIPO_ZOMBIE.md` | Cómo se juega Zombie Survival y sus cifras provisionales. |
 | `docs/DECISIONES_PENDIENTES.md` | Decisiones aprobadas y pendientes. |
+| `docs/MONETIZACION.md` | Seguir la partida con un anuncio o un billete, la tienda, y cómo conectar AdMob, Google Play y el servidor. |
 | `docs/IDEAS.md` | Ideas propuestas para que enganche más, para los anuncios (AdMob) y para la publicidad (Google Ads). |
 | `docs/juegos/` | Especificaciones de los otros juegos. |
 
@@ -39,6 +40,6 @@ Dentro de Unity, las mismas pruebas de reglas aparecen en `Window > General > Te
 
 - Android primero; Unity 6 y C#.
 - Zombie Survival en 3D y horizontal, con cámara detrás del personaje y joystick en pantalla.
-- Firebase para los servicios en la nube y AdMob para los anuncios. Ninguno está integrado.
+- AdMob para los anuncios, Google Play para las compras y un servidor en Firebase (`server/`) que confirma los pagos. Todo escrito y sin conectar.
 - COINS es una moneda interna: no se retira ni se canjea por dinero, tarjetas o criptomonedas.
 - Las recompensas y los resultados críticos se validan en el servidor antes de dar COINS.
