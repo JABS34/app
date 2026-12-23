@@ -1,0 +1,108 @@
+# Ideas para mejorar BERNEOX y ganar dinero con Google
+
+Actualizado: 2026-12-23. **Nada de esto está hecho**: son propuestas para que el propietario elija. Las normas de Google salen de su ayuda oficial, leída a través de un buscador; conviene abrir cada enlace antes de aplicarlas, porque cambian.
+
+## Dos cosas distintas que se llaman parecido
+
+- **AdMob**: anuncios **dentro** de BERNEOX. Es de donde **entra** dinero.
+- **Google Ads**: anuncios **de** BERNEOX en YouTube, Play y el buscador. Es donde **pagas** para traer jugadores.
+
+El orden importa: primero que la app enganche, luego AdMob, y al final Google Ads. Pagar por jugadores que se van el primer día es tirar el dinero.
+
+## Las cinco que haría primero
+
+1. **«Te faltaron 3 teclas»**: al perder, decir lo cerca que se quedó el jugador y un botón grande para repetir al instante.
+2. **El misterio del Acechador**: páginas de un diario escondidas en el bosque, una por noche superada, que cuentan quién es.
+3. **Un reto diario igual para todos**, con una imagen para compartir el resultado.
+4. **Un solo anuncio con premio por partida**, siempre elegido por el jugador: seguir la canción o levantarse una vez.
+5. **Medir** con Firebase Analytics antes de gastar un euro en publicidad.
+
+## Que enganche
+
+| Idea | Dónde | Por qué funciona | Trabajo |
+| --- | --- | --- | --- |
+| Lo cerca que te quedaste y repetir en un toque | Todos | El «casi» es lo que más invita a otra partida | Poco |
+| Tres misiones al día que mezclan juegos («toca 100 teclas», «sobrevive a dos hordas») | Inicio | Lleva a probar juegos que no se habrían abierto | Medio |
+| Racha de días con **un día libre por semana** | Inicio | Crea costumbre sin castigar a quien falla un día | Poco |
+| Diario del Acechador, 20 páginas | Zombie Survival | Una historia a medias hace volver | Medio |
+| Noche especial cada fin de semana: niebla total, solo corredores, luna roja | Zombie Survival | Cambia el juego sin hacer otro mapa | Medio |
+| Canción nueva cada semana y otras que se abren con estrellas | Piano | Siempre hay algo por conseguir | Poco: las canciones son datos |
+| Tocar contra tu mejor intento, que se ve como una sombra | Piano | El rival perfecto es uno mismo | Medio |
+| El claro del inicio crece: cada medalla añade un objeto alrededor de la hoguera | Inicio | El progreso se ve, no solo se lee | Medio |
+| «El 62 % eligió lo mismo que tú», con datos reales | ¿Qué prefieres? | Curiosidad inmediata; necesita servidor | Alto |
+| Clasificación con amigos | Todos | Compararse con conocidos motiva más que con desconocidos | Alto |
+| Un aviso al día como mucho, y solo si el jugador lo pide | Todos | Recuerda sin molestar | Poco |
+
+## Anuncios dentro de la app (AdMob)
+
+### Dónde los pondría
+
+| Juego | Anuncio con premio (lo elige el jugador) | Anuncio a pantalla completa |
+| --- | --- | --- |
+| Piano | Seguir la canción al perder la última vida, una vez por canción | Al salir de los resultados |
+| Zombie Survival | Levantarse una vez por partida, o una caja de suministros entre hordas | Solo al salir de los resultados |
+| Memory | 15 segundos más en los niveles con tiempo | Entre niveles, no en todos |
+| Trivia | Quitar dos respuestas, una vez por partida | Al salir de los resultados |
+| ¿Qué prefieres? | Abrir un tema nuevo por hoy | Al terminar un tema |
+
+Límites que propongo (son míos, no de Google): **ningún anuncio en la primera sesión**, tres minutos como mínimo entre dos a pantalla completa, nunca dos seguidos y sin banderolas en el inicio, que estropearían la escena. Más adelante, una compra única para quitar los anuncios, que no los de premio.
+
+### Lo que pide Google
+
+- Los de pantalla completa van en pausas naturales, como entre niveles, y [antes del botón «Siguiente», no después](https://support.google.com/admob/answer/6201350?hl=en). No pueden salir [al abrir ni al cerrar la app, ni en mitad del juego](https://support.google.com/admob/answer/6201362?hl=en).
+- Google Play prohíbe [los que aparecen por sorpresa o al empezar un nivel](https://support.google.com/googleplay/android-developer/answer/12271244?hl=en).
+- Tienen que poder cerrarse pronto. La [página de anuncios](https://support.google.com/googleplay/android-developer/answer/9857753?hl=en) habla de 15 segundos y la [versión más nueva de las normas](https://support.google.com/googleplay/android-developer/answer/18977446?hl=en), de 5, también para los de premio. No he podido confirmar desde cuándo: hay que contar con 5.
+- El premio [no puede ser dinero, criptomonedas ni tarjetas regalo](https://support.google.com/admob/answer/7313578?hl=en); tiene que servir solo dentro de la app y no poder pasarse a otra persona. Una vida o una pista cumplen.
+- En Europa, Reino Unido y Suiza hace falta [una ventana de consentimiento certificada](https://support.google.com/admob/answer/13554116?hl=en) para mostrar anuncios personalizados. Google ofrece la suya para [Unity](https://developers.google.com/admob/unity/privacy/gdpr).
+- Durante el desarrollo se usan [anuncios de prueba](https://developers.google.com/admob/android/interstitial): tocar los propios puede cerrar la cuenta.
+
+### Dos decisiones que son tuyas
+
+1. **Jugadores de 13 a 17 años.** Recomiendo anuncios no personalizados para ellos y contenido apto para adolescentes. La ayuda de Google Play avisa de que [los de 16 y 17 cuentan como niños en algunos países](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en).
+2. **COINS.** Siguen sin darse por ver anuncios hasta que un servidor lo compruebe. AdMob permite [validar cada anuncio visto desde un servidor](https://support.google.com/admob/answer/9603226?hl=en), así que es posible, pero necesita ese servidor. Los premios de la tabla no lo necesitan: se gastan en la misma partida.
+
+Además, la versión final **no pide hoy permiso de internet**. Al añadir anuncios vuelve a hacer falta, y habrá que cuidar que todo siga funcionando sin conexión.
+
+## Traer jugadores (Google Ads)
+
+Las campañas de aplicaciones reparten solas los anuncios; tú das textos, imágenes y vídeos. Hay [tres clases](https://support.google.com/google-ads/answer/15997092?hl=en):
+
+| Clase | Cuándo |
+| --- | --- |
+| Registro previo | Antes de publicar. Solo Android, y hay que [lanzar en 90 días](https://support.google.com/google-ads/answer/9441180?hl=en) |
+| Instalaciones | Al publicar. Es la que toca primero |
+| Volver a la app | Más adelante: pide [50.000 instalaciones](https://support.google.com/google-ads/answer/9234102?hl=en) |
+
+Google aconseja un presupuesto diario de [al menos 50 veces lo que ofreces por instalación](https://support.google.com/google-ads/answer/14104492?hl=en) y llenar los huecos de cada grupo: hasta 10 textos, 20 imágenes, 20 vídeos (subidos a YouTube) y 20 anuncios jugables.
+
+### Anuncios que grabaría
+
+Un grupo para cada público, porque a quien le gusta el terror no siempre le gusta el piano:
+
+- **Terror**: 10 segundos caminando de noche, unos pasos detrás, el jugador se gira y el Acechador está ahí. Texto: «No te des la vuelta».
+- **Música**: manos que tocan cada vez más rápido y fallan en la última tecla. Texto: «¿Llegas al final?».
+- **Dilema**: una pregunta de ¿Qué prefieres? a pantalla completa. Quien la contesta en su cabeza ya está jugando.
+- **Jugable**: 15 segundos de Piano dentro del propio anuncio.
+
+Todos con imágenes reales del juego: enseñar algo que no existe trae malas notas y rechazos.
+
+## Camino hasta el primer euro
+
+1. Abrir el proyecto en Unity, probarlo en un teléfono y corregir lo que salga.
+2. Revisar las 56 preguntas de Trivia y las 150 decisiones.
+3. Política de privacidad, clasificación por edades y ficha de Google Play. En la ficha, **nada que parezca para niños pequeños**: Google [puede rechazarla](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en) si dices «desde 13» y parece infantil. El tono de terror ayuda.
+4. Prueba cerrada. Si tu cuenta de Google Play es personal y nueva, pide [12 personas durante 14 días seguidos](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en).
+5. Firebase Analytics: qué juego se abre, cuánto dura una partida, dónde se pierde y quién vuelve al día siguiente.
+6. AdMob, primero solo con los de premio. Los de pantalla completa, cuando se vea que la gente vuelve.
+7. Lanzar en uno o dos países y mirar dos semanas de datos.
+8. Google Ads con poco presupuesto. La cifra que decide: **lo que deja un jugador tiene que ser más que lo que cuesta traerlo**. Hasta entonces, no subirlo.
+
+## Lo que no haría
+
+- Energía que obliga a esperar o a ver un anuncio para jugar.
+- Cajas sorpresa de pago.
+- Rachas que se pierden enteras por faltar un día.
+- Anuncios al abrir, en mitad de una horda o de una canción.
+- Botones de cerrar escondidos o que engañan.
+
+Enganchan una semana y luego dejan una estrella. Con jugadores de 13 años, además, no están bien.

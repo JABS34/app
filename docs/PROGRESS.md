@@ -39,7 +39,7 @@ Actualizado: 2026-12-23
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
 | Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
 | COINS, Firebase, anuncios y compras | No implementados |
-| 61 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
+| 66 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
 | Piano, con 12 canciones clásicas que se tocan con los dedos, dos ritmos, estrellas, coronas y récords | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords | Simulado y con pruebas |
 | Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
@@ -109,12 +109,12 @@ Conteo simulado por fotograma, con la sesión `load` y la misma semilla. **Cuent
 
 | | Antes | Ahora |
 | --- | --- | --- |
-| Objetos que el motor revisa, de día | 770 | 394 |
-| Objetos que revisa en la horda 8 | 876 | 466 |
+| Objetos que el motor revisa, de día | 770 | 403 |
+| Objetos que revisa en la horda 8 | 876 | 482 |
 | Piezas de la interfaz que se rehacen, de día | 103 | 28 |
-| Piezas que se rehacen en la horda 8 | 115 | 54 |
+| Piezas que se rehacen en la horda 8 | 115 | 51 |
 | Partículas enviadas a la tarjeta gráfica | 63 KB | de 5 a 12 KB |
-| Triángulos en la horda 8, con sombras | 307 000 | 296 000 |
+| Triángulos en la horda 8, con sombras | 307 000 | 263 000 |
 
 Lo que se dibuja delante de la cámara es lo mismo que antes: Unity ya descartaba lo que queda fuera. Lo que se ahorra es revisarlo, moverlo y prepararlo.
 

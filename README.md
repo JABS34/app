@@ -18,6 +18,7 @@ Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos
 | `docs/CUENTA.md` | La entrada con Google o como invitado, y los pasos para conectarla. |
 | `docs/PROTOTIPO_ZOMBIE.md` | Cómo se juega Zombie Survival y sus cifras provisionales. |
 | `docs/DECISIONES_PENDIENTES.md` | Decisiones aprobadas y pendientes. |
+| `docs/IDEAS.md` | Ideas propuestas para que enganche más, para los anuncios (AdMob) y para la publicidad (Google Ads). |
 | `docs/juegos/` | Especificaciones de los otros juegos. |
 
 ## Comprobaciones sin Unity
