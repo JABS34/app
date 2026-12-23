@@ -1,0 +1,206 @@
+package com.berneox.app;
+
+import android.app.Activity;
+
+import com.android.billingclient.api.BillingClient;
+import com.android.billingclient.api.BillingClient.BillingResponseCode;
+import com.android.billingclient.api.BillingClientStateListener;
+import com.android.billingclient.api.BillingFlowParams;
+import com.android.billingclient.api.BillingResult;
+import com.android.billingclient.api.PendingPurchasesParams;
+import com.android.billingclient.api.ProductDetails;
+import com.android.billingclient.api.Purchase;
+import com.android.billingclient.api.QueryProductDetailsParams;
+import com.android.billingclient.api.QueryPurchasesParams;
+import com.unity3d.player.UnityPlayer;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Sells billetes with Google Play. It never says how many the player has: it takes each payment to the server
+ * of BERNEOX, which asks Google about it, and repeats the answer. A payment that could not be taken there
+ * stays in Google Play and is tried again the next time that the shop opens. Google gives back by itself the
+ * money of those that nobody confirms in three days.
+ */
+public final class BillingBridge {
+    private static final String METHOD = "OnStore";
+    private static final Map<String, ProductDetails> PRODUCTS = new ConcurrentHashMap<>();
+    /** One by one, so that two payments never cross. */
+    private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
+
+    private static BillingClient client;
+    private static String host = "", webClientId = "", server = "";
+    private static volatile int spent;
+
+    private BillingBridge() { }
+
+    /** Tells the prices and finishes what was left halfway. */
+    public static void open(final String gameObject, final String googleClient, final String address, final String packs, final boolean hasGoogleAccount, final int used) {
+        host = gameObject;
+        webClientId = googleClient;
+        server = address;
+        spent = used;
+        connect(() -> {
+            askPrices(packs.split(","));
+            if (hasGoogleAccount) settleAll();
+        }, () -> { });
+    }
+
+    /** The server says first who pays, so that nobody else can keep the billetes. */
+    public static void buy(final String pack, final int used) {
+        spent = used;
+        final Activity activity = UnityPlayer.currentActivity;
+        final ProductDetails product = PRODUCTS.get(pack);
+        if (activity == null || product == null) {
+            answer("failed");
+            return;
+        }
+        GoogleBridge.token(webClientId, true, idToken -> WORK.execute(() -> {
+            TicketServer.Answer account = idToken == null ? null : TicketServer.ask(server, idToken, "balance", null, spent);
+            if (account == null || !account.isDone()) {
+                answer("account");
+                return;
+            }
+            connect(() -> activity.runOnUiThread(() -> pay(activity, product, account.owner)), () -> answer("failed"));
+        }));
+    }
+
+    /** Takes out of the server everything about this account. */
+    public static void forget(final String gameObject, final String googleClient, final String address) {
+        host = gameObject;
+        GoogleBridge.token(googleClient, true, idToken -> WORK.execute(() -> {
+            boolean done = idToken != null && TicketServer.ask(address, idToken, "forget", null, 0).isDone();
+            answer(done ? "forgotten" : "kept");
+        }));
+    }
+
+    private static void pay(Activity activity, ProductDetails product, String owner) {
+        BillingFlowParams.ProductDetailsParams.Builder one = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(product);
+        String offer = offerOf(product).getOfferToken();
+        if (offer != null) one.setOfferToken(offer);
+        BillingResult result = client.launchBillingFlow(activity, BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(Collections.singletonList(one.build()))
+            .setObfuscatedAccountId(owner)
+            .build());
+        // What happens in the window of Google comes to heard().
+        if (result.getResponseCode() != BillingResponseCode.OK) heard(result, null);
+    }
+
+    private static void heard(BillingResult result, List<Purchase> purchases) {
+        switch (result.getResponseCode()) {
+            case BillingResponseCode.OK:
+                if (purchases != null) for (Purchase purchase : purchases) settle(purchase);
+                break;
+            case BillingResponseCode.USER_CANCELED:
+                answer("cancelled");
+                break;
+            case BillingResponseCode.ITEM_ALREADY_OWNED:
+                // Paid before and not given yet.
+                settleAll();
+                break;
+            default:
+                answer("failed");
+                break;
+        }
+    }
+
+    private static void askPrices(String[] packs) {
+        List<QueryProductDetailsParams.Product> products = new ArrayList<>();
+        for (String pack : packs)
+            products.add(QueryProductDetailsParams.Product.newBuilder().setProductId(pack).setProductType(BillingClient.ProductType.INAPP).build());
+        client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(products).build(), (result, found) -> {
+            if (result.getResponseCode() != BillingResponseCode.OK) return;
+            StringBuilder prices = new StringBuilder("prices");
+            for (ProductDetails product : found.getProductDetailsList()) {
+                if (offerOf(product) == null) continue;
+                PRODUCTS.put(product.getProductId(), product);
+                prices.append('\n').append(product.getProductId()).append('=').append(offerOf(product).getFormattedPrice());
+            }
+            answer(prices.toString());
+        });
+    }
+
+    private static ProductDetails.OneTimePurchaseOfferDetails offerOf(ProductDetails product) {
+        return product.getOneTimePurchaseOfferDetails();
+    }
+
+    /** Payments that Google keeps because nobody has confirmed them, or only the balance when there are none. */
+    private static void settleAll() {
+        client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(), (result, purchases) -> {
+            boolean any = false;
+            if (result.getResponseCode() == BillingResponseCode.OK)
+                for (Purchase purchase : purchases) {
+                    if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED) continue;
+                    any = true;
+                    settle(purchase);
+                }
+            if (!any) GoogleBridge.token(webClientId, false, idToken -> WORK.execute(() -> {
+                TicketServer.Answer account = idToken == null ? null : TicketServer.ask(server, idToken, "balance", null, spent);
+                if (account != null && account.isDone()) answer("settled\n" + account.owner + "\n" + account.bought + "\n" + account.spent);
+            }));
+        });
+    }
+
+    private static void settle(Purchase purchase) {
+        if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED) {
+            answer("pending");
+            return;
+        }
+        GoogleBridge.token(webClientId, true, idToken -> WORK.execute(() -> {
+            if (idToken == null) {
+                answer("later");
+                return;
+            }
+            TicketServer.Answer account = TicketServer.ask(server, idToken, "buy", purchase.getPurchaseToken(), spent);
+            if (account.isDone()) answer("settled\n" + account.owner + "\n" + account.bought + "\n" + account.spent);
+            else if (account.isWorthAsking()) answer("later");
+            else if (account.status == 402) answer("pending");
+            else if (account.status == 409) answer("other");
+            else answer("failed");
+        }));
+    }
+
+    private static void connect(Runnable then, Runnable otherwise) {
+        final Activity activity = UnityPlayer.currentActivity;
+        if (activity == null) {
+            otherwise.run();
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            if (client == null)
+                client = BillingClient.newBuilder(activity.getApplicationContext())
+                    .setListener(BillingBridge::heard)
+                    .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                    .enableAutoServiceReconnection()
+                    .build();
+            if (client.isReady()) {
+                then.run();
+                return;
+            }
+            client.startConnection(new BillingClientStateListener() {
+                private boolean told;
+
+                @Override
+                public void onBillingSetupFinished(BillingResult result) {
+                    // Google may call again after a cut: what was asked is done only once.
+                    if (told) return;
+                    told = true;
+                    (result.getResponseCode() == BillingResponseCode.OK ? then : otherwise).run();
+                }
+
+                @Override
+                public void onBillingServiceDisconnected() { }
+            });
+        });
+    }
+
+    private static void answer(String message) {
+        UnityPlayer.UnitySendMessage(host, METHOD, message);
+    }
+}

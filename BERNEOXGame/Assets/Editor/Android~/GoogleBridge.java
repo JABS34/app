@@ -4,12 +4,14 @@ import android.app.Activity;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Base64;
 
 import androidx.credentials.ClearCredentialStateRequest;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CredentialOption;
 import androidx.credentials.CustomCredential;
 import androidx.credentials.GetCredentialRequest;
 import androidx.credentials.GetCredentialResponse;
@@ -18,6 +20,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.NoCredentialException;
 
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.unity3d.player.UnityPlayer;
@@ -27,10 +30,15 @@ import java.util.concurrent.Executor;
 
 /**
  * Opens the Android window that asks which Google account to use and tells the game the name to show.
- * The token stays here and is forgotten: only a server could check it, and BERNEOX has none yet.
+ * The game never sees the token that Google signs. Only BillingBridge uses it, to tell the server who pays.
  */
 public final class GoogleBridge {
     private static final String METHOD = "OnGoogleAnswer";
+    /** Google gives an hour to each token. */
+    private static final long FRESHNESS = 50 * 60 * 1000L;
+
+    private static String lastToken;
+    private static long lastTokenAt;
 
     private GoogleBridge() { }
 
@@ -69,15 +77,79 @@ public final class GoogleBridge {
             return;
         }
         try {
-            String name = GoogleIdTokenCredential.createFrom(credential.getData()).getDisplayName();
+            GoogleIdTokenCredential account = GoogleIdTokenCredential.createFrom(credential.getData());
+            keep(account.getIdToken());
+            String name = account.getDisplayName();
             answer(host, "done", name == null ? "" : name);
         } catch (Exception error) {
             answer(host, "failed", "");
         }
     }
 
+    interface TokenListener {
+        /** @param idToken null when there is none. */
+        void onToken(String idToken);
+    }
+
+    /**
+     * What Google signs about the player, for the server of BERNEOX.
+     *
+     * @param mayAsk whether the window that asks for the account can open if Google does not know which one it is
+     */
+    static void token(final String webClientId, final boolean mayAsk, final TokenListener listener) {
+        String known = kept();
+        if (known != null) {
+            listener.onToken(known);
+            return;
+        }
+        final Activity activity = UnityPlayer.currentActivity;
+        if (activity == null) {
+            listener.onToken(null);
+            return;
+        }
+        GetGoogleIdOption used = new GetGoogleIdOption.Builder().setServerClientId(webClientId).setFilterByAuthorizedAccounts(true).setAutoSelectEnabled(true).setNonce(nonce()).build();
+        activity.runOnUiThread(() -> token(activity, used, listener, !mayAsk ? null : () ->
+            token(activity, new GetSignInWithGoogleOption.Builder(webClientId).setNonce(nonce()).build(), listener, null)));
+    }
+
+    private static void token(Activity activity, CredentialOption option, TokenListener listener, Runnable otherwise) {
+        try {
+            CredentialManager.create(activity).getCredentialAsync(activity, new GetCredentialRequest.Builder().addCredentialOption(option).build(), new CancellationSignal(), mainThread(),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse response) {
+                        Credential credential = response.getCredential();
+                        try {
+                            keep(GoogleIdTokenCredential.createFrom(credential.getData()).getIdToken());
+                        } catch (Exception error) {
+                            keep(null);
+                        }
+                        listener.onToken(kept());
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException error) {
+                        if (otherwise != null && error instanceof NoCredentialException) otherwise.run();
+                        else listener.onToken(null);
+                    }
+                });
+        } catch (RuntimeException error) {
+            listener.onToken(null);
+        }
+    }
+
+    private static synchronized void keep(String idToken) {
+        lastToken = idToken;
+        lastTokenAt = SystemClock.elapsedRealtime();
+    }
+
+    private static synchronized String kept() {
+        return lastToken != null && SystemClock.elapsedRealtime() - lastTokenAt < FRESHNESS ? lastToken : null;
+    }
+
     /** The next time Android asks again which account to use. */
     public static void forget() {
+        keep(null);
         final Activity activity = UnityPlayer.currentActivity;
         if (activity == null) return;
         activity.runOnUiThread(() -> CredentialManager.create(activity).clearCredentialStateAsync(new ClearCredentialStateRequest(), new CancellationSignal(), mainThread(),

@@ -26,7 +26,8 @@ public sealed partial class BerneoxHubController
     private bool arriving;
     private RectTransform scrollPage;
     /// <summary>What the last try to enter with Google had to say.</summary>
-    private string accountNote;
+    private string accountNote, forgetNote;
+    private bool confirmingForget;
     private bool askingGoogle;
     /// <summary>The setting that was just touched: its switch slides instead of jumping.</summary>
     private string touched;
@@ -105,6 +106,28 @@ public sealed partial class BerneoxHubController
             ((RectTransform)enter.transform).Row(168f, 122f, 30f, 30f);
             BerneoxUi.CreateImage(enter.transform, "Google", Resources.Load<Sprite>("BERNEOX/Logo/Google"), Color.white).rectTransform.Place(0f, 0.5f, 40f, 0f, 56f, 56f);
         }
+    }
+
+    /// <summary>Google Play asks for a way to delete the account from the app itself.</summary>
+    private void AddForget(RectTransform page, ref float top)
+    {
+        AddLink(page, ref top, confirmingForget ? "Toca otra vez para borrar tu cuenta" : "Borrar mi cuenta de BERNEOX", () =>
+        {
+            if (!confirmingForget)
+            {
+                confirmingForget = true;
+                Rebuild();
+                return;
+            }
+            confirmingForget = false;
+            TicketStore.Forget(done =>
+            {
+                if (done) BerneoxAccount.Leave();
+                forgetNote = done ? "Tu cuenta se ha borrado." : "No se pudo borrar. Comprueba la conexión y prueba otra vez.";
+                if (this != null && !leaving) Rebuild();
+            });
+        });
+        if (confirmingForget) AddParagraph(page, ref top, 106f, "Se borra del servidor con los billetes comprados que te queden. Los que ganaste jugando y tus récords siguen aquí.");
     }
 
     private void EnterWithGoogle()
@@ -296,19 +319,22 @@ public sealed partial class BerneoxHubController
         AddLink(page, ref top, showingMore ? "Menos opciones" : "Más opciones", () =>
         {
             showingMore = !showingMore;
-            confirmingReset = false;
+            confirmingReset = confirmingForget = false;
+            forgetNote = null;
             Rebuild();
         });
         if (showingMore)
         {
             AddParagraph(page, ref top, 154f, BerneoxAccount.OffersGoogle
-                ? "Los récords y estos ajustes se guardan en tu dispositivo. Si entras con Google, aquí solo se guarda tu nombre."
+                ? "Los récords y estos ajustes se guardan en tu dispositivo. Si entras con Google, aquí solo se guarda tu nombre." + (TicketStore.IsConnected ? " El servidor guarda cuántos billetes compraste, sin tu nombre ni tu correo." : "")
                 : "Los récords y estos ajustes se guardan en tu dispositivo. BERNEOX no pide datos personales" + (BerneoxWallet.Keys.HasAds ? "." : " ni usa internet."));
             if (BerneoxWallet.Keys.HasAds)
             {
                 AddParagraph(page, ref top, 154f, "Los anuncios son de Google AdMob y solo salen cuando tú los pides para seguir una partida. No son personalizados.");
                 if (RewardedAds.OffersPrivacy) AddLink(page, ref top, "Privacidad de los anuncios", RewardedAds.OpenPrivacy);
             }
+            if (forgetNote != null) AddParagraph(page, ref top, 106f, forgetNote);
+            if (TicketStore.IsConnected && BerneoxAccount.Current.Kind == AccountKind.Google) AddForget(page, ref top);
             Button reset = BerneoxUi.CreateButton(page, confirmingReset ? "Toca otra vez para borrarlos" : "Borrar mis récords",
                 confirmingReset ? theme.Alert : theme.Raised, confirmingReset ? theme.Background : theme.Text, ResetRecords, 44, 36f);
             ((RectTransform)reset.transform).Row(top, 132f, Margin, Margin);

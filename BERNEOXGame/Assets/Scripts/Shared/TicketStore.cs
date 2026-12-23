@@ -16,6 +16,7 @@ public sealed class TicketStore : MonoBehaviour
 
     private static readonly Dictionary<string, string> Prices = new Dictionary<string, string>();
     private static TicketStore instance;
+    private static Action<bool> forgetting;
 
     /// <summary>What the last try to buy has to say, or null.</summary>
     public static string Note { get; private set; }
@@ -33,6 +34,7 @@ public sealed class TicketStore : MonoBehaviour
         Prices.Clear();
         Note = null;
         IsBusy = false;
+        forgetting = null;
         Changed = null;
         Bought = null;
     }
@@ -76,6 +78,26 @@ public sealed class TicketStore : MonoBehaviour
         Call("buy", pack.Id, BerneoxWallet.Current.spent);
     }
 
+    /// <summary>Deletes from the server everything about this account. It answers whether it could be done.</summary>
+    public static void Forget(Action<bool> done)
+    {
+        if (!IsConnected || forgetting != null) return;
+        forgetting = done;
+        Call("forget", Host, BerneoxAccount.ClientId, BerneoxWallet.Keys.server);
+    }
+
+    private static void Forgotten(bool done)
+    {
+        Action<bool> call = forgetting;
+        forgetting = null;
+        if (done)
+        {
+            BerneoxWallet.Current.Forget();
+            BerneoxWallet.Save();
+        }
+        call?.Invoke(done);
+    }
+
     private static void Say(string note)
     {
         Note = note;
@@ -98,10 +120,12 @@ public sealed class TicketStore : MonoBehaviour
         {
             Debug.LogWarning("BERNEOX: no se pudo usar Google Play. " + error.Message);
             IsBusy = false;
+            Forgotten(false);
             Say("Google Play no está disponible en este teléfono.");
         }
 #else
         IsBusy = false;
+        Forgotten(false);
         Say("Las compras solo funcionan en un teléfono Android.");
 #endif
     }
@@ -142,6 +166,14 @@ public sealed class TicketStore : MonoBehaviour
             case "later":
                 IsBusy = false;
                 Say("El pago está hecho. Los billetes llegarán en cuanto haya conexión.");
+                return;
+            case "other":
+                IsBusy = false;
+                Say("Hay un pago hecho con otra cuenta de Google. Entra con ella para recibir los billetes.");
+                return;
+            case "forgotten":
+            case "kept":
+                Forgotten(lines[0] == "forgotten");
                 return;
             case "account":
                 IsBusy = false;

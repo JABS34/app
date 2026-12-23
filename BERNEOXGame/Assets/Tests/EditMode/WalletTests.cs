@@ -203,6 +203,16 @@ namespace Berneox.Survival.Tests
         public void OnlyAnEncryptedServerIsAccepted(string address, bool valid) => Assert.That(StoreKeys.IsServer(address), Is.EqualTo(valid));
 
         [Test]
+        public void DeletingTheAccountTakesOnlyThePaidOnes()
+        {
+            TicketWallet wallet = new TicketWallet { gifts = 3 };
+            wallet.Settle("a", 15, 2);
+            wallet.Forget();
+            Assert.That(wallet.Balance, Is.EqualTo(3));
+            Assert.That(wallet.Settle("b", 5, 0), Is.EqualTo(5));
+        }
+
+        [Test]
         public void OnlyWhoHasAnAccountAndAServerCanBuy()
         {
             Assert.That(Purchases.GateFor(PlayerAccount.Guest(), true), Is.EqualTo(PurchaseGate.NeedsAccount));

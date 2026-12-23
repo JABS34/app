@@ -1,0 +1,17 @@
+{
+  "name": "berneox-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Confirms the purchases of billetes. It is the only one that can add paid ones.",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0",
+    "firebase-functions": "^7.4.1",
+    "google-auth-library": "^11.4.1"
+  }
+}

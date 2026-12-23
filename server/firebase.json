@@ -1,0 +1,12 @@
+{
+  "firestore": { "rules": "firestore.rules" },
+  "functions": [
+    {
+      "source": ".",
+      "codebase": "berneox",
+      "runtime": "nodejs22",
+      "ignore": ["node_modules", "test", ".git", "firebase-debug.log", "*.local"]
+    }
+  ],
+  "emulators": { "firestore": { "port": 8085 }, "ui": { "enabled": false } }
+}

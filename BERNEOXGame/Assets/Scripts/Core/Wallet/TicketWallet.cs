@@ -80,5 +80,12 @@ namespace Berneox.Wallet
             Check();
             return Balance - before;
         }
+
+        /// <summary>The account was deleted, and the paid ones went with it. Those earned by playing stay.</summary>
+        public void Forget()
+        {
+            owner = string.Empty;
+            bought = spent = 0;
+        }
     }
 }

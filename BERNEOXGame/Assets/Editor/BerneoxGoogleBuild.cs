@@ -36,7 +36,7 @@ public sealed class BerneoxGoogleBuild : IPostGenerateGradleAndroidProject
         Directory.CreateDirectory(folder);
         File.Copy(BridgeFile, Path.Combine(folder, "GoogleBridge.java"), true);
         string gradle = Path.Combine(path, "build.gradle");
-        File.WriteAllText(gradle, AddLibraries(File.ReadAllText(gradle)));
+        File.WriteAllText(gradle, AddLibraries(File.ReadAllText(gradle), Mark, Libraries));
         // The game calls the bridge by its name, so a shrinker must not change it.
         File.AppendAllText(Path.Combine(path, "proguard-unity.txt"), "\n-keep class com.berneox.app.GoogleBridge { *; }\n");
         Debug.Log("BERNEOX: entry with Google added to this build.");
@@ -57,11 +57,12 @@ public sealed class BerneoxGoogleBuild : IPostGenerateGradleAndroidProject
         }
     }
 
-    public static string AddLibraries(string gradle)
+    /// <param name="mark">Line that says what they are for. With it already there nothing is added.</param>
+    public static string AddLibraries(string gradle, string mark, string[] libraries)
     {
-        if (gradle.Contains(Mark)) return gradle;
-        string block = "\n" + Mark + "\ndependencies {\n";
-        foreach (string library in Libraries) block += "    implementation '" + library + "'\n";
+        if (gradle.Contains(mark)) return gradle;
+        string block = "\n" + mark + "\ndependencies {\n";
+        foreach (string library in libraries) block += "    implementation '" + library + "'\n";
         return gradle.TrimEnd() + "\n" + block + "}\n";
     }
 }
