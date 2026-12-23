@@ -103,3 +103,5 @@ El reto y las medallas dan billetes, que se recogen en el inicio y sirven para [
 - «Movimiento reducido» quita los viajes de cámara y los balanceos, y deja la apertura en un instante fijo.
 - El inicio se maneja deslizando el dedo o tocando los cinco botones redondos.
 - La escena se encuadra sola en el hueco libre de cada pantalla: comprobado en simulación con pantallas largas, cortas y de tableta.
+- Cada página cabe entera en cualquier forma de pantalla, también en un plegable abierto: si sobra ancho, sobra a los lados.
+- Lo que se toca responde un poco más allá de su borde cuando su dibujo es pequeño, para llegar a los 48 dp que pide Android: `BerneoxUi.Reaching`.

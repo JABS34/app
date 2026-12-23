@@ -5,7 +5,7 @@
 ## Reglas
 
 - Se presentan dos opciones y se elige una. No hay respuesta correcta ni puntos.
-- Una ronda tiene 10 decisiones al azar, de todos los temas o de uno. Se puede saltar cualquiera.
+- Una ronda tiene 10 decisiones al azar, de todos los temas o de uno. Se puede saltar cualquiera, pero la ronda solo cuenta para el pase, el reto y las medallas si se eligen al menos 5.
 - Al final se muestra un resumen de lo elegido.
 
 ## Controles y contenido

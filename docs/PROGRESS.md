@@ -38,10 +38,12 @@ Actualizado: 2026-12-23
 | 3 minutos entre el final de una y el inicio de la siguiente | Simulado y con pruebas |
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
 | Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
+| Pase «Noches de hoguera»: 20 niveles, camino para todos y camino dorado, estilos para el piano, las cartas, la chaqueta y la hoguera. Detalles en [PASE.md](PASE.md) | Simulado y con pruebas |
+| Dificultad que sube poco a poco: Piano empieza lento y acelera con cada tecla, Memory da menos tiempo y mueve cartas, Trivia da menos segundos | Simulado y con pruebas |
 | Seguir una partida perdida con un anuncio, con un billete o no seguir, en Piano, Memory y Zombie Survival | Simulado y con pruebas |
 | Billetes: regalo de bienvenida, reto de hoy, medallas, cartera y tienda; rachas celebradas en Piano, Memory y Trivia | Simulado y con pruebas |
 | Anuncios de AdMob y compras de Google Play | Código completo y compilado con las bibliotecas de Google; **falta conectarlos**: pasos en [MONETIZACION.md](MONETIZACION.md) |
-| Servidor que confirma los pagos | Con pruebas, también en el emulador de Firestore; **sin desplegar** |
+| Servidor que confirma los pagos y el pase, con cola de trabajo, repaso cada 6 horas y aviso de peticiones lentas | Con pruebas, también en los emuladores de Firebase, y [prueba de carga](RENDIMIENTO.md#prueba-de-carga); **sin desplegar** |
 | COINS | No implementadas |
 | 66 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords | Simulado y con pruebas; **nadie lo ha oído todavía** |
@@ -51,7 +53,9 @@ Actualizado: 2026-12-23
 
 ## Comprobaciones del 23 de diciembre
 
-- Pruebas de reglas: 188 de 188. Pruebas del servidor: 19 de 19.
+- Pruebas de reglas: 226 de 226. Pruebas del servidor: 38 de 38, 8 de ellas con el emulador de la base de datos. Miles de jugadores al azar comprueban que ningún billete, punto o premio se pierde ni se repite.
+- El pase entero (sesión `pase`), en los dos temas y en pantalla larga y corta: sin fallos.
+- Cuatro agentes buscaron errores por su cuenta: qué encontraron está en [RENDIMIENTO.md](RENDIMIENTO.md#agentes-que-buscan-errores).
 - Puentes de Android: compilados con AdMob 1.7.0, Google Play Billing 9.2.1 y la entrada con Google en una APK de prueba sin el juego, con el reductor de código. El identificador de publicidad no queda entre los permisos.
 - Seguir la partida, billetes, tienda y anuncio de prueba (sesión `billetes`), en los dos temas y en pantalla larga y corta: sin fallos.
 - Compilación de los scripts del juego y del Editor: sin errores.
@@ -69,7 +73,8 @@ Actualizado: 2026-12-23
 - Preguntas de Trivia: el dato de cada una se contrastó con una búsqueda en la fuente que se cita. No sustituye a la revisión de una persona.
 - Sonidos: medidos el volumen, lo que queda en un altavoz de teléfono, los cortes y las uniones de los bucles. La medida no dice si gustan.
 - Partidas largas simuladas: el jugador automático, que esquiva al jefe y descansa junto a la hoguera, cayó en las hordas 10, 8 y 8 con tres semillas, tras 9 a 13 minutos. Antes de optimizar, con las mismas semillas, cayó en la 9, la 11 y la 8: la diferencia es la de una partida a otra. Orienta sobre la dificultad, no sustituye a personas jugando.
-- Interfaz a 2400 × 1080, 1080 × 2340, 1080 × 1920, 720 × 1280 y 1200 × 1920: ningún texto cortado ni control solapado en las pantallas revisadas.
+- Alguien que toca al azar (sesión `monkey`) y cada fallo que encontró, repetido (sesión `finds`): sin fallos.
+- Interfaz a 2400 × 1080, 1080 × 2340, 1080 × 2640, 1080 × 1920, 720 × 1280, 1200 × 1920 y un plegable abierto de 1800 × 2000: ningún texto cortado ni control solapado en las pantallas revisadas.
 
 ## Rendimiento
 
@@ -126,7 +131,9 @@ Lo que se dibuja delante de la cámara es lo mismo que antes: Unity ya descartab
 
 No se ha usado el [GPU Resident Drawer](https://docs.unity3d.com/6000.3/Documentation/Manual/urp/gpu-resident-drawer.html): necesita el modo Forward+ y no funciona con OpenGL ES, y en los equipos sencillos [puede ir peor](https://docs.unity3d.com/Manual/urp/gpu-resident-drawer-performance.html).
 
-El inicio tiene un centenar de objetos y como mucho cuatro luces encendidas a la vez, y deja de dibujarse detrás de Perfil y Ajustes.
+El inicio tiene un centenar de objetos y como mucho cuatro luces encendidas a la vez, y deja de dibujarse detrás de Perfil, Ajustes, el pase y la tienda. Se monta por pasos de 7 ms mientras se ve el logo.
+
+Se ha quitado la pantalla de «Made with Unity», que alargaba el arranque: Unity 6 [lo permite también en la licencia gratuita](https://support.unity.com/hc/en-us/articles/212165803).
 
 Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, tiempo de carga y temperatura.
 
@@ -134,7 +141,7 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 
 1. Abrir en Unity la rama `claude/gifted-goldberg-6wjvsr`, no `main`, que está más de 40 cambios por detrás. Dejar que importe los recursos y mirar si la consola muestra errores en los sombreadores. Comprobar también que el icono aparece en `Project Settings > Player > Icon` y que cada `Zombie_` tiene un `LOD Group` con dos niveles. Es el mayor riesgo de lo que hay hoy.
 2. Generar un APK, instalarlo en un teléfono real y medir el rendimiento del bosque y del inicio.
-3. Conectar la entrada con Google ([pasos](CUENTA.md)).
+3. Conectar la entrada con Google ([pasos](CUENTA.md)), los anuncios y la tienda, y subir el servidor ([pasos](MONETIZACION.md#ponerlo-en-marcha)). Después, repetir la prueba de carga contra una copia en la nube, nunca contra la que usen los jugadores.
 4. Revisar las 56 preguntas de Trivia y las 150 decisiones de ¿Qué prefieres?. Sin eso, los dos juegos no aparecen en la versión final.
 5. Escuchar los sonidos y ajustar los que no convenzan.
 6. Ajustar dificultad, costes, espera inicial y cuánto miedo da con personas jugando, también de 13 años.

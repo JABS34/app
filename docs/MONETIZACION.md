@@ -30,6 +30,12 @@ Se ganan jugando: 3 de bienvenida, 1 por cada reto de hoy cumplido (3 en el quin
 | `billetes_15` | 15 | 2,49 € |
 | `billetes_40` | 40 | 4,99 € |
 
+Y el pase dorado, que se paga una vez: qué da y por qué no tiene fecha de fin está en [PASE.md](PASE.md).
+
+| Producto en Google Play | Qué da | Precio de partida |
+| --- | --- | --- |
+| `pase_1` | El camino dorado de «Noches de hoguera» | 3,99 € |
+
 Los precios son una propuesta. El de verdad se pone en Play Console y la app enseña el que diga Google, en la moneda de cada país.
 
 ## Qué engancha y qué no se ha usado
@@ -65,9 +71,9 @@ Se puede hacer solo la parte de los anuncios y dejar la tienda para más adelant
 ### 2. Tienda
 
 1. Conecta antes la entrada con Google: [CUENTA.md](CUENTA.md). Sin cuenta no se puede comprar.
-2. En Play Console crea el perfil de pagos, sube la app a una prueba interna y crea los tres productos de la tabla con **esos mismos identificadores**.
-3. En [Firebase](https://console.firebase.google.com/) usa el mismo proyecto de Google Cloud que en la entrada. Pásalo al plan Blaze, que es de pago por uso y necesita una tarjeta, y crea una base de datos Firestore en Europa. Pon un aviso de presupuesto.
-4. En Google Cloud activa **Google Play Android Developer API**.
+2. En Play Console crea el perfil de pagos, sube la app a una prueba interna y crea los cuatro productos de las tablas, todos como productos de **pago único**, con **esos mismos identificadores**.
+3. En [Firebase](https://console.firebase.google.com/) usa el mismo proyecto de Google Cloud que en la entrada. Pásalo al plan Blaze, que es de pago por uso y necesita una tarjeta. Pon un aviso de presupuesto. La base de datos se crea sola en Bélgica (`europe-west1`), junto al servidor, al subirlo.
+4. En Google Cloud activa **Google Play Android Developer API**, **Cloud Tasks API** (la cola de trabajo) y **Cloud Scheduler API** (el repaso de cada 6 horas).
 5. En Play Console, en *Usuarios y permisos*, invita a la cuenta de servicio de la función (`NÚMERO-compute@developer.gserviceaccount.com`) con *Ver datos financieros* y *Gestionar pedidos y suscripciones*. El permiso [puede tardar horas](https://codelabs.developers.google.com/codelabs/flutter-in-app-purchases) en servir.
 6. Instala y sube el servidor. Pregunta por `GOOGLE_WEB_CLIENT_ID`: es el mismo identificador web de `google.json`.
 
@@ -105,22 +111,23 @@ No hay ninguna clave que copiar. Si en `store.json` aparece un secreto de Google
 
 ## Cómo está protegido
 
-- El teléfono nunca suma billetes comprados. Envía el pago al servidor, este pregunta a Google y contesta cuántos hay.
+- El teléfono nunca suma billetes comprados ni se da el pase dorado. Envía el pago al servidor, este pregunta a Google y contesta qué tiene la cuenta.
 - Un pago se suma una vez aunque llegue diez. Solo sirve para la cuenta que lo hizo.
 - Si se corta la conexión después de pagar, el pago queda en Google Play y se entrega al volver a abrir la tienda.
-- El servidor guarda un resumen cifrado de la cuenta, cuántos billetes compró y cuántos usó. Ni nombre, ni correo.
+- El servidor guarda un resumen cifrado de la cuenta, cuántos billetes compró y usó, y su pase con los puntos. Ni nombre, ni correo.
 - Todo el mundo recibe el trato de un adolescente en los anuncios: [tratamiento TEEN](https://developers.google.com/admob/android/next-gen/targeting), contenido para todos los públicos con supervisión como máximo y [petición de no personalizarlos](https://developers.google.com/admob/android/next-gen/migration/migrate-ad-requests).
 
 ## Lo que no hace todavía
 
 - **Los billetes ganados jugando se guardan en el teléfono.** Quien sepa modificar la app puede darse más. No cuestan dinero y no se pueden vender ni pasar a otra persona.
 - **Lo mismo pasa con el premio del anuncio**: se da en el teléfono. AdMob permite [comprobarlo desde un servidor](https://support.google.com/admob/answer/9603226?hl=en) si un día hace falta.
-- **Una compra devuelta no quita los billetes** que ya se entregaron. Google tiene [una lista de pagos anulados](https://developers.google.com/android-publisher/voided-purchases) para hacerlo.
+- **Dos teléfonos de la misma cuenta, los dos sin conexión, pueden usar los mismos billetes comprados.** Al volver la conexión cuenta el que más usó. Evitarlo obligaría a guardar un identificador de cada teléfono, y juegan menores.
+- **Una compra devuelta no quita los billetes ni el pase** que ya se entregaron. Google tiene [una lista de pagos anulados](https://developers.google.com/android-publisher/voided-purchases) para hacerlo.
 - No hay anuncios a pantalla completa que salgan solos. Es una decisión, no un olvido.
 
 ## Qué se ha comprobado
 
-- El servidor: 14 pruebas, y 5 más contra el emulador de Firestore, con pagos repetidos a la vez.
+- El servidor: 38 pruebas, 8 de ellas contra el emulador de la base de datos, y las tres funciones en el emulador de Firebase, y [una prueba de carga](RENDIMIENTO.md#prueba-de-carga).
 - La parte de Android: compilada con las bibliotecas reales de Google en una APK de prueba sin el juego, con el reductor de código. La conexión con el servidor se probó en un ordenador.
 - Las pantallas: simuladas con el código real, en los dos temas.
 - **Sin comprobar**: un anuncio real, una compra real, el servidor en la nube y todo ello en un teléfono con Unity.
