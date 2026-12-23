@@ -29,7 +29,8 @@ const parts = () => shared ??= { play: createPlay(PACKAGE), store: createStore(g
 
 /** The only address of the server. Google starts more instances when many call at once, up to a number that keeps the bill small if somebody abuses it. */
 let handler;
-export const tickets = onRequest({ concurrency: 80, maxInstances: 20, cors: false, invoker: 'public' }, (request, response) => {
+// The load test took it to 281 MB, and an instance that goes beyond its memory is shut down with everybody inside.
+export const tickets = onRequest({ memory: '512MiB', concurrency: 80, maxInstances: 20, cors: false, invoker: 'public' }, (request, response) => {
   handler ??= createHandler(createTickets({
     ...parts(), identity: createIdentity(clientId.value()), queue: createQueue(getFunctions(), REGION), allow: createLimit(MOST_CALLS)
   }));
