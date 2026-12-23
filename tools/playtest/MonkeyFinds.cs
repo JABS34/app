@@ -411,6 +411,8 @@ namespace Berneox.Playtest
             BerneoxStorage.Save("berneox.memory.records", memory);
             var piano = new PianoRecords();
             for (int i = 0; i < 6; i++) piano.Register(new PianoResult { song = PianoSongs.All[i % 3].Id, mode = PianoMode.Normal, score = 4310, keys = 900, perfects = 640, bestStreak = 212, rounds = 2 });
+            // The profile lists the songs by their points: the ones with the longest titles go first.
+            foreach (PianoSong song in PianoSongs.All.OrderByDescending(s => s.Title.Length).Take(4)) piano.songs.Add(new PianoSongRecord { id = song.Id, bestScore = 91000 + song.Title.Length, bestCalmScore = 90210, stars = 3, plays = 9 });
             BerneoxStorage.Save("berneox.piano.records", piano);
             foreach (GameObject o in World.Objects.Where(o => o.transform.parentRaw is null).ToArray()) World.Kill(o);
             Time.timeScale = 1f;
@@ -426,7 +428,13 @@ namespace Berneox.Playtest
             Snap("07_pase_recogido");
             Press("Cerrar pase"); player.Wait(0.6f);
             Press("Billetes"); Snap("08_billetes"); Press("Cerrar billetes"); player.Wait(0.6f);
-            Press("Perfil"); Snap("09_perfil"); Press("Ajustes"); Snap("10_ajustes"); Press("Más opciones"); Snap("11_ajustes_mas"); Press("Juegos"); player.Wait(0.5f);
+            Press("Perfil"); Snap("09_perfil"); Press("Ver todos los récords");
+            foreach (string game in new[] { "Zombie Survival", "Piano", "Memory", "Trivia", "¿Qué prefieres?" })
+            {
+                Press(game); player.Slide("Scroll", Screen.height * 0.4f); player.Slide("Scroll", Screen.height * 0.4f);
+                Snap("09_perfil_" + (game == "¿Qué prefieres?" ? "decisiones" : game.Split(' ')[0].ToLowerInvariant()), 0.8f);
+            }
+            Press("Ajustes"); Snap("10_ajustes"); Press("Más opciones"); Snap("11_ajustes_mas"); Press("Juegos"); player.Wait(0.5f);
 
             Press("Memory"); Snap("12_inicio_memory"); Press("Jugar"); player.Wait(3f);
             Press("Sin límite"); Snap("13_memory_portada");

@@ -297,10 +297,12 @@ public sealed partial class BerneoxHubController
 
     private static void AddRecord(RectTransform parent, ref float top, string name, string first, string second, Color ink)
     {
-        BerneoxUi.CreateText(parent, "Name", name, 42, ink, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(top, 72f, Margin, 650f);
-        BerneoxUi.CreateText(parent, "First", first, 40, ink).rectTransform.Row(top, 72f, 430f, 330f);
-        BerneoxUi.CreateText(parent, "Second", second, 40, ink).rectTransform.Row(top, 72f, 750f, 20f);
-        top += 72f;
+        // The long titles of some songs take two lines.
+        float height = name.Length > 18 ? 116f : 72f;
+        BerneoxUi.CreateText(parent, "Name", name, 42, ink, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Place(0f, 1f, Margin, -top, 366f, height);
+        BerneoxUi.CreateText(parent, "First", first, 40, ink).rectTransform.Row(top, height, 430f, 330f);
+        BerneoxUi.CreateText(parent, "Second", second, 40, ink).rectTransform.Row(top, height, 750f, 20f);
+        top += height;
     }
 
     // ---- Settings ------------------------------------------------------------------------

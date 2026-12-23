@@ -74,7 +74,7 @@ Actualizado: 2026-12-23
 - Sonidos: medidos el volumen, lo que queda en un altavoz de teléfono, los cortes y las uniones de los bucles. La medida no dice si gustan.
 - Partidas largas simuladas: el jugador automático, que esquiva al jefe y descansa junto a la hoguera, cayó en las hordas 10, 8 y 8 con tres semillas, tras 9 a 13 minutos. Antes de optimizar, con las mismas semillas, cayó en la 9, la 11 y la 8: la diferencia es la de una partida a otra. Orienta sobre la dificultad, no sustituye a personas jugando.
 - Alguien que toca al azar (sesión `monkey`) y cada fallo que encontró, repetido (sesión `finds`): sin fallos.
-- Interfaz a 2400 × 1080, 1080 × 2340, 1080 × 2640, 1080 × 1920, 720 × 1280, 1200 × 1920 y un plegable abierto de 1800 × 2000: ningún texto cortado ni control solapado en las pantallas revisadas.
+- Interfaz a 2400 × 1080, 1080 × 2340, 1080 × 2640, 1080 × 1920, 720 × 1280, 1200 × 1920 y un plegable abierto de 1800 × 2000: ningún texto cortado ni control solapado en las pantallas revisadas. `look` revisa también los récords de los cinco juegos con los títulos más largos.
 
 ## Rendimiento
 
