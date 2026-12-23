@@ -1318,7 +1318,7 @@ namespace Berneox.Playtest
                 Transform body = watcher.GetComponentsInChildren<Transform>(true).First(t => t.name.StartsWith("Omen_Watcher"));
                 Vector3 way = body.position - path;
                 way.y = 0f;
-                Expect(way.magnitude > 12f && way.magnitude < 23f, $"se queda lejos: {way.magnitude:0} m");
+                Expect(way.magnitude > 9f && way.magnitude < 17f, $"se queda lejos: {way.magnitude:0} m");
                 s.Player.transform.rotation = Quaternion.LookRotation(Quaternion.Euler(0f, 9f, 0f) * way);
                 follow.SetTarget(s.Player.transform);
                 player.Wait(1.5f);

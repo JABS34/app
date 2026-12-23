@@ -9,12 +9,12 @@ using UnityEngine;
 public sealed class ForestWatcher : MonoBehaviour
 {
     private const string Model = "Omen_Watcher";
-    private const float Nearest = 13f, Farthest = 21f, ShyDistance = 8.5f;
+    private const float Nearest = 11f, Farthest = 16f, ShyDistance = 7.5f;
     private const float LongestStay = 15f, LongestStare = 2.4f, LeaveSeconds = 0.4f, UnfoldSeconds = 1.3f;
     // It is noticed when it is this close to the middle of what is seen.
     private const float Noticed = 0.9f;
     private const float AloneDistance = 10f, StingGap = 25f;
-    private const float Height = 2.4f, CrownRadius = 1.8f;
+    private const float Height = 2.4f, CrownRadius = 2.2f;
     private const int Attempts = 36;
     // Where the sockets of the skull are, from its feet.
     private static readonly Vector3 Sockets = new Vector3(0.115f, 2.79f, 0.3f);
