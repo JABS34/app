@@ -224,6 +224,20 @@ def bird(name, size, tile, belly, beak, material, owl=False):
             turns["Tip" + side] = (0, x * (-6 + 34 * math.sin(t - .8)), x * 20)
         frames.append((.42 * i / 8, turns, -s * .1 * beat))
     action(rig, "Run", frames)       # for a bird, to run away is to fly
+    if owl:
+        # Straight at whoever looks at it: wide wings, still head, and the beak at the end.
+        def flight(beat, lean=30, head=-26, wide=1.75):
+            turns = {"Hips": (lean, 0, 0), "Head": (head, 0, 0), "Tail": (14, 0, 0)}
+            for side, x in (("L", 1), ("R", -1)):
+                turns["Wing" + side] = (46 + 44 * beat, 0, x * -72, wide)
+                turns["Tip" + side] = (-20 - 26 * beat, 0, x * 8, 1.1)
+            return turns
+        folded = {f"{bone}{side}": (0, 0, 0, 1) for bone in ("Wing", "Tip") for side in "LR"}
+        dive = [(0, folded, 0), (.1, {**flight(.9, 6, -4, 1.5)}, .02)]
+        for k in range(6):
+            dive.append((.2 + .11 * k, flight(-.8 if k % 2 == 0 else .9), 0))
+        dive += [(.86, flight(1.1, 4, -22, 1.9), 0), (.95, flight(.7, 22, 24, 1.9), 0), (1.1, flight(.6, 22, 24, 1.9), 0)]
+        action(rig, "Dive", dive)
     return rig, mesh
 
 

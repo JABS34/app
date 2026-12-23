@@ -18,6 +18,10 @@ namespace UnityEngine
         public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
         public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y);
         public static Vector2 operator *(Vector2 a, float b) => new Vector2(a.x * b, a.y * b);
+        public static Vector2 operator *(float b, Vector2 a) => a * b;
+        public static Vector2 operator -(Vector2 a) => new Vector2(-a.x, -a.y);
+        public static float Distance(Vector2 a, Vector2 b) => (a - b).magnitude;
+        public static Vector2 Lerp(Vector2 a, Vector2 b, float t) => a + (b - a) * Mathf.Clamp01(t);
         public static Vector2 operator *(Vector2 a, Vector2 b) => new Vector2(a.x * b.x, a.y * b.y);
         public static Vector2 operator /(Vector2 a, float b) => new Vector2(a.x / b, a.y / b);
         public static bool operator ==(Vector2 a, Vector2 b) => (a - b).sqrMagnitude < 1e-10f;
@@ -43,6 +47,7 @@ namespace UnityEngine
     public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
         public static Vector4 zero => new Vector4();
         public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0f);
+        public static implicit operator Vector4(Vector2 v) => new Vector4(v.x, v.y, 0f, 0f);
         public static implicit operator Vector4(Color c) => new Vector4(c.r, c.g, c.b, c.a);
     }
 

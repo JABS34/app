@@ -3,59 +3,79 @@ using UnityEngine;
 /// <summary>Settings shared by every BERNEOX screen. They are stored only on this device.</summary>
 public static class BerneoxPreferences
 {
-    private const string DarkThemeKey = "berneox.theme.dark";
-    private const string ReducedMotionKey = "berneox.motion.reduced";
-    private const string LargeTextKey = "berneox.text.large";
-    private const string EffectsKey = "berneox.sound.effects";
-    private const string MusicKey = "berneox.sound.music";
+    public const float SlowestCamera = 0.3f, FastestCamera = 3f;
+
     private const string CameraSensitivityKey = "berneox.camera.sensitivity";
 
-    public static bool DarkTheme
+    // Read once: some of them are looked at every frame.
+    private static readonly Switch Dark = new Switch("berneox.theme.dark", true);
+    private static readonly Switch Still = new Switch("berneox.motion.reduced", false);
+    private static readonly Switch Large = new Switch("berneox.text.large", false);
+    private static readonly Switch Sounds = new Switch("berneox.sound.effects", true);
+    private static readonly Switch Loops = new Switch("berneox.sound.music", true);
+    private static float? camera;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void Forget()
     {
-        get => PlayerPrefs.GetInt(DarkThemeKey, 1) != 0;
-        set => Save(DarkThemeKey, value ? 1 : 0);
+        foreach (Switch each in new[] { Dark, Still, Large, Sounds, Loops }) each.Forget();
+        camera = null;
     }
 
-    public static bool ReducedMotion
-    {
-        get => PlayerPrefs.GetInt(ReducedMotionKey, 0) != 0;
-        set => Save(ReducedMotionKey, value ? 1 : 0);
-    }
-
+    public static bool DarkTheme { get => Dark.Value; set => Dark.Value = value; }
+    public static bool ReducedMotion { get => Still.Value; set => Still.Value = value; }
     /// <summary>Bigger letters where there is something to read, such as in Trivia and ¿Qué prefieres?</summary>
-    public static bool LargeText
-    {
-        get => PlayerPrefs.GetInt(LargeTextKey, 0) != 0;
-        set => Save(LargeTextKey, value ? 1 : 0);
-    }
-
-    public static bool Effects
-    {
-        get => PlayerPrefs.GetInt(EffectsKey, 1) != 0;
-        set => Save(EffectsKey, value ? 1 : 0);
-    }
-
+    public static bool LargeText { get => Large.Value; set => Large.Value = value; }
+    public static bool Effects { get => Sounds.Value; set => Sounds.Value = value; }
     /// <summary>Music and the sounds of the surroundings.</summary>
-    public static bool Music
-    {
-        get => PlayerPrefs.GetInt(MusicKey, 1) != 0;
-        set => Save(MusicKey, value ? 1 : 0);
-    }
+    public static bool Music { get => Loops.Value; set => Loops.Value = value; }
 
     /// <summary>1 is the default speed; the settings offer 0.6, 1 and 1.5.</summary>
     public static float CameraSensitivity
     {
-        get => PlayerPrefs.GetFloat(CameraSensitivityKey, 1f);
+        get
+        {
+            if (camera.HasValue) return camera.Value;
+            float stored = PlayerPrefs.GetFloat(CameraSensitivityKey, 1f);
+            // A damaged value would leave the camera stuck or spinning.
+            camera = float.IsNaN(stored) ? 1f : Mathf.Clamp(stored, SlowestCamera, FastestCamera);
+            return camera.Value;
+        }
         set
         {
-            PlayerPrefs.SetFloat(CameraSensitivityKey, value);
+            camera = Mathf.Clamp(value, SlowestCamera, FastestCamera);
+            PlayerPrefs.SetFloat(CameraSensitivityKey, camera.Value);
             PlayerPrefs.Save();
         }
     }
 
-    private static void Save(string key, int value)
+    private sealed class Switch
     {
-        PlayerPrefs.SetInt(key, value);
-        PlayerPrefs.Save();
+        private readonly string key;
+        private readonly bool initial;
+        private bool? known;
+
+        public Switch(string key, bool initial)
+        {
+            this.key = key;
+            this.initial = initial;
+        }
+
+        public bool Value
+        {
+            get
+            {
+                if (!known.HasValue) known = PlayerPrefs.GetInt(key, initial ? 1 : 0) != 0;
+                return known.Value;
+            }
+            set
+            {
+                known = value;
+                PlayerPrefs.SetInt(key, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public void Forget() => known = null;
     }
 }

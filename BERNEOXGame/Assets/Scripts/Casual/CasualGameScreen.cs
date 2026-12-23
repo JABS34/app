@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -130,7 +129,10 @@ public abstract class CasualGameScreen : MonoBehaviour
         resultsAt = Time.unscaledTime + delay;
     }
 
-    protected void Leave() => SceneManager.LoadScene(HubScene);
+    protected void Leave()
+    {
+        if (!SceneCurtain.IsBusy) SceneCurtain.Go(HubScene, BerneoxPalette.Night);
+    }
 
     // ---- Pause ---------------------------------------------------------------------------
 

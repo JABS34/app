@@ -362,10 +362,13 @@ namespace UnityEngine
         public static string ToJson(object value) => System.Text.Json.JsonSerializer.Serialize(value, Options);
         public static T FromJson<T>(string json) => System.Text.Json.JsonSerializer.Deserialize<T>(json, Options);
     }
+    public enum ThreadPriority { Low, BelowNormal, Normal, High }
     public static class Application
     {
         public static bool isPlaying => true;
+        public static bool isMobilePlatform => true;
         public static int targetFrameRate { get; set; }
+        public static ThreadPriority backgroundLoadingPriority { get; set; }
         public static string version => SceneFile.Setting("bundleVersion");
     }
     public static class Screen
@@ -373,7 +376,11 @@ namespace UnityEngine
         public static int width { get; private set; } = 2400;
         public static int height { get; private set; } = 1080;
         public static Rect safeArea { get; private set; } = new Rect(0f, 0f, 2400f, 1080f);
-        public static ScreenOrientation orientation { get; set; }
+        private static ScreenOrientation wanted;
+        /// <summary>The phone turns the picture when a scene asks for it, a few frames later.</summary>
+        public static ScreenOrientation orientation { get => wanted; set { wanted = value; turnsIn = value == ScreenOrientation.LandscapeLeft == width > height ? 0 : 8; } }
+        private static int turnsIn;
+        internal static void Tick() { if (turnsIn > 0 && --turnsIn == 0) Resize(height, width, 90f); }
         public static int sleepTimeout { get; set; }
         internal static void Resize(int w, int h, float notch) { width = w; height = h; safeArea = w > h ? new Rect(notch, 0f, w - notch, h) : new Rect(0f, 0f, w, h - notch); }
     }

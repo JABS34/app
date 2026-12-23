@@ -170,7 +170,14 @@ namespace UnityEngine
 
     public class Coroutine { internal IEnumerator routine; internal MonoBehaviour owner; internal object wait; internal float until; internal bool done; }
     public class YieldInstruction { }
-    public class AsyncOperation : YieldInstruction { internal bool done; }
+    public class AsyncOperation : YieldInstruction
+    {
+        internal bool done;
+        public bool isDone => done;
+        /// <summary>A scene that is ready waits behind the curtain until this is true.</summary>
+        public bool allowSceneActivation { get; set; } = true;
+        public float progress => done ? 1f : 0.9f;
+    }
     public class WaitForSeconds : YieldInstruction { internal readonly float seconds; public WaitForSeconds(float seconds) { this.seconds = seconds; } }
 
     public class MonoBehaviour : Behaviour
@@ -223,6 +230,7 @@ namespace UnityEngine
         public void Rotate(float x, float y, float z, Space space = Space.Self) { if (space == Space.Self) localRotation *= Quaternion.Euler(x, y, z); else rotation = Quaternion.Euler(x, y, z) * rotation; }
         public void SetLocalPositionAndRotation(Vector3 p, Quaternion r) { localPosition = p; localRotation = r; }
         public void SetPositionAndRotation(Vector3 p, Quaternion r) { position = p; rotation = r; }
+        public Vector3 TransformDirection(Vector3 v) => rotation * v;
         public Vector3 InverseTransformDirection(Vector3 v) => Quaternion.Inverse(rotation) * v;
         public Vector3 TransformPoint(Vector3 p)
         {
@@ -472,7 +480,7 @@ namespace UnityEngine
         private static void Load(string scene)
         {
             foreach (GameObject o in Objects.Where(o => o.transform.parentRaw is null && !o.persistent).ToArray()) Kill(o);
-            Coroutines.Clear();
+            Coroutines.RemoveAll(c => c.done || c.owner.destroyed);
             Doomed.Clear();
             Physics.DirtyAll();
             SceneName = scene;
@@ -484,13 +492,14 @@ namespace UnityEngine
         public static void Tick(float seconds)
         {
             Frame++;
-            if (nextScene != null)
+            if (nextScene != null && loading.allowSceneActivation)
             {
                 string scene = nextScene;
                 nextScene = null;
                 loading.done = true;
                 Load(scene);
             }
+            Screen.Tick();
             Time.Advance(seconds);
             Behaviour[] order = Running.OrderBy(Order).ToArray();
             foreach (Behaviour b in order) if (!b.started && b.enabledNow) { b.started = true; Send(b, "Start"); }

@@ -1395,7 +1395,7 @@ def hub_books(b, rng):
 
 def hub_door(b, rng, warm=True):
     """A door with nothing behind it but light."""
-    paint, light = ("paint", "window") if warm else ("shingle_blue", "spore")
+    paint, light = ("paint", "lantern") if warm else ("shingle_blue", "spore")
     steps(b, 0, -.62, 1.7, 2, "stone_mid" if warm else "stone_dark", .1)
     for s in (-1, 1):
         for k in range(6):

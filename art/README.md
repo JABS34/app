@@ -1,6 +1,8 @@
 # Arte de BERNEOX
 
-Los modelos, texturas, iconos y sonidos son originales y se generan con los programas de esta carpeta. Las únicas piezas externas son las tipografías Barlow Semi Condensed y Londrina Solid, con licencia SIL Open Font License; sus textos están en `BERNEOXGame/Assets/Resources/BERNEOX/Fonts/`.
+Los modelos, texturas, iconos y sonidos son originales y se generan con los programas de esta carpeta. El logo es del propietario: `logo/storyboard.png` es su dibujo y el resto se hizo a partir de él.
+
+Las únicas piezas externas son tres tipografías con licencia SIL Open Font License. Barlow Semi Condensed y Londrina Solid viajan en la aplicación, y sus textos están en `BERNEOXGame/Assets/Resources/BERNEOX/Fonts/`. Nunito Black solo se usa al dibujar la palabra del logo; su licencia está en `logo/Nunito-OFL.txt`. La G de colores del botón de entrada es de Google y sigue sus normas de marca.
 
 ## Fuentes
 
@@ -15,7 +17,7 @@ Los modelos, texturas, iconos y sonidos son originales y se generan con los prog
 | `blender/characters.py` | Superviviente, zombis, jefe, esqueletos y animaciones |
 | `blender/build.py` | Exportación a Unity |
 | `icons/build_icons.js` | Símbolos de la interfaz |
-| `icon/build_icon.js` | Icono de la aplicación: fondo y figura para Android, y las versiones redonda y simple |
+| `logo/build_logo.js` | Logo del propietario redibujado por piezas desde `logo/storyboard.png`, su palabra, los rayos y el icono de la aplicación |
 | `audio/build_audio.py` | Efectos, músicas y ambiente, sintetizados sin grabaciones |
 
 ## Exportar
@@ -33,7 +35,7 @@ node art/icons/build_icons.js
 ```
 
 ```bash
-node art/icon/build_icon.js
+node art/logo/build_logo.js
 ```
 
 Los sonidos necesitan Python con numpy. `check` mide además volumen, cortes y uniones:

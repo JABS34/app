@@ -39,6 +39,7 @@ namespace Berneox.Playtest
                 UnityEngine.Debug.isDebugBuild = session != "catalog";
                 World.Boot("BERNEOXHub");
                 if (session == "catalog") Catalog();
+                else if (session == "entries") Entries();
                 else if (session == "run") Run();
                 else if (session == "cases") Cases();
                 else if (session == "reflex") Reflex(seed);
@@ -80,9 +81,16 @@ namespace Berneox.Playtest
         /// <summary>The start screen: the opening, the five corners, the challenge, the medals and the settings.</summary>
         private static void Catalog()
         {
-            player.Wait(0.9f); Shoot("cat_0_apertura");
-            player.Wait(0.8f); Shoot("cat_1_apertura");
+            // The logo draws itself from the edges to the middle.
+            float shown = 0f;
+            foreach (float moment in new[] { 0.42f, 0.7f, 1.05f, 1.45f, 1.8f, 1.95f, 2.12f, 2.35f, 3.2f }) { player.Wait(moment - shown); shown = moment; Shoot("ini_" + (int)(moment * 100f)); }
+            player.Wait(1.2f); Shoot("ini_entrar");
+            Expect(!Player.Shows("Continuar con Google") && Player.Shows("Entrar como invitado"), "sin Google configurado, a quien juega solo se le ofrece lo que funciona");
+            Expect(BerneoxAccount.PurchaseGate == Berneox.Account.PurchaseGate.NeedsAccount, "sin cuenta no se puede comprar");
+            player.Tap("Entrar como invitado");
+            player.Wait(0.35f); Shoot("ini_salida_1"); player.Wait(0.2f); Shoot("ini_salida_2");
             player.Wait(2.5f); Shoot("cat_2_zombie");
+            Expect(BerneoxAccount.Current.Kind == Berneox.Account.AccountKind.Guest, "queda dentro como invitado");
             Expect(Player.Shows("Jugar"), "Zombie Survival ofrece Jugar");
             string[] games = { "Zombie Survival", "Reflex", "Memory", "Trivia", "¿Qué prefieres?" };
             for (int i = 1; i < games.Length; i++)
@@ -146,6 +154,36 @@ namespace Berneox.Playtest
             Expect(!UnityEngine.Object.FindObjectsByType<AudioSource>().Any(a => a.loop && a.isPlaying), "sin música no queda nada sonando");
         }
 
+        /// <summary>The way into every game, from the touch on Jugar to the game in sight.</summary>
+        private static void Entries()
+        {
+            player.Wait(0.5f); player.Tap("Ground"); player.Wait(0.8f); Shoot("ent_entrar");
+            Expect(Player.Shows("Continuar con Google") && Player.Shows("Entrar como invitado"), "después del logo se elige cómo entrar");
+            player.Tap("Continuar con Google"); player.Wait(0.5f); Shoot("ent_sin_google");
+            Expect(Player.Shows("Entrar como invitado"), "si Google no responde se puede seguir como invitado");
+            player.Tap("Entrar como invitado"); player.Wait(1.5f);
+            foreach (string game in new[] { "¿Qué prefieres?", "Trivia", "Memory", "Reflex", "Zombie Survival" })
+            {
+                string name = game == "¿Qué prefieres?" ? "choices" : game == "Zombie Survival" ? "zombie" : game.ToLowerInvariant();
+                player.Tap(game);
+                player.Wait(2f);
+                player.Tap("Jugar");
+                string hub = World.SceneName;
+                int step = 0;
+                for (; World.SceneName == hub && step < 20; step++) { player.Wait(0.15f); if (World.SceneName == hub || name != "zombie") Shoot($"ent_{name}_{step:00}"); }
+                Expect(World.SceneName != hub, "Jugar entra en " + game);
+                // While the phone turns, the curtain is still closed.
+                while (name == "zombie" && Screen.width < Screen.height) player.Wait(0.02f);
+                for (int i = 0; i < 3; i++) { player.Wait(0.15f); Shoot($"ent_{name}_{step++:00}"); }
+                player.Wait(0.6f);
+                if (name == "zombie") break;
+                Expect(Player.Shows("Empezar"), game + " se ve y se puede tocar");
+                player.Tap("Volver");
+                player.Wait(1.2f);
+                Expect(Player.Shows("Jugar") && Player.Reads(game), "al volver se ve el mismo juego");
+            }
+        }
+
         private static void DeleteRecords()
         {
             player.Tap("Ajustes");
@@ -169,18 +207,28 @@ namespace Berneox.Playtest
             player.Tap("Juegos");
             player.Tap(game);
             player.Tap("Jugar");
-            player.Wait(1.2f);
+            player.Wait(2.6f);
             Expect(World.SceneName == game, "Jugar abre " + game);
             player.Tap("Volver");
-            player.Wait(0.5f);
+            player.Wait(1.2f);
             Expect(Player.Reads(game), "al volver se ve el mismo juego");
+        }
+
+        /// <summary>From the logo to the campfire, touching it to go faster.</summary>
+        private static void Arrive()
+        {
+            player.Wait(0.5f);
+            player.Tap("Ground");
+            player.Wait(0.6f);
+            player.Tap("Entrar como invitado");
+            player.Wait(1.5f);
         }
 
         private static void Enter()
         {
-            player.Wait(3f);
+            Arrive();
             player.Tap("Jugar");
-            player.Wait(1f);
+            player.Wait(3.5f);
             Expect(World.SceneName == "ZombiePrototype", "Jugar abre Zombie Survival");
             Screen.Resize(2400, 1080, 100f);
             player.Wait(0.5f);
@@ -231,14 +279,14 @@ namespace Berneox.Playtest
             int best = SurvivalSession.LoadRecords().bestScore;
             Expect(best > 0 && Player.Reads(best + " puntos"), "el récord queda guardado: " + best + " puntos");
             player.Tap("Jugar otra vez");
-            player.Wait(0.5f);
+            player.Wait(1.4f);
             s = SurvivalSession.Current;
             Expect(s.Player.CurrentHealth == 100f && s.Horde.Round == 0 && s.Shelter.PieceCount == 0, "la partida nueva empieza de cero");
             player.Tap("Pause");
             player.Tap("Salir al catálogo");
             Shoot("run_10_confirmar");
             player.Tap("Aceptar");
-            player.Wait(0.5f);
+            player.Wait(1.6f);
             Expect(World.SceneName == "BERNEOXHub", "se vuelve al catálogo");
             Screen.Resize(1080, 2340, 90f);
             player.Wait(0.5f);
@@ -249,8 +297,8 @@ namespace Berneox.Playtest
         /// <summary>The first six levels of Memory with a pause and a lost level, and then a game without limit.</summary>
         private static void Memory()
         {
-            player.Wait(3f);
-            player.Tap("Memory"); player.Tap("Jugar"); player.Wait(1f);
+            Arrive();
+            player.Tap("Memory"); player.Tap("Jugar"); player.Wait(3f);
             Expect(World.SceneName == "Memory", "Jugar abre Memory");
             Shoot("memory_1_inicio");
             player.Tap("Empezar"); player.Wait(2f);
@@ -310,7 +358,7 @@ namespace Berneox.Playtest
             Expect(Rules<MemoryScreen, MemoryGame>()[0] == MemoryCard.Up && CardWidths().All(w => w == 1f), "con movimiento reducido la carta no gira");
             player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Cancelar");
             player.Tap("Continuar"); SolveMemory(Rules<MemoryScreen, MemoryGame>()); player.Wait(1.5f);
-            player.Tap("Volver al catálogo"); player.Wait(1f);
+            player.Tap("Volver al catálogo"); player.Wait(1.6f);
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Memory elegido");
             Shoot("memory_12_catalogo");
             player.Tap("Perfil"); Shoot("memory_13_perfil");
@@ -337,8 +385,8 @@ namespace Berneox.Playtest
         /// <summary>A game of Trivia with every kind of answer, two more to look for repeated questions, and the longest texts.</summary>
         private static void Trivia()
         {
-            player.Wait(3f);
-            player.Tap("Memory"); player.Swipe("Memory", -500f); player.Tap("Trivia"); player.Tap("Jugar"); player.Wait(1f);
+            Arrive();
+            player.Tap("Memory"); player.Swipe("Memory", -500f); player.Tap("Trivia"); player.Tap("Jugar"); player.Wait(3f);
             Expect(World.SceneName == "Trivia", "Jugar abre Trivia");
             Shoot("trivia_1_inicio");
             player.Tap("Empezar"); player.Wait(0.5f);
@@ -399,7 +447,7 @@ namespace Berneox.Playtest
             Expect(game.Phase == TriviaPhase.Asking, "sin tiempo se puede pensar");
             Shoot("trivia_9_letra_grande");
             player.Tap("Answer " + ((game.RightAnswer + 1) % 4 + 1)); Shoot("trivia_10_letra_grande_fallo");
-            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(1f);
+            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(1.6f);
             bank.SetValue(null, real);
             Expect(TriviaScreen.LoadRecords().gamesPlayed == 3, "la partida abandonada no cuenta");
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Trivia elegido");
@@ -422,8 +470,8 @@ namespace Berneox.Playtest
         /// <summary>Rounds of ¿Qué prefieres? with every kind of answer, a whole subject, and the longest texts.</summary>
         private static void Choices()
         {
-            player.Wait(3f);
-            player.Tap("Memory"); player.Swipe("Memory", -500f); player.Tap("Trivia"); player.Tap("¿Qué prefieres?"); player.Tap("Jugar"); player.Wait(1f);
+            Arrive();
+            player.Tap("Memory"); player.Swipe("Memory", -500f); player.Tap("Trivia"); player.Tap("¿Qué prefieres?"); player.Tap("Jugar"); player.Wait(3f);
             Expect(World.SceneName == "Choices", "Jugar abre ¿Qué prefieres?");
             Shoot("choices_1_inicio");
             player.Tap("Empezar"); player.Wait(0.5f);
@@ -483,7 +531,7 @@ namespace Berneox.Playtest
             Shoot("choices_9_letra_grande_resumen");
             bank.SetValue(null, real);
             player.Tap("Otra ronda"); player.Wait(0.3f);
-            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(1f);
+            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(1.6f);
             Expect(ChoicesScreen.LoadRecords().rounds == 7, "la ronda abandonada no cuenta");
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con el juego elegido");
             Shoot("choices_10_catalogo");
@@ -504,8 +552,8 @@ namespace Berneox.Playtest
         /// <summary>Two games of Reflex: one played well with pauses in between, one left without touching.</summary>
         private static void Reflex(int seed)
         {
-            player.Wait(3f);
-            player.Tap("Reflex"); player.Tap("Jugar"); player.Wait(1f);
+            Arrive();
+            player.Tap("Reflex"); player.Tap("Jugar"); player.Wait(3f);
             Expect(World.SceneName == "Reflex", "Jugar abre Reflex");
             Shoot("reflex_1_inicio");
             player.Tap("Empezar");
@@ -559,7 +607,7 @@ namespace Berneox.Playtest
             player.Wait(1.5f);
             Expect(game.Score == 0 && Player.Shows("Jugar otra vez"), "sin tocar nada la partida acaba sola");
             Shoot("reflex_10_sin_aciertos");
-            player.Tap("Volver al catálogo"); player.Wait(0.5f);
+            player.Tap("Volver al catálogo"); player.Wait(1.6f);
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Reflex elegido");
             Shoot("reflex_11_catalogo");
             player.Tap("Perfil"); Shoot("reflex_12_perfil");

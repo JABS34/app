@@ -254,6 +254,50 @@ def undead():
 
 # ---- Loops -----------------------------------------------------------------------------------
 
+def passages():
+    """The logo, and the ways into the games."""
+    def whoosh(seconds, low, high, peak=.6):
+        t = span(seconds)
+        up = np.interp(t / seconds, [0, peak, 1], [0, 1, 0]) ** 2
+        body = noise(len(t), low, high) * up
+        return body + .5 * noise(len(t), high * .8, min(high * 2.4, 11000)) * up ** 2
+
+    # Light that comes from the edges, three strokes, and a tone that climbs until the lightning.
+    t = span(1.75)
+    climb = np.sin(TAU * np.cumsum(np.interp(t, [0, 1.7], [196, 784])) / RATE) + .5 * np.sin(TAU * np.cumsum(np.interp(t, [0, 1.7], [294, 1176])) / RATE)
+    yield "IntroDraw_1", at(1.8, (0, .9 * whoosh(.7, 260, 2400, .8)), (.3, .8 * whoosh(.45, 420, 3200, .45)), (.62, .85 * whoosh(.5, 520, 3800, .45)), (.98, .95 * whoosh(.6, 640, 4600, .5)),
+                            (0, .22 * climb * np.interp(t, [0, .4, 1.6, 1.75], [0, .3, 1, 0]) ** 1.5))
+    # The bolt: a dry crack, its thunder, sparks, and the chord of the name.
+    t = span(1.9)
+    sparks = noise(len(t), 2600, 9000) * (rng.random(len(t)) < .012).astype(float)
+    sparks = np.convolve(sparks, np.exp(-span(.012) / .003), "same") * np.exp(-t / .35)
+    yield "IntroBolt_1", at(2.4, (0, 1.2 * noise(int(.05 * RATE), 1200, 10000) * decay(span(.05), .012, .0004)), (.02, 1.1 * noise(len(t), 160, 3000) * decay(t, .1, .001)), (.02, 1.0 * thud(46, .9)),
+                            (.05, 1.5 * sparks), *[(.12 + i * .045, bell(note(n), 2.0, .5, .8)) for i, n in enumerate(("C4", "G4", "C5", "E5", "G5"))])
+    yield "Whoosh_1", at(.6, (0, whoosh(.55, 240, 2600, .62)))
+
+    def hoot(seconds, f, level):
+        t = span(seconds)
+        shape = np.interp(t / seconds, [0, .12, .7, 1], [0, 1, .8, 0])
+        tone = np.sin(TAU * np.cumsum(f * (1 + .018 * np.sin(TAU * 5.5 * t)) * np.interp(t / seconds, [0, .2, 1], [.93, 1, .95])) / RATE)
+        return level * shape * (tone + .22 * np.sin(2 * np.arcsin(tone)) + .10 * noise(len(t), 500, 1800))
+    yield "Owl_1", at(1.05, (0, hoot(.2, 410, .8)), (.3, hoot(.16, 415, .7)), (.52, hoot(.48, 398, 1.0)))
+    beats = []
+    for i, start in enumerate((0, .2, .36, .5, .62)):
+        t = span(.2)
+        beats.append((start, (.6 + .14 * i) * (noise(len(t), 140, 1500, -3) * np.interp(t, [0, .05, .2], [0, 1, 0]) ** 1.4 + .5 * thud(82, .2))))
+    yield "Wings_1", at(.9, *beats)
+    # Old wood that sticks and slips.
+    t = span(1.1)
+    rate = np.interp(t, [0, .3, .7, 1.1], [26, 48, 70, 40]) * (1 + .12 * np.sin(TAU * 3.1 * t))
+    slips = np.diff(np.floor(np.cumsum(rate) / RATE), prepend=0)
+    grain = modes(span(.03), [(620, 1, .008), (1130, .7, .006), (1840, .5, .004)])
+    yield "Creak_1", np.convolve(slips * (.6 + .4 * rng.random(len(t))), grain)[:len(t)] * np.interp(t, [0, .1, .8, 1.1], [0, .8, 1, 0])
+    # A dry branch that snaps, and what falls on the leaves.
+    for i, (f, drop) in enumerate(((330, .3), (270, .36))):
+        t = span(.3)
+        yield f"Limb_{i + 1}", at(.75, (0, 1.1 * knock(f, .16, 1.5)), (.025, .8 * knock(f * 1.7, .12, 1.2)), (.05, .5 * knock(f * .7, .2, .8)), (drop, .7 * thud(70, .22)), (drop, .5 * noise(len(t), 500, 4200) * decay(t, .07)))
+
+
 def pad(f, seconds):
     t = span(seconds + 1.4)
     voice = sum(np.sin(TAU * f * d * t + p) + .22 * np.sin(TAU * 2 * f * d * t) for d, p in [(.997, 0), (1.0, 1.3), (1.0035, 2.1)])
@@ -370,6 +414,7 @@ def main():
     made += [(name, write(name, finish(signal), .8), False) for name, signal in forest()]
     made.append(("Ambience_Day", write("Ambience_Day", day(), .6), True))
     made += [(name, write(name, finish(signal), .8), False) for name, signal in undead()]
+    made += [(name, write(name, finish(signal), .8), False) for name, signal in passages()]
     print(len(made), "files,", round(sum(len(s) for _, s, _ in made) * 2 / 1e6, 1), "MB in", OUT)
     if not check:
         return

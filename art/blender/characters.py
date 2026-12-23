@@ -697,7 +697,11 @@ CHARACTERS = {
 def pose(rig, frame, turns, lift=0.0, forward=0.0):
     for bone in rig.pose.bones:
         bone.rotation_mode = "QUATERNION"
-        x, y, z = turns.get(bone.name, (0, 0, 0))
+        # A fourth number is the size of the bone: feathers that open are longer than folded ones.
+        x, y, z, *size = turns.get(bone.name, (0, 0, 0))
+        if size:
+            bone.scale = (size[0],) * 3
+            bone.keyframe_insert("scale", frame=frame)
         world = (Matrix.Rotation(math.radians(z), 3, "Z") @ Matrix.Rotation(math.radians(y), 3, "Y") @ Matrix.Rotation(math.radians(x), 3, "X"))
         rest = bone.bone.matrix_local.to_3x3()
         turn = (rest.inverted() @ world @ rest).to_quaternion()

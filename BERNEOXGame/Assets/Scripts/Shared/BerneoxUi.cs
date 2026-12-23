@@ -31,13 +31,14 @@ public static class BerneoxUi
     private static Sprite ringSprite;
     private static Sprite vignetteSprite;
     private static Sprite fadeSprite;
+    private static Sprite softSprite;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCache()
     {
         Fonts.Clear();
         Icons.Clear();
-        roundedSprite = circleSprite = ringSprite = vignetteSprite = fadeSprite = null;
+        roundedSprite = circleSprite = ringSprite = vignetteSprite = fadeSprite = softSprite = null;
     }
 
     public static Sprite Circle => circleSprite != null ? circleSprite
@@ -59,6 +60,14 @@ public static class BerneoxUi
     public static Sprite FadeUp => fadeSprite != null ? fadeSprite
         : fadeSprite = CreateSprite("Fade", 0, (x, y) => Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(-63f, 63f, y)));
 
+    /// <summary>A round light that dies towards its edge.</summary>
+    public static Sprite Soft => softSprite != null ? softSprite
+        : softSprite = CreateSprite("Soft", 0, (x, y) =>
+        {
+            float left = Mathf.Clamp01(1f - Mathf.Sqrt(x * x + y * y) / 63f);
+            return left * left * (3f - 2f * left);
+        });
+
     private static Sprite Rounded => roundedSprite != null ? roundedSprite
         : roundedSprite = CreateShape("Rounded", SliceBorder, (x, y) =>
         {
@@ -68,9 +77,11 @@ public static class BerneoxUi
         });
 
     /// <summary>Full-screen canvas that scales by height in landscape and by width in portrait.</summary>
-    public static RectTransform CreateCanvas(string name, Vector2 reference, bool landscape, int order)
+    /// <param name="touches">False for a layer that is only looked at: the touches do not even search in it.</param>
+    public static RectTransform CreateCanvas(string name, Vector2 reference, bool landscape, int order, bool touches = true)
     {
-        GameObject host = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        GameObject host = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        if (touches) host.AddComponent<GraphicRaycaster>();
         Canvas canvas = host.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = order;
@@ -179,6 +190,7 @@ public static class BerneoxUi
         Image image = CreateImage(parent, "Icon " + icon, null, tint);
         image.preserveAspect = true;
         image.SetIcon(icon);
+        LiveIcon.Add(image, icon);
         return image;
     }
 
@@ -205,7 +217,7 @@ public static class BerneoxUi
         return text;
     }
 
-    /// <summary>Makes a graphic clickable. Touch feedback is a tint, which also works with reduced motion.</summary>
+    /// <summary>Makes a graphic clickable. It sinks and gets darker: the tint also works with reduced motion.</summary>
     public static Button MakeButton(Graphic surface, Action onClick)
     {
         surface.raycastTarget = true;
@@ -218,6 +230,7 @@ public static class BerneoxUi
         colors.disabledColor = new Color(1f, 1f, 1f, 0.42f);
         colors.fadeDuration = 0.07f;
         button.colors = colors;
+        surface.gameObject.AddComponent<PressMotion>();
         if (onClick != null) button.onClick.AddListener(() =>
         {
             BerneoxSound.Play(Sfx.Tap, 0.5f);

@@ -68,6 +68,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
 
     private void Update()
     {
+        if (SceneCurtain.IsBusy) return;
         status.Tick();
         world.Tick();
         menus.Tick();
@@ -145,16 +146,18 @@ public sealed class PrototypeCombatHud : MonoBehaviour
 
     private void Restart()
     {
+        // The game stays stopped under the curtain: nobody is attacked while leaving.
+        if (SceneCurtain.IsBusy) return;
         session.FinishRun();
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        SceneCurtain.Go(SceneManager.GetActiveScene().name, BerneoxPalette.Night, SceneCurtain.Opening.Eyes);
     }
 
     private void ReturnToHub()
     {
+        // The game stays stopped under the curtain: nobody is attacked while leaving.
+        if (SceneCurtain.IsBusy) return;
         session.FinishRun();
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(HubScene);
+        SceneCurtain.Go(HubScene, BerneoxPalette.Night);
     }
 }
 

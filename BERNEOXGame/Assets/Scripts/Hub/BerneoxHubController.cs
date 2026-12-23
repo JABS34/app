@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
+using Berneox.Account;
 using Berneox.Progress;
 using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -43,7 +43,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     private DailyState daily;
     private bool dailyJustDone;
     private bool leaving;
-    private bool skipOpening;
+    /// <summary>The logo, while it covers everything.</summary>
+    private LogoIntro intro;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState()
@@ -61,7 +62,6 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         SurvivalSession.RecoverUnfinishedRun();
         records = PlayerProgress.Load();
         daily = PlayerProgress.RefreshDaily(records, out dailyJustDone);
-        BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f, BerneoxSound.NightAmbience, 0.35f);
         profile = selected.IsPlayable ? selected : BerneoxCatalog.Games[0];
 
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
@@ -69,7 +69,11 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         canvas = BerneoxUi.CreateCanvas("BERNEOX Hub", new Vector2(1080f, 1920f), false, 10);
         Rebuild();
         stage.Show(selected.Id, true);
-        if (openingShown) return;
+        if (openingShown)
+        {
+            BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f, BerneoxSound.NightAmbience, 0.35f);
+            return;
+        }
         openingShown = true;
         StartCoroutine(PlayOpening());
     }
@@ -104,7 +108,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     {
         theme = BerneoxTheme.Current;
         stage.ApplyTheme(BerneoxPreferences.DarkTheme);
-        stage.IsHidden = page != Page.Games;
+        stage.IsHidden = intro != null || page != Page.Games;
         if (content != null) Destroy(content.gameObject);
         content = BerneoxUi.CreateRect(canvas, "Content").Fill();
         content.SetSiblingIndex(0);
@@ -309,84 +313,57 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         StartCoroutine(Leave(selected.Scene));
     }
 
+    /// <summary>Each corner takes the player into its game in its own way, while the game loads behind.</summary>
     private IEnumerator Leave(string scene)
     {
-        CanvasGroup cover = CreateCover();
-        cover.alpha = 0f;
-        BerneoxUi.CreateText(cover.transform, "Loading", selected.Id == "zombie" ? "Entrando en el bosque" : selected.Title, 72, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display).rectTransform.Fill();
-        bool still = BerneoxPreferences.ReducedMotion;
-        const float length = 0.42f;
-        for (float time = 0f; time < length; time += Time.unscaledDeltaTime)
+        contentGroup.blocksRaycasts = false;
+        Image cover = BerneoxUi.CreateImage(canvas, "Cover", null, Color.clear);
+        cover.rectTransform.Fill();
+        cover.raycastTarget = true;
+        if (BerneoxPreferences.ReducedMotion)
         {
-            float t = time / length;
-            contentGroup.alpha = 1f - Mathf.Clamp01(t * 2f);
-            if (!still) stage.Approach = t * t;
-            cover.alpha = Mathf.InverseLerp(0.35f, 1f, t);
+            SceneCurtain.Go(scene, BerneoxPalette.Night);
+            yield break;
+        }
+        SceneCurtain.Prepare(scene);
+        stage.BeginEntry();
+        Color color = stage.EntryColor;
+        float length = stage.EntrySeconds;
+        // A slow frame while the game loads must not skip the way in.
+        for (float time = 0f; time < length; time += Mathf.Min(0.04f, Time.unscaledDeltaTime))
+        {
+            stage.Entry = time / length;
+            contentGroup.alpha = 1f - Mathf.Clamp01(time / 0.22f);
+            cover.color = color.WithAlpha(stage.EntryCover);
             yield return null;
         }
-        cover.alpha = 1f;
-        yield return null;
-        yield return SceneManager.LoadSceneAsync(scene);
+        cover.color = color;
+        SceneCurtain.Go(scene, color, stage.EntryOpening, true);
     }
 
     // ---- Opening -------------------------------------------------------------------------
 
-    /// <summary>In the dark, somebody lights the fire, and its light finds the name.</summary>
+    /// <summary>The logo draws itself, asks how to enter, and its bolt lights the campfire.</summary>
     private IEnumerator PlayOpening()
     {
-        bool still = BerneoxPreferences.ReducedMotion;
+        intro = LogoIntro.Create();
+        stage.IsHidden = true;
+        stage.FireLevel = 0f;
         contentGroup.alpha = 0f;
         contentGroup.blocksRaycasts = false;
-        Image cover = BerneoxUi.CreateImage(canvas, "Opening", null, BerneoxPalette.Night);
-        cover.rectTransform.Fill();
-        CanvasGroup group = cover.gameObject.AddComponent<CanvasGroup>();
-        Button skip = BerneoxUi.MakeButton(cover, () => skipOpening = true);
-        skip.transition = Selectable.Transition.None;
-        Text name = BerneoxUi.CreateText(cover.transform, "Name", Wordmark, 230, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display);
-        name.rectTransform.Place(0.5f, 0.83f, 0f, 0f, 1000f, 270f);
-        Text line = BerneoxUi.CreateText(cover.transform, "Line", "Cinco juegos alrededor de una hoguera", 46, BerneoxPalette.Mist, TextAnchor.MiddleCenter);
-        line.rectTransform.Place(0.5f, 0.83f, 0f, -196f, 1000f, 60f);
-        name.color = line.color = BerneoxPalette.Mist.WithAlpha(0f);
-        stage.FireLevel = still ? 1f : 0f;
-
-        float length = still ? 0.9f : 2.5f;
-        bool crackled = false;
-        for (float time = 0f; time < length && !skipOpening; time += Time.unscaledDeltaTime)
-        {
-            float t = still ? 1f : Mathf.InverseLerp(0.35f, 1.25f, time);
-            if (t > 0f && !crackled)
-            {
-                crackled = true;
-                BerneoxSound.Play(Sfx.Craft, 0.4f);
-            }
-            // A flare first, and then the fire settles.
-            if (!still) stage.FireLevel = Mathf.SmoothStep(0f, 1f, t) + 0.6f * Mathf.Sin(t * Mathf.PI);
-            cover.color = BerneoxPalette.Night.WithAlpha(1f - 0.85f * Mathf.SmoothStep(0f, 1f, t));
-            float lit = still ? 1f : Mathf.InverseLerp(0.7f, 1.4f, time);
-            name.color = Color.Lerp(BerneoxPalette.Flame, BerneoxPalette.Mist, lit).WithAlpha(lit);
-            line.color = BerneoxPalette.Mist.WithAlpha(still ? 1f : Mathf.InverseLerp(1.2f, 1.7f, time));
-            yield return null;
-        }
-        stage.FireLevel = 1f;
-        // Rebuilt by a touch or not, the page that is on screen now is the one that comes in.
+        // One frame to lay everything out before the first stroke.
+        yield return null;
+        yield return intro.Play();
+        // Whoever has an account goes in. Everybody else is offered it again, and can go on as a guest.
+        if (BerneoxAccount.Current.Kind != AccountKind.Google && (BerneoxAccount.OffersGoogle || !BerneoxAccount.Current.HasEntered)) yield return intro.Ask();
+        LogoIntro leavingIntro = intro;
+        intro = null;
+        stage.IsHidden = page != Page.Games;
+        BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f, BerneoxSound.NightAmbience, 0.35f);
         contentGroup.blocksRaycasts = true;
-        const float fade = 0.35f;
-        for (float time = 0f; time < fade && !still; time += Time.unscaledDeltaTime)
-        {
-            group.alpha = 1f - time / fade;
-            contentGroup.alpha = time / fade;
-            yield return null;
-        }
         contentGroup.alpha = 1f;
-        Destroy(cover.gameObject);
-    }
-
-    private CanvasGroup CreateCover()
-    {
-        Image cover = BerneoxUi.CreateImage(canvas, "Cover", null, BerneoxPalette.Night);
-        cover.raycastTarget = true;
-        cover.rectTransform.Fill();
-        return cover.gameObject.AddComponent<CanvasGroup>();
+        Rebuild();
+        yield return leavingIntro.Leave(level => stage.FireLevel = level);
     }
 
     /// <summary>Full-width row inside the margins, measured up from the bottom edge.</summary>

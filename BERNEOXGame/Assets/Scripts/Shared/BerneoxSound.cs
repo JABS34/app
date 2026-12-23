@@ -10,7 +10,8 @@ public enum Sfx
     RunnerVoice, CrawlerVoice, BloaterVoice, ArmedVoice, ScreamerVoice, Wake, Swell, Burst, Scream, LegLost, Grab,
     Heartbeat, Twig, Whisper,
     ReflexGood, ReflexWrong, ReflexLate, ReflexLevel, ReflexEnd,
-    CardFlip, CardPair, CardMiss, LevelWon, TimeUp, Tick
+    CardFlip, CardPair, CardMiss, LevelWon, TimeUp, Tick,
+    IntroDraw, IntroBolt, Whoosh, Owl, Wings, Creak, Limb
 }
 
 /// <summary>

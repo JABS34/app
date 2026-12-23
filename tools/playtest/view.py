@@ -402,7 +402,7 @@ class Stage:
                 rig.animation_data.action = clip
                 length = clip.frame_end - clip.frame_start
                 at = info["time"] * characters.FPS
-                once = info["clip"] not in (None, "Idle", "Walk", "Run", "Crawl", "CrawlIdle", "Lie") if info["model"] in characters.CHARACTERS else False
+                once = info["clip"] not in (None, "Idle", "Walk", "Run", "Crawl", "CrawlIdle", "Lie") if info["model"] in characters.CHARACTERS else info["clip"] == "Dive"
                 pose_at(rig, clip, clip.frame_start + (min(at, length) if once else at % length))
                 if info.get("legless"):
                     rig.pose.bones["ShinR"].scale = (.001,) * 3

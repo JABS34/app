@@ -15,7 +15,7 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
     private const float SimpleTreeHeight = 0.18f;
     private const float HiddenTreeHeight = 0.055f;
 
-    public override uint GetVersion() => 4;
+    public override uint GetVersion() => 5;
 
     private bool IsRigged
     {
@@ -90,13 +90,15 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         }
         if (!assetPath.StartsWith(Root)) return;
         TextureImporter importer = (TextureImporter)assetImporter;
-        bool icon = assetPath.StartsWith(Root + "Icons/");
+        bool logo = assetPath.StartsWith(Root + "Logo/"), icon = logo || assetPath.StartsWith(Root + "Icons/");
         importer.wrapMode = (assetPath.Contains("ForestFloor") || assetPath.Contains("Ground_Grain")) ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
         // The grain holds amounts and not colours, so it must arrive as it was painted.
         if (assetPath.EndsWith("_Grain.png")) importer.sRGBTexture = false;
         if (assetPath.EndsWith("_Normal.png")) importer.textureType = TextureImporterType.NormalMap;
-        importer.mipmapEnabled = true;
-        importer.maxTextureSize = icon ? 256 : assetPath.Contains("Props_") ? 2048 : 1024;
+        // The logo is drawn at about its own size, so smaller copies of it would only take memory.
+        importer.mipmapEnabled = !logo;
+        if (logo) importer.npotScale = TextureImporterNPOTScale.None;
+        importer.maxTextureSize = icon && !logo ? 256 : assetPath.Contains("Props_") ? 2048 : 1024;
         if (icon)
         {
             importer.textureType = TextureImporterType.Sprite;

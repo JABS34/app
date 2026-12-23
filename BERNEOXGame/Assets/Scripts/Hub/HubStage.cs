@@ -56,8 +56,14 @@ public sealed class HubStage : MonoBehaviour
     public float ClearBottom { get; set; } = -0.3f;
     /// <summary>Behind a page that covers it all there is nothing to draw, and the battery notices.</summary>
     public bool IsHidden { set => view.cullingMask = value ? 0 : ~0; }
-    /// <summary>From 0 to 1, how far the camera has entered the chosen game.</summary>
-    public float Approach { get; set; }
+    /// <summary>From 0 to 1, how far the way into the chosen game has gone. Null while nobody is entering.</summary>
+    public float? Entry { get; set; }
+    /// <summary>How the chosen corner takes the player into its game.</summary>
+    public float EntrySeconds => current.EntrySeconds;
+    public Color EntryColor => current.EntryColor;
+    public SceneCurtain.Opening EntryOpening => current.EntryOpening;
+    public float EntryCover => current.Cover(Entry ?? 0f);
+    public void BeginEntry() => current.Begin(this);
 
     public void Build()
     {
@@ -150,7 +156,7 @@ public sealed class HubStage : MonoBehaviour
                 sparks.AddFirefly(current.Eye + Quaternion.Euler(0f, Random.Range(-22f, 22f), 0f) * way * Random.Range(4f, 13f) + Vector3.up * Random.Range(-1f, 1.4f));
             }
         }
-        current.Live(sparks, time, still, mood.Night * FireLevel);
+        if (Entry == null) current.Live(sparks, time, still, mood.Night * FireLevel);
         Refresh();
     }
 
@@ -178,7 +184,9 @@ public sealed class HubStage : MonoBehaviour
             float time = Time.unscaledTime * 0.22f;
             look *= Quaternion.Euler((Mathf.PerlinNoise(time, 0.4f) - 0.5f) * 1.6f, (Mathf.PerlinNoise(0.8f, time) - 0.5f) * 2.4f, 0f);
         }
-        view.transform.SetPositionAndRotation(eye + way * (Approach * 0.45f), look);
+        Vector3 position = eye;
+        if (Entry != null) current.Enter(Entry.Value, this, ref position, ref look);
+        view.transform.SetPositionAndRotation(position, look);
     }
 
     private void OnDestroy()
@@ -370,6 +378,21 @@ public sealed class HubStage : MonoBehaviour
         /// <summary>Called every frame while it is the chosen one.</summary>
         public virtual void Live(SurvivalParticles sparks, float time, bool still, float night) { }
         public virtual void Leave() { }
+
+        // ---- The way into its game
+
+        public virtual float EntrySeconds => 1.2f;
+        /// <summary>The colour in which the clearing ends and the game begins.</summary>
+        public virtual Color EntryColor => BerneoxPalette.Night;
+        public virtual SceneCurtain.Opening EntryOpening => SceneCurtain.Opening.Fade;
+        /// <summary>How much of that colour covers the screen at a moment of the way.</summary>
+        public virtual float Cover(float t) => Mathf.InverseLerp(0.84f, 0.97f, t);
+        public virtual void Begin(HubStage stage) { }
+        /// <summary>Moves the camera, which starts from its seat, and whatever comes to meet it.</summary>
+        public abstract void Enter(float t, HubStage stage, ref Vector3 position, ref Quaternion look);
+
+        /// <summary>From one moment of the way to another, slow at both ends.</summary>
+        protected static float Part(float t, float from, float to) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, t));
     }
 
     /// <summary>Zombie Survival: somebody keeps watch by the fire, and the forest looks back.</summary>
@@ -383,10 +406,13 @@ public sealed class HubStage : MonoBehaviour
         protected override Vector3 Seat => new Vector3(0.35f, 1.75f, 13.4f);
         protected override Vector3 Middle => new Vector3(0.1f, 0.42f, 3f);
 
+        private Transform hunter;
+        private bool screamed;
+
         protected override void Furnish()
         {
             Stand(Root, "Survivor", new Vector3(1.05f, 0f, 7.5f), 176f, 1f, 0f);
-            Stand(Root, "Zombie_Walker", new Vector3(-1.15f, 0f, 3.4f), 6f, 1f, 0.4f);
+            hunter = Stand(Root, "Zombie_Walker", new Vector3(-1.15f, 0f, 3.4f), 6f, 1f, 0.4f);
             Stand(Root, "Zombie_Bloater", new Vector3(0.95f, 0f, 1.6f), -8f, 1f, 1.1f);
             Stand(Root, "Zombie_Screamer", new Vector3(-2.5f, 0f, 0.8f), 16f, 1f, 0.7f);
             Stand(Root, "Zombie_Colossus", new Vector3(-0.35f, 0f, -2.4f), 0f, 1.15f, 0f);
@@ -405,6 +431,46 @@ public sealed class HubStage : MonoBehaviour
                 sparks.Eye(watchers[i] - side, 0.07f, BerneoxPalette.Hex(0xFFA23A), open);
                 sparks.Eye(watchers[i] + side, 0.07f, BerneoxPalette.Hex(0xFFA23A), open);
             }
+        }
+
+        public override float EntrySeconds => 1.5f;
+        // Whoever falls into the forest opens their eyes there.
+        public override SceneCurtain.Opening EntryOpening => SceneCurtain.Opening.Eyes;
+        public override float Cover(float t) => t >= 0.95f ? 1f : 0f;
+
+        public override void Begin(HubStage stage)
+        {
+            BerneoxSound.Play(Sfx.Whoosh, 0.7f);
+            BerneoxSound.Play(Sfx.Heartbeat, 0.8f, 0f);
+            screamed = false;
+        }
+
+        /// <summary>A gust puts the fire out, and one of them was much closer than it seemed.</summary>
+        public override void Enter(float t, HubStage stage, ref Vector3 position, ref Quaternion look)
+        {
+            stage.FireLevel = 1f - Part(t, 0.02f, 0.3f) + 0.5f * Part(t, 0.55f, 0.62f);
+            Live(stage.sparks, Time.time, false, 1f);
+            position += Root.TransformDirection(new Vector3(0f, 0f, 0.5f * Part(t, 0f, 0.6f)));
+            if (hunter == null) return;
+            if (t >= 0.5f && !screamed)
+            {
+                screamed = true;
+                BerneoxSound.Play(Sfx.RunnerVoice, 1f);
+                Animation player = hunter.GetComponentInChildren<Animation>();
+                if (player != null && player["Attack2"] != null) player.CrossFade("Attack2", 0.08f);
+            }
+            // While it is dark it changes its place; then it is upon us.
+            float rush = Mathf.InverseLerp(0.56f, 0.95f, t);
+            Vector3 lens = Root.InverseTransformPoint(position);
+            hunter.gameObject.SetActive(t < 0.32f || t > 0.5f);
+            if (t <= 0.5f) return;
+            hunter.localPosition = Vector3.Lerp(new Vector3(lens.x - 0.5f, 0f, lens.z - 5.2f), new Vector3(lens.x, 0.1f, lens.z - 0.62f), Mathf.Pow(rush, 1.5f));
+            hunter.localRotation = Quaternion.LookRotation(new Vector3(lens.x, 0f, lens.z) - new Vector3(hunter.localPosition.x, 0f, hunter.localPosition.z));
+            Vector3 face = Root.TransformPoint(hunter.localPosition + Vector3.up * 1.56f);
+            // From behind, the fire only draws its outline; its eyes do the rest.
+            foreach (float side in new[] { -0.045f, 0.045f }) stage.sparks.Eye(face + Root.right * side + Root.forward * 0.16f, 0.05f, BerneoxPalette.Hex(0xFFA23A), 1f);
+            Quaternion fright = Quaternion.LookRotation(face - position);
+            look = Quaternion.Slerp(look, fright, Part(t, 0.5f, 0.7f)) * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 90f) * 2.5f * rush);
         }
     }
 
@@ -458,6 +524,35 @@ public sealed class HubStage : MonoBehaviour
             }
             sparks.Eye(Root.TransformPoint(Spot(chosen)), 0.16f, BerneoxPalette.Lantern, Mathf.Max(0.3f, night));
         }
+
+        private const int Blinks = 9;
+        private int blink;
+
+        public override float EntrySeconds => 1.25f;
+        public override Color EntryColor => BerneoxPalette.Hex(0xFFE2A8);
+        public override float Cover(float t) => Mathf.Pow(Mathf.InverseLerp(0.72f, 0.97f, t), 1.6f);
+        public override void Begin(HubStage stage) => blink = -1;
+
+        /// <summary>The lanterns blink faster and faster, all light up at once, and the last one is a flash.</summary>
+        public override void Enter(float t, HubStage stage, ref Vector3 position, ref Quaternion look)
+        {
+            // Each blink is shorter than the one before.
+            int now = Mathf.FloorToInt(Blinks * Mathf.Pow(Mathf.InverseLerp(0f, 0.6f, t), 1.5f));
+            if (now != blink)
+            {
+                blink = now;
+                if (now < Blinks) Choose(now * 2 % lit.Length);
+                else for (int i = 0; i < lit.Length; i++) if (lit[i] != null) { lit[i].SetActive(true); if (dark[i] != null) dark[i].SetActive(false); }
+                BerneoxSound.Play(now < Blinks ? Sfx.Tick : Sfx.Whoosh, 0.7f, 0f);
+            }
+            float rush = Mathf.InverseLerp(0.5f, 1f, t);
+            glow.intensity = 3f + 14f * rush;
+            if (blink >= Blinks) for (int i = 0; i < lit.Length; i++) stage.sparks.Eye(Root.TransformPoint(Spot(i)), 0.2f + 0.7f * rush, BerneoxPalette.Lantern, 1f);
+            else stage.sparks.Eye(Root.TransformPoint(Spot(chosen)), 0.2f, BerneoxPalette.Lantern, 1f);
+            Vector3 middle = Root.TransformPoint(Spot(2));
+            position = Vector3.Lerp(position, Vector3.Lerp(position, middle, 0.94f), rush * rush * rush);
+            look = Quaternion.Slerp(look, Quaternion.LookRotation(middle - position), Part(t, 0.4f, 0.8f));
+        }
     }
 
     /// <summary>Memory: stones that show their sign two at a time.</summary>
@@ -495,6 +590,46 @@ public sealed class HubStage : MonoBehaviour
         }
 
         public override void Leave() => start = -1f;
+
+        private const int Flying = 4;
+        private Vector3 seat;
+        private bool loose;
+
+        public override float EntrySeconds => 1.35f;
+        public override Color EntryColor => BerneoxPalette.Hex(0x2E3140);
+        public override SceneCurtain.Opening EntryOpening => SceneCurtain.Opening.Card;
+        public override float Cover(float t) => Mathf.InverseLerp(0.9f, 0.98f, t);
+
+        public override void Begin(HubStage stage)
+        {
+            loose = false;
+            if (stones[Flying] != null) seat = stones[Flying].localPosition;
+            BerneoxSound.Play(Sfx.CardFlip, 0.7f);
+        }
+
+        /// <summary>Every stone turns in a wave, and the one in the middle comes off, turning, until it covers everything.</summary>
+        public override void Enter(float t, HubStage stage, ref Vector3 position, ref Quaternion look)
+        {
+            for (int i = 0; i < stones.Length; i++)
+            {
+                if (stones[i] == null || i == Flying) continue;
+                float wave = Part(t, 0.04f + Order[i] % 3 * 0.09f + Order[i] / 3 * 0.05f, 0.34f + Order[i] % 3 * 0.09f + Order[i] / 3 * 0.05f);
+                stones[i].localRotation = Quaternion.Euler(0f, 540f * wave, 0f);
+            }
+            Transform chosen = stones[Flying];
+            if (chosen == null) return;
+            float fly = Mathf.InverseLerp(0.36f, 0.96f, t), close = fly * fly;
+            if (fly > 0f && !loose)
+            {
+                loose = true;
+                BerneoxSound.Play(Sfx.Whoosh, 0.8f);
+            }
+            Vector3 lens = Root.InverseTransformPoint(position);
+            chosen.localPosition = Vector3.Lerp(seat, lens - new Vector3(0f, 0.02f, 0.3f), close) + Vector3.up * (0.5f * Mathf.Sin(fly * Mathf.PI) * (1f - close));
+            // It always arrives showing its back, like a card before the game.
+            chosen.localRotation = Quaternion.Euler(0f, 180f + 720f * Mathf.SmoothStep(0f, 1f, fly), 10f * Mathf.Sin(fly * Mathf.PI));
+            look = Quaternion.Slerp(look, Quaternion.LookRotation(chosen.position - position), Part(t, 0.4f, 0.8f));
+        }
     }
 
     /// <summary>Trivia: an owl that has read all of its books.</summary>
@@ -512,7 +647,7 @@ public sealed class HubStage : MonoBehaviour
         {
             Place(Root, "Tree_Stump", Vector3.zero, 30f, 1.7f);
             Place(Root, "Hub_Books", new Vector3(0f, 0.55f, 0f), 0f, 0.92f);
-            owl = Stand(Root, "Animal_Owl", new Vector3(0f, 1.32f, 0f), 0f, 2.1f, 0f);
+            owl = Stand(Root, "Animal_Owl", new Vector3(0f, Perch, 0f), 0f, Size, 0f);
             Place(Root, "Prop_Signpost", new Vector3(-1.5f, 0f, -1.4f), 200f, 0.95f);
             candle = Glow(new Vector3(-0.75f, 1.2f, 0.6f), BerneoxPalette.Lantern, 5f);
         }
@@ -522,6 +657,56 @@ public sealed class HubStage : MonoBehaviour
             candle.intensity = (1.7f + (still ? 0f : 0.5f * Mathf.PerlinNoise(time * 4f, 0.2f))) * Mathf.Lerp(0.2f, 1f, night);
             // It looks at one side and the other, as if waiting for an answer.
             if (owl != null && !still) owl.localRotation = Quaternion.Euler(0f, 16f * Mathf.Clamp(Mathf.Sin(time * 0.8f) * 3f, -1f, 1f), 0f);
+        }
+
+        private const float Perch = 1.32f, Size = 2.1f;
+        private int act;
+
+        public override float EntrySeconds => 1.75f;
+        public override Color EntryColor => Color.black;
+        public override SceneCurtain.Opening EntryOpening => SceneCurtain.Opening.Eyes;
+        public override float Cover(float t) => t >= 0.94f ? 1f : 0f;
+
+        public override void Begin(HubStage stage)
+        {
+            act = 0;
+            BerneoxSound.Play(Sfx.Owl, 0.9f);
+        }
+
+        /// <summary>It looks at us, opens its wings and comes straight to peck the screen.</summary>
+        public override void Enter(float t, HubStage stage, ref Vector3 position, ref Quaternion look)
+        {
+            position += Root.TransformDirection(new Vector3(0f, 0f, -0.9f * Part(t, 0f, 0.4f)));
+            if (owl == null) return;
+            Animation player = owl.GetComponentInChildren<Animation>();
+            Vector3 lens = Root.InverseTransformPoint(position), perch = new Vector3(0f, Perch, 0f);
+            if (act == 0 && t >= 0.42f)
+            {
+                act = 1;
+                BerneoxSound.Play(Sfx.Wings, 1f);
+                if (player != null && player["Dive"] != null)
+                {
+                    player["Dive"].wrapMode = WrapMode.ClampForever;
+                    player.CrossFade("Dive", 0.1f);
+                }
+            }
+            if (act == 1 && t >= 0.94f)
+            {
+                act = 2;
+                BerneoxSound.Play(Sfx.WoodHit, 1f, 0f);
+            }
+            // First it stops moving its head: it has seen us.
+            Quaternion facing = Quaternion.LookRotation(new Vector3(lens.x, 0f, lens.z));
+            owl.localRotation = Quaternion.Slerp(owl.localRotation, facing, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+            float crouch = Part(t, 0.3f, 0.4f) * (1f - Part(t, 0.4f, 0.46f)), fly = Mathf.InverseLerp(0.44f, 0.95f, t), near = fly * fly;
+            owl.localScale = new Vector3(1f + 0.12f * crouch, 1f - 0.2f * crouch, 1f + 0.12f * crouch) * Size;
+            // The beak is what arrives: a little under the lens and in front of it.
+            Vector3 end = lens + new Vector3(0f, -0.74f, -0.42f);
+            owl.localPosition = Vector3.Lerp(perch, end, near) + Vector3.up * (0.75f * Mathf.Sin(fly * Mathf.PI) * (1f - near));
+            Vector3 head = Root.TransformPoint(owl.localPosition + Vector3.up * 0.7f);
+            if (t < 0.46f)
+                foreach (float side in new[] { -0.1f, 0.1f }) stage.sparks.Eye(Root.TransformPoint(owl.localPosition + new Vector3(side, 0.7f, 0.24f)), 0.1f, BerneoxPalette.Lantern, Part(t, 0.12f, 0.3f));
+            look = Quaternion.Slerp(look, Quaternion.LookRotation(head - position), Part(t, 0.1f, 0.6f)) * Quaternion.Euler(-4f * near, 0f, Mathf.Sin(t * 60f) * 1.5f * near);
         }
     }
 
@@ -546,6 +731,37 @@ public sealed class HubStage : MonoBehaviour
             float sway = still ? 0f : Mathf.Sin(time * 1.1f), level = Mathf.Lerp(0.3f, 1f, night);
             warm.intensity = (2.4f + sway) * level;
             cold.intensity = (2.4f - sway) * level;
+        }
+
+        private bool warmDoor;
+
+        public override float EntrySeconds => 1.45f;
+        public override Color EntryColor => warmDoor ? BerneoxPalette.Hex(0xFFD08A) : BerneoxPalette.Hex(0xA6F7E2);
+        public override SceneCurtain.Opening EntryOpening => SceneCurtain.Opening.Doors;
+        public override float Cover(float t) => Mathf.InverseLerp(0.74f, 0.96f, t);
+
+        /// <summary>Nobody asks which one: the first choice of the game is not made by the player.</summary>
+        public override void Begin(HubStage stage)
+        {
+            warmDoor = Random.value < 0.5f;
+            BerneoxSound.Play(Sfx.Creak, 0.8f);
+        }
+
+        /// <summary>One of the doors shines, and the camera walks up its steps and through it.</summary>
+        public override void Enter(float t, HubStage stage, ref Vector3 position, ref Quaternion look)
+        {
+            float side = warmDoor ? 1f : -1f, pull = Part(t, 0.05f, 0.5f), through = Mathf.InverseLerp(0.4f, 1f, t);
+            warm.intensity = warmDoor ? 2.4f + 5f * pull : 2.4f * (1f - pull);
+            cold.intensity = warmDoor ? 2.4f * (1f - pull) : 2.4f + 5f * pull;
+            Vector3 way = Quaternion.Euler(0f, -10f * side, 0f) * Vector3.forward, door = new Vector3(0.88f * side, 1.35f, 0f);
+            Vector3 start = Root.InverseTransformPoint(position), front = door + way * 2.4f;
+            // A bend first, to stand in front of the opening, and then straight in.
+            Vector3 at = Vector3.Lerp(Vector3.Lerp(start, front, pull), door + way * 0.12f, through * through);
+            position = Root.TransformPoint(at + Vector3.up * (Mathf.Sin(t * 22f) * 0.03f * (1f - through)));
+            Vector3 goal = Root.TransformPoint(door - way * 0.4f);
+            look = Quaternion.Slerp(look, Quaternion.LookRotation(goal - position), Part(t, 0f, 0.45f));
+            for (int i = 0; i < 2; i++)
+                stage.sparks.AddFirefly(Root.TransformPoint(door + way * 0.3f + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-0.9f, 0.8f), 0f)));
         }
     }
 }

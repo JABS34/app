@@ -40,8 +40,8 @@ namespace UnityEngine
             if (!at.gameObject.selfActive) return;
             Rect r = at.InParent;
             StringBuilder style = new StringBuilder($"left:{F(r.x)}px;bottom:{F(r.y)}px;width:{F(Math.Max(0f, r.width))}px;height:{F(Math.Max(0f, r.height))}px;");
-            float turn = at.localRotation.eulerAngles.z, scale = at.localScale.x;
-            if (Math.Abs(turn) > 0.01f || Math.Abs(scale - 1f) > 0.001f) style.Append($"transform-origin:{F(at.pivot.x * 100f)}% {F(100f - at.pivot.y * 100f)}%;transform:rotate({F(-turn)}deg) scale({F(scale)});");
+            float turn = at.localRotation.eulerAngles.z, scale = at.localScale.x, tall = at.localScale.y;
+            if (Math.Abs(turn) > 0.01f || Math.Abs(scale - 1f) > 0.001f || Math.Abs(tall - 1f) > 0.001f) style.Append($"transform-origin:{F(at.pivot.x * 100f)}% {F(100f - at.pivot.y * 100f)}%;transform:rotate({F(-turn)}deg) scale({F(scale)},{F(tall)});");
             if (at.TryGetComponent(out CanvasGroup group)) style.Append($"opacity:{F(group.alpha)};");
             if (at.TryGetComponent(out RectMask2D _)) style.Append("overflow:hidden;");
             // The only mask of the game is a circle.
@@ -60,7 +60,7 @@ namespace UnityEngine
                 if (graphic is Image image) Picture(style, image, tint, folder);
                 else if (graphic is RawImage raw) style.Append($"background:url({Save((Texture2D)raw.texture, folder)}) center/100% 100% no-repeat;");
                 else if (graphic is Text text) { kind = " class=t"; content = Words(style, text, tint); }
-                else content = Shape(graphic, at.rect, tint);
+                else content = graphic.mainTexture is Texture2D picture ? picture.path != null ? Window(graphic, at.rect, picture, tint) : Painted(graphic, at.rect, picture, folder) : Shape(graphic, at.rect, tint);
             }
             string touch = at.TryGetComponent(out Button button) && button.IsInteractable() ? " data-touch=1" : string.Empty;
             html.Append($"<div{kind}{touch} title=\"{Escape(at.name)}\" style=\"{style}\">{content}");
@@ -113,6 +113,64 @@ namespace UnityEngine
             return svg.Append("\"/></svg>").ToString();
         }
 
+        /// <summary>A mesh that uncovers part of a picture: the picture, cut by its triangles.</summary>
+        private static string Window(Graphic graphic, Rect area, Texture2D picture, Color tint)
+        {
+            VertexHelper mesh = graphic.Draw();
+            if (mesh.Indices.Count == 0) return string.Empty;
+            string id = "cut" + ++pictures;
+            StringBuilder path = new StringBuilder();
+            for (int i = 0; i < mesh.Indices.Count; i += 3)
+                for (int k = 0; k < 3; k++) { Vector3 p = mesh.Verts[mesh.Indices[i + k]].position; path.Append(k == 0 ? "M" : "L").Append(F(p.x)).Append(' ').Append(F(-p.y)).Append(k == 2 ? "Z" : ""); }
+            string box = $"{F(area.xMin)} {F(-area.yMax)} {F(area.width)} {F(area.height)}";
+            return $"<svg width=100% height=100% viewBox=\"{box}\" style=\"position:absolute;overflow:visible;opacity:{F(tint.a)}\"><mask id={id} maskUnits=userSpaceOnUse x=-3000 y=-3000 width=6000 height=6000><path fill=#fff stroke=#fff stroke-width=1.5 d=\"{path}\"/></mask><image mask=\"url(#{id})\" href=\"{new Uri(picture.path).AbsoluteUri}\" x={F(area.xMin)} y={F(-area.yMax)} width={F(area.width)} height={F(area.height)} preserveAspectRatio=none /></svg>";
+        }
+
+        private static int pictures;
+
+        /// <summary>A mesh with the colours of its corners over a picture made by the game, painted triangle by triangle.</summary>
+        private static string Painted(Graphic graphic, Rect area, Texture2D texture, string folder)
+        {
+            VertexHelper mesh = graphic.Draw();
+            if (mesh.Indices.Count == 0) return string.Empty;
+            const float detail = 0.5f;
+            // What is far outside of the screen is not worth painting.
+            float left = Math.Max(mesh.Verts.Min(v => v.position.x), area.center.x - 1500f), right = Math.Min(mesh.Verts.Max(v => v.position.x), area.center.x + 1500f);
+            float low = Math.Max(mesh.Verts.Min(v => v.position.y), area.center.y - 1800f), high = Math.Min(mesh.Verts.Max(v => v.position.y), area.center.y + 1800f);
+            int w = (int)((right - left) * detail) + 2, h = (int)((high - low) * detail) + 2;
+            if (w < 3 || h < 3) return string.Empty;
+            float[] paint = new float[w * h * 4];
+            for (int i = 0; i < mesh.Indices.Count; i += 3)
+            {
+                UIVertex a = mesh.Verts[mesh.Indices[i]], b = mesh.Verts[mesh.Indices[i + 1]], c = mesh.Verts[mesh.Indices[i + 2]];
+                float ax = (a.position.x - left) * detail, ay = (a.position.y - low) * detail, bx = (b.position.x - left) * detail, by = (b.position.y - low) * detail, cx = (c.position.x - left) * detail, cy = (c.position.y - low) * detail;
+                float twice = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+                if (Math.Abs(twice) < 1e-5f) continue;
+                for (int y = Math.Max(0, (int)Math.Min(ay, Math.Min(by, cy))); y <= Math.Min(h - 1, (int)Math.Max(ay, Math.Max(by, cy))); y++)
+                for (int x = Math.Max(0, (int)Math.Min(ax, Math.Min(bx, cx))); x <= Math.Min(w - 1, (int)Math.Max(ax, Math.Max(bx, cx))); x++)
+                {
+                    float px = x + 0.5f, py = y + 0.5f, v = ((px - ax) * (cy - ay) - (cx - ax) * (py - ay)) / twice, u = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / twice, t = 1f - u - v;
+                    // Half open, so that a shared side is painted once.
+                    if (v < 0f || u <= 0f || t <= 0f) continue;
+                    Color light = texture.GetPixelBilinear(a.uv0.x * t + b.uv0.x * v + c.uv0.x * u, a.uv0.y * t + b.uv0.y * v + c.uv0.y * u);
+                    Color ca = a.color, cb = b.color, cc = c.color;
+                    float alpha = light.a * (ca.a * t + cb.a * v + cc.a * u);
+                    int at = ((h - 1 - y) * w + x) * 4;
+                    float under = paint[at + 3] * (1f - alpha), whole = alpha + under;
+                    if (whole <= 0f) continue;
+                    paint[at] = ((ca.r * t + cb.r * v + cc.r * u) * light.r * alpha + paint[at] * under) / whole;
+                    paint[at + 1] = ((ca.g * t + cb.g * v + cc.g * u) * light.g * alpha + paint[at + 1] * under) / whole;
+                    paint[at + 2] = ((ca.b * t + cb.b * v + cc.b * u) * light.b * alpha + paint[at + 2] * under) / whole;
+                    paint[at + 3] = whole;
+                }
+            }
+            byte[] raw = new byte[(w * 4 + 1) * h];
+            for (int y = 0, i = 0, k = 0; y < h; y++) { raw[i++] = 0; for (int x = 0; x < w * 4; x++) raw[i++] = (byte)(Mathf.Clamp01(paint[k++]) * 255f + 0.5f); }
+            string file = "mesh_" + ++pictures + ".png";
+            WritePng(Path.Combine(folder, file), w, h, raw);
+            return $"<img src={file} style=\"position:absolute;left:{F(left - area.xMin)}px;bottom:{F(low - area.yMin)}px;width:{F(w / detail)}px;height:{F(h / detail)}px\">";
+        }
+
         private static string Save(Texture2D texture, string folder)
         {
             if (texture.path != null) return new Uri(texture.path).AbsoluteUri;
@@ -124,18 +182,23 @@ namespace UnityEngine
                 raw[i++] = 0;
                 for (int x = 0; x < texture.width; x++) { Color32 c = texture.pixels[(texture.height - 1 - y) * texture.width + x]; raw[i++] = c.r; raw[i++] = c.g; raw[i++] = c.b; raw[i++] = c.a; }
             }
-            using FileStream stream = File.Create(Path.Combine(folder, file));
+            WritePng(Path.Combine(folder, file), texture.width, texture.height, raw);
+            return Saved[texture] = file;
+        }
+        /// <param name="raw">Rows of four bytes for each pixel, with a zero before every row.</param>
+        private static void WritePng(string path, int width, int height, byte[] raw)
+        {
+            using FileStream stream = File.Create(path);
             stream.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
             byte[] header = new byte[13];
-            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header, texture.width);
-            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), texture.height);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header, width);
+            System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
             header[8] = 8; header[9] = 6;
             Chunk(stream, "IHDR", header);
             using MemoryStream packed = new MemoryStream();
             using (ZLibStream zip = new ZLibStream(packed, CompressionLevel.Fastest, true)) zip.Write(raw);
             Chunk(stream, "IDAT", packed.ToArray());
             Chunk(stream, "IEND", new byte[0]);
-            return Saved[texture] = file;
         }
         private static void Chunk(Stream stream, string type, byte[] data)
         {

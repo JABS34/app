@@ -42,6 +42,14 @@ namespace UnityEngine
             : parentRaw is RectTransform ? InParent.size : sizeDelta;
         public Rect rect { get { Vector2 s = Size; return new Rect(-s.x * pivot.x, -s.y * pivot.y, s.x, s.y); } }
 
+        /// <summary>A place of the rectangle in pixels of the screen, as in a canvas that covers it.</summary>
+        public new Vector3 TransformPoint(Vector3 local)
+        {
+            Rect on = OnScreen;
+            Vector2 size = Size;
+            return new Vector3(on.x + (local.x + size.x * pivot.x) * on.width / Math.Max(1e-4f, size.x), on.y + (local.y + size.y * pivot.y) * on.height / Math.Max(1e-4f, size.y), 0f);
+        }
+
         internal float CanvasFactor { get { for (Transform t = this; t is object; t = t.parentRaw) if (t.TryGetComponent(out UI.CanvasScaler s)) return s.Factor; return 1f; } }
         /// <summary>Rectangle on the screen in pixels; rotation is ignored because nothing touchable rotates.</summary>
         internal Rect OnScreen
@@ -52,9 +60,9 @@ namespace UnityEngine
                 Rect o = outer.OnScreen, r = InParent;
                 float f = o.width / Math.Max(1e-4f, outer.Size.x);
                 Rect flat = new Rect(o.x + r.x * f, o.y + r.y * f, r.width * f, r.height * f);
-                float s = localScale.x;
+                float s = localScale.x, tall = localScale.y;
                 Vector2 hub = new Vector2(flat.x + flat.width * pivot.x, flat.y + flat.height * pivot.y);
-                return new Rect(hub.x - flat.width * s * pivot.x, hub.y - flat.height * s * pivot.y, flat.width * s, flat.height * s);
+                return new Rect(hub.x - flat.width * s * pivot.x, hub.y - flat.height * tall * pivot.y, flat.width * s, flat.height * tall);
             }
         }
     }
@@ -77,7 +85,7 @@ namespace UnityEngine
         public bool interactable { get; set; } = true;
         public bool blocksRaycasts { get; set; } = true;
     }
-    public struct UIVertex { public Vector3 position; public Color32 color; public static UIVertex simpleVert => new UIVertex { color = Color.white }; }
+    public struct UIVertex { public Vector3 position; public Color32 color; public Vector4 uv0; public static UIVertex simpleVert => new UIVertex { color = Color.white }; }
 }
 
 namespace UnityEngine.Events
@@ -170,6 +178,7 @@ namespace UnityEngine.UI
         public virtual Color color { get; set; } = Color.white;
         public virtual bool raycastTarget { get; set; } = true;
         public RectTransform rectTransform => (RectTransform)transform;
+        public virtual Texture mainTexture => null;
         public virtual void SetVerticesDirty() { }
         protected virtual void OnPopulateMesh(VertexHelper mesh) { }
         internal VertexHelper Draw() { VertexHelper mesh = new VertexHelper(); OnPopulateMesh(mesh); return mesh; }
