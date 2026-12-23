@@ -37,3 +37,6 @@ Desktop.ini
 /UnityProject/
 /GameProject/
 /BERNEOXGame/.dotnet-cli-home/
+
+# Working copies of the agents, not part of the project
+/.claude/worktrees/
