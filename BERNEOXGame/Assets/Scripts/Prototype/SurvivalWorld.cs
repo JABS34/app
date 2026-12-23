@@ -35,6 +35,7 @@ public sealed class SurvivalWorld : MonoBehaviour
     };
 
     private ForestPlan plan;
+    private PlaceBook book;
     private SceneryView view;
     private float nextWarning;
     private float nextWay;
@@ -42,8 +43,8 @@ public sealed class SurvivalWorld : MonoBehaviour
     public static SurvivalWorld Current { get; private set; }
 
     public WayMap Ways { get; private set; }
-    /// <summary>Trails, shade and leaves seen from above. It paints the ground and the small map.</summary>
-    public Texture2D Map { get; private set; }
+    /// <summary>A new drawing of the forest from above, which belongs to whoever asks for it.</summary>
+    public Texture2D DrawChart() => ForestChart.Draw(plan, book);
     public ForestPlaces Places { get; private set; }
 
     public static bool IsInside(Vector3 point) => ForestPlan.IsInside(point.x, point.z);
@@ -63,11 +64,10 @@ public sealed class SurvivalWorld : MonoBehaviour
         Current = this;
         plan = new ForestPlan();
         Ways = new WayMap(ForestPlan.Border);
-        PlaceBook book = PlaceBook.Load();
+        book = PlaceBook.Load();
         if (GameObject.Find("Ground_Prototype") is GameObject floor && floor.TryGetComponent(out MeshRenderer old)) old.enabled = false;
         BuildBorder();
-        ForestGround.Build(transform, plan, book, out Texture2D map);
-        Map = map;
+        ForestGround.Build(transform, plan, book);
         ForestVegetation.Build(transform, plan);
         view = gameObject.AddComponent<SceneryView>();
         Transform nodes = new GameObject("Resources").transform;

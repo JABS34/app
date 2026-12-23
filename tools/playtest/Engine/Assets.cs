@@ -302,11 +302,11 @@ namespace UnityEngine
     }
     public class Sprite : Object
     {
-        internal Texture2D texture;
-        internal float border;
+        public Vector4 border { get; private set; }
+        public Texture2D texture { get; private set; }
         public static Sprite Create(Texture2D texture, Rect rect, Vector2 pivot) => new Sprite { texture = texture, name = texture.name };
         public static Sprite Create(Texture2D texture, Rect rect, Vector2 pivot, float pixelsPerUnit, uint extrude, SpriteMeshType type, Vector4 border) =>
-            new Sprite { texture = texture, name = texture.name, border = border.x };
+            new Sprite { texture = texture, name = texture.name, border = border };
     }
     public class Font : Object { internal string path; }
 
@@ -324,7 +324,9 @@ namespace UnityEngine
             if (typeof(T) == typeof(Sprite) || typeof(T) == typeof(Texture2D))
             {
                 if (!File.Exists(file + ".png")) return null;
-                Texture2D texture = new Texture2D(128, 128) { path = file + ".png", name = Path.GetFileName(path) };
+                byte[] head = new byte[24];
+                using (FileStream picture = File.OpenRead(file + ".png")) picture.ReadExactly(head);
+                Texture2D texture = new Texture2D(head[18] << 8 | head[19], head[22] << 8 | head[23]) { path = file + ".png", name = Path.GetFileName(path) };
                 return typeof(T) == typeof(Texture2D) ? (T)(Object)texture : (T)(Object)Sprite.Create(texture, new Rect(), Vector2.zero);
             }
             if (typeof(T) == typeof(TextAsset)) return File.Exists(file + ".json") ? (T)(Object)new TextAsset { name = Path.GetFileName(path), text = File.ReadAllText(file + ".json") } : null;

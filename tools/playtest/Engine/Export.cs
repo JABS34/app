@@ -73,10 +73,13 @@ namespace UnityEngine
             // Tinting a picture by blending ignores the alpha, so opacity carries it.
             if (tint.a <= 0f) return;
             if (image.sprite is null) { style.Append($"background-color:{Css(tint)};"); return; }
-            string file = Save(image.sprite.texture, folder);
-            if (image.type == Image.Type.Sliced && image.sprite.border > 0f)
+            // Drawings with their own light and shade are dyed before, as the graphics card does.
+            bool shaded = image.sprite.texture.path != null && image.sprite.texture.name.StartsWith("hud_");
+            string file = shaded ? Dyed(image.sprite.texture, tint, folder) : Save(image.sprite.texture, folder);
+            if (image.type == Image.Type.Sliced && image.sprite.border.x > 0f)
             {
-                float border = image.sprite.border;
+                float border = image.sprite.border.x;
+                if (shaded) { style.Append($"border-image:url({file}) {F(border)} fill / {F(border / image.pixelsPerUnitMultiplier)}px stretch;opacity:{F(tint.a)};"); return; }
                 style.Append($"background-color:{Css(tint)};-webkit-mask-box-image:url({file}) {F(border)} fill / {F(border / image.pixelsPerUnitMultiplier)}px stretch;");
                 return;
             }
@@ -86,6 +89,7 @@ namespace UnityEngine
                 if (image.fillMethod == Image.FillMethod.Radial360) mask += $",conic-gradient(#000 {F(image.fillAmount * 360f)}deg,transparent 0);-webkit-mask-composite:source-in;mask-composite:intersect";
                 else throw new NotSupportedException("Fill " + image.fillMethod);
             }
+            if (shaded) { style.Append($"background:url({file}) center/{size} no-repeat;opacity:{F(tint.a)};{(image.type == Image.Type.Filled ? $"-webkit-mask:{mask};" : string.Empty)}"); return; }
             style.Append($"background:url({file}) center/{size} no-repeat {Css(new Color(tint.r, tint.g, tint.b))};{(tint.a < 1f ? $"opacity:{F(tint.a)};" : string.Empty)}background-blend-mode:multiply;-webkit-mask:{mask};");
         }
 
@@ -184,6 +188,49 @@ namespace UnityEngine
             }
             WritePng(Path.Combine(folder, file), texture.width, texture.height, raw);
             return Saved[texture] = file;
+        }
+        /// <summary>A copy of a picture multiplied by a colour. The opacity stays out.</summary>
+        private static string Dyed(Texture2D texture, Color tint, string folder)
+        {
+            if (tint.r >= 1f && tint.g >= 1f && tint.b >= 1f) return new Uri(texture.path).AbsoluteUri;
+            Color32 dye = new Color(tint.r, tint.g, tint.b);
+            string file = $"dyed_{texture.name}_{dye.r:x2}{dye.g:x2}{dye.b:x2}.png";
+            if (File.Exists(Path.Combine(folder, file))) return file;
+            byte[] raw = ReadPng(texture.path, out int width, out int height);
+            for (int y = 0, i = 0; y < height; y++)
+            {
+                i++;
+                for (int x = 0; x < width; x++, i += 4) { raw[i] = (byte)(raw[i] * dye.r / 255); raw[i + 1] = (byte)(raw[i + 1] * dye.g / 255); raw[i + 2] = (byte)(raw[i + 2] * dye.b / 255); }
+            }
+            WritePng(Path.Combine(folder, file), width, height, raw);
+            return file;
+        }
+        /// <summary>Rows of four bytes for each pixel, with a zero before every row. Only for the drawings of art/icons.</summary>
+        private static byte[] ReadPng(string path, out int width, out int height)
+        {
+            byte[] all = File.ReadAllBytes(path);
+            int Number(int at) => all[at] << 24 | all[at + 1] << 16 | all[at + 2] << 8 | all[at + 3];
+            width = Number(16);
+            height = Number(20);
+            if (all[24] != 8 || all[25] != 6 || all[28] != 0) throw new NotSupportedException(path + " is not a plain PNG with alpha");
+            using MemoryStream packed = new MemoryStream();
+            for (int at = 8; at < all.Length; at += Number(at) + 12) if (all[at + 4] == 'I' && all[at + 5] == 'D') packed.Write(all, at + 8, Number(at));
+            packed.Position = 0;
+            int row = width * 4 + 1;
+            byte[] raw = new byte[row * height];
+            using (ZLibStream zip = new ZLibStream(packed, CompressionMode.Decompress)) zip.ReadExactly(raw);
+            for (int y = 0; y < height; y++)
+            {
+                int start = y * row, filter = raw[start];
+                for (int x = 1; x < row; x++)
+                {
+                    int left = x > 4 ? raw[start + x - 4] : 0, up = y > 0 ? raw[start + x - row] : 0, corner = x > 4 && y > 0 ? raw[start + x - row - 4] : 0;
+                    int guess = left + up - corner, a = Math.Abs(guess - left), b = Math.Abs(guess - up), c = Math.Abs(guess - corner);
+                    raw[start + x] += (byte)(filter == 1 ? left : filter == 2 ? up : filter == 3 ? (left + up) / 2 : filter == 4 ? a <= b && a <= c ? left : b <= c ? up : corner : 0);
+                }
+                raw[start] = 0;
+            }
+            return raw;
         }
         /// <param name="raw">Rows of four bytes for each pixel, with a zero before every row.</param>
         private static void WritePng(string path, int width, int height, byte[] raw)

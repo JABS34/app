@@ -10,7 +10,7 @@ using UnityEngine.Rendering;
 public static class ForestGround
 {
     public const int WaterLayer = 4;
-    private const int MapPixels = 256;
+    private const int MapPixels = 512;
     private const float MapSize = 160f;
     private const float Reach = 100f;
     // Lamps are chosen per object, so the floor is cut into pieces that each find their own.
@@ -27,14 +27,13 @@ public static class ForestGround
         return Mathf.Min(beyond * 0.32f, 8f) * wave;
     }
 
-    public static void Build(Transform parent, ForestPlan plan, PlaceBook book, out Texture2D map)
+    public static void Build(Transform parent, ForestPlan plan, PlaceBook book)
     {
-        map = PaintMap(plan, book);
         Material paint = BerneoxModels.GetMaterial("Ground");
         if (paint != null && paint.HasProperty("_MapTex"))
         {
             paint = new Material(paint);
-            paint.SetTexture("_MapTex", map);
+            paint.SetTexture("_MapTex", PaintMap(plan, book));
         }
         Transform floor = new GameObject("Forest floor").transform;
         floor.SetParent(parent, false);
@@ -140,11 +139,14 @@ public static class ForestGround
         var litter = new float[earth.Length];
         var shade = new float[earth.Length];
         var fresh = new float[earth.Length];
+        // Measured once every metre: at every pixel it would keep whoever waits for the forest waiting.
+        var trails = new SmoothField(MapSize, 160, ForestPlan.DistanceToTrail);
+        var thickness = new SmoothField(MapSize, 80, plan.Density);
         for (int row = 0, i = 0; row < MapPixels; row++)
             for (int column = 0; column < MapPixels; column++, i++)
             {
-                float x = ToMetres(column), z = ToMetres(row), density = plan.Density(x, z);
-                earth[i] = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.5f, 0.9f, ForestPlan.DistanceToTrail(x, z)));
+                float x = ToMetres(column), z = ToMetres(row), density = thickness.At(x, z);
+                earth[i] = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.5f, 0.9f, trails.At(x, z)));
                 litter[i] = Mathf.Clamp01((density - 0.45f) * 0.9f);
                 fresh[i] = Mathf.Clamp01(1.05f - density * 0.55f + 0.18f * Mathf.Sin(x * 0.31f) * Mathf.Sin(z * 0.27f));
             }
@@ -168,7 +170,7 @@ public static class ForestGround
         for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(ToByte(earth[i]), ToByte(litter[i]), ToByte(shade[i]), ToByte(fresh[i]));
         Texture2D map = new Texture2D(MapPixels, MapPixels, TextureFormat.RGBA32, true, true) { name = "Forest map", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
         map.SetPixels32(pixels);
-        map.Apply(true, false);
+        map.Apply(true, true);
         return map;
     }
 

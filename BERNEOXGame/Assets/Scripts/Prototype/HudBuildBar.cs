@@ -37,10 +37,10 @@ public sealed class HudBuildBar : IDisposable
         for (int i = 0; i < ShelterCatalog.All.Count; i++)
         {
             ShelterPieceDefinition piece = ShelterCatalog.All[i];
-            Image tile = BerneoxUi.CreatePanel(row, piece.Name, BerneoxPalette.Night, 16f);
+            Image tile = HudArt.CreatePlate(row, piece.Name, BerneoxPalette.Night, 24f);
             tile.rectTransform.Place(0f, 0f, i * step, 0f, width, 138f);
             BerneoxUi.CreateIcon(tile.transform, HudFormat.Icon(piece.Type), Color.white).rectTransform.Place(0.5f, 1f, 0f, -6f, 66f, 58f);
-            BerneoxUi.CreateText(tile.transform, "Name", piece.Name, 19, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.SemiBold)
+            BerneoxUi.CreateText(tile.transform, "Name", piece.Name, 18, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.SemiBold)
                 .rectTransform.Row(65f, 26f, 2f, 2f);
             CreateCosts(tile.transform, piece.Costs);
             ShelterPieceType type = piece.Type;
@@ -59,17 +59,19 @@ public sealed class HudBuildBar : IDisposable
         placeSurface = BerneoxUi.CreateDisc(area, "Place", "check", BerneoxPalette.Moss, BerneoxPalette.Night, 0.44f);
         placeSurface.rectTransform.Place(1f, 0f, -24f, 24f, 144f, 144f);
         placeIcon = placeSurface.transform.GetChild(0).GetComponent<Image>();
+        HudArt.Dress(placeSurface);
         placeIcon.rectTransform.anchorMin = new Vector2(0.3f, 0.42f);
         placeIcon.rectTransform.anchorMax = new Vector2(0.7f, 0.82f);
         placeLabel = BerneoxUi.CreateText(placeSurface.transform, "Label", "Colocar", 23, BerneoxPalette.Night, TextAnchor.MiddleCenter, UiWeight.SemiBold);
         placeLabel.rectTransform.Place(0.5f, 0f, 0f, 28f, 130f, 30f);
         BerneoxUi.MakeButton(placeSurface, PlaceOrDismantle);
 
-        Image rotate = BerneoxUi.CreateDisc(area, "Rotate", "rotate", BerneoxPalette.Night.WithAlpha(0.88f), BerneoxPalette.Mist);
+        Image rotate = BerneoxUi.CreateDisc(area, "Rotate", "rotate", BerneoxPalette.Hex(0x54412F).WithAlpha(0.94f), BerneoxPalette.Mist, 0.46f);
+        HudArt.Dress(rotate);
         rotate.rectTransform.Place(1f, 0f, -58f, 184f, 92f, 92f);
         BerneoxUi.MakeButton(rotate, session.Shelter.Rotate);
 
-        Image leave = BerneoxUi.CreatePanel(area, "Leave", BerneoxPalette.Selected, 20f);
+        Image leave = HudArt.CreatePlate(area, "Leave", BerneoxPalette.Hex(0x8A6A48));
         leave.rectTransform.Place(1f, 1f, -112f, -20f, 172f, 76f);
         BerneoxUi.CreateText(leave.transform, "Label", "Terminar", 24, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
         BerneoxUi.MakeButton(leave, close);

@@ -43,7 +43,9 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         buildBar = new HudBuildBar(safe, session, () => session.Shelter.End());
         backpack = new HudBackpack(safe, session, CloseOverlay);
         menus = new HudMenus(safe, session, CloseOverlay, Restart, ReturnToHub);
-        Button pause = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(safe, "Pause", "pause", BerneoxPalette.Night.WithAlpha(0.82f), BerneoxPalette.Mist), OpenPause);
+        Image pauseDisc = BerneoxUi.CreateDisc(safe, "Pause", "pause", BerneoxPalette.Hex(0x54412F).WithAlpha(0.94f), BerneoxPalette.Mist, 0.42f);
+        HudArt.Dress(pauseDisc);
+        Button pause = BerneoxUi.MakeButton(pauseDisc, OpenPause);
         ((RectTransform)pause.transform).Place(1f, 1f, -24f, -20f, 76f, 76f);
         pause.transform.SetSiblingIndex(0);
 

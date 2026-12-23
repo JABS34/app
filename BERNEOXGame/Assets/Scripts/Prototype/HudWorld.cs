@@ -10,9 +10,10 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class HudWorld : IDisposable
 {
-    private const float MapSize = 150f;
+    private const float MapSize = 158f;
+    // The frame around the window of the map, in the same units.
+    private const float MapFrame = 14f;
     private const float PixelsPerMetre = 2f;
-    private const int MapPixels = 128;
     private const int ZombieDots = 25;
     private const int NumberCount = 12;
     private const float NumberSeconds = 0.75f;
@@ -27,6 +28,7 @@ public sealed class HudWorld : IDisposable
     private readonly RectTransform ground;
     private readonly RectTransform camp;
     private readonly RectTransform survivor;
+    private readonly RectTransform north;
     private readonly RectTransform[] places = new RectTransform[ForestPlan.Landmarks.Length];
     private readonly Image[] placeIcons = new Image[ForestPlan.Landmarks.Length];
     private readonly RectTransform[] dots = new RectTransform[ZombieDots];
@@ -65,30 +67,39 @@ public sealed class HudWorld : IDisposable
         tag.gameObject.SetActive(false);
 
         // The map turns with the camera, so what is ahead is always up.
-        RectTransform map = BerneoxUi.CreateRect(area, "Map").Place(0f, 1f, 24f, -146f, MapSize, MapSize);
-        BerneoxUi.CreateImage(map, "Shadow", BerneoxUi.Circle, BerneoxPalette.Night.WithAlpha(0.9f)).rectTransform.Fill(-5f, -5f, -5f, -5f);
+        RectTransform map = BerneoxUi.CreateRect(area, "Map").Place(0f, 1f, 24f + MapFrame, -140f - MapFrame, MapSize, MapSize);
         Image window = BerneoxUi.CreateImage(map, "Window", BerneoxUi.Circle, Color.white);
         window.rectTransform.Fill();
         window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
         compass = BerneoxUi.CreateRect(window.transform, "Compass").Place(0.5f, 0.5f, 0f, 0f, 2f, 2f);
-        ground = BerneoxUi.CreateRect(compass, "Ground").Place(0.5f, 0.5f, 0f, 0f, 160f * PixelsPerMetre, 160f * PixelsPerMetre);
-        picture = DrawMap(world.Map);
+        ground = BerneoxUi.CreateRect(compass, "Ground").Place(0.5f, 0.5f, 0f, 0f, ForestChart.Size * PixelsPerMetre, ForestChart.Size * PixelsPerMetre);
+        picture = world.DrawChart();
         RawImage forest = ground.gameObject.AddComponent<RawImage>();
         forest.texture = picture;
         forest.raycastTarget = false;
         for (int i = 0; i < places.Length; i++)
         {
-            placeIcons[i] = BerneoxUi.CreateImage(compass, "Place", BerneoxUi.Circle, BerneoxPalette.Mist.WithAlpha(0.55f));
-            places[i] = placeIcons[i].rectTransform.Place(0.5f, 0.5f, 0f, 0f, 9f, 9f);
+            // They hang from the drawing, so they move with it and not a moment later.
+            Spot spot = ForestPlan.Landmarks[i].Spot;
+            placeIcons[i] = BerneoxUi.CreateImage(ground, "Place", BerneoxUi.Circle, BerneoxPalette.Mist.WithAlpha(0.7f));
+            places[i] = placeIcons[i].rectTransform.Place(0.5f, 0.5f, spot.X * PixelsPerMetre, spot.Z * PixelsPerMetre, 8f, 8f);
         }
+        // What the camera sees. Ahead is always up, so it never turns.
+        Image sight = HudArt.Layer(window.transform, "hud_view", "View");
+        sight.rectTransform.Place(0.5f, 0.5f, 0f, 0f, 116f, 116f);
+        sight.rectTransform.pivot = new Vector2(0.5f, 20f / 256f);
+        sight.color = Color.white.WithAlpha(0.55f);
+        RectTransform signs = BerneoxUi.CreateRect(window.transform, "Signs").Place(0.5f, 0.5f, 0f, 0f, 2f, 2f);
         for (int i = 0; i < dots.Length; i++)
         {
-            dots[i] = BerneoxUi.CreateImage(compass, "Zombie", BerneoxUi.Circle, BerneoxPalette.Ember).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 9f, 9f);
+            dots[i] = HudArt.Layer(signs, "hud_foe", "Zombie").rectTransform.Place(0.5f, 0.5f, 0f, 0f, 15f, 15f);
             dots[i].gameObject.SetActive(false);
         }
-        camp = BerneoxUi.CreateIcon(compass, "fire", BerneoxPalette.Lantern).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 22f, 22f);
-        survivor = BerneoxUi.CreateIcon(map, "marker", Color.white).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 20f, 20f);
-        BerneoxUi.CreateImage(map, "Rim", BerneoxUi.Ring, BerneoxPalette.Outline).rectTransform.Fill(-5f, -5f, -5f, -5f);
+        camp = BerneoxUi.CreateIcon(signs, "fire", BerneoxPalette.Lantern).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 24f, 24f);
+        survivor = HudArt.Layer(map, "hud_me", "Survivor").rectTransform.Place(0.5f, 0.5f, 0f, 0f, 24f, 24f);
+        HudArt.Layer(map, "hud_map", "Rim").rectTransform.Fill(-MapFrame, -MapFrame, -MapFrame, -MapFrame);
+        north = BerneoxUi.CreateRect(map, "North").Place(0.5f, 0.5f, 0f, 0f, 2f, 2f);
+        HudArt.Layer(north, "hud_north", "Needle").rectTransform.Place(0.5f, 0.5f, 0f, MapSize * 0.5f + 3f, 24f, 24f);
 
         RectTransform words = BerneoxUi.CreateRect(area, "Banner").Place(0.5f, 1f, 0f, -196f, 760f, 104f);
         bannerRect = words;
@@ -140,36 +151,41 @@ public sealed class HudWorld : IDisposable
         TickNumbers();
         TickTag();
         float turned = view.transform.eulerAngles.y;
-        compass.localRotation = Quaternion.Euler(0f, 0f, turned);
+        Quaternion turn = Quaternion.Euler(0f, 0f, turned);
+        compass.localRotation = north.localRotation = turn;
         survivor.localRotation = Quaternion.Euler(0f, 0f, turned - session.Player.transform.eulerAngles.y);
         Vector3 center = session.Player.transform.position;
         ground.anchoredPosition = new Vector2(-center.x, -center.z) * PixelsPerMetre;
+        RefreshMap(center, turn);
         if (Time.unscaledTime < nextMapRefresh) return;
-        nextMapRefresh = Time.unscaledTime + 0.05f;
-        RefreshMap(center);
+        nextMapRefresh = Time.unscaledTime + 0.25f;
+        RefreshPlaces();
     }
 
     // ---- Map ------------------------------------------------------------------------------------
 
-    private void RefreshMap(Vector3 center)
+    /// <summary>Marks the places that have been found since the last time.</summary>
+    private void RefreshPlaces()
     {
-        Quaternion upright = Quaternion.Inverse(compass.localRotation);
         for (int i = 0; i < places.Length; i++)
         {
-            Landmark place = ForestPlan.Landmarks[i];
-            places[i].anchoredPosition = ToMap(place.Spot.X, place.Spot.Z, center);
-            places[i].localRotation = upright;
-            if (!world.Places.IsFound(place) || placeIcons[i].sprite != BerneoxUi.Circle) continue;
+            if (placeIcons[i].sprite != BerneoxUi.Circle || !world.Places.IsFound(ForestPlan.Landmarks[i])) continue;
             placeIcons[i].SetIcon("place");
             placeIcons[i].color = BerneoxPalette.Mist;
-            places[i].sizeDelta = new Vector2(20f, 20f);
+            places[i].sizeDelta = new Vector2(22f, 22f);
+            UiMotion.Beat(places[i], 0.6f, 0.5f);
         }
+    }
+
+    /// <summary>Everything that moves over the map, in every frame, so that nothing trembles while it turns.</summary>
+    private void RefreshMap(Vector3 center, Quaternion turn)
+    {
+        Quaternion upright = Quaternion.Inverse(turn);
+        for (int i = 0; i < places.Length; i++) places[i].localRotation = upright;
 
         // The camp waits at the edge of the map when it is far, so the way back is always known.
-        Vector2 home = ToMap(ForestPlan.FireX, ForestPlan.FireZ, center);
-        float edge = MapSize * 0.5f - 13f;
-        camp.anchoredPosition = home.magnitude > edge ? home.normalized * edge : home;
-        camp.localRotation = upright;
+        const float edge = MapSize * 0.5f - 13f;
+        camp.anchoredPosition = Vector2.ClampMagnitude(ToMap(ForestPlan.FireX, ForestPlan.FireZ, center, turn), edge);
 
         IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
         int shown = 0;
@@ -181,39 +197,14 @@ public sealed class HudWorld : IDisposable
             if ((at - center).sqrMagnitude < MeetingDistance * MeetingDistance) Meet(zombies[i].Kind);
             RectTransform dot = dots[shown++];
             if (!dot.gameObject.activeSelf) dot.gameObject.SetActive(true);
-            Vector2 point = ToMap(at.x, at.z, center);
-            dot.anchoredPosition = point.magnitude > edge + 6f ? point.normalized * (edge + 6f) : point;
-            float size = zombies[i].Kind == ZombieKind.Colossus ? 20f : zombies[i].Kind == ZombieKind.Brute ? 13f : 9f;
-            dot.sizeDelta = new Vector2(size, size);
+            dot.anchoredPosition = Vector2.ClampMagnitude(ToMap(at.x, at.z, center, turn), edge + 6f);
+            float size = zombies[i].Kind == ZombieKind.Colossus ? 30f : zombies[i].Kind == ZombieKind.Brute ? 21f : 15f;
+            if (dot.sizeDelta.x != size) dot.sizeDelta = new Vector2(size, size);
         }
-        for (int i = shown; i < dots.Length; i++)
-            if (dots[i].gameObject.activeSelf) dots[i].gameObject.SetActive(false);
+        for (int i = shown; i < dots.Length && dots[i].gameObject.activeSelf; i++) dots[i].gameObject.SetActive(false);
     }
 
-    private static Vector2 ToMap(float x, float z, Vector3 center) => new Vector2(x - center.x, z - center.z) * PixelsPerMetre;
-
-    /// <summary>Turns what covers the ground into a small drawing with the colours of the interface.</summary>
-    private static Texture2D DrawMap(Texture2D cover)
-    {
-        Color forest = BerneoxPalette.Hex(0x33503A), thicket = BerneoxPalette.Hex(0x25402F), trail = BerneoxPalette.Hex(0xC8AC78), shade = BerneoxPalette.Hex(0x1C3026);
-        Color water = BerneoxPalette.Hex(0x4C94B4), outside = BerneoxPalette.Hex(0x16241F);
-        var pixels = new Color[MapPixels * MapPixels];
-        for (int row = 0, i = 0; row < MapPixels; row++)
-            for (int column = 0; column < MapPixels; column++, i++)
-            {
-                float u = (column + 0.5f) / MapPixels, v = (row + 0.5f) / MapPixels, x = (u - 0.5f) * 160f, z = (v - 0.5f) * 160f;
-                Color data = cover.GetPixelBilinear(u, v);
-                Color color = Color.Lerp(forest, thicket, data.g);
-                color = Color.Lerp(color, shade, data.b * 0.85f);
-                color = Color.Lerp(color, trail, data.r * (1f - data.b * 0.6f));
-                if (ForestPlan.IsWater(x, z)) color = water;
-                pixels[i] = ForestPlan.IsInside(x, z) ? color : outside;
-            }
-        Texture2D drawing = new Texture2D(MapPixels, MapPixels, TextureFormat.RGB24, false) { name = "Small map", wrapMode = TextureWrapMode.Clamp };
-        drawing.SetPixels(pixels);
-        drawing.Apply(false, true);
-        return drawing;
-    }
+    private static Vector2 ToMap(float x, float z, Vector3 center, Quaternion turn) => turn * new Vector3(x - center.x, z - center.z, 0f) * PixelsPerMetre;
 
     // ---- Announcements --------------------------------------------------------------------------
 
