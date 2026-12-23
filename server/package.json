@@ -2,14 +2,19 @@
   "name": "berneox-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Confirms the purchases of billetes. It is the only one that can add paid ones.",
+  "description": "Confirms the purchases of billetes and of the pass. It is the only one that can give what is paid.",
   "type": "module",
   "main": "src/index.js",
-  "engines": { "node": "22" },
+  "engines": {
+    "node": "22"
+  },
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "load": "node test/load.js"
   },
   "dependencies": {
+    "@opentelemetry/api": "~1.9.1",
+    "@opentelemetry/sdk-trace-node": "^2.12.2",
     "firebase-admin": "^14.7.0",
     "firebase-functions": "^7.4.1",
     "google-auth-library": "^11.4.1"

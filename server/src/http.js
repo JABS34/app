@@ -1,10 +1,11 @@
 import { Refusal } from './tickets.js';
+import { timed } from './traces.js';
 
 const MOST_BYTES = 8192;
 
 /**
  * The door of the server. The app is the only one that calls it, so no page of another site is let in:
- * there are no cookies and no CORS headers.
+ * there are no cookies and no CORS headers. The answers are so short that compressing them would make them longer.
  */
 export const createHandler = tickets => async (request, response) => {
   const reply = (status, body) => {
@@ -18,7 +19,7 @@ export const createHandler = tickets => async (request, response) => {
     if (request.method !== 'POST') throw new Refusal(405, 'method');
     if (!/^application\/json\b/i.test(request.headers['content-type'] ?? '')) throw new Refusal(415, 'json');
     const idToken = /^Bearer ([\w.-]+)$/.exec(request.headers.authorization ?? '')?.[1];
-    reply(200, await tickets({ idToken, body: parse(await read(request)) }));
+    reply(200, await timed('request', async () => tickets({ idToken, body: parse(await read(request)) })));
   } catch (error) {
     if (error instanceof Refusal) return reply(error.status, { error: error.code });
     // The message may be about a service; tokens never get into the log.
