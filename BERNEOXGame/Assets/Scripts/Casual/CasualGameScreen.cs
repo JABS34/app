@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Berneox.Wallet;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -17,7 +18,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     /// <summary>Panels let a little of what moves behind them through.</summary>
     protected const float Glass = 0.84f;
 
-    private enum Stage { Start, Playing, Ending, Results }
+    private enum Stage { Start, Playing, Ending, Offer, Results }
 
     private RectTransform safe;
     private RectTransform page;
@@ -28,6 +29,10 @@ public abstract class CasualGameScreen : MonoBehaviour
     private Action pending;
     private Stage stage;
     private float resultsAt;
+    /// <summary>What there is to go on with, in this game and no other.</summary>
+    private SecondChance chance = new SecondChance();
+    private GoOnOffer lost;
+    private GoOnPanel offered;
     /// <summary>Bursts over everything, and motes behind the page.</summary>
     protected UiSparks Sparks { get; private set; }
 
@@ -93,6 +98,14 @@ public abstract class CasualGameScreen : MonoBehaviour
         if (stage == Stage.Playing && !IsPaused) Advance();
         if (stage == Stage.Playing || stage == Stage.Ending) Animate();
         if (stage != Stage.Ending || Time.unscaledTime < resultsAt) return;
+        if (lost != null && chance.HasOffer(RewardedAds.IsReady, BerneoxWallet.Current.Balance))
+        {
+            stage = Stage.Offer;
+            offered = GoOnPanel.Open(safe, lost, chance, Theme, Sparks);
+            lost = null;
+            return;
+        }
+        lost = null;
         stage = Stage.Results;
         RectTransform results = NewPage();
         BuildResults(results);
@@ -106,8 +119,10 @@ public abstract class CasualGameScreen : MonoBehaviour
 
     private void GoBack()
     {
+        if (TicketShop.Close()) return;
         if (confirm.activeSelf) confirm.SetActive(false);
         else if (pause.activeSelf) Resume();
+        else if (stage == Stage.Offer) offered.GiveUp();
         else if (stage == Stage.Playing) Pause();
         else if (stage == Stage.Results) ShowStart(true);
         else if (stage == Stage.Start) Leave();
@@ -145,6 +160,8 @@ public abstract class CasualGameScreen : MonoBehaviour
     protected void Begin()
     {
         stage = Stage.Playing;
+        chance = new SecondChance();
+        RewardedAds.Prepare();
         RectTransform content = NewPage();
         Button button = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(content, "Pause", "pause", Theme.Raised, Theme.Text), Pause);
         ((RectTransform)button.transform).Place(1f, 1f, 8f - Margin, -30f, 112f, 112f);
@@ -157,6 +174,32 @@ public abstract class CasualGameScreen : MonoBehaviour
         stage = Stage.Ending;
         resultsAt = Time.unscaledTime + delay;
     }
+
+    /// <summary>
+    /// Call when the game has been lost and could go on. If there is something to offer, the player is asked;
+    /// if not, or if they say no, the results come.
+    /// </summary>
+    /// <param name="share">How much of the way to the next prize was done.</param>
+    protected void Lose(string title, string detail, float share, Action goOn, float delay = ResultsDelay)
+    {
+        lost = new GoOnOffer
+        {
+            Title = title, Detail = detail, Picture = "heart", Share = Mathf.Clamp01(share),
+            GoOn = () =>
+            {
+                stage = Stage.Playing;
+                goOn();
+            },
+            GiveUp = () =>
+            {
+                stage = Stage.Ending;
+                resultsAt = Time.unscaledTime;
+            }
+        };
+        Finish(delay);
+    }
+
+    protected string GoneOn => GoOnPanel.Told(chance);
 
     protected void Leave()
     {
@@ -311,8 +354,21 @@ public abstract class CasualGameScreen : MonoBehaviour
         if (tile != null) Sparks.BurstOver(tile, Theme.Highlight, 26, 760f);
     }
 
-    protected void AddCoinsNote(RectTransform parent, float top) =>
-        AddParagraph(parent, top, 110f, "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados.");
+    /// <summary>What the game has given: billetes that wait on the start screen, or why there are no COINS.</summary>
+    protected void AddPrizeNote(RectTransform parent, float top)
+    {
+        string prize = PlayerProgress.PrizeNote();
+        if (prize.Length == 0)
+        {
+            AddParagraph(parent, top, 110f, "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados.");
+            return;
+        }
+        RectTransform row = BerneoxUi.CreateRect(parent, "Prize").Row(top - 6f, 110f, Margin, Margin);
+        RectTransform ticket = BerneoxUi.CreatePicture(row, "ticket", true).rectTransform.Place(0f, 0.5f, 0f, 0f, 104f, 104f);
+        BerneoxUi.CreateText(row, "Text", prize, 44, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold)
+            .rectTransform.Fill(124f, 0f, 0f, 0f);
+        UiMotion.Pop(ticket, 0.7f, 0.4f);
+    }
 
     /// <summary>Main and secondary actions, at the bottom where the thumb reaches.</summary>
     protected void AddActions(RectTransform parent, string main, Action onMain, string secondary = null, Action onSecondary = null)

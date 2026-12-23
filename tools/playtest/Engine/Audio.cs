@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace UnityEngine
 {
     public enum AudioRolloffMode { Logarithmic, Linear, Custom }
-    public class AudioListener : Behaviour { }
+    public class AudioListener : Behaviour { public static bool pause { get; set; } }
     public class AudioClip : Object { }
 
     /// <summary>Nothing is heard here: it only notes what would have been played, to check it.</summary>

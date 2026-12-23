@@ -131,6 +131,13 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
         }
     }
 
+    /// <summary>Makes room around somebody who has just got up.</summary>
+    public void Repel(Vector3 point, float radius)
+    {
+        foreach (PrototypeZombieEnemy zombie in active)
+            if ((zombie.transform.position - point).magnitude <= radius) zombie.Repel(point);
+    }
+
     /// <summary>A scream makes the others furious and brings more out of the ground.</summary>
     public void AnswerScream(Vector3 point)
     {

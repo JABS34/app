@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Berneox.Progress;
 using Berneox.Trivia;
 using UnityEngine;
 using UnityEngine.UI;
@@ -29,6 +30,7 @@ public sealed class TriviaScreen : CasualGameScreen
     private RectTransform timeLeft;
     /// <summary>The row of the answer that was right.</summary>
     private RectTransform celebrated;
+    private StreakCheer cheer;
 
     protected override string Title => "Trivia";
     protected override string Picture => "trivia";
@@ -113,6 +115,7 @@ public sealed class TriviaScreen : CasualGameScreen
         score.rectTransform.Row(140f, 96f, Margin, 300f);
         clock = BerneoxUi.CreateText(page, "Clock", string.Empty, 72, Theme.Text, TextAnchor.MiddleRight, UiWeight.SemiBold);
         clock.rectTransform.Row(140f, 96f, 700f, Margin);
+        cheer = StreakCheer.Create(page, Sparks, 420f);
         timeLeft = null;
         if (timed)
         {
@@ -134,6 +137,7 @@ public sealed class TriviaScreen : CasualGameScreen
         if (game.Phase == TriviaPhase.Asking) return;
         BerneoxSound.Play(Sfx.TimeUp);
         ShowQuestion();
+        cheer.Follow(game.Streak, Streaks.Trivia);
     }
 
     // Without this, a pause would be free time to think.
@@ -149,6 +153,8 @@ public sealed class TriviaScreen : CasualGameScreen
         celebrated = null;
         ShowQuestion();
         if (celebrated != null) Sparks.BurstOver(celebrated, Theme.Good, 24, 820f);
+        cheer.transform.SetAsLastSibling();
+        cheer.Follow(game.Streak, Streaks.Trivia);
     }
 
     private void GoOn()
@@ -258,7 +264,7 @@ public sealed class TriviaScreen : CasualGameScreen
         RectTransform figures = BerneoxUi.CreateRect(results, "Figures").Row(330f, 230f, Margin, Margin);
         AddFigure(figures, 0, game.Score.ToString(), "Puntos", beaten.HasFlag(TriviaRecordKind.Score));
         AddFigure(figures, 1, game.BestStreak.ToString(), "Mejor racha", beaten.HasFlag(TriviaRecordKind.Streak));
-        AddCoinsNote(results, 600f);
+        AddPrizeNote(results, 600f);
         AddHero(results, 720f, 404f, beaten == TriviaRecordKind.None ? Picture : "crown");
         AddActions(results, "Jugar otra vez", Begin, "Volver al catálogo", Leave);
     }

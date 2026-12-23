@@ -1,4 +1,5 @@
 using Berneox.Memory;
+using Berneox.Progress;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -29,6 +30,7 @@ public sealed class MemoryScreen : CasualGameScreen
     private Text clock;
     private Text pairs;
     private Text mistakes;
+    private StreakCheer cheer;
     private float waveStart;
     private int waveAt;
 
@@ -147,6 +149,7 @@ public sealed class MemoryScreen : CasualGameScreen
                 if (game.Touch(index)) BerneoxSound.Play(Sfx.CardFlip, 0.6f, 0.08f);
             };
         }
+        cheer = StreakCheer.Create(page, Sparks, 330f);
         RefreshFigures();
     }
 
@@ -160,6 +163,7 @@ public sealed class MemoryScreen : CasualGameScreen
 
     private void OnPairTried(bool pair)
     {
+        cheer.Follow(game.Streak, Streaks.Memory);
         BerneoxSound.Play(pair ? Sfx.CardPair : Sfx.CardMiss, 0.7f);
         if (pair) return;
         for (int i = 0; i < cards.Length; i++)
@@ -179,7 +183,9 @@ public sealed class MemoryScreen : CasualGameScreen
             BerneoxStorage.Save(RecordsKey, records);
         }
         BerneoxSound.Play(game.Phase == MemoryPhase.Won ? Sfx.LevelWon : Sfx.TimeUp);
-        Finish();
+        int left = game.Size.Pairs - game.PairsFound;
+        if (game.Phase == MemoryPhase.Won || game.PairsFound == 0) Finish();
+        else Lose("Se acabó el tiempo", (left == 1 ? "Falta 1 pareja. " : "Faltan " + left + " parejas. ") + "Sigue con " + game.MoreTime + " segundos más.", (float)game.PairsFound / game.Size.Pairs, () => game.GoOn());
     }
 
     protected override void Animate()
@@ -227,6 +233,7 @@ public sealed class MemoryScreen : CasualGameScreen
         string detail = result.won
             ? "Tablero de " + game.Size + (timed ? ", con límite" : ", sin límite")
             : "Encontraste " + game.PairsFound + " de " + game.Size.Pairs + " parejas";
+        if (GoneOn.Length > 0) detail = GoneOn + detail;
         BerneoxUi.CreateText(page, "Detail", detail, 48, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
 
         RectTransform figures = BerneoxUi.CreateRect(page, "Figures").Row(330f, 230f, Margin, Margin);
@@ -234,7 +241,7 @@ public sealed class MemoryScreen : CasualGameScreen
         AddFigure(figures, 1, result.mistakes.ToString(), "Fallos", beaten.HasFlag(MemoryRecordKind.Mistakes));
         if (result.won) level++;
         AddParagraph(page, 600f, 60f, (result.won ? "Siguiente: " : "Otra vez: ") + LowerFirst(DescribeLevel(level)) + ".");
-        AddCoinsNote(page, 690f);
+        AddPrizeNote(page, 690f);
         AddHero(page, 810f, 404f, result.won ? beaten == MemoryRecordKind.None ? Picture : "crown" : "moon");
         AddActions(page, result.won ? "Siguiente nivel" : "Repetir nivel", Begin, "Volver al catálogo", Leave);
     }

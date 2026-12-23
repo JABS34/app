@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using Berneox.Piano;
+using Berneox.Progress;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -17,6 +18,8 @@ public sealed class PianoScreen : CasualGameScreen
     /// <summary>How much of a song is heard when it is chosen, in keys.</summary>
     private const double PreviewKeys = 25;
     private const float EndingSeconds = 1.5f;
+    /// <summary>With fewer keys it is quicker to start again than to decide anything.</summary>
+    private const int WorthGoingOn = 12;
     // The melody stands out over the left hand.
     private const float OwnVolume = 0.95f, LeftVolume = 0.4f;
 
@@ -36,9 +39,12 @@ public sealed class PianoScreen : CasualGameScreen
     private RectTransform bar;
     private Text score;
     private Text streak;
+    private StreakCheer cheer;
     private GameObject hint;
     private Text hintText;
     private string ending;
+    /// <summary>The records before the game that has just ended, in case it goes on.</summary>
+    private string before;
     private float scrolled, albumsScrolled = float.NaN;
     private int shownScore = -1, shownStreak = -1;
 
@@ -277,6 +283,7 @@ public sealed class PianoScreen : CasualGameScreen
         hintText = BerneoxUi.CreateText(pill.transform, "Text", string.Empty, 44, Theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold);
         hintText.rectTransform.Fill(20f, 0f, 20f, 0f);
         hint = pill.gameObject;
+        cheer = StreakCheer.Create(page, Sparks, 330f);
         Ask("Toca la tecla para empezar");
         RefreshFigures();
     }
@@ -346,9 +353,30 @@ public sealed class PianoScreen : CasualGameScreen
             return;
         }
         if (mode == PianoMode.Calm) hearts[0].color = Theme.Raised;
+        // It is written down at once, so that nothing is lost if the phone closes the game while it asks.
+        before = PlayerPrefs.GetString(RecordsKey, string.Empty);
         Register();
         BerneoxSound.Play(Sfx.PianoEnd, 0.5f, 0f);
-        Finish(EndingSeconds);
+        if (game.Keys < WorthGoingOn) Finish(EndingSeconds);
+        else Lose("¿Sigues?", WhatIsLeft(game.Result, false) + ".", (float)game.Progress, GoOn, EndingSeconds);
+    }
+
+    /// <summary>The song waits at the key where it stopped, and this game has not ended yet.</summary>
+    private void GoOn()
+    {
+        PlayerPrefs.SetString(RecordsKey, before);
+        PlayerPrefs.Save();
+        opened = new PianoSong[0];
+        double place = game.Place;
+        game.GoOn();
+        board.Jump(place - game.Place);
+        if (mode == PianoMode.Calm)
+            foreach (Image heart in hearts)
+            {
+                heart.color = BerneoxPalette.Ember;
+                UiMotion.Pop(heart.rectTransform, 0.1f);
+            }
+        Ask("Toca la tecla para seguir");
     }
 
     protected override void Suspend()
@@ -380,6 +408,7 @@ public sealed class PianoScreen : CasualGameScreen
         }
         if (game.Streak == shownStreak) return;
         shownStreak = game.Streak;
+        cheer.Follow(shownStreak, Streaks.Piano);
         streak.text = shownStreak >= 5 ? shownStreak + " perfectas seguidas" : string.Empty;
     }
 
@@ -399,7 +428,7 @@ public sealed class PianoScreen : CasualGameScreen
         PianoResult result = game.Result;
         BerneoxUi.CreateText(page, "Title", result.score + (result.score == 1 ? " punto" : " puntos"), 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(84f, 124f, Margin, Margin);
         BerneoxUi.CreateText(page, "Song", song.Title, 48, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
-        BerneoxUi.CreateText(page, "Ending", beaten.HasFlag(PianoRecordKind.Score) ? "Es tu mejor puntuación con esta canción." : ending, 38, Theme.Text).rectTransform.Row(272f, 56f, Margin, Margin);
+        BerneoxUi.CreateText(page, "Ending", GoneOn + (beaten.HasFlag(PianoRecordKind.Score) ? "Es tu mejor puntuación con esta canción." : ending), 38, Theme.Text).rectTransform.Row(272f, 56f, Margin, Margin);
 
         RectTransform row = BerneoxUi.CreateRect(page, "Won").Row(362f, 220f, Margin, Margin);
         int crowns = Mathf.Max(0, result.Stars - PianoGame.StarRounds);
@@ -412,14 +441,14 @@ public sealed class PianoScreen : CasualGameScreen
         }
         StartCoroutine(Celebrate(row, Mathf.Min(PianoGame.StarRounds, result.Stars)));
 
-        BerneoxUi.CreateText(page, "Next", WhatIsLeft(result), 42, Theme.Highlight, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(600f, 110f, Margin, Margin);
+        BerneoxUi.CreateText(page, "Next", WhatIsLeft(result, true), 42, Theme.Highlight, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(600f, 110f, Margin, Margin);
         RectTransform upper = BerneoxUi.CreateRect(page, "Upper").Row(730f, 230f, Margin, Margin);
         RectTransform lower = BerneoxUi.CreateRect(page, "Lower").Row(984f, 230f, Margin, Margin);
         AddFigure(upper, 0, result.keys.ToString(), "Teclas", false);
         AddFigure(upper, 1, result.Precision + " %", "Justo en la línea", false);
         AddFigure(lower, 0, result.bestStreak.ToString(), "Perfectas seguidas", beaten.HasFlag(PianoRecordKind.Streak));
         AddFigure(lower, 1, LoadRecords().Of(song.Id).BestScore(mode).ToString(), "Récord de la canción", beaten.HasFlag(PianoRecordKind.Score));
-        AddCoinsNote(page, 1240f);
+        AddPrizeNote(page, 1240f);
 
         PianoSong gift = opened.FirstOrDefault();
         if (gift == null) AddActions(page, "Jugar otra vez", Begin, "Elegir canción", Refresh);
@@ -442,10 +471,10 @@ public sealed class PianoScreen : CasualGameScreen
     }
 
     /// <summary>What was missing for the next star: the reason to try once more.</summary>
-    private string WhatIsLeft(PianoResult result)
+    private string WhatIsLeft(PianoResult result, bool withGifts)
     {
-        if (opened.Length == 1) return "Canción nueva: " + opened[0].Title;
-        if (opened.Length > 1) return opened.Length + " canciones nuevas: " + string.Join(" y ", opened.Take(2).Select(s => s.Title)) + (opened.Length > 2 ? "…" : string.Empty);
+        if (withGifts && opened.Length == 1) return "Canción nueva: " + opened[0].Title;
+        if (withGifts && opened.Length > 1) return opened.Length + " canciones nuevas: " + string.Join(" y ", opened.Take(2).Select(s => s.Title)) + (opened.Length > 2 ? "…" : string.Empty);
         int most = result.mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars;
         if (result.rounds >= most) return result.mode == PianoMode.Calm ? "Las tres estrellas. Con el ritmo normal hay coronas." : "Las tres coronas. No queda nada por ganar aquí.";
         int left = song.Melody.Count - result.keysOfRound;

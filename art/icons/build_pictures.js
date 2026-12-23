@@ -32,6 +32,13 @@ const bolt = 'M76 5L22 71h33l-11 52 60-71H70z';
 const crescent = 'M84 10a55 55 0 1 0 34 76A47 47 0 0 1 84 10z';
 const leaf = 'M116 10C60 6 14 30 14 76c0 12 4 20 9 26 5 6 13 9 22 9 46 3 79-40 71-101z';
 const card = (x, y, turn, inside, back) => ({ group: inside, turn: [turn, x + 27, y + 37], d: box(x, y, 54, 74, 10), top: back ? '#6a4fc4' : '#fffaf0', bottom: back ? '#3c2a86' : '#ead9ba' });
+/** A billete: a ticket with a bite on each side, a line to tear it by and a star. It must never look like money. */
+const pass = (x, y, w, h) => `M${x + 8} ${y}h${w - 16}a8 8 0 0 1 8 8v${h / 2 - 17}a9 9 0 0 0 0 18v${h / 2 - 17}a8 8 0 0 1-8 8h${16 - w}a8 8 0 0 1-8-8v${17 - h / 2}a9 9 0 0 0 0-18v${17 - h / 2}a8 8 0 0 1 8-8z`;
+const ticket = (x, y, w, h, turn, top = '#7fe6d4', bottom = '#178a8c') => ({ d: pass(x, y, w, h), top, bottom, turn: [turn, x + w / 2, y + h / 2], group: [
+  { d: Array.from({ length: 5 }, (_, i) => `M${x + w * 0.72} ${y + 7 + i * (h - 14) / 5}v${(h - 14) / 10}`).join(''), color: '#0b4a52', alpha: 0.6, width: 3.600, flat: true },
+  part(star(x + w * 0.37, y + h / 2 + 1, h * 0.36, h * 0.155), '#ffe890', '#f09a22', { thin: true }),
+  mark(box(x + w * 0.8, y + h * 0.24, w * 0.1, h * 0.52, 3), '#0b4a52', 0.35)
+] });
 const door = (x, top, bottom, knob) => [
   part(`M${x} 112V52a23 27 0 0 1 46 0v60z`, top, bottom),
   mark(`M${x + 8} 104V54a15 18 0 0 1 30 0v50z`, '#000', 0.16),
@@ -105,6 +112,10 @@ const pictures = {
   umbrella: { parts: [stroke('M64 60v44c0 16 24 16 24 0', INK, 14), stroke('M64 60v44c0 16 24 16 24 0', '#c98a3c', 7), part('M6 68C8 34 34 12 64 12s56 22 58 56c-6-9-17-9-23 0-7-11-27-11-35 0-8-11-28-11-35 0-6-9-17-9-23 0z', '#ff6f8e', '#b01e58'), mark('M64 13C48 24 38 42 29 68c8-11 28-11 35 0 8-11 28-11 35 0C90 42 80 24 64 13z', '#fff', 0.3), part(circle(64, 11, 6), '#ffd257', '#d98218', { thin: true })] },
   bell: { parts: [part(circle(64, 108, 14), '#e08a24', '#8a4310'), part('M64 8c5 0 9 3 9 8 21 4 31 20 31 42 0 20 4 28 13 36 4 5 2 10-4 10H15c-6 0-8-5-4-10 9-8 13-16 13-36 0-22 10-38 31-42 0-5 4-8 9-8z', '#ffe07a', '#e0861a'), stroke('M20 92h88', '#a35513', 5, 0.6), mark('M46 30c-8 8-10 18-10 32 0 9-1 16-4 22h10c2-20-2-38 4-54z', '#fff', 0.45)] },
   bolt: { parts: [glow(64, 64, 58, '#7ad0ff', 0.35), part(bolt, '#fff07a', '#f59a14'), mark('M70 20L36 62h20l12-1 4-14z', '#fff', 0.4)] },
+  ticket: { parts: [ticket(4, 30, 120, 68, -14)] },
+  tickets: { parts: [ticket(12, 15, 100, 56, 10, '#c59bff', '#5b34ad'), ticket(10, 47, 108, 60, -12)] },
+  ticket_pile: { parts: [ticket(20, 10, 88, 48, 16, '#ffb18f', '#b8452c'), ticket(13, 29, 100, 54, -4, '#c59bff', '#5b34ad'), ticket(12, 54, 104, 56, -14)] },
+  heart: { parts: [part('M64 116C30 92 8 70 8 44 8 25 22 12 39 12c11 0 20 6 25 15 5-9 14-15 25-15 17 0 31 13 31 32 0 26-22 48-56 72z', '#ff8a7a', '#c01f45'), mark('M64 104C38 84 20 66 19 47c10 22 32 36 45 40 13-4 35-18 45-40-1 19-19 37-45 57z', '#7a0f34', 0.28), mark('M22 40c1-10 8-17 17-17 5 0 9 2 9 5 0 5-8 4-13 9s-6 13-10 13c-3 0-4-5-3-10z', '#fff', 0.7)] },
   crown: { parts: [part('M8 36c0-6 7-8 11-4l21 20 18-34c3-6 9-6 12 0l18 34 21-20c4-4 11-2 11 4l-10 58H18z', '#ffe27a', '#e0861a'), part(box(16, 92, 96, 22, 7), '#ffcf52', '#c96a12'), part(circle(64, 74, 9), '#ff7a8e', '#b01e48', { thin: true }), part(circle(36, 78, 6), '#7ad0ff', '#1f6bb8', { thin: true }), part(circle(92, 78, 6), '#7ad0ff', '#1f6bb8', { thin: true }), mark(circle(40, 103, 4), '#fff', 0.8), mark(circle(64, 103, 4), '#fff', 0.8), mark(circle(88, 103, 4), '#fff', 0.8)] },
   back: { clear: true, parts: [stroke(box(6, 6, 116, 116, 12), '#c9b8ff', 3, 0.55), mark(circle(64, 64, 46), '#c9b8ff', 0.13), stroke(circle(64, 64, 46), '#c9b8ff', 2.500, 0.6), mark(star(64, 64, 44, 15, 8, -90), '#c9b8ff', 0.35), mark(star(64, 64, 34, 11, 4, -90), '#efe6ff', 0.95), mark(star(20, 20, 7, 2.600, 4), '#efe6ff', 0.8), mark(star(108, 20, 7, 2.600, 4), '#efe6ff', 0.8), mark(star(20, 108, 7, 2.600, 4), '#efe6ff', 0.8), mark(star(108, 108, 7, 2.600, 4), '#efe6ff', 0.8)] },
   cat: { parts: [part('M16 14c1-6 6-7 10-4l22 18c11-3 21-3 32 0l22-18c4-3 9-2 10 4 5 24 6 42 4 60-3 28-24 44-52 44S15 102 12 74c-2-18-1-36 4-60z', '#ff9f5a', '#c44f1e'), mark('M23 22l15 13c-7 3-12 8-15 14-2-9-2-18 0-27zM105 22L90 35c7 3 12 8 15 14 2-9 2-18 0-27z', '#ffd2b8', 0.9), mark('M58 28h12l-3 22h-6zM40 34l9 1 2 15zM88 34l-9 1-2 15z', '#8a2f0e', 0.65), part(circle(42, 68, 13), '#f6ffd9', '#a8d95a', { thin: true }), part(circle(86, 68, 13), '#f6ffd9', '#a8d95a', { thin: true }), mark(circle(42, 68, 4, 10), '#1d1208'), mark(circle(86, 68, 4, 10), '#1d1208'), mark('M56 84h16l-8 9z', '#7a1f2e'), stroke('M64 93c-2 8-12 8-14 3M64 93c2 8 12 8 14 3', '#7a2a0c', 3.500), stroke('M34 88L12 84M34 94l-20 5M94 88l22-4M94 94l20 5', '#fff3e0', 3, 0.85)] },

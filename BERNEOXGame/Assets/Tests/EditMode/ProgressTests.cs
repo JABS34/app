@@ -153,5 +153,28 @@ namespace Berneox.Survival.Tests
             while (DailyChallenges.For(day, Everything).Id != challenge) day++;
             return day;
         }
+
+        [Test]
+        public void AStreakIsAnsweredAtItsMarksAndNowhereElse()
+        {
+            foreach (int[] marks in new[] { Streaks.Piano, Streaks.Memory, Streaks.Trivia })
+            {
+                Assert.That(marks, Is.Ordered.Ascending);
+                Assert.That(Streaks.Level(0, marks), Is.Zero);
+                Assert.That(Streaks.IsMark(0, marks), Is.False);
+                for (int i = 0; i < marks.Length; i++)
+                {
+                    Assert.That(Streaks.IsMark(marks[i], marks), Is.True);
+                    Assert.That(Streaks.Level(marks[i], marks), Is.EqualTo(i + 1));
+                    Assert.That(Streaks.Level(marks[i] - 1, marks), Is.EqualTo(i));
+                    Assert.That(Streaks.Word(i + 1), Is.Not.Empty);
+                }
+                int last = marks[marks.Length - 1];
+                Assert.That(Streaks.IsMark(last + 1, marks), Is.False);
+                Assert.That(Streaks.IsMark(last * 2, marks), Is.True);
+                Assert.That(Streaks.Level(last * 3, marks), Is.EqualTo(marks.Length));
+            }
+            Assert.That(Streaks.Word(0), Is.Empty);
+        }
     }
 }

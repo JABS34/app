@@ -19,6 +19,7 @@ TAU = 2 * np.pi
 rng = np.random.default_rng(34)
 # What was added to an ambience that already existed has its own dice, so nothing made after it changes.
 dark = np.random.default_rng(13)
+paper = np.random.default_rng(21)
 
 
 # ---- Building blocks -------------------------------------------------------------------------
@@ -324,6 +325,23 @@ def dread():
         yield f"Caw_{i + 1}", caw(f, 3 - i)
 
 
+def billetes():
+    """What is won, what is used and what goes on. Bright, short and never louder than the game."""
+    def swish(seconds, low, high):
+        t = span(seconds)
+        return noise(len(t), low, high, dice=paper) * np.interp(t, [0, seconds * .35, seconds], [0, 1, 0]) ** 1.5
+    for i, name in enumerate(("E6", "G6", "B6")):
+        yield f"Ticket_{i + 1}", at(.6, (0, .35 * swish(.12, 2600, 9000)), (.04, bell(note(name), .5, .6)), (.09, bell(2 * note(name), .35, .25)))
+    # It is torn, and something wakes up under it.
+    t = span(1.1)
+    yield "GoOn_1", at(2.0, (0, .5 * swish(.2, 1500, 7000)), (.1, .5 * thud(58, .3)), (.38, .5 * thud(66, .3)),
+        (.16, .32 * glide(t, 170, 700, .5) * np.interp(t, [0, .7, 1.1], [0, 1, 0]) ** 1.6), *[(.62 + .07 * k, bell(note(n), 1.0, .5)) for k, n in enumerate(("D5", "F#5", "A5", "D6"))])
+    # Each step of a good run starts a little higher than the one before.
+    for i, steps in enumerate((("D5", "A5", "D6"), ("E5", "B5", "E6", "G#6"), ("F#5", "C#6", "F#6", "A#6", "C#7"))):
+        yield f"Streak{i + 1}_1", at(1.1, (0, .25 * swish(.25, 1800, 8000)), *[(.02 + .055 * k, bell(note(n), .8, .5)) for k, n in enumerate(steps)])
+    yield "Gift_1", at(1.8, (0, .4 * swish(.3, 1200, 6000)), *[(s, bell(note(n), .9, .45)) for n, s in (("G5", .1), ("B5", .19), ("D6", .28), ("G6", .42), ("B6", .42), ("D7", .56))], (.42, .4 * thud(98, .4)))
+
+
 # ---- Loops -----------------------------------------------------------------------------------
 
 def passages():
@@ -505,6 +523,7 @@ def main():
     made += [(name, write(name, finish(signal), .8), False) for name, signal in passages()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in piano()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in dread()]
+    made += [(name, write(name, finish(signal), .8), False) for name, signal in billetes()]
     print(len(made), "files,", round(sum(len(s) for _, s, _ in made) * 2 / 1e6, 1), "MB in", OUT)
     if not check:
         return

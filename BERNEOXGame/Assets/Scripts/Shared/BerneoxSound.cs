@@ -12,7 +12,8 @@ public enum Sfx
     PianoWrong, PianoStar, PianoEnd,
     CardFlip, CardPair, CardMiss, LevelWon, TimeUp, Tick,
     IntroDraw, IntroBolt, Whoosh, Owl, Wings, Creak, Limb,
-    Howl, Knock, MusicBox, Sting, Caw
+    Howl, Knock, MusicBox, Sting, Caw,
+    Ticket, GoOn, Gift, Streak1, Streak2, Streak3
 }
 
 /// <summary>

@@ -12,6 +12,7 @@ public sealed class SurvivalSession : MonoBehaviour
 {
     private const string RecordsKey = "berneox.zombie.records";
     private const string UnfinishedKey = "berneox.zombie.unfinished";
+    private const float RepelRadius = 9f;
 
     private readonly List<KeyValuePair<float, ResourceNode>> respawns = new List<KeyValuePair<float, ResourceNode>>();
     private float nextRespawnCheck;
@@ -63,9 +64,25 @@ public sealed class SurvivalSession : MonoBehaviour
     /// <summary>Android may close the app while it is in the background, so the run so far is kept.</summary>
     private void OnApplicationPause(bool paused)
     {
-        if (!paused || !enabled || registered) return;
+        if (paused && enabled) KeepUnfinished();
+    }
+
+    /// <summary>Whatever happens to the app from now on, the run so far is not lost.</summary>
+    public void KeepUnfinished()
+    {
+        if (registered) return;
         PlayerPrefs.SetString(UnfinishedKey, JsonUtility.ToJson(CurrentResult()));
         PlayerPrefs.Save();
+    }
+
+    /// <summary>The survivor goes on in the same place, with the same backpack, and with room to breathe.</summary>
+    public void GetUp()
+    {
+        if (registered || !Player.Revive()) return;
+        Vector3 place = Player.transform.position;
+        Horde.Repel(place, RepelRadius);
+        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Wave(place, RepelRadius, BerneoxPalette.Lantern);
+        PrototypeFollowCamera.Shake(0.22f);
     }
 
     private void OnDestroy()

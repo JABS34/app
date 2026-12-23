@@ -303,12 +303,17 @@ public sealed partial class BerneoxHubController
         {
             AddParagraph(page, ref top, 154f, BerneoxAccount.OffersGoogle
                 ? "Los récords y estos ajustes se guardan en tu dispositivo. Si entras con Google, aquí solo se guarda tu nombre."
-                : "BERNEOX no pide datos personales ni usa internet. Los récords y estos ajustes se guardan en tu dispositivo.");
+                : "Los récords y estos ajustes se guardan en tu dispositivo. BERNEOX no pide datos personales" + (BerneoxWallet.Keys.HasAds ? "." : " ni usa internet."));
+            if (BerneoxWallet.Keys.HasAds)
+            {
+                AddParagraph(page, ref top, 154f, "Los anuncios son de Google AdMob y solo salen cuando tú los pides para seguir una partida. No son personalizados.");
+                if (RewardedAds.OffersPrivacy) AddLink(page, ref top, "Privacidad de los anuncios", RewardedAds.OpenPrivacy);
+            }
             Button reset = BerneoxUi.CreateButton(page, confirmingReset ? "Toca otra vez para borrarlos" : "Borrar mis récords",
                 confirmingReset ? theme.Alert : theme.Raised, confirmingReset ? theme.Background : theme.Text, ResetRecords, 44, 36f);
             ((RectTransform)reset.transform).Row(top, 132f, Margin, Margin);
             top += 132f + 34f;
-            AddParagraph(page, ref top, 106f, "COINS: aún no se pueden ganar. Serán monedas internas, sin canje por dinero.");
+            AddParagraph(page, ref top, 106f, "COINS: aún no se pueden ganar. Ni las COINS ni los billetes se cambian por dinero.");
             AddParagraph(page, ref top, 156f, "Versión " + Application.version + ", en desarrollo. Letras: Londrina Solid y Barlow Semi Condensed, con licencia OFL.");
         }
         page.sizeDelta = new Vector2(page.sizeDelta.x, top + 30f);

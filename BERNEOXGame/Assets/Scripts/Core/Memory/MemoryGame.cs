@@ -22,6 +22,9 @@ namespace Berneox.Memory
     public sealed class MemoryGame
     {
         public const double CompareSeconds = 0.9;
+        /// <summary>What going on gives: a part of the limit, and never too little to be of use.</summary>
+        public const double MoreTimeShare = 0.4;
+        public const double LeastMoreTime = 20;
 
         private readonly int[] drawings;
         private readonly MemoryCard[] cards;
@@ -44,7 +47,9 @@ namespace Berneox.Memory
         public int Level { get; }
         public bool Timed { get; }
         public MemorySize Size { get; }
-        public double? Limit { get; }
+        public double? Limit { get; private set; }
+        /// <summary>Seconds that going on would add.</summary>
+        public double MoreTime => Math.Ceiling(Math.Max(LeastMoreTime, (MemoryLevels.LimitOf(Level, Timed) ?? 0) * MoreTimeShare));
         public MemoryPhase Phase { get; private set; } = MemoryPhase.Playing;
         /// <summary>Seconds since the first card was touched.</summary>
         public double Elapsed { get; private set; }
@@ -52,6 +57,8 @@ namespace Berneox.Memory
         public int PairsFound { get; private set; }
         /// <summary>Failed pairs that could have been avoided by remembering a card already seen.</summary>
         public int Mistakes { get; private set; }
+        /// <summary>Pairs found one after the other, without turning two cards that were not equal.</summary>
+        public int Streak { get; private set; }
         public bool IsOver => Phase == MemoryPhase.Won || Phase == MemoryPhase.TimeUp;
 
         public MemoryCard this[int card] => cards[card];
@@ -93,6 +100,17 @@ namespace Berneox.Memory
             CardChanged?.Invoke(b);
         }
 
+        /// <summary>The same board goes on with more time. The cards stay as they were.</summary>
+        public bool GoOn()
+        {
+            if (Phase != MemoryPhase.TimeUp) return false;
+            Limit += MoreTime;
+            // Two cards that were being compared are shown for a moment again.
+            compareLeft = CompareSeconds;
+            Phase = second >= 0 ? MemoryPhase.Comparing : MemoryPhase.Playing;
+            return true;
+        }
+
         /// <summary>Turns a card. Returns false when the touch has no effect.</summary>
         public bool Touch(int card)
         {
@@ -113,10 +131,12 @@ namespace Berneox.Memory
                 cards[opened] = cards[card] = MemoryCard.Solved;
                 first = -1;
                 PairsFound++;
+                Streak++;
                 if (PairsFound == Size.Pairs) Phase = MemoryPhase.Won;
             }
             else
             {
+                Streak = 0;
                 if (seen[card] || seen[PartnerOf(opened)]) Mistakes++;
                 cards[card] = MemoryCard.Up;
                 second = card;

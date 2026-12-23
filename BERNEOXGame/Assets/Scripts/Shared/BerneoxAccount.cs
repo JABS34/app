@@ -20,13 +20,11 @@ public static class BerneoxAccount
 
     public static PlayerAccount Current => current ?? (current = BerneoxStorage.Load<PlayerAccount>(Key).Checked());
 
-    /// <summary>
-    /// There is no server yet, so nobody can confirm an account or a payment. Until this changes nothing is sold.
-    /// </summary>
-    public static PurchaseGate PurchaseGate => Purchases.GateFor(Current, false);
+    /// <summary>What stands between this player and a purchase. Only a server can confirm an account and a payment.</summary>
+    public static PurchaseGate PurchaseGate => Purchases.GateFor(Current, TicketStore.IsConnected);
 
     /// <summary>The identifier of BERNEOX in Google, or an empty text while its owner has not created it.</summary>
-    private static string ClientId
+    public static string ClientId
     {
         get
         {

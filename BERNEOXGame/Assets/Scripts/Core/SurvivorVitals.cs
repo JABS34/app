@@ -12,6 +12,10 @@ namespace Berneox.Survival
         /// <summary>Seconds per point beside the campfire, while no horde is near.</summary>
         public const float CampfireHealingInterval = 1.2f;
 
+        /// <summary>What a survivor who gets up again has: enough to run, not to forget the danger.</summary>
+        public const float RevivedShare = 0.6f;
+        public const float RevivedProtection = 3f;
+
         private float protectedFor;
         private float restTimer;
 
@@ -37,6 +41,16 @@ namespace Berneox.Survival
 
         /// <summary>Nothing hurts for a moment, such as while the survivor rolls.</summary>
         public void Protect(float seconds) => protectedFor = Math.Max(protectedFor, seconds);
+
+        /// <summary>Gets up again after falling, with part of the health and a moment without danger.</summary>
+        public bool Revive()
+        {
+            if (IsAlive) return false;
+            Health = MaximumHealth * RevivedShare;
+            protectedFor = RevivedProtection;
+            restTimer = 0f;
+            return true;
+        }
 
         public bool Heal(float amount)
         {

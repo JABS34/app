@@ -269,7 +269,7 @@ namespace UnityEngine
         public AnimationClip clip { get; internal set; }
         public float length => clip.length;
         public float weight { get; set; }
-        public float time { get => (Time.time - startedAt) * speed; set => startedAt = Time.time - value / Math.Max(0.01f, speed); }
+        public float time { get => (Time.time - startedAt) * speed; set => startedAt = Time.time - value / (Math.Abs(speed) < 0.01f ? 0.01f : speed); }
         public float normalizedTime { get => time / length; set => time = value * length; }
         public void AddMixingTransform(Transform t, bool recursive) { if (!t) throw new ArgumentNullException(); upper = true; }
     }

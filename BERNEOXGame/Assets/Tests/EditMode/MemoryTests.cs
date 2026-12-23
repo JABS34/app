@@ -145,5 +145,47 @@ namespace Berneox.Memory.Tests
             Assert.That(records.Register(result), Is.EqualTo(MemoryRecordKind.None));
             Assert.That(records.timed.highestLevel, Is.EqualTo(2));
         }
+
+        [Test]
+        public void AStreakCountsPairsInARowAndEndsWithAMistake()
+        {
+            MemoryGame game = new MemoryGame(MemoryLevels.FirstTimedLevel, false, 3);
+            game.Touch(0);
+            game.Touch(Partner(game, 0));
+            Assert.That(game.Streak, Is.EqualTo(1));
+            int first = Enumerable.Range(0, game.Size.Cards).First(i => game[i] == MemoryCard.Down);
+            game.Touch(first);
+            game.Touch(Partner(game, first));
+            Assert.That(game.Streak, Is.EqualTo(2));
+            int[] left = Enumerable.Range(0, game.Size.Cards).Where(i => game[i] == MemoryCard.Down).ToArray();
+            game.Touch(left[0]);
+            game.Touch(left.First(i => i != left[0] && game.DrawingOf(i) != game.DrawingOf(left[0])));
+            Assert.That(game.Streak, Is.Zero);
+        }
+
+        [Test]
+        public void MoreTimeKeepsTheBoardAsItWas()
+        {
+            MemoryGame game = new MemoryGame(MemoryLevels.FirstTimedLevel, true, 3);
+            Assert.That(game.GoOn(), Is.False);
+            game.Touch(0);
+            game.Touch(Partner(game, 0));
+            double limit = game.Limit.Value, more = game.MoreTime;
+            int open = Enumerable.Range(0, game.Size.Cards).First(i => game[i] == MemoryCard.Down);
+            game.Tick(limit - 0.1);
+            game.Touch(open);
+            game.Touch(Enumerable.Range(0, game.Size.Cards).First(i => game[i] == MemoryCard.Down && game.DrawingOf(i) != game.DrawingOf(open)));
+            game.Tick(1);
+            Assert.That(game.Phase, Is.EqualTo(MemoryPhase.TimeUp));
+
+            Assert.That(more, Is.GreaterThanOrEqualTo(MemoryGame.LeastMoreTime));
+            Assert.That(game.GoOn(), Is.True);
+            Assert.That((game.Phase, game.PairsFound, game.Limit.Value), Is.EqualTo((MemoryPhase.Comparing, 1, limit + more)));
+            game.Tick(MemoryGame.CompareSeconds + 0.1);
+            Assert.That(game.Phase, Is.EqualTo(MemoryPhase.Playing));
+            Assert.That(game[open], Is.EqualTo(MemoryCard.Down));
+            Solve(game);
+            Assert.That(game.Phase, Is.EqualTo(MemoryPhase.Won));
+        }
     }
 }

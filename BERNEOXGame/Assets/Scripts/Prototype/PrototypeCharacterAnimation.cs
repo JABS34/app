@@ -65,6 +65,7 @@ public sealed class PrototypeCharacterAnimation : MonoBehaviour
         if (meleeAttack != null) meleeAttack.Attacked += PlayAttack;
         if (playerHealth != null) playerHealth.Damaged += PlayHit;
         if (playerHealth != null) playerHealth.Defeated += PlayDefeat;
+        if (playerHealth != null) playerHealth.Revived += ResetPose;
         if (interactor != null) interactor.Interacted += OnInteracted;
         if (zombie != null)
         {
@@ -81,6 +82,7 @@ public sealed class PrototypeCharacterAnimation : MonoBehaviour
         if (meleeAttack != null) meleeAttack.Attacked -= PlayAttack;
         if (playerHealth != null) playerHealth.Damaged -= PlayHit;
         if (playerHealth != null) playerHealth.Defeated -= PlayDefeat;
+        if (playerHealth != null) playerHealth.Revived -= ResetPose;
         if (interactor != null) interactor.Interacted -= OnInteracted;
         if (zombie == null) return;
         zombie.AttackStarted -= PlayAttack;

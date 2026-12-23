@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using Berneox.Device;
+
+namespace Berneox.Wallet
+{
+    /// <summary>
+    /// The billetes of this player. They only keep a game going after losing it: they cannot be sold, given
+    /// away nor changed for money, and they are not COINS. The ones that were gifts live on the phone. The ones
+    /// that were paid for live in the account: the server says how many were bought and the phone says how many
+    /// have been used, so both can count without a connection and agree later.
+    /// </summary>
+    [Serializable]
+    public sealed class TicketWallet : ISaved
+    {
+        /// <summary>More than anybody can win or buy in years.</summary>
+        public const int Most = 100_000;
+        private const int MostNames = 500;
+
+        /// <summary>Gifts that have not been used.</summary>
+        public int gifts;
+        /// <summary>Paid ones, since the account exists. Only an answer of the server changes it.</summary>
+        public int bought;
+        /// <summary>How many of the paid ones have been used.</summary>
+        public int spent;
+        /// <summary>Which account the paid ones belong to, as the server names it. It is not a name nor a mail.</summary>
+        public string owner = string.Empty;
+        /// <summary>Gifts already collected, so that none is given twice.</summary>
+        public List<string> collected = new List<string>();
+        /// <summary>Challenges of the day already paid. They are counted, because there is one more every day.</summary>
+        public int challenges;
+
+        public int Balance => Math.Min(Most, gifts + Math.Max(0, bought - spent));
+
+        public void Check()
+        {
+            gifts = Saved.Count(gifts, Most);
+            bought = Saved.Count(bought, Most);
+            spent = Saved.Count(spent, bought);
+            owner = owner ?? string.Empty;
+            collected = Saved.Names(collected, MostNames);
+            challenges = Saved.Count(challenges);
+        }
+
+        /// <summary>Uses some. Gifts go first, because nobody paid for them.</summary>
+        public bool TrySpend(int amount)
+        {
+            if (amount <= 0 || amount > Balance) return false;
+            int free = Math.Min(gifts, amount);
+            gifts -= free;
+            spent += amount - free;
+            return true;
+        }
+
+        public bool HasCollected(TicketGift gift) => gift.Challenge > 0 ? gift.Challenge <= challenges : collected.Contains(gift.Id);
+
+        /// <summary>Gives a gift once. Returns false when it had already been given.</summary>
+        public bool TryCollect(TicketGift gift)
+        {
+            if (gift == null || gift.Tickets <= 0 || HasCollected(gift)) return false;
+            if (gift.Challenge > 0) challenges = gift.Challenge;
+            else collected.Add(gift.Id);
+            gifts = Math.Min(Most, gifts + gift.Tickets);
+            return true;
+        }
+
+        /// <summary>
+        /// What the server says about the paid ones. The same answer twice changes nothing, and an old one never
+        /// takes away what was used since. Another account brings its own billetes.
+        /// </summary>
+        /// <returns>How many more can be used now.</returns>
+        public int Settle(string account, int boughtSoFar, int spentSoFar)
+        {
+            if (string.IsNullOrEmpty(account) || boughtSoFar < 0 || spentSoFar < 0) return 0;
+            int before = Balance;
+            bool same = owner == account || owner.Length == 0;
+            owner = account;
+            bought = boughtSoFar;
+            spent = same ? Math.Max(spent, spentSoFar) : spentSoFar;
+            Check();
+            return Balance - before;
+        }
+    }
+}

@@ -351,5 +351,34 @@ namespace Berneox.Piano.Tests
             Assert.That(records.totalKeys, Is.EqualTo(280));
             Assert.That(records.Register(new PianoResult { song = "alegria", score = 901, bestStreak = 3 }), Is.EqualTo(PianoRecordKind.Score));
         }
+
+        // ---- Going on
+
+        [TestCase(PianoMode.Normal, 1)]
+        [TestCase(PianoMode.Calm, PianoGame.CalmLives)]
+        public void ThePieceGoesOnFromTheKeyWhereItEnded(PianoMode mode, int lives)
+        {
+            PianoGame game = Start(mode);
+            Assert.That(game.GoOn(), Is.False, "only what has ended can go on");
+            Play(game, 1);
+            int guard = 0;
+            for (; game.Phase != PianoPhase.Finished && guard < 100000; guard++)
+            {
+                if (game.Phase == PianoPhase.Waiting) game.Touch(game.Next().Lane, 0);
+                game.Tick(Frame);
+            }
+            int score = game.Score, keys = game.Keys, rounds = game.Rounds;
+            FallingKey next = game.Next();
+            Assert.That(next.IsMissed, Is.True);
+
+            Assert.That(game.GoOn(), Is.True);
+            Assert.That((game.Phase, game.Lives, game.Score, game.Keys, game.Rounds), Is.EqualTo((PianoPhase.Waiting, lives, score, keys, rounds)));
+            Assert.That(game.Next(), Is.SameAs(next));
+            Assert.That(next.IsMissed, Is.False);
+            game.Tick(5);
+            Assert.That(game.Place, Is.EqualTo(next.Start), "the music waits for the finger");
+            Play(game, rounds + 1);
+            Assert.That(game.Rounds, Is.EqualTo(rounds + 1));
+        }
     }
 }

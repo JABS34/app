@@ -79,7 +79,9 @@ public sealed class HudMenus
         else if (pause.activeSelf) resume();
     }
 
-    public void ShowResults(RunResult run, RecordKind beaten)
+    /// <param name="goneOn">What there is to say about having gone on, or nothing.</param>
+    /// <param name="prize">What has been won, or nothing.</param>
+    public void ShowResults(RunResult run, RecordKind beaten, string goneOn, string prize)
     {
         RectTransform card = BerneoxUi.CreateDialog(parent, "Results", 820f, 560f, out results);
         resultsGroup = results.AddComponent<CanvasGroup>();
@@ -99,7 +101,7 @@ public sealed class HudMenus
         AddFigure(card, 3, "backpack", run.resourcesGathered.ToString(), "Recursos", false);
 
         string note = beaten.HasFlag(RecordKind.Score) ? "¡Nueva mejor puntuación en este dispositivo! " : string.Empty;
-        BerneoxUi.CreateText(card, "Note", note + "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados.", 22, BerneoxPalette.Dim, TextAnchor.UpperLeft)
+        BerneoxUi.CreateText(card, "Note", note + goneOn + (prize.Length > 0 ? prize : "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados."), 22, prize.Length > 0 ? BerneoxPalette.Lantern : BerneoxPalette.Dim, TextAnchor.UpperLeft)
             .rectTransform.Row(344f, 64f, 40f, 40f);
         Button again = BerneoxUi.CreateButton(card, "Jugar otra vez", BerneoxPalette.Flame, BerneoxPalette.Night, restart, 28);
         ((RectTransform)again.transform).Place(0f, 0f, 40f, 36f, 360f, 88f);

@@ -29,6 +29,7 @@ public sealed class SurvivalSounds : MonoBehaviour
         session.Combat.HitConfirmed += OnHit;
         session.Player.Damaged += OnDamaged;
         session.Player.Defeated += OnDefeated;
+        session.Player.Revived += OnRevived;
         session.Horde.HordeStarted += OnHordeStarted;
         session.Horde.HordeCleared += OnHordeCleared;
         session.Horde.BossArrived += OnBossArrived;
@@ -49,6 +50,7 @@ public sealed class SurvivalSounds : MonoBehaviour
         {
             session.Player.Damaged -= OnDamaged;
             session.Player.Defeated -= OnDefeated;
+            session.Player.Revived -= OnRevived;
         }
         if (session.Movement != null) session.Movement.Dodged -= OnDodged;
         if (session.Horde == null) return;
@@ -142,8 +144,15 @@ public sealed class SurvivalSounds : MonoBehaviour
     private static void OnHordeStarted(int round)
     {
         BerneoxSound.Play(Sfx.HordeStart, 0.9f, 0f);
-        BerneoxSound.SetLoops(BerneoxSound.HordeMusic, 0.45f, BerneoxSound.NightAmbience, 0.25f);
+        PlayHorde();
     }
+
+    private void OnRevived()
+    {
+        if (session.Horde.HordeActive) PlayHorde();
+    }
+
+    private static void PlayHorde() => BerneoxSound.SetLoops(BerneoxSound.HordeMusic, 0.45f, BerneoxSound.NightAmbience, 0.25f);
 
     private void OnHordeCleared(int round)
     {

@@ -20,6 +20,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     private const float StuckSeconds = 9f;
     private const float SightRadius = 4f;
     private const float StaggerSeconds = 0.45f;
+    // A body that weighs moves a third of what the others do.
+    private const float RepelSpeed = 9f, RepelSeconds = 1.6f;
     private const float RoarSeconds = 1.8f;
     private const float SlamInterval = 5.5f;
     private const float SlamGap = 1.5f;
@@ -449,6 +451,19 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         BerneoxSound.PlayAt(Sfx.ZombieFall, transform.position, 0.8f);
         if (Kind == ZombieKind.Bloater) LightFuse(Burst.WarningAfterFall);
         director.ReportDefeated(this);
+    }
+
+    /// <summary>Goes back without being hurt and forgets the blow that it was preparing.</summary>
+    public void Repel(Vector3 point)
+    {
+        if (IsDefeated || IsLying || IsRising) return;
+        Vector3 away = transform.position - point;
+        away.y = 0f;
+        strikeAt = slamAt = lungeFrom = -1f;
+        busyUntil = Mathf.Max(busyUntil, Time.time + RepelSeconds);
+        hitImpulse = away.normalized * (Kind == ZombieKind.Brute || Kind == ZombieKind.Colossus ? RepelSpeed / 3f : RepelSpeed);
+        InterruptScream();
+        Hurt?.Invoke();
     }
 
     private void Collapse()

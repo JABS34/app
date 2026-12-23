@@ -37,6 +37,7 @@ public sealed class SurvivorModelView : MonoBehaviour
     private bool legsFree;
     private float stoppedUntil;
     private bool down;
+    private float upAt = -1f;
     private bool otherHit;
     private bool tired;
     private bool threatened;
@@ -65,6 +66,7 @@ public sealed class SurvivorModelView : MonoBehaviour
         PrototypePlayerHealth health = GetComponent<PrototypePlayerHealth>();
         health.Damaged += OnDamaged;
         health.Defeated += OnDefeated;
+        health.Revived += OnRevived;
         movement.Dodged += OnDodged;
         GetComponent<PrototypePickupInteractor>().Interacted += OnInteracted;
         if (session != null)
@@ -121,6 +123,12 @@ public sealed class SurvivorModelView : MonoBehaviour
     {
         if (Time.timeScale <= 0f) return;
         flash.Tick();
+        if (upAt >= 0f && Time.time >= upAt)
+        {
+            upAt = -1f;
+            down = false;
+            if (body["Die"] != null) body.Blend("Die", 0f, StepFade);
+        }
         if (down) return;
         Vector3 velocity = controller.enabled ? controller.velocity : Vector3.zero;
         velocity.y = 0f;
@@ -296,7 +304,21 @@ public sealed class SurvivorModelView : MonoBehaviour
         Release(0.1f);
         down = true;
         pivot.localRotation = Quaternion.identity;
-        if (body["Die"] != null) body.CrossFade("Die", 0.1f);
+        if (body["Die"] == null) return;
+        body["Die"].time = 0f;
+        body["Die"].speed = 1f;
+        body.CrossFade("Die", 0.1f);
+    }
+
+    /// <summary>The same fall seen backwards.</summary>
+    private void OnRevived()
+    {
+        upAt = Time.time + PrototypePlayerHealth.GettingUpSeconds;
+        cheerAt = 0f;
+        guardUntil = Time.time + GuardSeconds;
+        if (body["Die"] == null) return;
+        body["Die"].time = body["Die"].length;
+        body["Die"].speed = -body["Die"].length / PrototypePlayerHealth.GettingUpSeconds;
     }
 
     /// <summary>Puts the weapon in its hand.</summary>

@@ -227,6 +227,17 @@ namespace Berneox.Piano
             Seek();
         }
 
+        /// <summary>The piece goes on after it had ended, from the key where it stopped, and waits for the finger.</summary>
+        public bool GoOn()
+        {
+            if (Phase != PianoPhase.Finished) return false;
+            Lives = Mode == PianoMode.Calm ? CalmLives : 1;
+            foreach (FallingKey key in keys) key.IsMissed = false;
+            Phase = PianoPhase.Playing;
+            Suspend();
+            return true;
+        }
+
         private PianoTouch Strike(FallingKey key, double height)
         {
             if (Phase == PianoPhase.Waiting) Phase = PianoPhase.Playing;

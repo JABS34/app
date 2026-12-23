@@ -74,10 +74,12 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         FramePace.Begin(true, true);
         canvas = BerneoxUi.CreateCanvas("BERNEOX Hub", new Vector2(1080f, 1920f), false, 10);
         sparks = UiSparks.Create("Hub Sparks", new Vector2(1080f, 1920f), false, 20);
+        BerneoxWallet.Changed += RefreshChip;
         Rebuild();
         stage.Show(selected.Id, true);
         if (openingShown)
         {
+            StartCoroutine(OfferGifts(0.5f));
             BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.4f, BerneoxSound.NightAmbience, 0.35f);
             return;
         }
@@ -85,16 +87,25 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         StartCoroutine(PlayOpening());
     }
 
+    private void OnDestroy() => BerneoxWallet.Changed -= RefreshChip;
+
     private void Update()
     {
         // Android sends its back gesture as Escape.
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && page != Page.Games) Open(Page.Games);
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) GoBack();
         if (words == null) return;
         MeasureClearing();
         wordsSide = BerneoxPreferences.ReducedMotion ? 0f : Mathf.MoveTowards(wordsSide, 0f, Mathf.Max(0.6f, Mathf.Abs(wordsSide) * 9f) * Time.unscaledDeltaTime);
         words.anchoredPosition = new Vector2(wordsSide * 90f, words.anchoredPosition.y);
         wordsGroup.alpha = 1f - Mathf.Abs(wordsSide);
+    }
+
+    private void GoBack()
+    {
+        if (TicketShop.Close()) return;
+        if (gift != null) gift.Take();
+        else if (page != Page.Games) Open(Page.Games);
     }
 
     /// <summary>The scene fits between today's challenge and the title, on any shape of screen.</summary>
@@ -121,6 +132,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         content.SetSiblingIndex(0);
         contentGroup = content.gameObject.AddComponent<CanvasGroup>();
         words = null;
+        chip = null;
+        chipLabel = null;
 
         ShowBackdrop(page != Page.Games);
         if (page == Page.Games)
@@ -174,6 +187,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         arriving = true;
         Rebuild();
         arriving = false;
+        if (page == Page.Games) StartCoroutine(OfferGifts(0.3f));
         if (scrollPage == null || page == Page.Games) return;
         for (int i = 0; i < scrollPage.childCount; i++) UiMotion.Arrive((RectTransform)scrollPage.GetChild(i), 0f, -110f, 0.03f + 0.03f * i);
     }
@@ -215,6 +229,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         };
 
         BerneoxUi.CreateText(parent, "Wordmark", Wordmark, 76, theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(30f, 92f, Margin, 400f);
+        BuildChip(parent);
         BuildDaily(parent);
 
         float bottom = NavigationHeight + 40f;
@@ -413,6 +428,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         UiMotion.Arrive(words, 0f, -120f, 0.4f, 0.5f);
         yield return leavingIntro.Leave(level => stage.FireLevel = level, stage.FireOnScreen);
         if (dailyJustDone && content != null) sparks.Burst(new Vector2(0f, canvas.rect.height * 0.5f - DailyTop - DailyHeight * 0.5f), theme.Highlight, 30, 900f);
+        yield return OfferGifts(0.5f);
     }
 
     /// <summary>Full-width row inside the margins, measured up from the bottom edge.</summary>

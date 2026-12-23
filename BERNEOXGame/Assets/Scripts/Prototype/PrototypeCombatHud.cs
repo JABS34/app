@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Berneox.Survival;
+using Berneox.Wallet;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -12,6 +13,12 @@ using UnityEngine.UI;
 public sealed class PrototypeCombatHud : MonoBehaviour
 {
     public const string HubScene = "BERNEOXHub";
+    /// <summary>With less than this it is quicker to start again than to decide anything.</summary>
+    private const float WorthGoingOnSeconds = 45f;
+    // The fall is seen before anything is asked.
+    private const float OfferDelay = 1.6f;
+    // The panel is drawn for the 1080 units of an upright page.
+    private const float OfferScale = 0.66f;
 
     private SurvivalSession session;
     private HudStatus status;
@@ -20,6 +27,10 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     private HudBuildBar buildBar;
     private HudBackpack backpack;
     private HudMenus menus;
+    private RectTransform safe;
+    private readonly SecondChance chance = new SecondChance();
+    private GoOnPanel offered;
+    private float offerAt = -1f;
 
     private void Start()
     {
@@ -34,7 +45,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         RectTransform canvas = BerneoxUi.CreateCanvas("Zombie Survival HUD", new Vector2(1280f, 720f), true, 10);
         Image vignette = BerneoxUi.CreateImage(canvas, "Damage Vignette", BerneoxUi.Vignette, BerneoxPalette.Ember.WithAlpha(0f));
         vignette.rectTransform.Fill();
-        RectTransform safe = BerneoxUi.CreateSafeArea(canvas);
+        safe = BerneoxUi.CreateSafeArea(canvas);
 
         world = new HudWorld(safe, session);
         status = new HudStatus(safe, session, vignette);
@@ -52,6 +63,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         session.Player.Defeated += OnDefeated;
         PrototypeCraftingStation.Opened += OnWorkbenchOpened;
         RefreshMode();
+        RewardedAds.Prepare();
     }
 
     private void OnDestroy()
@@ -73,6 +85,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         status.Tick();
         world.Tick();
         menus.Tick();
+        if (offerAt >= 0f && Time.unscaledTime >= offerAt) Offer();
         if (!IsPaused)
         {
             controls.Tick();
@@ -92,11 +105,12 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (paused && session != null && !SceneCurtain.IsBusy && !IsPaused && session.Player.IsAlive) OpenPause();
     }
 
-    private bool IsPaused => backpack.IsOpen || menus.IsOpen;
+    private bool IsPaused => backpack.IsOpen || menus.IsOpen || offered != null;
 
     private void GoBack()
     {
-        if (menus.IsOpen) menus.GoBack();
+        if (offered != null) offered.GiveUp();
+        else if (menus.IsOpen) menus.GoBack();
         else if (backpack.IsOpen) CloseOverlay();
         else if (session.Shelter.IsBuilding) session.Shelter.End();
         else OpenPause();
@@ -143,8 +157,49 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     {
         session.Shelter.End();
         controls.SetEnabled(false);
-        menus.ShowResults(session.CurrentResult(), session.FinishRun());
+        if (session.ElapsedSeconds < WorthGoingOnSeconds || !HasOffer)
+        {
+            ShowResults();
+            return;
+        }
+        session.KeepUnfinished();
+        offerAt = Time.unscaledTime + OfferDelay;
     }
+
+    private bool HasOffer => chance.HasOffer(RewardedAds.IsReady, BerneoxWallet.Current.Balance);
+
+    private void Offer()
+    {
+        offerAt = -1f;
+        if (!HasOffer)
+        {
+            ShowResults();
+            return;
+        }
+        Time.timeScale = 0f;
+        HordeCycle cycle = session.Horde.Cycle;
+        bool fighting = cycle.Phase == HordePhase.Horde;
+        string detail = !fighting ? "La horda " + (cycle.Round + 1) + " llega en " + HudFormat.Clock(cycle.TimeToNextHorde) + "."
+            : (cycle.Remaining == 1 ? "Queda 1 zombi" : "Quedan " + cycle.Remaining + " zombis") + " de la horda " + cycle.Round + ".";
+        float share = fighting ? 1f - (float)cycle.Remaining / Mathf.Max(1, cycle.Plan.Total) : 1f - cycle.TimeToNextHorde / Mathf.Max(1f, cycle.PhaseDuration);
+        offered = GoOnPanel.Open(safe, new GoOnOffer
+        {
+            Title = "¿Te levantas?", Detail = detail + " Conservas la mochila y el refugio.", Picture = "heart", Share = Mathf.Clamp01(share),
+            GoOn = () =>
+            {
+                Time.timeScale = 1f;
+                controls.SetEnabled(true);
+                session.GetUp();
+            },
+            GiveUp = () =>
+            {
+                Time.timeScale = 1f;
+                ShowResults();
+            }
+        }, chance, BerneoxTheme.Dark, null, OfferScale, false);
+    }
+
+    private void ShowResults() => menus.ShowResults(session.CurrentResult(), session.FinishRun(), GoOnPanel.Told(chance), PlayerProgress.PrizeNote());
 
     private void Restart()
     {

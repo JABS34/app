@@ -119,5 +119,18 @@ namespace Berneox.Survival.Tests
             cycle.SkipPreparation();
             Assert.That(SurvivalGuide.Next(backpack, cycle, 1, false).Title, Is.EqualTo("Defiéndete de la horda"));
         }
+
+        [Test]
+        public void WhoeverGetsUpAgainHasAMomentWithoutDanger()
+        {
+            SurvivorVitals vitals = new SurvivorVitals();
+            Assert.That(vitals.Revive(), Is.False);
+            vitals.TakeDamage(500f);
+            Assert.That(vitals.Revive(), Is.True);
+            Assert.That(vitals.Health, Is.EqualTo(100f * SurvivorVitals.RevivedShare));
+            Assert.That(vitals.TakeDamage(10f), Is.False);
+            vitals.Tick(SurvivorVitals.RevivedProtection + 0.1f, 0f);
+            Assert.That(vitals.TakeDamage(10f), Is.True);
+        }
     }
 }
