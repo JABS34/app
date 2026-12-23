@@ -4,6 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Climbs out of the ground or comes from the trees, walks around houses towards the player and breaks
 /// the shelter pieces in its way. The heavy ones announce their strongest blow on the ground.
+/// Near the survivor it lives in every frame; far away, and more so where nobody looks, it thinks
+/// less often and walks the same way in longer steps.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public sealed partial class PrototypeZombieEnemy : MonoBehaviour
@@ -16,6 +18,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     private const float WhiskerLength = 1.5f;
     private const float SenseInterval = 0.12f;
     private const float StuckSeconds = 9f;
+    private const float SightRadius = 4f;
     private const float StaggerSeconds = 0.45f;
     private const float RoarSeconds = 1.8f;
     private const float SlamInterval = 5.5f;
@@ -51,6 +54,9 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     private float progressTime;
     private float recycleAt;
     private float standingHeight;
+    private static int nextTurn;
+    private int turn;
+    private float waited;
 
     public ZombieKind Kind { get; private set; }
     public bool IsDefeated { get; private set; } = true;
@@ -64,6 +70,10 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     /// <summary>Direction, along the ground, in which the last blow pushed it.</summary>
     public Vector3 LastBlowWay { get; private set; }
     public float BodyRadius => controller.radius * transform.localScale.x;
+    /// <summary>Metres per second that it really moved along the ground in its last turn.</summary>
+    public float Pace { get; private set; }
+    /// <summary>True when some of it, or of its shadow, may be on the screen.</summary>
+    public bool IsInSight => SceneryView.Sees(transform.position, SightRadius);
 
     public event System.Action AttackStarted;
     public event System.Action SlamStarted;
@@ -79,6 +89,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     {
         controller = GetComponent<CharacterController>();
         standingHeight = controller.height;
+        turn = nextTurn++;
     }
 
     /// <param name="rises">It climbs out of the ground.</param>
@@ -97,7 +108,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         IsRising = rises;
         obstacle = null;
         strikeAt = slamAt = lungeFrom = -1f;
-        verticalSpeed = 0f;
+        verticalSpeed = Pace = waited = 0f;
         hitImpulse = Vector3.zero;
         steering = Vector3.zero;
         nextSense = Time.time + Random.value * SenseInterval;
@@ -152,6 +163,12 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
 
         Vector3 towardPlayer = target.transform.position - transform.position;
         towardPlayer.y = 0f;
+        waited += Time.deltaTime;
+        // A blow, given or taken, is always seen through to its end.
+        bool acts = strikeAt >= 0f || slamAt >= 0f || hitImpulse != Vector3.zero;
+        if (!acts && !Attention.IsTurn(Time.frameCount, turn, Attention.FramesApart(IsInSight, towardPlayer.magnitude))) return;
+        float step = waited;
+        waited = 0f;
         if (IsLying)
         {
             UpdateLying(towardPlayer.magnitude);
@@ -186,13 +203,17 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         }
         // Once the fists go up the blow does not follow the player any more.
         if (heading.sqrMagnitude > 0.001f && !busy && slamAt < 0f)
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(heading, Vector3.up), 8f * Time.deltaTime);
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(heading, Vector3.up), 8f * step);
 
-        verticalSpeed = controller.isGrounded && verticalSpeed < 0f ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
+        verticalSpeed = controller.isGrounded && verticalSpeed < 0f ? -2f : verticalSpeed + Physics.gravity.y * step;
         float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.SpeedAt(strength.Pace, IsFurious) : 0f;
         Vector3 velocity = heading * pace + hitImpulse + Vector3.up * verticalSpeed;
-        controller.Move(velocity * Time.deltaTime);
-        hitImpulse = Vector3.MoveTowards(hitImpulse, Vector3.zero, 9f * Time.deltaTime);
+        Vector3 before = transform.position;
+        controller.Move(velocity * step);
+        Vector3 moved = transform.position - before;
+        moved.y = 0f;
+        Pace = step > 0f ? moved.magnitude / step : 0f;
+        hitImpulse = Vector3.MoveTowards(hitImpulse, Vector3.zero, 9f * step);
 
         if (!busy) UpdateAttack(attacking, gap);
         CheckProgress(moving && !lunging);

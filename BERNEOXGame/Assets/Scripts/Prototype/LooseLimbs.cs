@@ -43,8 +43,8 @@ public sealed class LooseLimbs : MonoBehaviour
             body.AddComponent<MeshRenderer>().sharedMaterial = skin;
             piece.Body.gameObject.SetActive(false);
         }
-        // Read before the round begins, so the first blow does not have to wait for them.
-        foreach (string look in CharacterModelView.ZombieLooks) BerneoxModels.GetPart(look, Names[1]);
+        // Read before the first round, so the first blow does not have to wait for them.
+        foreach (string look in CharacterModelView.ZombieLooks) SurvivalWorld.Current.Later(SurvivalWorld.Last, () => BerneoxModels.GetPart(look, Names[1]));
     }
 
     private void OnDestroy()

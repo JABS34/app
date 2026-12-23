@@ -16,6 +16,8 @@ public sealed class SearchSpot : SurvivalInteractable
     public override string Icon => "search";
     public override string Label => place.Name;
     public override float LabelHeight => 1.7f;
+    public override Color? Glow => IsFull ? BerneoxPalette.Lantern : (Color?)null;
+    protected override bool CanGlow => true;
     public override string GestureWith(ItemId? tool) => "Search";
     /// <summary>True while there is something left to find.</summary>
     public bool IsFull { get; private set; } = true;

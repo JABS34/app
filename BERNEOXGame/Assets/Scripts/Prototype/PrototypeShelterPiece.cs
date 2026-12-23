@@ -127,7 +127,7 @@ public sealed class PrototypeShelterPiece : SurvivalInteractable
             shaking = shake > 0f;
             visuals.localPosition = new Vector3(0f, 0f, Mathf.Sin(Time.time * 80f) * shake);
         }
-        if (bar == null || !bar.gameObject.activeSelf) return;
+        if (bar == null || !bar.gameObject.activeSelf || !SceneryView.Sees(bar.position, BarWidth)) return;
         Camera view = Camera.main;
         if (view != null) bar.rotation = Quaternion.LookRotation(bar.position - view.transform.position, Vector3.up);
     }

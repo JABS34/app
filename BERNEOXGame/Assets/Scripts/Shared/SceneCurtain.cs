@@ -1,10 +1,11 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// What covers the screen between two scenes. The next one loads behind it, so the way into a game and
-/// the game itself meet in the same colour, without an empty frame in between.
+/// What covers the screen between two scenes. The next one loads and raises itself behind it, so the way into
+/// a game and the game itself meet in the same colour, without an empty frame in between.
 /// </summary>
 public sealed class SceneCurtain : MonoBehaviour
 {
@@ -27,7 +28,10 @@ public sealed class SceneCurtain : MonoBehaviour
     private static SceneCurtain instance;
     private CanvasGroup group;
     private CurtainCloth cloth;
+    private UiSkeleton skeleton;
     private AsyncOperation loading;
+    /// <summary>True while the scene behind is still being raised.</summary>
+    private Func<bool> raising;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState() => instance = null;
@@ -44,13 +48,14 @@ public sealed class SceneCurtain : MonoBehaviour
         }
     }
 
-    public static bool IsBusy => instance != null && instance.loading != null;
+    public static bool IsBusy => instance != null && (instance.loading != null || instance.raising != null);
 
     private void Awake()
     {
         group = gameObject.AddComponent<CanvasGroup>();
         cloth = CurtainCloth.Create(transform, "Cloth", Color.black);
         cloth.raycastTarget = true;
+        skeleton = UiSkeleton.Create((RectTransform)transform);
         Show(0f);
     }
 
@@ -64,18 +69,34 @@ public sealed class SceneCurtain : MonoBehaviour
         instance.loading.allowSceneActivation = false;
     }
 
+    /// <summary>
+    /// A scene that raises itself little by little asks, when it wakes up, to stay covered until it is ready.
+    /// If nobody had closed the curtain, because the scene was opened by itself, it is closed now.
+    /// </summary>
+    public static void HoldWhile(Func<bool> stillRaising)
+    {
+        bool alone = Instance.loading == null;
+        instance.raising = stillRaising;
+        if (!alone) return;
+        instance.StopAllCoroutines();
+        instance.cloth.color = BerneoxPalette.Night;
+        instance.cloth.Open(Opening.Fade, 0f);
+        instance.skeleton.Await(SceneManager.GetActiveScene().name, BerneoxPalette.Night);
+        instance.Show(1f);
+        instance.StartCoroutine(instance.Reveal(Opening.Fade));
+    }
+
     /// <summary>Goes to another scene. The screen may already be of this colour when it is called.</summary>
     /// <param name="covered">The way in has already filled the screen with the colour.</param>
     public static void Go(string scene, Color color, Opening opening = Opening.Light, bool covered = false)
     {
         if (!IsBusy) Prepare(scene);
         instance.StopAllCoroutines();
-        instance.StartCoroutine(instance.Cross(color, opening, covered));
+        instance.StartCoroutine(instance.Cross(scene, color, opening, covered));
     }
 
-    private IEnumerator Cross(Color color, Opening opening, bool covered)
+    private IEnumerator Cross(string scene, Color color, Opening opening, bool covered)
     {
-        bool still = BerneoxPreferences.ReducedMotion;
         cloth.color = color;
         cloth.Open(Opening.Fade, 0f);
         float from = group.alpha;
@@ -85,6 +106,7 @@ public sealed class SceneCurtain : MonoBehaviour
             yield return null;
         }
         Show(1f);
+        skeleton.Await(scene, color);
         yield return null;
         Application.backgroundLoadingPriority = ThreadPriority.High;
         // The forest does not have to wait in memory while somebody plays Memory: Unity frees what nobody keeps.
@@ -97,10 +119,18 @@ public sealed class SceneCurtain : MonoBehaviour
         // The first frame of a scene is the slowest one, and it should not eat the opening.
         yield return null;
         yield return null;
+        yield return Reveal(opening);
+    }
+
+    private IEnumerator Reveal(Opening opening)
+    {
+        while (raising != null && raising()) yield return null;
+        raising = null;
         // A game that is played on its side turns the screen, and that is better not seen.
         for (float time = 0f; time < TurnSeconds && IsTurning; time += Time.unscaledDeltaTime) yield return null;
         group.blocksRaycasts = false;
-        Opening way = still ? Opening.Fade : opening;
+        skeleton.Leave();
+        Opening way = BerneoxPreferences.ReducedMotion ? Opening.Fade : opening;
         float length = Seconds(way);
         for (float time = 0f; time < length; time += Mathf.Min(0.05f, Time.unscaledDeltaTime))
         {
@@ -122,7 +152,7 @@ public sealed class SceneCurtain : MonoBehaviour
     {
         group.alpha = alpha;
         // From the moment it closes until the next scene is ready nothing can be touched.
-        group.blocksRaycasts = alpha > 0f && loading != null;
+        group.blocksRaycasts = alpha > 0f && IsBusy;
         // Nothing is drawn, not even something transparent, while it is not needed.
         cloth.enabled = alpha > 0f;
     }

@@ -41,7 +41,7 @@ public sealed class HudWorld : IDisposable
     private readonly Number[] numbers = new Number[NumberCount];
     private readonly RectTransform tag;
     private readonly Text tagText;
-    private readonly Texture2D picture;
+    private Texture2D picture;
 
     private float bannerUntil;
     private int nextNumber;
@@ -55,7 +55,7 @@ public sealed class HudWorld : IDisposable
     {
         this.session = session;
         world = SurvivalWorld.Current;
-        area = BerneoxUi.CreateRect(parent, "World").Fill();
+        area = BerneoxUi.CreateRect(parent, "World").Fill().Apart();
         area.SetSiblingIndex(0);
 
         for (int i = 0; i < NumberCount; i++) numbers[i] = new Number(CreateOutlined(area, "Damage", 30, BerneoxPalette.Mist));
@@ -67,16 +67,20 @@ public sealed class HudWorld : IDisposable
         tag.gameObject.SetActive(false);
 
         // The map turns with the camera, so what is ahead is always up.
-        RectTransform map = BerneoxUi.CreateRect(area, "Map").Place(0f, 1f, 24f + MapFrame, -140f - MapFrame, MapSize, MapSize);
+        RectTransform map = BerneoxUi.CreateRect(area, "Map").Place(0f, 1f, 24f + MapFrame, -140f - MapFrame, MapSize, MapSize).Apart();
         Image window = BerneoxUi.CreateImage(map, "Window", BerneoxUi.Circle, Color.white);
         window.rectTransform.Fill();
         window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
         compass = BerneoxUi.CreateRect(window.transform, "Compass").Place(0.5f, 0.5f, 0f, 0f, 2f, 2f);
         ground = BerneoxUi.CreateRect(compass, "Ground").Place(0.5f, 0.5f, 0f, 0f, ForestChart.Size * PixelsPerMetre, ForestChart.Size * PixelsPerMetre);
-        picture = world.DrawChart();
         RawImage forest = ground.gameObject.AddComponent<RawImage>();
-        forest.texture = picture;
         forest.raycastTarget = false;
+        forest.enabled = false;
+        world.DrawChart(drawing =>
+        {
+            forest.texture = picture = drawing;
+            forest.enabled = true;
+        });
         for (int i = 0; i < places.Length; i++)
         {
             // They hang from the drawing, so they move with it and not a moment later.

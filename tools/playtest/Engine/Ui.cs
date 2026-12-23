@@ -78,7 +78,14 @@ namespace UnityEngine
         }
     }
 
-    public class Canvas : Behaviour { public RenderMode renderMode { get; set; } public int sortingOrder { get; set; } public bool pixelPerfect { get; set; } }
+    public class Canvas : Behaviour
+    {
+        public RenderMode renderMode { get; set; }
+        public int sortingOrder { get; set; }
+        public bool pixelPerfect { get; set; }
+        /// <summary>Those that are not inside of another one.</summary>
+        internal static IEnumerable<Canvas> Roots => Object.FindObjectsByType<Canvas>().Where(c => c.transform.parentRaw is null || c.transform.parentRaw.GetComponentInParent<Canvas>() is null);
+    }
     public class CanvasGroup : Behaviour
     {
         public float alpha { get; set; } = 1f;
@@ -117,22 +124,28 @@ namespace UnityEngine.EventSystems
     {
         public static UI.Graphic Hit(Vector2 screen)
         {
-            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>().OrderByDescending(c => c.sortingOrder))
+            foreach (Canvas canvas in Canvas.Roots.OrderByDescending(c => c.sortingOrder))
             {
                 UI.Graphic found = null;
-                if (canvas.TryGetComponent(out UI.GraphicRaycaster _)) Walk((RectTransform)canvas.transform, screen, ref found);
+                Walk((RectTransform)canvas.transform, screen, false, ref found);
                 if (found is object) return found;
             }
             return null;
         }
-        private static void Walk(RectTransform at, Vector2 screen, ref UI.Graphic found)
+        /// <param name="touches">Whether the nearest canvas above answers to the fingers.</param>
+        private static void Walk(RectTransform at, Vector2 screen, bool touches, ref UI.Graphic found)
         {
             if (!at.gameObject.selfActive) return;
+            if (at.TryGetComponent(out Canvas own))
+            {
+                if (!own.enabled) return;
+                touches = at.TryGetComponent(out UI.GraphicRaycaster _);
+            }
             if (at.TryGetComponent(out CanvasGroup group) && !group.blocksRaycasts) return;
             bool inside = at.OnScreen.Contains(screen);
             if (!inside && at.TryGetComponent(out UI.RectMask2D _)) return;
-            if (inside && at.TryGetComponent(out UI.Graphic graphic) && graphic.raycastTarget && graphic.enabled) found = graphic;
-            foreach (Transform child in at.children) if (child is RectTransform next) Walk(next, screen, ref found);
+            if (inside && touches && at.TryGetComponent(out UI.Graphic graphic) && graphic.raycastTarget && graphic.enabled) found = graphic;
+            foreach (Transform child in at.children) if (child is RectTransform next) Walk(next, screen, touches, ref found);
         }
         public static T Handler<T>(Transform from) where T : class
         {
@@ -178,6 +191,7 @@ namespace UnityEngine.UI
         public virtual Color color { get; set; } = Color.white;
         public virtual bool raycastTarget { get; set; } = true;
         public RectTransform rectTransform => (RectTransform)transform;
+        public Canvas canvas => GetComponentInParent<Canvas>();
         public virtual Texture mainTexture => null;
         public virtual void SetVerticesDirty() { }
         protected virtual void OnPopulateMesh(VertexHelper mesh) { }

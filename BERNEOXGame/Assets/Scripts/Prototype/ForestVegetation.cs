@@ -15,21 +15,27 @@ public static class ForestVegetation
     private const float SimpleFrom = 6f;
     private const int VertexLimit = 60000;
 
-    public static void Build(Transform parent, ForestPlan plan)
+    /// <summary>Sorts everything that grows by squares of land and leaves each one for its turn.</summary>
+    public static void Build(SurvivalWorld world, ForestPlan plan, SceneryView view)
     {
         Transform plants = new GameObject("Undergrowth").transform;
-        plants.SetParent(parent, false);
-        Join(plants, plan.Plants, PieceSize, false, SceneryView.DetailLayer);
+        plants.SetParent(world.transform, false);
+        Join(world, view, plants, plan.Plants, PieceSize, false, SceneryView.DetailLayer);
 
         Transform edge = new GameObject("Border forest").transform;
-        edge.SetParent(parent, false);
+        edge.SetParent(world.transform, false);
         var far = new List<Spot>();
         foreach (Spot tree in plan.BorderTrees)
         {
             if (Mathf.Max(Mathf.Abs(tree.X), Mathf.Abs(tree.Z)) - ForestPlan.Border > SimpleFrom) { far.Add(tree); continue; }
-            if (BerneoxModels.TrySpawn(tree.Model, edge, out GameObject pine)) Place(pine.transform, tree);
+            world.Later(tree.X, tree.Z, () =>
+            {
+                if (!BerneoxModels.TrySpawn(tree.Model, edge, out GameObject pine)) return;
+                Place(pine.transform, tree);
+                foreach (Renderer part in pine.GetComponentsInChildren<Renderer>(true)) view.Add(part);
+            });
         }
-        Join(edge, far, FarPieceSize, true, 0);
+        Join(world, view, edge, far, FarPieceSize, true, 0);
     }
 
     public static void Place(Transform item, Spot spot)
@@ -38,37 +44,40 @@ public static class ForestVegetation
         item.localScale = Vector3.one * spot.Scale;
     }
 
-    private static void Join(Transform parent, IReadOnlyList<Spot> spots, float size, bool simple, int layer)
+    private static void Join(SurvivalWorld world, SceneryView view, Transform parent, IReadOnlyList<Spot> spots, float size, bool simple, int layer)
     {
-        var pieces = new Dictionary<Vector2Int, List<CombineInstance>>();
+        var pieces = new Dictionary<Vector2Int, List<Spot>>();
         foreach (Spot spot in spots)
+        {
+            var cell = new Vector2Int(Mathf.FloorToInt(spot.X / size), Mathf.FloorToInt(spot.Z / size));
+            if (!pieces.TryGetValue(cell, out List<Spot> piece)) pieces[cell] = piece = new List<Spot>();
+            piece.Add(spot);
+        }
+        foreach (KeyValuePair<Vector2Int, List<Spot>> piece in pieces)
+            world.Later((piece.Key.x + 0.5f) * size, (piece.Key.y + 0.5f) * size, () => Join(view, parent, piece.Value, simple, layer));
+    }
+
+    private static void Join(SceneryView view, Transform parent, List<Spot> piece, bool simple, int layer)
+    {
+        Material paint = BerneoxModels.GetMaterial("Leaves");
+        var part = new List<CombineInstance>();
+        int vertices = 0;
+        foreach (Spot spot in piece)
         {
             Mesh shape = BerneoxModels.GetMesh(spot.Model, simple);
             if (shape == null) continue;
-            var cell = new Vector2Int(Mathf.FloorToInt(spot.X / size), Mathf.FloorToInt(spot.Z / size));
-            if (!pieces.TryGetValue(cell, out List<CombineInstance> piece)) pieces[cell] = piece = new List<CombineInstance>();
-            piece.Add(new CombineInstance
+            if (vertices + shape.vertexCount > VertexLimit) { view.Add(CreatePiece(parent, part, paint, layer)); part.Clear(); vertices = 0; }
+            part.Add(new CombineInstance
             {
                 mesh = shape,
                 transform = Matrix4x4.TRS(new Vector3(spot.X, ForestGround.HeightAt(spot.X, spot.Z), spot.Z), Quaternion.Euler(0f, spot.Turn, 0f), Vector3.one * spot.Scale)
             });
+            vertices += shape.vertexCount;
         }
-        Material paint = BerneoxModels.GetMaterial("Leaves");
-        foreach (List<CombineInstance> piece in pieces.Values)
-        {
-            var part = new List<CombineInstance>();
-            int vertices = 0;
-            foreach (CombineInstance item in piece)
-            {
-                if (vertices + item.mesh.vertexCount > VertexLimit) { CreatePiece(parent, part, paint, layer); part.Clear(); vertices = 0; }
-                part.Add(item);
-                vertices += item.mesh.vertexCount;
-            }
-            if (part.Count > 0) CreatePiece(parent, part, paint, layer);
-        }
+        if (part.Count > 0) view.Add(CreatePiece(parent, part, paint, layer));
     }
 
-    private static void CreatePiece(Transform parent, List<CombineInstance> parts, Material paint, int layer)
+    private static Renderer CreatePiece(Transform parent, List<CombineInstance> parts, Material paint, int layer)
     {
         Mesh joined = new Mesh { name = "Plants" };
         joined.CombineMeshes(parts.ToArray(), true, true);
@@ -80,5 +89,6 @@ public static class ForestVegetation
         MeshRenderer view = piece.AddComponent<MeshRenderer>();
         view.sharedMaterial = paint;
         view.shadowCastingMode = ShadowCastingMode.Off;
+        return view;
     }
 }

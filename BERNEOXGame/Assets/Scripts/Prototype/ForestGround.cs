@@ -27,23 +27,36 @@ public static class ForestGround
         return Mathf.Min(beyond * 0.32f, 8f) * wave;
     }
 
-    public static void Build(Transform parent, ForestPlan plan, PlaceBook book)
+    /// <summary>The bones of the ground: the shore, which stops people. The rest is raised in steps.</summary>
+    /// <returns>The paint of the floor, still without its map, or null when it takes none.</returns>
+    public static Material Build(SurvivalWorld world, SceneryView view)
     {
-        Material paint = BerneoxModels.GetMaterial("Ground");
-        if (paint != null && paint.HasProperty("_MapTex"))
-        {
-            paint = new Material(paint);
-            paint.SetTexture("_MapTex", PaintMap(plan, book));
-        }
+        Material shared = BerneoxModels.GetMaterial("Ground");
+        bool painted = shared != null && shared.HasProperty("_MapTex");
+        Material paint = painted ? new Material(shared) : shared;
         Transform floor = new GameObject("Forest floor").transform;
-        floor.SetParent(parent, false);
+        floor.SetParent(world.transform, false);
         for (float x = -Reach; x < Reach; x += PieceSize)
-            for (float z = -Reach; z < Reach; z += PieceSize)
-                CreatePiece(floor, x, z, paint);
-        CreatePond(parent);
+        {
+            float left = x;
+            world.Later(SurvivalWorld.First, () =>
+            {
+                for (float z = -Reach; z < Reach; z += PieceSize) view.Add(CreatePiece(floor, left, z, paint));
+            });
+        }
+        CreatePond(world.transform, view);
+        return painted ? paint : null;
     }
 
-    private static void CreatePiece(Transform parent, float left, float back, Material paint)
+    public static void ShowMap(Material paint, Color32[] pixels)
+    {
+        Texture2D map = new Texture2D(MapPixels, MapPixels, TextureFormat.RGBA32, true, true) { name = "Forest map", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        map.SetPixels32(pixels);
+        map.Apply(true, true);
+        paint.SetTexture("_MapTex", map);
+    }
+
+    private static Renderer CreatePiece(Transform parent, float left, float back, Material paint)
     {
         bool flat = Mathf.Max(Mathf.Abs(left), Mathf.Abs(left + PieceSize)) <= ForestPlan.Border + 4f
             && Mathf.Max(Mathf.Abs(back), Mathf.Abs(back + PieceSize)) <= ForestPlan.Border + 4f;
@@ -67,10 +80,10 @@ public static class ForestGround
                 triangles[t++] = a; triangles[t++] = a + 1; triangles[t++] = b;
                 triangles[t++] = b; triangles[t++] = a + 1; triangles[t++] = b + 1;
             }
-        CreateSurface("Floor", parent, new Mesh { name = "Floor", vertices = points, normals = normals, uv = uv, triangles = triangles }, paint);
+        return CreateSurface("Floor", parent, new Mesh { name = "Floor", vertices = points, normals = normals, uv = uv, triangles = triangles }, paint);
     }
 
-    private static void CreatePond(Transform parent)
+    private static void CreatePond(Transform parent, SceneryView view)
     {
         int around = PondSides + 1;
         var points = new Vector3[PondRings.Length * around];
@@ -93,8 +106,10 @@ public static class ForestGround
                 triangles[t++] = a; triangles[t++] = b; triangles[t++] = a + 1;
                 triangles[t++] = a + 1; triangles[t++] = b; triangles[t++] = b + 1;
             }
-        Transform water = CreateSurface("Pond", parent, new Mesh { name = "Pond", vertices = points, normals = normals, colors = colors, triangles = triangles }, WaterPaint());
+        Renderer surface = CreateSurface("Pond", parent, new Mesh { name = "Pond", vertices = points, normals = normals, colors = colors, triangles = triangles }, WaterPaint());
+        Transform water = surface.transform;
         water.localPosition = new Vector3(ForestPlan.PondX, 0.03f, ForestPlan.PondZ);
+        view.Add(surface);
 
         // Nobody swims. The camera ignores this layer, so it can look across the water.
         const int walls = 18;
@@ -119,7 +134,7 @@ public static class ForestGround
         return new Material(water) { color = new Color(0.16f, 0.36f, 0.42f) };
     }
 
-    private static Transform CreateSurface(string name, Transform parent, Mesh mesh, Material paint)
+    private static Renderer CreateSurface(string name, Transform parent, Mesh mesh, Material paint)
     {
         GameObject surface = new GameObject(name);
         surface.transform.SetParent(parent, false);
@@ -128,12 +143,13 @@ public static class ForestGround
         MeshRenderer view = surface.AddComponent<MeshRenderer>();
         view.sharedMaterial = paint;
         view.shadowCastingMode = ShadowCastingMode.Off;
-        return surface.transform;
+        return view;
     }
 
     // ---- The painted map ------------------------------------------------------------------------
 
-    private static Texture2D PaintMap(ForestPlan plan, PlaceBook book)
+    /// <summary>Only numbers, so it can be done in another thread while the forest is raised in this one.</summary>
+    public static Color32[] PaintMap(ForestPlan plan, PlaceBook book)
     {
         var earth = new float[MapPixels * MapPixels];
         var litter = new float[earth.Length];
@@ -168,10 +184,7 @@ public static class ForestGround
 
         var pixels = new Color32[earth.Length];
         for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(ToByte(earth[i]), ToByte(litter[i]), ToByte(shade[i]), ToByte(fresh[i]));
-        Texture2D map = new Texture2D(MapPixels, MapPixels, TextureFormat.RGBA32, true, true) { name = "Forest map", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-        map.SetPixels32(pixels);
-        map.Apply(true, true);
-        return map;
+        return pixels;
     }
 
     private static float ToMetres(int pixel) => ((pixel + 0.5f) / MapPixels - 0.5f) * MapSize;

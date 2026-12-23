@@ -31,7 +31,9 @@ public sealed class HudStatus : IDisposable
     private readonly Image messageIcon;
     private readonly RectTransform[] markers = new RectTransform[MarkerCount];
     private readonly RectTransform markerArea;
-    private readonly List<PrototypeZombieEnemy> outOfView = new List<PrototypeZombieEnemy>();
+    private readonly PrototypeZombieEnemy[] unseen = new PrototypeZombieEnemy[MarkerCount];
+    private readonly float[] unseenAt = new float[MarkerCount];
+    private Camera view;
 
     private float shownHealth = 1f;
     private float damageFlash;
@@ -48,14 +50,14 @@ public sealed class HudStatus : IDisposable
         this.session = session;
         this.vignette = vignette;
 
-        markerArea = BerneoxUi.CreateRect(parent, "Danger Markers").Fill();
+        markerArea = BerneoxUi.CreateRect(parent, "Danger Markers").Fill().Apart();
         for (int i = 0; i < MarkerCount; i++)
         {
             markers[i] = BerneoxUi.CreateIcon(markerArea, "marker", BerneoxPalette.Ember).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 44f, 44f);
             markers[i].gameObject.SetActive(false);
         }
 
-        RectTransform vitals = BerneoxUi.CreateRect(parent, "Vitals").Place(0f, 1f, 24f, -20f, 370f, 116f);
+        RectTransform vitals = BerneoxUi.CreateRect(parent, "Vitals").Place(0f, 1f, 24f, -20f, 370f, 116f).Apart();
         heart = BerneoxUi.CreateIcon(vitals, "heart", BerneoxPalette.Moss);
         heart.rectTransform.Place(0f, 1f, 0f, 0f, 32f, 32f);
         healthFill = CreateBar(vitals, 40f, -4f, 250f, 24f, BerneoxPalette.Moss, out healthColor);
@@ -75,7 +77,7 @@ public sealed class HudStatus : IDisposable
             resourceTexts[i].rectTransform.Place(0f, 0.5f, x + 39f, 0f, 34f, 30f);
         }
 
-        RectTransform clock = BerneoxUi.CreateRect(parent, "Moon Clock").Place(0.5f, 1f, 0f, -14f, 420f, 170f);
+        RectTransform clock = BerneoxUi.CreateRect(parent, "Moon Clock").Place(0.5f, 1f, 0f, -14f, 420f, 170f).Apart();
         BerneoxUi.CreateImage(clock, "Moon Shadow", BerneoxUi.Circle, BerneoxPalette.Night.WithAlpha(0.88f)).rectTransform.Place(0.5f, 1f, -66f, 0f, 84f, 84f);
         moon = BerneoxUi.CreateRect(clock, "Moon").Place(0.5f, 1f, -66f, -8f, 68f, 68f).gameObject.AddComponent<MoonDial>();
         moon.raycastTarget = false;
@@ -132,7 +134,10 @@ public sealed class HudStatus : IDisposable
         damageFlash = Mathf.MoveTowards(damageFlash, 0f, Time.unscaledDeltaTime * 1.8f);
         // Low health stays visible and only breathes with the heart, softly: blinking would be uncomfortable for some players.
         float steady = target < 0.3f && session.Player.IsAlive ? 0.32f + (BerneoxPreferences.ReducedMotion ? 0f : 0.16f * ForestDread.Pulse) : 0f;
-        vignette.color = BerneoxPalette.Ember.WithAlpha(Mathf.Max(steady, damageFlash * 0.62f));
+        float hurt = Mathf.Max(steady, damageFlash * 0.62f);
+        vignette.color = BerneoxPalette.Ember.WithAlpha(hurt);
+        // It covers the whole screen: when it shows nothing, it is not painted either.
+        if (vignette.enabled != hurt > 0f) vignette.enabled = hurt > 0f;
 
         message.alpha = Mathf.MoveTowards(message.alpha, Time.unscaledTime < messageUntil ? 1f : 0f, Time.unscaledDeltaTime * 6f);
         RefreshMarkers();
@@ -208,22 +213,37 @@ public sealed class HudStatus : IDisposable
     /// <summary>Arrows at the edge of the screen for the nearest zombies that cannot be seen.</summary>
     private void RefreshMarkers()
     {
-        outOfView.Clear();
-        Camera view = Camera.main;
-        if (view != null)
-            foreach (PrototypeZombieEnemy zombie in session.Horde.ActiveZombies)
-                if (!zombie.IsLying && !IsVisible(view, zombie.transform.position)) outOfView.Add(zombie);
+        if (view == null) view = Camera.main;
+        int found = 0;
         Vector3 origin = session.Player.transform.position;
-        if (outOfView.Count > MarkerCount)
-            outOfView.Sort((a, b) => (a.transform.position - origin).sqrMagnitude.CompareTo((b.transform.position - origin).sqrMagnitude));
+        IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
+        for (int i = 0; i < zombies.Count && view != null; i++)
+        {
+            PrototypeZombieEnemy zombie = zombies[i];
+            Vector3 place = zombie.transform.position;
+            if (zombie.IsLying || IsVisible(view, place)) continue;
+            // Only the nearest ones have a place, in order.
+            float away = (place - origin).sqrMagnitude;
+            int at = found;
+            while (at > 0 && unseenAt[at - 1] > away) at--;
+            if (at >= MarkerCount) continue;
+            if (found < MarkerCount) found++;
+            for (int k = found - 1; k > at; k--)
+            {
+                unseen[k] = unseen[k - 1];
+                unseenAt[k] = unseenAt[k - 1];
+            }
+            unseen[at] = zombie;
+            unseenAt[at] = away;
+        }
 
         Vector2 half = markerArea.rect.size * 0.5f - new Vector2(70f, 150f);
         for (int i = 0; i < MarkerCount; i++)
         {
-            bool used = i < outOfView.Count;
+            bool used = i < found;
             if (markers[i].gameObject.activeSelf != used) markers[i].gameObject.SetActive(used);
             if (!used) continue;
-            Vector3 local = view.transform.InverseTransformDirection(outOfView[i].transform.position - origin);
+            Vector3 local = view.transform.InverseTransformDirection(unseen[i].transform.position - origin);
             Vector2 direction = new Vector2(local.x, local.z).normalized;
             markers[i].anchoredPosition = new Vector2(direction.x * half.x, direction.y * half.y);
             markers[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);

@@ -94,6 +94,18 @@ public static class BerneoxUi
         return (RectTransform)host.transform;
     }
 
+    /// <summary>
+    /// Gives a part of a screen its own canvas. When anything changes, Unity joins again all that its canvas draws;
+    /// this way what moves in every frame does not take with it what is still.
+    /// </summary>
+    /// <param name="touches">It has something that answers to the fingers.</param>
+    public static RectTransform Apart(this RectTransform rect, bool touches = false)
+    {
+        rect.gameObject.AddComponent<Canvas>();
+        if (touches) rect.gameObject.AddComponent<GraphicRaycaster>();
+        return rect;
+    }
+
     public static RectTransform CreateSafeArea(RectTransform canvas)
     {
         RectTransform safe = CreateRect(canvas, "Safe Area").Fill();

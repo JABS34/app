@@ -16,6 +16,7 @@ public sealed class ResourceNode : SurvivalInteractable
     private float reach;
     private bool topples;
     private Transform visuals;
+    private string remains;
     private Transform depletedVisuals;
     private int effortLeft;
     private Vector3 restPosition;
@@ -33,9 +34,9 @@ public sealed class ResourceNode : SurvivalInteractable
     // The tree shakes when the axe gets there, not when the button is pressed.
     public override float ContactSeconds => SurvivorMoves.WorkContact;
 
-    /// <param name="depleted">Optional object shown while the node grows back, such as a stump.</param>
+    /// <param name="left">Optional model shown while the node grows back, such as a stump. It is made the first time it is needed.</param>
     public void Configure(ItemId item, string action, int work, int minimum, int maximum, float respawn,
-        float interactionReach, Transform visualRoot, Transform depleted, bool fallsOver)
+        float interactionReach, Transform visualRoot, string left, bool fallsOver)
     {
         resource = item;
         verb = action;
@@ -50,8 +51,7 @@ public sealed class ResourceNode : SurvivalInteractable
         restPosition = visuals.localPosition;
         restRotation = visuals.localRotation;
         restScale = visuals.localScale;
-        depletedVisuals = depleted;
-        if (depletedVisuals != null) depletedVisuals.gameObject.SetActive(false);
+        remains = left;
     }
 
     public override void Interact(SurvivalSession session)
@@ -79,6 +79,7 @@ public sealed class ResourceNode : SurvivalInteractable
         enabled = false;
         SetCollidersEnabled(false);
         if (depletedVisuals != null) depletedVisuals.gameObject.SetActive(true);
+        else if (remains != null && BerneoxModels.TrySpawn(remains, transform, out GameObject left)) depletedVisuals = left.transform;
         if (topples)
         {
             BerneoxSound.PlayAt(Sfx.TreeFall, transform.position, 0.9f);

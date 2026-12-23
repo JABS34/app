@@ -12,7 +12,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|tour|reflex|memory|trivia|choices|soak|inspect] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|tour|reflex|memory|trivia|choices|soak|load|inspect] [seed] [output folder]</summary>
     public static class Program
     {
         private static string folder;
@@ -53,6 +53,8 @@ namespace Berneox.Playtest
                 else if (session == "tour") Tour();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else if (session == "soak") Soak();
+                else if (session == "load") Weigh();
+                else if (session == "bones") Bones();
                 else throw new InvalidOperationException("No hay ninguna sesión llamada " + session);
             }
             catch (InvalidOperationException e) { failure = e.Message; Shoot("fallo"); }
@@ -189,6 +191,26 @@ namespace Berneox.Playtest
                 player.Wait(1.2f);
                 Expect(Player.Shows("Jugar") && Player.Reads(game), "al volver se ve el mismo juego");
             }
+        }
+
+        /// <summary>The outline of each screen, as it is seen when loading takes long, and that nothing answers under it.</summary>
+        private static void Bones()
+        {
+            player.Wait(0.5f); player.Tap("Ground"); player.Wait(0.8f); player.Tap("Entrar como invitado"); player.Wait(1.5f);
+            foreach (string scene in new[] { "Reflex", "Memory", "BERNEOXHub", "ZombiePrototype" })
+            {
+                bool ready = false;
+                SceneCurtain.Go(scene, scene == "Memory" ? BerneoxPalette.Hex(0x2A2140) : BerneoxPalette.Night);
+                while (World.SceneName != scene) player.Wait(1f / 30f);
+                SceneCurtain.HoldWhile(() => !ready);
+                if (scene == "ZombiePrototype") { Expect(!SurvivalWorld.Current.IsReady, "el bosque se levanta poco a poco"); while (Screen.width < Screen.height) player.Wait(1f / 30f); Screen.Resize(2400, 1080, 100f); }
+                player.Wait(1.3f); Shoot("hueso_" + scene);
+                Expect(SceneCurtain.IsBusy && UnityEngine.EventSystems.Ui.Hit(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f)) is CurtainCloth, "mientras carga no se toca nada de detrás");
+                ready = true;
+                player.Wait(1.6f); Shoot("lista_" + scene);
+                Expect(!SceneCurtain.IsBusy && !(UnityEngine.EventSystems.Ui.Hit(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f)) is CurtainCloth), "al terminar se puede jugar en " + scene);
+            }
+            Expect(SurvivalWorld.Current.IsReady && Time.timeScale == 1f, "el bosque está entero y el tiempo corre");
         }
 
         /// <summary>Saved data that was cut short or edited by hand, little memory, and a page that nobody touches.</summary>
@@ -1030,7 +1052,9 @@ namespace Berneox.Playtest
             bool leapt = false;
             one.Lunged += () => leapt = true;
             Face(ZombieKind.Runner, 9f); player.Wait(0.8f); Shoot("zombi_corredor");
-            Expect(Until(() => leapt, 6f), "el corredor salta");
+            // It leaps from one to three seconds after it comes, and sometimes it has arrived before.
+            for (int i = 0; i < 5 && !Until(() => leapt, 4f); i++) Face(ZombieKind.Runner, 9f);
+            Expect(leapt, "el corredor salta");
             player.Wait(0.5f); Shoot("zombi_corredor_salta");
 
             Face(ZombieKind.Crawler, 5f); player.Wait(1f); Shoot("zombi_arrastrado");
@@ -1195,6 +1219,56 @@ namespace Berneox.Playtest
             a.min.x - gap <= b.max.x && a.max.x + gap >= b.min.x && a.min.y - gap <= b.max.y && a.max.y + gap >= b.min.y && a.min.z - gap <= b.max.z && a.max.z + gap >= b.min.z;
 
         /// <summary>Plays normally for up to 20 minutes of game time, without waiting for hordes it is ready for and reports how far it got.</summary>
+        /// <summary>How much work each picture asks for: a look around by day, one by night, and the middle of a large horde.</summary>
+        private static void Weigh()
+        {
+            Enter();
+            SurvivalSession s = SurvivalSession.Current;
+            Vector3 stand = SurvivalWorld.YardCenter + new Vector3(0f, s.Player.transform.position.y, -2f);
+            void Around(string name, int steps, float pause, Action each)
+            {
+                int moves = Physics.Steps, asks = Physics.Queries, frames = World.Frame, spare = 0, drawn = 0, casters = 0, bodies = 0, zombies = 0, many = 0;
+                long triangles = 0, shadows = 0, joined = 0, sent = Mesh.Uploaded, garbage = World.Garbage.Where(g => g.Key.EndsWith("Update")).Sum(g => g.Value);
+                for (int i = 0; i < steps; i++)
+                {
+                    each?.Invoke();
+                    Load.Rejoined();
+                    player.Wait(pause);
+                    // One frame more, to see what changes from one picture to the next.
+                    Load.Rejoined(); World.Tick(1f / 30f); joined += Load.Rejoined();
+                    Load.Tally t = Load.Count();
+                    spare += t.Checked; drawn += t.Drawn; casters += t.Casters; bodies += t.Bodies; triangles += t.Triangles; shadows += t.ShadowTriangles;
+                    zombies += s.Horde.ActiveZombies.Count;
+                    many = Math.Max(many, t.Drawn);
+                }
+                float f = World.Frame - frames;
+                Log($"{name}: revisados {spare / steps}, dibujados {drawn / steps} (hasta {many}), personajes {bodies / (float)steps:0.0} de {zombies / (float)steps:0.0} zombis, triángulos {triangles / steps / 1000} mil + sombra {shadows / steps / 1000} mil ({casters / steps} objetos); "
+                    + $"por fotograma: {(Physics.Steps - moves) / f:0.0} pasos, {(Physics.Queries - asks) / f:0.0} consultas, {joined / steps} piezas de interfaz rehechas, {(Mesh.Uploaded - sent) / f / 1024f:0.0} KB de partículas, {(World.Garbage.Where(g => g.Key.EndsWith("Update")).Sum(g => g.Value) - garbage) / f:0} bytes");
+            }
+            Around("día", 12, 0.25f, () => player.DragCamera(190f));
+            s.Movement.Teleport(new Vector3(20f, stand.y, 14f)); player.Wait(1f);
+            Around("día, en el bosque", 12, 0.25f, () => player.DragCamera(190f));
+            // Straight to a large horde: the ones before it fall at once.
+            s.Movement.Teleport(stand);
+            while (s.Horde.Round < 7)
+            {
+                s.Horde.StartNow();
+                while (s.Horde.HordeActive)
+                {
+                    s.Player.Heal(100f);
+                    foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies.ToArray()) z.TakeDamage(1e6f, z.transform.position - Vector3.forward, 0f);
+                    player.Wait(0.2f);
+                }
+                player.Wait(4f);
+            }
+            s.Horde.StartNow();
+            player.Wait(12f);
+            Shoot("carga_noche");
+            float before = s.Player.CurrentHealth;
+            Around("horda " + s.Horde.Round, 40, 0.5f, () => { s.Player.Heal(100f); player.DragCamera(120f); });
+            Log($"vida {before:0} a {s.Player.CurrentHealth:0}");
+        }
+
         private static void Soak()
         {
             Enter();

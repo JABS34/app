@@ -37,12 +37,12 @@ public sealed class HudControls : IDisposable
     public HudControls(RectTransform parent, SurvivalSession session, Action openBackpack, Action toggleBuilding)
     {
         this.session = session;
-        RectTransform area = BerneoxUi.CreateRect(parent, "Controls").Fill();
+        RectTransform area = BerneoxUi.CreateRect(parent, "Controls").Fill().Apart(true);
         root = area.gameObject;
 
         Image pad = HudArt.Layer(area, "hud_pad", "Joystick");
         pad.raycastTarget = true;
-        pad.rectTransform.Place(0f, 0f, 28f, 24f, 228f, 228f);
+        pad.rectTransform.Place(0f, 0f, 28f, 24f, 228f, 228f).Apart(true);
         // A light on the frame says where the survivor is sent, also under the thumb.
         Image heading = HudArt.Layer(pad.transform, "hud_heading", "Heading");
         heading.rectTransform.pivot = new Vector2(0.5f, 0.5f);

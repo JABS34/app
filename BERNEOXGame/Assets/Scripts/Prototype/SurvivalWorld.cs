@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Berneox.Survival;
 using UnityEngine;
 
 /// <summary>
-/// Raises the forest when a run begins, following the plan of <see cref="ForestPlan"/>: ground, plants,
-/// structures and everything that can be worked. Afterwards it keeps everybody inside the map and
-/// knows the shortest way to the survivor.
+/// Raises the forest when a run begins, following the plan of <see cref="ForestPlan"/>. First the skeleton,
+/// which costs little and is what the rules need: walls, trunks, ways, lamps and everything that can be
+/// worked. Then what is seen, a few milliseconds in each frame, from what the survivor has ahead to what is
+/// behind, and the run begins as soon as nothing is missing in front of the camera. Afterwards it keeps
+/// everybody inside the map and knows the shortest way to the survivor.
 /// </summary>
 [DefaultExecutionOrder(-90)]
 public sealed class SurvivalWorld : MonoBehaviour
@@ -20,6 +23,17 @@ public sealed class SurvivalWorld : MonoBehaviour
     private const float WayRange = 46f;
     private const float WayInterval = 0.3f;
     private const float BodyMargin = 0.45f;
+
+    // ---- Turns: the lowest goes first, and they are metres from the survivor.
+    /// <summary>The turn of what is always seen.</summary>
+    public const float First = 0f;
+    /// <summary>The turn of what is only got ready for later.</summary>
+    public const float Last = 1000f;
+    // Up to here everything has to be in its place before anybody looks. What is behind counts as farther.
+    private const float FrontReach = 92f;
+    private const float Behind = 2.2f;
+    private const float LastOfFront = FrontReach - 1f;
+    private const double CoveredSeconds = 0.022, OpenSeconds = 0.003;
 
     private static readonly Dictionary<string, Work> Works = new Dictionary<string, Work>
     {
@@ -37,15 +51,18 @@ public sealed class SurvivalWorld : MonoBehaviour
     private ForestPlan plan;
     private PlaceBook book;
     private SceneryView view;
+    private readonly StepQueue turns = new StepQueue();
+    private Vector3 start, ahead;
+    private Task<Color32[]> chart;
     private float nextWarning;
     private float nextWay;
 
     public static SurvivalWorld Current { get; private set; }
 
     public WayMap Ways { get; private set; }
-    /// <summary>A new drawing of the forest from above, which belongs to whoever asks for it.</summary>
-    public Texture2D DrawChart() => ForestChart.Draw(plan, book);
     public ForestPlaces Places { get; private set; }
+    /// <summary>False while something is still missing in front of the camera. The time does not run until then.</summary>
+    public bool IsReady { get; private set; }
 
     public static bool IsInside(Vector3 point) => ForestPlan.IsInside(point.x, point.z);
 
@@ -62,14 +79,20 @@ public sealed class SurvivalWorld : MonoBehaviour
     private void Awake()
     {
         Current = this;
+        Time.timeScale = 0f;
+        PlaceStart();
         plan = new ForestPlan();
         Ways = new WayMap(ForestPlan.Border);
         book = PlaceBook.Load();
+        // The two large drawings are only numbers: other cores work on them meanwhile.
+        chart = Task.Run(() => ForestChart.Paint(plan, book));
+        Task<Color32[]> map = Task.Run(() => ForestGround.PaintMap(plan, book));
         if (GameObject.Find("Ground_Prototype") is GameObject floor && floor.TryGetComponent(out MeshRenderer old)) old.enabled = false;
         BuildBorder();
-        ForestGround.Build(transform, plan, book);
-        ForestVegetation.Build(transform, plan);
         view = gameObject.AddComponent<SceneryView>();
+        Material paint = ForestGround.Build(this, view);
+        if (paint != null) Later(LastOfFront, () => ForestGround.ShowMap(paint, map.Result));
+        ForestVegetation.Build(this, plan, view);
         Transform nodes = new GameObject("Resources").transform;
         nodes.SetParent(transform, false);
         foreach (Spot spot in plan.Trees) AddNode(nodes, spot);
@@ -84,10 +107,47 @@ public sealed class SurvivalWorld : MonoBehaviour
         gameObject.AddComponent<ForestSky>();
         gameObject.AddComponent<ForestDread>().Build(plan.Trees);
         Places = gameObject.AddComponent<ForestPlaces>();
-        Places.Build(book, lamps, Ways, view);
+        Places.Build(this, book, lamps, view);
         foreach (Spot tree in plan.Trees) Places.AddPerches(tree);
         gameObject.AddComponent<ForestAnimals>();
+        SceneCurtain.HoldWhile(() => this != null && !IsReady);
     }
+
+    /// <summary>Where the survivor begins and what is ahead, which is what the camera shows first.</summary>
+    private void PlaceStart()
+    {
+        SurvivalSession session = SurvivalSession.Current;
+        Transform survivor = session != null && session.Player != null ? session.Player.transform : null;
+        start = survivor != null ? survivor.position : YardCenter;
+        ahead = survivor != null ? survivor.forward : Vector3.forward;
+    }
+
+    // ---- What is seen, by turns -------------------------------------------------------------------
+
+    /// <summary>Leaves something for when its turn comes, by how soon it can be seen from where the run begins.</summary>
+    public void Later(float x, float z, Action step)
+    {
+        Vector3 way = new Vector3(x - start.x, 0f, z - start.z);
+        float distance = way.magnitude;
+        // The camera is some metres behind the survivor and sees a little of both sides.
+        Later(Vector3.Dot(way, ahead) < -8f ? distance * Behind : distance, step);
+    }
+
+    public void Later(float turn, Action step) => turns.Add(turn, step);
+
+    /// <summary>Gives the drawing of the forest from above to whoever asks for it, once it is finished.</summary>
+    public void DrawChart(Action<Texture2D> take) => Later(LastOfFront, () => take(ForestChart.ToPicture(chart.Result)));
+
+    private void Raise()
+    {
+        if (turns.Left > 0) turns.Run(IsReady ? OpenSeconds : CoveredSeconds, Clock);
+        if (IsReady) return;
+        // Whoever restarts or comes from a pause finds the time stopped too.
+        IsReady = turns.LeftBefore(FrontReach) == 0;
+        Time.timeScale = IsReady ? 1f : 0f;
+    }
+
+    private static readonly Func<double> Clock = () => Time.realtimeSinceStartupAsDouble;
 
     private void OnDestroy()
     {
@@ -96,8 +156,9 @@ public sealed class SurvivalWorld : MonoBehaviour
 
     private void Update()
     {
+        if (turns.Left > 0 || !IsReady) Raise();
         SurvivalSession session = SurvivalSession.Current;
-        if (session == null) return;
+        if (session == null || !IsReady) return;
         Vector3 position = session.Player.transform.position;
         if (Time.time >= nextWay)
         {
@@ -130,24 +191,27 @@ public sealed class SurvivalWorld : MonoBehaviour
 
     private void AddNode(Transform parent, Spot spot)
     {
-        Work work = FindWork(spot.Model);
-        Transform node = new GameObject("Node_" + work.Item).transform;
+        Work kind = FindWork(spot.Model);
+        Transform node = new GameObject("Node_" + kind.Item).transform;
         node.SetParent(parent, false);
         Transform visuals = new GameObject("Visuals").transform;
         visuals.SetParent(node, false);
-        if (!BerneoxModels.TrySpawn(spot.Model, visuals, out _))
+        ForestVegetation.Place(node, spot);
+        AddCollider(node, spot, kind);
+        node.gameObject.AddComponent<ResourceNode>().Configure(kind.Item, kind.Verb, kind.Effort, kind.MinimumYield, kind.MaximumYield,
+            kind.RespawnSeconds, kind.Item == ItemId.Scrap ? 3.6f : 2.4f, visuals, kind.Topples ? "Tree_Stump" : null, kind.Topples);
+        Later(spot.X, spot.Z, () => Dress(node, visuals, spot));
+    }
+
+    private void Dress(Transform node, Transform visuals, Spot spot)
+    {
+        if (!BerneoxModels.TrySpawn(spot.Model, visuals, out GameObject model))
         {
             Debug.LogWarning("Falta el modelo " + spot.Model + ": no se coloca en el bosque.");
             Destroy(node.gameObject);
-            return;
         }
-        ForestVegetation.Place(node, spot);
-        Transform stump = null;
-        if (work.Topples && BerneoxModels.TrySpawn("Tree_Stump", node, out GameObject stumpModel)) stump = stumpModel.transform;
-        if (spot.Model.StartsWith("Tree_", StringComparison.Ordinal)) view.AddTree(node);
-        AddCollider(node, spot, work);
-        node.gameObject.AddComponent<ResourceNode>().Configure(work.Item, work.Verb, work.Effort, work.MinimumYield, work.MaximumYield,
-            work.RespawnSeconds, work.Item == ItemId.Scrap ? 3.6f : 2.4f, visuals, stump, work.Topples);
+        else if (spot.Model.StartsWith("Tree_", StringComparison.Ordinal)) view.AddTree(model.transform);
+        else foreach (Renderer part in model.GetComponentsInChildren<Renderer>(true)) view.Add(part);
     }
 
     private void AddCollider(Transform node, Spot spot, Work work)

@@ -63,6 +63,10 @@ public sealed class ForestLamps : MonoBehaviour
                 lights[i].enabled = false;
                 continue;
             }
+            // A lamp that lights nothing on the screen rests, and is as bright as it was when it is looked at again.
+            bool seen = SceneryView.Sees(lamp.Position, lamp.Radius);
+            if (lights[i].enabled != seen) lights[i].enabled = seen;
+            if (!seen) continue;
             float flicker = lamp.IsFire ? 0.78f + 0.44f * Mathf.PerlinNoise(time * 6.5f, 0.4f) : 0.92f + 0.12f * Mathf.PerlinNoise(time * 1.8f, lamp.Phase);
             lights[i].intensity = lamp.Power * lamp.Level * flicker * Mathf.Lerp(lamp.IsFire ? 0.7f : DayPower, 1f, night) * (lamp.IsFire ? 1f : ForestDread.LampPower);
         }

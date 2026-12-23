@@ -19,6 +19,8 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
     public override string Icon => HudFormat.Icon(resourceType);
     public override string Label => ItemCatalog.Get(resourceType).Name + (amount > 1 ? " x" + amount : string.Empty);
     public override float LabelHeight => 0.75f;
+    public override Color? Glow => GetResourceColor(resourceType);
+    protected override bool CanGlow => true;
 
     public override void Interact(SurvivalSession session)
     {

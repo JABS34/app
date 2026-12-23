@@ -8,9 +8,15 @@ using UnityEngine;
 /// </summary>
 public abstract class SurvivalInteractable : MonoBehaviour
 {
-    private static readonly List<SurvivalInteractable> Registered = new List<SurvivalInteractable>();
+    private static readonly List<SurvivalInteractable> Registered = new List<SurvivalInteractable>(), Shining = new List<SurvivalInteractable>();
 
     public static IReadOnlyList<SurvivalInteractable> All => Registered;
+    /// <summary>The few that show where they are with a glow on the ground.</summary>
+    public static IReadOnlyList<SurvivalInteractable> Glowing => Shining;
+
+    /// <summary>Colour of its glow on the ground, for those that have one.</summary>
+    public virtual Color? Glow => null;
+    protected virtual bool CanGlow => false;
 
     public virtual Vector3 InteractionPoint => transform.position;
     public virtual float InteractionRange => 2.5f;
@@ -38,9 +44,22 @@ public abstract class SurvivalInteractable : MonoBehaviour
     public virtual bool IsAvailable(SurvivalSession session) => true;
     public abstract void Interact(SurvivalSession session);
 
-    protected virtual void OnEnable() => Registered.Add(this);
-    protected virtual void OnDisable() => Registered.Remove(this);
+    protected virtual void OnEnable()
+    {
+        Registered.Add(this);
+        if (CanGlow) Shining.Add(this);
+    }
+
+    protected virtual void OnDisable()
+    {
+        Registered.Remove(this);
+        if (CanGlow) Shining.Remove(this);
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetRegistry() => Registered.Clear();
+    private static void ResetRegistry()
+    {
+        Registered.Clear();
+        Shining.Clear();
+    }
 }

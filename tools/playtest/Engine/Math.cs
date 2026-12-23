@@ -33,6 +33,17 @@ namespace UnityEngine
         public override string ToString() => $"({x:0.##}, {y:0.##})";
     }
 
+    public struct Vector3Int : IEquatable<Vector3Int>
+    {
+        public int x { get; set; }
+        public int y { get; set; }
+        public int z { get; set; }
+        public Vector3Int(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
+        public bool Equals(Vector3Int o) => x == o.x && y == o.y && z == o.z;
+        public override bool Equals(object o) => o is Vector3Int v && Equals(v);
+        public override int GetHashCode() => (x * 397 ^ y) * 397 ^ z;
+    }
+
     public struct Vector2Int : IEquatable<Vector2Int>
     {
         public int x { get; set; }
@@ -213,9 +224,11 @@ namespace UnityEngine
 
     public struct Plane
     {
-        private readonly Vector3 normal;
+        public Vector3 normal { get; }
+        public float distance => offset;
         private readonly float offset;
         public Plane(Vector3 normal, Vector3 point) { this.normal = normal.normalized; offset = -Vector3.Dot(this.normal, point); }
+        public float GetDistanceToPoint(Vector3 point) => Vector3.Dot(normal, point) + offset;
         public bool Raycast(Ray ray, out float enter)
         {
             float slope = Vector3.Dot(ray.direction, normal);

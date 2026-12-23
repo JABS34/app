@@ -42,11 +42,11 @@ public sealed class CharacterModelView : MonoBehaviour
         }
     }
 
-    private CharacterController controller;
     private PrototypeZombieEnemy zombie;
     private Animation body;
     private string look;
     private string gait;
+    private AnimationState motion;
     private bool down;
     private bool secondSwing;
     private readonly BodyFlash flash = new BodyFlash();
@@ -71,7 +71,6 @@ public sealed class CharacterModelView : MonoBehaviour
 
     private void Awake()
     {
-        controller = GetComponent<CharacterController>();
         zombie = GetComponent<PrototypeZombieEnemy>();
         zombie.Retired += Undress;
         zombie.Activated += OnActivated;
@@ -161,7 +160,8 @@ public sealed class CharacterModelView : MonoBehaviour
         // It gets brighter without blinking until it bursts.
         if (zombie.Swelling > 0f) flash.Hold(BerneoxPalette.Hex(0xB9E04A), zombie.Swelling * 0.45f);
         else flash.Tick();
-        if (down) return;
+        // Nobody poses for an empty room: the clip is chosen again as soon as it is looked at.
+        if (down || !zombie.IsInSight) return;
         if (zombie.IsRising && Time.time >= nextDirt && SurvivalParticles.Current != null)
         {
             nextDirt = Time.time + DirtInterval;
@@ -169,21 +169,20 @@ public sealed class CharacterModelView : MonoBehaviour
             feet.y = 0f;
             SurvivalParticles.Current.Dig(feet, transform.localScale.x);
         }
-        Vector3 velocity = controller.enabled ? controller.velocity : Vector3.zero;
-        velocity.y = 0f;
-        float speed = velocity.magnitude / transform.localScale.x;
+        float speed = zombie.Pace / transform.localScale.x;
         string next = speed < 0.2f ? "Idle" : speed < 2f ? "Walk" : "Run";
         if (zombie.IsLying) next = "Lie";
         else if (zombie.IsLow) next = next == "Idle" ? "CrawlIdle" : "Crawl";
-        AnimationState state = body[next];
-        if (state == null) return;
         if (next != gait)
         {
+            AnimationState clip = body[next];
+            if (clip == null) return;
             gait = next;
+            motion = clip;
             body.CrossFade(next, Fade);
         }
         float reference = next == "Crawl" ? 0.85f : next == "Walk" ? 1.2f : zombie.Kind == ZombieKind.Runner ? 3.4f : 2.8f;
-        state.speed = next == "Idle" || next == "CrawlIdle" || next == "Lie" ? 1f : Mathf.Clamp(speed / reference, 0.6f, 1.8f);
+        motion.speed = next == "Idle" || next == "CrawlIdle" || next == "Lie" ? 1f : Mathf.Clamp(speed / reference, 0.6f, 1.8f);
     }
 
     /// <summary>After the clips have posed the skeleton: the trousers end where the leg does.</summary>

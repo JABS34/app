@@ -36,8 +36,42 @@ namespace UnityEngine
         public Bounds bounds { get; set; }
         public int vertexCount => model != null ? 900 : parts != null ? parts.Sum(p => p.mesh.vertexCount) : vertices.Length;
         internal List<Vector3> forms;
-        public void SetUVs(int channel, List<Vector3> values) => forms = values;
+        public void SetUVs(int channel, List<Vector3> values) { forms = values; Uploaded += values.Count * 40; }
         public void MarkDynamic() { }
+
+        // ---- Straight into the buffers, as particles do.
+        private Rendering.VertexAttributeDescriptor[] layout;
+        public int subMeshCount { get; set; } = 1;
+        /// <summary>Bytes sent to the graphics card, for the session that counts the work.</summary>
+        public static long Uploaded;
+        public void SetVertexBufferParams(int count, params Rendering.VertexAttributeDescriptor[] attributes)
+        {
+            layout = attributes;
+            vertices = new Vector3[count];
+            colors = new Color[count];
+            forms = new List<Vector3>(new Vector3[count]);
+        }
+        public void SetVertexBufferData<T>(T[] data, int from, int to, int count, int stream = 0, Rendering.MeshUpdateFlags flags = 0) where T : struct
+        {
+            Span<float> all = System.Runtime.InteropServices.MemoryMarshal.Cast<T, float>(data.AsSpan(from, count));
+            int stride = layout.Sum(a => a.dimension), at = 0;
+            Uploaded += all.Length * 4;
+            foreach (Rendering.VertexAttributeDescriptor part in layout)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    int f = i * stride + at;
+                    if (part.attribute == Rendering.VertexAttribute.Position) vertices[to + i] = new Vector3(all[f], all[f + 1], all[f + 2]);
+                    else if (part.attribute == Rendering.VertexAttribute.Color) colors[to + i] = new Color(all[f], all[f + 1], all[f + 2], all[f + 3]);
+                    else forms[to + i] = new Vector3(all[f], all[f + 1], all[f + 2]);
+                }
+                at += part.dimension;
+            }
+        }
+        private int[] indices;
+        public void SetIndexBufferParams(int count, Rendering.IndexFormat format) => indices = new int[count];
+        public void SetIndexBufferData(ushort[] data, int from, int to, int count, Rendering.MeshUpdateFlags flags = 0) { for (int i = 0; i < count; i++) indices[to + i] = data[from + i]; }
+        public void SetSubMesh(int index, Rendering.SubMeshDescriptor part, Rendering.MeshUpdateFlags flags = 0) => triangles = indices.Skip(part.indexStart).Take(part.indexCount).ToArray();
         public void UploadMeshData(bool noLongerReadable) { }
         public void CombineMeshes(CombineInstance[] items, bool mergeSubMeshes, bool useMatrices) => parts = new List<CombineInstance>(items);
         public void RecalculateNormals() { }
@@ -148,20 +182,21 @@ namespace UnityEngine
     {
         public bool enabled { get; set; } = true;
         public bool receiveShadows { get; set; } = true;
-        public Rendering.ShadowCastingMode shadowCastingMode { get; set; }
+        public Rendering.ShadowCastingMode shadowCastingMode { get; set; } = Rendering.ShadowCastingMode.On;
         public Material sharedMaterial { get; set; }
         public Material material { get => sharedMaterial = new Material(sharedMaterial); set => sharedMaterial = value; }
         internal string model;
         internal Dictionary<string, Color> block;
         public void SetPropertyBlock(MaterialPropertyBlock from) => block = from is null ? null : new Dictionary<string, Color>(from.values);
         public Bounds localBounds { get; set; }
-        /// <summary>Box around the mesh in the world. Imported models only report where they stand.</summary>
+        /// <summary>Box around the mesh in the world. That of the imported models was measured in Blender.</summary>
         public Bounds bounds
         {
             get
             {
                 Mesh mesh = GetComponent<MeshFilter>()?.sharedMesh;
-                if (!mesh || mesh.model != null || mesh.parts != null) return new Bounds(transform.position, Vector3.zero);
+                if (!mesh) return new Bounds(transform.position, Vector3.zero);
+                if (mesh.model != null || mesh.parts != null) return Load.Turned(mesh.parts != null ? Load.BoxOf(mesh) : Load.BoxOf(mesh.model), transform.TransformPoint);
                 Vector3 low = Vector3.one * float.MaxValue, high = -low, center = mesh.LocalBounds.center, half = mesh.LocalBounds.size * 0.5f;
                 if (mesh.vertices != null && mesh.vertices.Length > 0)
                     foreach (Vector3 v in mesh.vertices) { Vector3 p = transform.TransformPoint(v); low = Vector3.Min(low, p); high = Vector3.Max(high, p); }
@@ -450,5 +485,23 @@ namespace UnityEngine
 namespace UnityEngine.Rendering
 {
     public enum ShadowCastingMode { Off, On, TwoSided, ShadowsOnly }
+    public enum VertexAttribute { Position, Normal, Tangent, Color, TexCoord0 }
+    public enum VertexAttributeFormat { Float32, Float16, UNorm8 }
+    public enum IndexFormat { UInt16, UInt32 }
+    [Flags] public enum MeshUpdateFlags { Default = 0, DontValidateIndices = 1, DontResetBoneBounds = 2, DontNotifyMeshUsers = 4, DontRecalculateBounds = 8 }
+    public struct VertexAttributeDescriptor
+    {
+        public VertexAttribute attribute { get; set; }
+        public int dimension { get; set; }
+        public VertexAttributeDescriptor(VertexAttribute attribute = 0, VertexAttributeFormat format = 0, int dimension = 3, int stream = 0) { this.attribute = attribute; this.dimension = dimension; }
+    }
+    public struct SubMeshDescriptor
+    {
+        public int indexStart { get; set; }
+        public int indexCount { get; set; }
+        public int vertexCount { get; set; }
+        public Bounds bounds { get; set; }
+        public SubMeshDescriptor(int start, int count) { indexStart = start; indexCount = count; vertexCount = 0; bounds = default; }
+    }
     public enum AmbientMode { Skybox = 0, Trilight = 1, Flat = 3 }
 }

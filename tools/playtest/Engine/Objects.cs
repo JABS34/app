@@ -528,6 +528,9 @@ namespace UnityEngine
         public static float deltaTime { get; private set; }
         public static float unscaledTime { get; private set; }
         public static double unscaledTimeAsDouble => unscaledTime;
+        /// <summary>Asking the time takes half a millisecond, always the same, so that what is cut by time gives the same steps in every visit.</summary>
+        public static double realtimeSinceStartupAsDouble => unscaledTime + (asked += 0.0005);
+        private static double asked;
         public static float unscaledDeltaTime { get; private set; }
         public static float timeScale { get; set; } = 1f;
         public static int frameCount => World.Frame;

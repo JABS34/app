@@ -10,25 +10,19 @@ using UnityEngine;
 public sealed class PlaceBook
 {
     public PlaceFacts[] places = new PlaceFacts[0];
-    private Dictionary<string, PlaceFacts> byName;
+    private readonly Dictionary<string, PlaceFacts> byName = new Dictionary<string, PlaceFacts>();
 
     public static PlaceBook Load()
     {
         TextAsset file = Resources.Load<TextAsset>("BERNEOX/World/Places");
-        if (file != null) return JsonUtility.FromJson<PlaceBook>(file.text);
-        Debug.LogError("Falta Resources/BERNEOX/World/Places.json: las estructuras no tendrán paredes ni luces.");
-        return new PlaceBook();
+        if (file == null) Debug.LogError("Falta Resources/BERNEOX/World/Places.json: las estructuras no tendrán paredes ni luces.");
+        PlaceBook book = file != null ? JsonUtility.FromJson<PlaceBook>(file.text) : new PlaceBook();
+        // Sorted here and not when first asked, because several threads read it at the same time.
+        foreach (PlaceFacts place in book.places) book.byName[place.name] = place;
+        return book;
     }
 
-    public PlaceFacts Find(string model)
-    {
-        if (byName == null)
-        {
-            byName = new Dictionary<string, PlaceFacts>();
-            foreach (PlaceFacts place in places) byName[place.name] = place;
-        }
-        return byName.TryGetValue(model, out PlaceFacts facts) ? facts : null;
-    }
+    public PlaceFacts Find(string model) => byName.TryGetValue(model, out PlaceFacts facts) ? facts : null;
 }
 
 [Serializable]

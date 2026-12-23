@@ -31,7 +31,6 @@ public sealed class PrototypeCombatHud : MonoBehaviour
             return;
         }
 
-        Time.timeScale = 1f;
         RectTransform canvas = BerneoxUi.CreateCanvas("Zombie Survival HUD", new Vector2(1280f, 720f), true, 10);
         Image vignette = BerneoxUi.CreateImage(canvas, "Damage Vignette", BerneoxUi.Vignette, BerneoxPalette.Ember.WithAlpha(0f));
         vignette.rectTransform.Fill();
@@ -89,7 +88,8 @@ public sealed class PrototypeCombatHud : MonoBehaviour
 
     private void OnApplicationPause(bool paused)
     {
-        if (paused && session != null && !IsPaused && session.Player.IsAlive) OpenPause();
+        // While the forest is still being raised the time is stopped already.
+        if (paused && session != null && !SceneCurtain.IsBusy && !IsPaused && session.Player.IsAlive) OpenPause();
     }
 
     private bool IsPaused => backpack.IsOpen || menus.IsOpen;

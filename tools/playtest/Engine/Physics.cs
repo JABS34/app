@@ -104,7 +104,8 @@ namespace UnityEngine
 
         public CollisionFlags Move(Vector3 motion)
         {
-            Vector3 start = transform.position, target = start + motion;
+            Physics.Steps++;
+            Vector3 start = transform.position;
             isGrounded = false;
             CollisionFlags flags = CollisionFlags.None;
             // Several short steps, pushing the capsule out of whatever it entered.
@@ -174,12 +175,14 @@ namespace UnityEngine
         private static bool stale = true;
         internal static int Rebuilds;
         internal static readonly Dictionary<string, int> Movers = new Dictionary<string, int>();
+        /// <summary>Questions asked to the physics and steps of characters, for the session that counts the work.</summary>
+        public static int Queries, Steps;
 
         internal static void DirtyAll() => stale = true;
         internal static void Dirty(GameObject o)
         {
             if (stale) return;
-            foreach (Component c in o.components) if (c is Collider collider && !(c is CharacterController)) { stale = true; Movers[o.name] = Movers.GetValueOrDefault(o.name) + 1; return; }
+            foreach (Component c in o.components) if (c is Collider && c && !(c is CharacterController)) { stale = true; Movers[o.name] = Movers.GetValueOrDefault(o.name) + 1; return; }
         }
 
         private static void Refresh()
@@ -236,6 +239,7 @@ namespace UnityEngine
             SphereCastNonAlloc(origin, 0.005f, direction, hits, distance, mask, triggers);
         public static int SphereCastNonAlloc(Vector3 origin, float radius, Vector3 direction, RaycastHit[] hits, float distance, int mask, QueryTriggerInteraction triggers)
         {
+            Queries++;
             direction = direction.normalized;
             Vector3 end = origin + direction * distance, span = end - origin;
             Bounds area = new Bounds((origin + end) * 0.5f, new Vector3(MathF.Abs(span.x), MathF.Abs(span.y), MathF.Abs(span.z)) + Vector3.one * radius * 2f);
@@ -261,6 +265,7 @@ namespace UnityEngine
         }
         public static int OverlapSphereNonAlloc(Vector3 center, float radius, Collider[] results, int mask, QueryTriggerInteraction triggers)
         {
+            Queries++;
             int count = 0;
             foreach (Collider c in Near(new Bounds(center, Vector3.one * radius * 2f)))
                 if (count < results.Length && !Skips(c, mask, triggers) && (center - c.Closest(center)).sqrMagnitude < radius * radius) results[count++] = c;

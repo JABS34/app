@@ -23,7 +23,7 @@ namespace UnityEngine
                 .Append(")}@font-face{font-family:B;font-weight:600;src:url(").Append(font("BarlowSemiCondensed-SemiBold")).Append(")}@font-face{font-family:B;font-weight:900;src:url(").Append(font("LondrinaSolid-Black"))
                 .Append(")}html,body{margin:0;background:#140f0b}#screen{position:relative;overflow:hidden;width:").Append(Screen.width).Append("px;height:").Append(Screen.height)
                 .Append("px;background-size:100% 100%}#screen div{position:absolute;box-sizing:border-box}.t{display:flex;font-family:B;line-height:1.2}</style><div id=screen data-frame=").Append(name).Append('>');
-            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>().OrderBy(c => c.sortingOrder))
+            foreach (Canvas canvas in Canvas.Roots.OrderBy(c => c.sortingOrder))
             {
                 RectTransform root = (RectTransform)canvas.transform;
                 Vector2 size = root.Size;
@@ -37,7 +37,7 @@ namespace UnityEngine
 
         private static void Element(StringBuilder html, RectTransform at, string folder)
         {
-            if (!at.gameObject.selfActive) return;
+            if (!at.gameObject.selfActive || at.TryGetComponent(out Canvas own) && !own.enabled) return;
             Rect r = at.InParent;
             StringBuilder style = new StringBuilder($"left:{F(r.x)}px;bottom:{F(r.y)}px;width:{F(Math.Max(0f, r.width))}px;height:{F(Math.Max(0f, r.height))}px;");
             float turn = at.localRotation.eulerAngles.z, scale = at.localScale.x, tall = at.localScale.y;
@@ -60,7 +60,7 @@ namespace UnityEngine
                 if (graphic is Image image) Picture(style, image, tint, folder);
                 else if (graphic is RawImage raw) style.Append($"background:url({Save((Texture2D)raw.texture, folder)}) center/100% 100% no-repeat;");
                 else if (graphic is Text text) { kind = " class=t"; content = Words(style, text, tint); }
-                else content = graphic.mainTexture is Texture2D picture ? picture.path != null ? Window(graphic, at.rect, picture, tint) : Painted(graphic, at.rect, picture, folder) : graphic is CurtainCloth ? Painted(graphic, at.rect, null, folder) : Shape(graphic, at.rect, tint);
+                else content = graphic.mainTexture is Texture2D picture ? picture.path != null ? Window(graphic, at.rect, picture, tint) : Painted(graphic, at.rect, picture, folder) : graphic is CurtainCloth || graphic is UiSkeleton ? Painted(graphic, at.rect, null, folder) : Shape(graphic, at.rect, tint);
             }
             string touch = at.TryGetComponent(out Button button) && button.IsInteractable() ? " data-touch=1" : string.Empty;
             html.Append($"<div{kind}{touch} title=\"{Escape(at.name)}\" style=\"{style}\">{content}");

@@ -70,9 +70,15 @@ public sealed class ForestSky : MonoBehaviour
 
     /// <summary>0 by day and 1 during a horde.</summary>
     public static float Night { get; private set; }
+    /// <summary>Where the light of the sun, or of the moon, goes. Shadows fall that way.</summary>
+    public static Vector3 LightWay { get; private set; } = Vector3.down;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetNight() => Night = 0f;
+    private static void ResetState()
+    {
+        Night = 0f;
+        LightWay = Vector3.down;
+    }
 
     private void Start()
     {
@@ -135,6 +141,7 @@ public sealed class ForestSky : MonoBehaviour
     private void Show(ForestMood mood, float power, Color light, Quaternion angles, Vector3 feet)
     {
         Night = mood.Night;
+        LightWay = angles * Vector3.forward;
         mood.Light(sun, power, light, angles, feet);
         gustPhase = mood.Blow(gustPhase);
         if (sky != null) mood.Paint(sky, power, light);

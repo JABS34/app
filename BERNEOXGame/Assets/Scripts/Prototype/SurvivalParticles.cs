@@ -5,7 +5,8 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// Smoke, embers, fireflies, falling leaves, chips and dust. All of them are squares of a single mesh,
-/// which is one draw call however many there are.
+/// which is one draw call however many there are. Only those that the camera sees are written, and only
+/// what is written travels to the graphics card.
 /// </summary>
 [DefaultExecutionOrder(60)]
 public sealed class SurvivalParticles : MonoBehaviour
@@ -17,6 +18,9 @@ public sealed class SurvivalParticles : MonoBehaviour
     private const float FireRange = 34f;
     private const float HintRange = 15f;
     private const float Soft = 0f, Leaf = 1f, Ring = 2f;
+    /// <summary>From the middle of a square to its corner, and the same for a leaf, which is longer.</summary>
+    private const float Diagonal = 1.42f, LeafDiagonal = 1.9f;
+    private const MeshUpdateFlags Trusted = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontResetBoneBounds;
 
     private static readonly Color Soil = Linear(0x6B5238), Dirt = Linear(0xA48B68), Smoke = Linear(0xB9B4C4), Spore = Linear(0x9FC46A), Pollen = Linear(0xB9E04A);
     private static readonly Color Bark = Linear(0x9A6B3E), Splinter = Linear(0xD9B27C), Stone = Linear(0xAEB2BE), Blade = Linear(0x8FB350), Spark = Linear(0xFFB45C);
@@ -25,12 +29,9 @@ public sealed class SurvivalParticles : MonoBehaviour
 
     private readonly Particle[] particles = new Particle[Limit];
     private readonly Mark[] marks = new Mark[MarkLimit];
-    private readonly Vector3[] corners = new Vector3[Quads * 4];
-    private readonly Color[] colors = new Color[Quads * 4];
-    private readonly List<Vector3> shapes = new List<Vector3>(Quads * 4);
+    private readonly Corner[] corners = new Corner[Quads * 4];
     private int live;
     private int markCount;
-    private int drawn;
     private Mesh mesh;
     private MeshRenderer view;
     private Transform eye;
@@ -48,16 +49,20 @@ public sealed class SurvivalParticles : MonoBehaviour
             return;
         }
         Current = this;
-        var triangles = new int[Quads * 6];
+        var triangles = new ushort[Quads * 6];
         for (int i = 0, t = 0; i < Quads; i++)
         {
             int a = i * 4;
-            triangles[t++] = a; triangles[t++] = a + 1; triangles[t++] = a + 2;
-            triangles[t++] = a; triangles[t++] = a + 2; triangles[t++] = a + 3;
-            shapes.Add(new Vector3(-1f, -1f, 0f)); shapes.Add(new Vector3(-1f, 1f, 0f)); shapes.Add(new Vector3(1f, 1f, 0f)); shapes.Add(new Vector3(1f, -1f, 0f));
+            triangles[t++] = (ushort)a; triangles[t++] = (ushort)(a + 1); triangles[t++] = (ushort)(a + 2);
+            triangles[t++] = (ushort)a; triangles[t++] = (ushort)(a + 2); triangles[t++] = (ushort)(a + 3);
         }
-        mesh = new Mesh { name = "Particles", vertices = corners, colors = colors, triangles = triangles };
+        mesh = new Mesh { name = "Particles" };
         mesh.MarkDynamic();
+        mesh.SetVertexBufferParams(corners.Length, new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4), new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 3));
+        mesh.SetIndexBufferParams(triangles.Length, IndexFormat.UInt16);
+        mesh.SetIndexBufferData(triangles, 0, 0, triangles.Length);
+        mesh.subMeshCount = 1;
         GameObject holder = new GameObject("Particles");
         holder.transform.SetParent(transform, false);
         holder.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -236,14 +241,17 @@ public sealed class SurvivalParticles : MonoBehaviour
     private void Hints(SurvivalSession session, Vector3 player)
     {
         float beat = BerneoxPreferences.ReducedMotion ? 0.75f : 0.65f + 0.25f * Mathf.Sin(Time.time * 3.2f);
-        foreach (SurvivalInteractable item in SurvivalInteractable.All)
+        IReadOnlyList<SurvivalInteractable> items = SurvivalInteractable.Glowing;
+        for (int i = 0; i < items.Count; i++)
         {
-            bool loot = item is PrototypeResourcePickup;
-            if (!loot && !(item is SearchSpot search && search.IsFull)) continue;
+            SurvivalInteractable item = items[i];
             Vector3 place = item.transform.position;
-            if ((place - player).sqrMagnitude > HintRange * HintRange) continue;
+            if ((place - player).sqrMagnitude > HintRange * HintRange || !SceneryView.Sees(place, 1f)) continue;
+            Color? glow = item.Glow;
+            if (!glow.HasValue) continue;
+            bool loot = item is PrototypeResourcePickup;
             place.y = 0.05f;
-            Color color = loot ? PrototypeResourcePickup.GetResourceColor(((PrototypeResourcePickup)item).Item) : BerneoxPalette.Lantern;
+            Color color = glow.Value;
             bool chosen = session.Interactor.Target == item;
             Glow(place, loot ? 0.75f : 0.9f, color, beat * 0.5f);
             Outline(place, loot ? 0.62f : 0.8f, color, chosen ? 0.9f : beat * 0.45f);
@@ -304,23 +312,25 @@ public sealed class SurvivalParticles : MonoBehaviour
 
         int quad = 0;
         Vector3 right = eye.right, up = eye.up;
-        for (int i = 0; i < markCount; i++, quad++)
+        for (int i = 0; i < markCount; i++)
         {
             Mark mark = marks[i];
+            if (!SceneryView.Sees(mark.Position, mark.Radius * Diagonal)) continue;
             if (mark.Open > 0f)
             {
-                Put(quad, mark.Position, right * mark.Radius, up * (mark.Radius * mark.Open), mark.Color, mark.Cover, mark.Shape);
+                Put(quad++, mark.Position, right * mark.Radius, up * (mark.Radius * mark.Open), mark.Color, mark.Cover, mark.Shape);
                 continue;
             }
             // Slightly different heights keep rings that overlap from flickering.
             Vector3 center = mark.Position + Vector3.up * (0.02f + i * 0.0015f);
-            Put(quad, center, Vector3.right * mark.Radius, Vector3.forward * mark.Radius, mark.Color, mark.Cover, mark.Shape);
+            Put(quad++, center, Vector3.right * mark.Radius, Vector3.forward * mark.Radius, mark.Color, mark.Cover, mark.Shape);
         }
         markCount = 0;
-        for (int i = 0; i < live; i++, quad++)
+        for (int i = 0; i < live; i++)
         {
             ref Particle p = ref particles[i];
             float t = p.Age / p.Life, size = Mathf.Lerp(p.From, p.To, t);
+            if (!SceneryView.Sees(p.Position, size * LeafDiagonal)) continue;
             float level = Mathf.Min(1f, t * 8f) * Mathf.Min(1f, (1f - t) * 2.5f);
             Vector3 a = p.Flat ? Vector3.right : right, b = p.Flat ? Vector3.forward : up;
             if (p.Shape == Leaf)
@@ -331,36 +341,37 @@ public sealed class SurvivalParticles : MonoBehaviour
                 // Turning over shows the leaf thin and wide.
                 a = turned * (0.35f + 0.65f * Mathf.Abs(Mathf.Sin(p.Angle * 1.7f + 1f)));
             }
-            Put(quad, p.Position, a * size, b * size, p.Color * level, p.Cover * level, p.Shape);
+            Put(quad++, p.Position, a * size, b * size, p.Color * level, p.Cover * level, p.Shape);
         }
-        int last = quad;
-        for (; quad < drawn; quad++) Put(quad, Vector3.zero, Vector3.zero, Vector3.zero, Color.clear, 0f, Soft);
-        drawn = last;
-        mesh.vertices = corners;
-        mesh.colors = colors;
-        mesh.SetUVs(0, shapes);
-        mesh.bounds = new Bounds(eye.position, Vector3.one * 160f);
-        view.enabled = last > 0;
+        view.enabled = quad > 0;
+        if (quad == 0) return;
+        Bounds around = new Bounds(eye.position, Vector3.one * 160f);
+        mesh.SetVertexBufferData(corners, 0, 0, quad * 4, 0, Trusted);
+        mesh.SetSubMesh(0, new SubMeshDescriptor(0, quad * 6) { bounds = around, vertexCount = quad * 4 }, Trusted);
+        mesh.bounds = around;
     }
 
     private void Put(int quad, Vector3 center, Vector3 right, Vector3 up, Color color, float cover, float shape)
     {
-        int i = quad * 4;
-        corners[i] = center - right - up;
-        corners[i + 1] = center - right + up;
-        corners[i + 2] = center + right + up;
-        corners[i + 3] = center + right - up;
         // Colour is already multiplied by how much it covers; without cover it only adds light.
         if (cover > 0f) { color.r *= cover; color.g *= cover; color.b *= cover; }
         color.a = cover;
-        colors[i] = colors[i + 1] = colors[i + 2] = colors[i + 3] = color;
-        shapes[i] = new Vector3(-1f, -1f, shape);
-        shapes[i + 1] = new Vector3(-1f, 1f, shape);
-        shapes[i + 2] = new Vector3(1f, 1f, shape);
-        shapes[i + 3] = new Vector3(1f, -1f, shape);
+        int i = quad * 4;
+        corners[i] = new Corner { Position = center - right - up, Color = color, Shape = new Vector3(-1f, -1f, shape) };
+        corners[i + 1] = new Corner { Position = center - right + up, Color = color, Shape = new Vector3(-1f, 1f, shape) };
+        corners[i + 2] = new Corner { Position = center + right + up, Color = color, Shape = new Vector3(1f, 1f, shape) };
+        corners[i + 3] = new Corner { Position = center + right - up, Color = color, Shape = new Vector3(1f, -1f, shape) };
     }
 
     private static Color Linear(int rgb) => BerneoxPalette.Hex(rgb).linear;
+
+    /// <summary>A corner just as the graphics card reads it: the order of the fields is the one given to the mesh.</summary>
+    private struct Corner
+    {
+        public Vector3 Position;
+        public Color Color;
+        public Vector3 Shape;
+    }
 
     private struct Particle
     {

@@ -40,7 +40,8 @@ public sealed class ForestChart
 
     private ForestChart() { }
 
-    public static Texture2D Draw(ForestPlan plan, PlaceBook book)
+    /// <summary>Only numbers, so it can be done in another thread while the forest is raised in this one.</summary>
+    public static Color32[] Paint(ForestPlan plan, PlaceBook book)
     {
         ForestChart chart = new ForestChart();
         chart.PaintGround(plan);
@@ -50,8 +51,13 @@ public sealed class ForestChart
         foreach (Landmark place in ForestPlan.Landmarks) chart.Building(book, place.Spot);
         foreach (Spot tree in plan.BorderTrees) if (Mathf.Max(Mathf.Abs(tree.X), Mathf.Abs(tree.Z)) < Size * 0.5f) chart.Tree(tree, 0.55f);
         foreach (Spot tree in plan.Trees) chart.Tree(tree, 0f);
+        return chart.pixels;
+    }
+
+    public static Texture2D ToPicture(Color32[] pixels)
+    {
         Texture2D drawing = new Texture2D(Pixels, Pixels, TextureFormat.RGB24, false) { name = "Small map", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-        drawing.SetPixels32(chart.pixels);
+        drawing.SetPixels32(pixels);
         drawing.Apply(false, true);
         return drawing;
     }

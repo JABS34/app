@@ -5,11 +5,15 @@ using UnityEngine;
 /// <summary>
 /// The little life of the forest. Deer, foxes and rabbits graze, wander and run away from whoever comes
 /// close; birds wait on branches and roofs. All of them hide while a horde crosses the forest.
+/// Those that nobody sees move less often, but just as far.
 /// </summary>
 public sealed class ForestAnimals : MonoBehaviour
 {
     private const float DrawDistance = 46f;
     private const float ReturnDistance = 26f;
+    private const float SightRadius = 3f;
+    // They are among the last things that have to be there when the run begins.
+    private const float Turn = 80f;
 
     private static readonly Kind Deer = new Kind { Model = "Animal_Deer", Count = 5, Walk = 1.1f, Run = 7.2f, Alarm = 9f, WalkClip = 1.1f, RunClip = 6f };
     private static readonly Kind Fox = new Kind { Model = "Animal_Fox", Count = 3, Walk = 1.2f, Run = 6.4f, Alarm = 7f, WalkClip = 1f, RunClip = 5f };
@@ -25,14 +29,20 @@ public sealed class ForestAnimals : MonoBehaviour
         foreach (Kind kind in new[] { Deer, Fox, Rabbit, Owl, Crow })
             for (int i = 0; i < kind.Count; i++)
             {
-                if (!BerneoxModels.TrySpawnCharacter(kind.Model, transform, out Transform body, out Animation player)) break;
-                player.cullingType = AnimationCullingType.BasedOnRenderers;
-                foreach (AnimationState state in player) state.wrapMode = WrapMode.Loop;
-                var animal = new Animal { Kind = kind, Body = body, Player = player, Perch = -1 };
-                if (!TrySettle(animal, i == 0 && !kind.IsBird ? 17f : 0f)) { Destroy(body.gameObject); break; }
-                body.localScale = Vector3.one * Random.Range(0.92f, 1.1f);
-                animals.Add(animal);
+                bool first = i == 0;
+                SurvivalWorld.Current.Later(Turn, () => Bring(kind, first));
             }
+    }
+
+    private void Bring(Kind kind, bool first)
+    {
+        if (!BerneoxModels.TrySpawnCharacter(kind.Model, transform, out Transform body, out Animation player)) return;
+        player.cullingType = AnimationCullingType.BasedOnRenderers;
+        foreach (AnimationState state in player) state.wrapMode = WrapMode.Loop;
+        var animal = new Animal { Kind = kind, Body = body, Player = player, Perch = -1 };
+        if (!TrySettle(animal, first && !kind.IsBird ? 17f : 0f)) { Destroy(body.gameObject); return; }
+        body.localScale = Vector3.one * Random.Range(0.92f, 1.1f);
+        animals.Add(animal);
     }
 
     private void Update()
@@ -43,17 +53,23 @@ public sealed class ForestAnimals : MonoBehaviour
         // Running or fighting is heard from farther away.
         float noise = session.Movement.IsSprinting || session.Combat.IsStriking ? 1.5f : 1f;
         bool horde = session.Horde.HordeActive;
-        foreach (Animal animal in animals)
+        for (int i = 0; i < animals.Count; i++)
         {
-            if (animal.IsAway) WaitToReturn(animal, player, horde);
-            else if (animal.Kind.IsBird) UpdateBird(animal, player, noise, horde);
-            else UpdateWalker(animal, player, noise, horde);
+            Animal animal = animals[i];
+            if (animal.IsAway) { WaitToReturn(animal, player, horde); continue; }
+            animal.Step += Time.deltaTime;
+            Vector3 place = animal.Body.position;
+            if (!Attention.IsTurn(Time.frameCount, i, Attention.FramesApart(SceneryView.Sees(place, SightRadius), (place - player).magnitude))) continue;
+            float step = animal.Step;
+            animal.Step = 0f;
+            if (animal.Kind.IsBird) UpdateBird(animal, player, noise, horde, step);
+            else UpdateWalker(animal, player, noise, horde, step);
         }
     }
 
     // ---- On the ground --------------------------------------------------------------------------
 
-    private void UpdateWalker(Animal animal, Vector3 player, float noise, bool horde)
+    private void UpdateWalker(Animal animal, Vector3 player, float noise, bool horde, float step)
     {
         Vector3 position = animal.Body.position, offset = position - player;
         offset.y = 0f;
@@ -83,9 +99,9 @@ public sealed class ForestAnimals : MonoBehaviour
             }
             else
             {
-                animal.Body.rotation = Quaternion.Slerp(animal.Body.rotation, Quaternion.LookRotation(way), 9f * Time.deltaTime);
-                animal.Body.position = position + way * pace * Time.deltaTime;
-                animal.Heading = Vector3.Slerp(animal.Heading, way, 2f * Time.deltaTime).normalized;
+                animal.Body.rotation = Quaternion.Slerp(animal.Body.rotation, Quaternion.LookRotation(way), 9f * step);
+                animal.Body.position = position + way * pace * step;
+                animal.Heading = Vector3.Slerp(animal.Heading, way, 2f * step).normalized;
             }
         }
         Show(animal, animal.State == Mood.Flee ? "Run" : animal.State == Mood.Walk ? "Walk" : animal.State == Mood.Graze ? "Graze" : "Idle",
@@ -120,7 +136,7 @@ public sealed class ForestAnimals : MonoBehaviour
 
     // ---- On the branches ------------------------------------------------------------------------
 
-    private void UpdateBird(Animal animal, Vector3 player, float noise, bool horde)
+    private void UpdateBird(Animal animal, Vector3 player, float noise, bool horde, float step)
     {
         Vector3 offset = animal.Body.position - player;
         float height = offset.y;
@@ -144,8 +160,8 @@ public sealed class ForestAnimals : MonoBehaviour
         }
         if (Time.time >= animal.Until || height > 26f) { SendAway(animal); return; }
         Show(animal, "Run", 1f);
-        animal.Body.position += animal.Heading * animal.Kind.Run * Time.deltaTime;
-        animal.Body.rotation = Quaternion.Slerp(animal.Body.rotation, Quaternion.LookRotation(animal.Heading), 8f * Time.deltaTime);
+        animal.Body.position += animal.Heading * animal.Kind.Run * step;
+        animal.Body.rotation = Quaternion.Slerp(animal.Body.rotation, Quaternion.LookRotation(animal.Heading), 8f * step);
     }
 
     // ---- Leaving and coming back ----------------------------------------------------------------
@@ -208,12 +224,15 @@ public sealed class ForestAnimals : MonoBehaviour
 
     private static void Show(Animal animal, string clip, float speed)
     {
-        AnimationState state = animal.Player[clip];
-        if (state == null) return;
-        state.speed = speed;
-        if (animal.Clip == clip) return;
-        animal.Clip = clip;
-        animal.Player.CrossFade(clip, 0.2f);
+        if (animal.Clip != clip)
+        {
+            AnimationState next = animal.Player[clip];
+            if (next == null) return;
+            animal.Clip = clip;
+            animal.Motion = next;
+            animal.Player.CrossFade(clip, 0.2f);
+        }
+        animal.Motion.speed = speed;
     }
 
     private enum Mood { Rest, Graze, Walk, Flee }
@@ -235,6 +254,9 @@ public sealed class ForestAnimals : MonoBehaviour
         public Vector3 Heading;
         public float Until;
         public string Clip;
+        public AnimationState Motion;
+        /// <summary>Seconds since its last turn.</summary>
+        public float Step;
         public int Perch;
         public bool IsAway;
     }

@@ -5,7 +5,8 @@ using UnityEngine;
 
 /// <summary>
 /// Raises the structures and the camp, gives them walls, light, smoke and something to find inside,
-/// and remembers which ones the survivor has already visited.
+/// and remembers which ones the survivor has already visited. Walls and lamps stand from the beginning;
+/// what is seen comes when its turn does.
 /// </summary>
 public sealed class ForestPlaces : MonoBehaviour
 {
@@ -14,12 +15,13 @@ public sealed class ForestPlaces : MonoBehaviour
     // Posts are too thin to hide anything, so the camera does not avoid them.
     private const float ThinPost = 0.7f;
     private const float BodyMargin = 0.45f;
-    private const float SailSpeed = 14f;
+    private const float SailSpeed = 14f, SailReach = 9f;
 
     private readonly List<Vector3> perches = new List<Vector3>();
     private readonly List<Vector3> chimneys = new List<Vector3>();
     private readonly List<SearchSpot> searches = new List<SearchSpot>();
     private readonly HashSet<Landmark> found = new HashSet<Landmark>();
+    private SurvivalWorld world;
     private PlaceBook book;
     private ForestLamps lamps;
     private WayMap ways;
@@ -37,20 +39,22 @@ public sealed class ForestPlaces : MonoBehaviour
     /// <summary>Raised the first time the survivor reaches a structure.</summary>
     public event Action<Landmark> PlaceFound;
 
-    public void Build(PlaceBook facts, ForestLamps lights, WayMap map, SceneryView scenery)
+    public void Build(SurvivalWorld forest, PlaceBook facts, ForestLamps lights, SceneryView scenery)
     {
+        world = forest;
         book = facts;
         lamps = lights;
-        ways = map;
+        ways = forest.Ways;
         view = scenery;
         foreach (Landmark place in ForestPlan.Landmarks) Raise(place.Spot, place);
         foreach (Spot item in ForestPlan.Furniture) Raise(item, null);
         Vector3 fire = new Vector3(ForestPlan.FireX, 0f, ForestPlan.FireZ);
-        if (BerneoxModels.TrySpawn("Prop_Flame", transform, out GameObject flameModel))
+        world.Later(fire.x, fire.z, () =>
         {
-            flame = flameModel.transform;
+            if (!BerneoxModels.TrySpawn("Prop_Flame", transform, out GameObject model)) return;
+            flame = model.transform;
             flame.localPosition = fire + Vector3.up * 0.12f;
-        }
+        });
         lamps.AddFire(fire + Vector3.up * 0.9f);
         ways.BlockBox(-7.5f, -19f, 2.2f, 1.4f, 0f, BodyMargin);
     }
@@ -81,8 +85,8 @@ public sealed class ForestPlaces : MonoBehaviour
         float time = Time.time;
         if (!BerneoxPreferences.ReducedMotion)
         {
-            if (sails != null) sails.Rotate(0f, 0f, SailSpeed * Time.deltaTime, Space.Self);
-            if (flame != null)
+            if (sails != null && SceneryView.Sees(sails.position, SailReach)) sails.Rotate(0f, 0f, SailSpeed * Time.deltaTime, Space.Self);
+            if (flame != null && SceneryView.Sees(flame.position, 2f))
             {
                 float lick = Mathf.PerlinNoise(time * 5f, 0.3f);
                 flame.localScale = new Vector3(0.9f + lick * 0.2f, 0.78f + lick * 0.5f, 0.9f + lick * 0.2f);
@@ -105,20 +109,32 @@ public sealed class ForestPlaces : MonoBehaviour
 
     private void Raise(Spot spot, Landmark place)
     {
-        if (!BerneoxModels.TrySpawn(spot.Model, transform, out GameObject model))
-        {
-            Debug.LogWarning("Falta el modelo " + spot.Model + ": no se coloca en el bosque.");
-            return;
-        }
-        model.transform.SetPositionAndRotation(new Vector3(spot.X, 0f, spot.Z), Quaternion.Euler(0f, spot.Turn, 0f));
-        model.transform.localScale = Vector3.one * spot.Scale;
-        if (spot.Model.StartsWith("Tree_", StringComparison.Ordinal)) view.AddTree(model.transform);
-        else if (place == null) foreach (Renderer part in model.GetComponentsInChildren<Renderer>(true)) SceneryView.MarkIfSmall(part);
+        Transform body = new GameObject(spot.Model).transform;
+        body.SetParent(transform, false);
+        body.SetPositionAndRotation(new Vector3(spot.X, 0f, spot.Z), Quaternion.Euler(0f, spot.Turn, 0f));
+        body.localScale = Vector3.one * spot.Scale;
+        world.Later(spot.X, spot.Z, () => Dress(body, spot, place));
         PlaceFacts facts = book.Find(spot.Model);
         if (facts == null) return;
-        foreach (PlaceSolid solid in facts.solids) AddWall(model.transform, spot, solid);
+        foreach (PlaceSolid solid in facts.solids) AddWall(body, spot, solid);
         foreach (PlaceLamp lamp in facts.lamps) lamps.Add(ToWorld(spot, lamp.Position), lamp.tone, lamp.radius, lamp.power);
-        foreach (PlaceMark mark in facts.marks) AddMark(model.transform, spot, place, mark);
+        foreach (PlaceMark mark in facts.marks) AddMark(body, spot, place, mark);
+    }
+
+    private void Dress(Transform body, Spot spot, Landmark place)
+    {
+        if (!BerneoxModels.TrySpawn(spot.Model, body, out GameObject model))
+        {
+            Debug.LogWarning("Falta el modelo " + spot.Model + ": no se coloca en el bosque.");
+            Destroy(body.gameObject);
+            return;
+        }
+        if (spot.Model.StartsWith("Tree_", StringComparison.Ordinal)) { view.AddTree(model.transform); return; }
+        foreach (Renderer part in model.GetComponentsInChildren<Renderer>(true))
+        {
+            if (place == null) SceneryView.MarkIfSmall(part);
+            view.Add(part);
+        }
     }
 
     private void AddWall(Transform model, Spot spot, PlaceSolid solid)
@@ -143,9 +159,12 @@ public sealed class ForestPlaces : MonoBehaviour
             case "smoke": chimneys.Add(position); break;
             case "perch": perches.Add(position); break;
             case "sails":
-                if (!BerneoxModels.TrySpawn("Place_Windmill_Sails", model, out GameObject blades)) break;
-                sails = blades.transform;
-                sails.localPosition = mark.Position;
+                world.Later(spot.X, spot.Z, () =>
+                {
+                    if (model == null || !BerneoxModels.TrySpawn("Place_Windmill_Sails", model, out GameObject blades)) return;
+                    sails = blades.transform;
+                    sails.localPosition = mark.Position;
+                });
                 break;
             case "search":
                 if (place == null) break;
