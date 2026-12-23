@@ -128,7 +128,10 @@ namespace Berneox.Survival.Tests
             records.Trivia.hits[0] = 50;
             pass.Gain(records, 0);
             int points = pass.points;
-            Assert.That(pass.Gain(new PlayerRecords(), 0), Is.Zero);
+            Assert.That(pass.Gain(new PlayerRecords(), 0, out bool changed), Is.Zero);
+            Assert.That(changed, "it has to be saved, although it gives nothing");
+            Assert.That(pass.Gain(new PlayerRecords(), 0, out changed), Is.Zero);
+            Assert.That(changed, Is.False);
             Assert.That(pass.points, Is.EqualTo(points));
             PlayerRecords again = new PlayerRecords();
             again.Trivia.hits[0] = 2;

@@ -77,6 +77,7 @@ public sealed class HudMenus
     {
         if (confirm.activeSelf) confirm.SetActive(false);
         else if (pause.activeSelf) resume();
+        else if (results != null && resultsGroup.interactable) leave();
     }
 
     /// <param name="goneOn">What there is to say about having gone on, or nothing.</param>

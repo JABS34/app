@@ -96,6 +96,19 @@ namespace Berneox.Choices.Tests
             Assert.That(swapped, Is.InRange(400, 600));
         }
 
+        [TestCase(0, false), TestCase(4, false), TestCase(5, true), TestCase(10, true)]
+        public void ARoundCountsWhenHalfOfItHasBeenChosen(int chosen, bool counts)
+        {
+            ChoicesGame game = new ChoicesGame(Bank().Take(10), 3);
+            for (int i = 0; !game.IsFinished; i++)
+            {
+                game.Choose(i < chosen ? Choice.Upper : Choice.Skipped);
+                game.Next();
+            }
+            Assert.That(game.Needed, Is.EqualTo(5));
+            Assert.That(game.IsPlayed, Is.EqualTo(counts));
+        }
+
         [Test]
         public void ADilemmaIsSettledOnlyOnce()
         {

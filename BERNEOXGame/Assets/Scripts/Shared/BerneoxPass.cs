@@ -41,8 +41,9 @@ public static class BerneoxPass
     /// <returns>How many more there are.</returns>
     public static int Refresh(PlayerRecords records, DailyState daily)
     {
-        int more = Current.Gain(records, daily == null ? 0 : daily.completed);
-        if (more > 0) Save();
+        int more = Current.Gain(records, daily == null ? 0 : daily.completed, out bool changed);
+        // Also when there is nothing to win: deleting the records changes from where the next points are counted.
+        if (changed) Save();
         return more;
     }
 

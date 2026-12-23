@@ -44,7 +44,7 @@ public sealed class PassPage : MonoBehaviour
     public static void Open(BerneoxTheme theme, UiSparks sparks)
     {
         if (open != null) return;
-        RectTransform canvas = BerneoxUi.CreateCanvas("Pass Page", new Vector2(1080f, 1920f), false, 15);
+        RectTransform canvas = BerneoxUi.CreateCanvas("Pass Page", new Vector2(1080f, 1920f), 15);
         open = canvas.gameObject.AddComponent<PassPage>();
         open.canvas = canvas;
         open.theme = theme;
@@ -117,7 +117,7 @@ public sealed class PassPage : MonoBehaviour
         if (page != null) Destroy(page.gameObject);
         list = null;
         page = BerneoxUi.CreateRect(safe, "Page").Fill();
-        Button back = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(page, "Cerrar pase", "back", theme.Raised, theme.Text), () => Close());
+        Button back = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(page, "Cerrar pase", "back", theme.Raised, theme.Text), () => Close()).Reaching();
         ((RectTransform)back.transform).Place(0f, 1f, Margin - 8f, -30f, 112f, 112f);
         BerneoxUi.CreateText(page, "Title", SeasonPass.Name, 84, theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 124f, 200f, Margin);
         AddLevel();
@@ -179,7 +179,7 @@ public sealed class PassPage : MonoBehaviour
                 tab = each;
                 Array.Clear(asked, 0, asked.Length);
                 Draw();
-            });
+            }).Reaching(8f);
         }
     }
 
@@ -494,7 +494,7 @@ public sealed class PassPage : MonoBehaviour
             picture.color = BerneoxPass.Sample(look).WithAlpha(owned ? 1f : 0.55f);
             picture.rectTransform.Fill(22f, 22f, 22f, 22f);
             if (!owned) BerneoxUi.CreateIcon(disc.transform, "lock", theme.Text).rectTransform.Place(1f, 0f, -4f, 2f, 42f, 42f);
-            BerneoxUi.MakeButton(disc, () => Choose(look));
+            BerneoxUi.MakeButton(disc, () => Choose(look)).Reaching(3f);
             at++;
         }
         top += 118f + Cell + 26f;

@@ -32,7 +32,7 @@ public sealed partial class BerneoxHubController
         BerneoxUi.MakeButton(surface, () =>
         {
             if (!leaving && gift == null) TicketShop.Open(theme, sparks);
-        });
+        }).Reaching();
     }
 
     /// <summary>The level of the pass and how much of the next one is done. It opens its page, and says when something waits there.</summary>
@@ -62,7 +62,7 @@ public sealed partial class BerneoxHubController
         BerneoxUi.MakeButton(surface, () =>
         {
             if (!leaving && gift == null) PassPage.Open(theme, sparks);
-        });
+        }).Reaching();
     }
 
     /// <summary>To the left of the billetes, whatever their number takes.</summary>
@@ -98,7 +98,9 @@ public sealed partial class BerneoxHubController
     {
         while (SceneCurtain.IsBusy) yield return null;
         yield return new WaitForSecondsRealtime(delay);
-        if (leaving || gift != null || page != Page.Games || TicketShop.IsOpen || PassPage.IsOpen) yield break;
+        // Whoever has gone straight to the pass or to the shop finds it when they come out.
+        while (TicketShop.IsOpen || PassPage.IsOpen) yield return null;
+        if (leaving || gift != null || page != Page.Games) yield break;
         TicketStore.Report();
         List<TicketGift> gifts = PlayerProgress.PendingGifts(records, daily);
         if (gifts.Count > 0) gift = GiftPanel.Open(canvas, gifts, theme, Collect);

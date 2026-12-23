@@ -214,7 +214,7 @@ public sealed class ChoicesScreen : CasualGameScreen
             return;
         }
         ChoicesRecords records = LoadRecords();
-        records.rounds++;
+        if (game.IsPlayed) records.rounds++;
         BerneoxStorage.Save(RecordsKey, records);
         BerneoxSound.Play(Sfx.LevelWon);
         Finish(0f);
@@ -247,7 +247,7 @@ public sealed class ChoicesScreen : CasualGameScreen
     {
         BerneoxUi.CreateText(results, "Title", "Tus elecciones", 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(44f, 124f, Margin, Margin);
         int skipped = game.Count - game.Chosen;
-        string detail = skipped == 0 ? "¿Coinciden con las de quien tienes al lado?" : skipped == game.Count ? "Esta vez las has saltado todas."
+        string detail = skipped == 0 ? "¿Coinciden con las de quien tienes al lado?" : !game.IsPlayed ? "Elige al menos " + game.Needed + " para que la ronda cuente."
             : "Elegiste " + game.Chosen + " y saltaste " + skipped + ".";
         BerneoxUi.CreateText(results, "Detail", detail, 42, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(160f, 60f, Margin, Margin);
         bool large = BerneoxPreferences.LargeText;

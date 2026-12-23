@@ -19,7 +19,7 @@ public sealed class TestAd : MonoBehaviour
     public static void Show(Action<RewardedAds.Result> done)
     {
         bool wide = Screen.width > Screen.height;
-        RectTransform canvas = BerneoxUi.CreateCanvas("Test Ad", wide ? new Vector2(1280f, 720f) : new Vector2(1080f, 1920f), wide, 60);
+        RectTransform canvas = BerneoxUi.CreateCanvas("Test Ad", wide ? new Vector2(1280f, 720f) : new Vector2(1080f, 1920f), 60);
         TestAd ad = canvas.gameObject.AddComponent<TestAd>();
         ad.done = done;
         ad.Build(canvas, wide ? 0.6f : 1f);
@@ -64,6 +64,9 @@ public sealed class TestAd : MonoBehaviour
         leave.text = whole ? "Volver a la partida" : "Salir sin premio";
         bar.anchorMax = new Vector2(Mathf.Clamp01(time / Seconds), 1f);
     }
+
+    /// <summary>Also when its scene is left with the back key.</summary>
+    private void OnDestroy() => AudioListener.pause = false;
 
     private void Leave()
     {

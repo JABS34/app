@@ -21,7 +21,7 @@ public sealed class GoOnOffer
 /// </summary>
 public sealed class GoOnPanel : MonoBehaviour
 {
-    private const float Width = 900f, ChoicesTop = 548f, ChoiceHeight = 142f, NoHeight = 120f;
+    private const float Width = 900f, ChoicesTop = 548f, ChoiceHeight = 142f, NoHeight = 136f;
     // Whoever was touching the piano or fighting must not choose without wanting to.
     private const float DeafSeconds = 0.6f;
     private const float FlySeconds = 0.42f;
@@ -153,6 +153,9 @@ public sealed class GoOnPanel : MonoBehaviour
             return;
         }
         detail.text = result == RewardedAds.Result.Closed ? "El anuncio no llegó al final. Puedes verlo otra vez, usar un billete o dejarlo aquí." : "Ahora mismo no hay ningún anuncio. No has perdido nada.";
+        // Other buttons come up under the finger, and one of them spends a billete.
+        opened = Time.unscaledTime;
+        touches.interactable = false;
         DrawChoices();
     });
 

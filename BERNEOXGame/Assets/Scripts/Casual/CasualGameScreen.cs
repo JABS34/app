@@ -82,9 +82,9 @@ public abstract class CasualGameScreen : MonoBehaviour
         Vector2 reference = new Vector2(1080f, 1920f);
         float light = BerneoxPreferences.DarkTheme ? 0.2f : 0.34f;
         LivingBackdrop.Create("Backdrop", 1, null, UpperLight.WithAlpha(light), LowerLight.WithAlpha(light), Theme.Text, Floating);
-        UiSparks.Create("Motes", reference, false, 2).SetMotes(0.42f, true, UpperLight.WithAlpha(0.6f), LowerLight.WithAlpha(0.6f));
-        RectTransform canvas = BerneoxUi.CreateCanvas(Title, reference, false, 10);
-        Sparks = UiSparks.Create("Bursts", reference, false, 20);
+        UiSparks.Create("Motes", reference, 2).SetMotes(0.42f, true, UpperLight.WithAlpha(0.6f), LowerLight.WithAlpha(0.6f));
+        RectTransform canvas = BerneoxUi.CreateCanvas(Title, reference, 10);
+        Sparks = UiSparks.Create("Bursts", reference, 20);
         safe = BerneoxUi.CreateSafeArea(canvas);
         BuildDialogs();
         ShowStart(true);
@@ -119,7 +119,8 @@ public abstract class CasualGameScreen : MonoBehaviour
 
     private void GoBack()
     {
-        if (TicketShop.Close()) return;
+        // Behind the curtain the game has already been left.
+        if (SceneCurtain.IsBusy || TicketShop.Close()) return;
         if (confirm.activeSelf) confirm.SetActive(false);
         else if (pause.activeSelf) Resume();
         else if (stage == Stage.Offer) offered.GiveUp();
@@ -141,7 +142,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     {
         stage = Stage.Start;
         RectTransform content = NewPage();
-        Button back = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(content, "Volver", "back", Theme.Raised, Theme.Text), Leave);
+        Button back = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(content, "Volver", "back", Theme.Raised, Theme.Text), Leave).Reaching();
         ((RectTransform)back.transform).Place(0f, 1f, Margin - 8f, -30f, 112f, 112f);
         BerneoxUi.CreateText(content, "Title", Title, 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 124f, 200f, Margin);
         BuildStart(content);
@@ -163,7 +164,7 @@ public abstract class CasualGameScreen : MonoBehaviour
         chance = new SecondChance();
         RewardedAds.Prepare();
         RectTransform content = NewPage();
-        Button button = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(content, "Pause", "pause", Theme.Raised, Theme.Text), Pause);
+        Button button = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(content, "Pause", "pause", Theme.Raised, Theme.Text), Pause).Reaching();
         ((RectTransform)button.transform).Place(1f, 1f, 8f - Margin, -30f, 112f, 112f);
         BuildGame(content);
     }

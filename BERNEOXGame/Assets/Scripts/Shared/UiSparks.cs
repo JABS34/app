@@ -26,9 +26,9 @@ public sealed class UiSparks : MaskableGraphic
     public override Texture mainTexture => BerneoxUi.Soft.texture;
 
     /// <summary>A layer over a screen. It never takes a touch.</summary>
-    public static UiSparks Create(string name, Vector2 reference, bool landscape, int order)
+    public static UiSparks Create(string name, Vector2 reference, int order)
     {
-        RectTransform canvas = BerneoxUi.CreateCanvas(name, reference, landscape, order, false);
+        RectTransform canvas = BerneoxUi.CreateCanvas(name, reference, order, false);
         UiSparks layer = BerneoxUi.CreateRect(canvas, "Sparks").Fill().gameObject.AddComponent<UiSparks>();
         layer.raycastTarget = false;
         return layer;

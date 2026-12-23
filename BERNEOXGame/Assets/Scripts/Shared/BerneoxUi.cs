@@ -76,9 +76,9 @@ public static class BerneoxUi
             return SliceBorder - Mathf.Sqrt(dx * dx + dy * dy);
         });
 
-    /// <summary>Full-screen canvas that scales by height in landscape and by width in portrait.</summary>
+    /// <summary>Full-screen canvas where the reference always fits whole. What a longer or a wider screen has over it is more room, on an open foldable too.</summary>
     /// <param name="touches">False for a layer that is only looked at: the touches do not even search in it.</param>
-    public static RectTransform CreateCanvas(string name, Vector2 reference, bool landscape, int order, bool touches = true)
+    public static RectTransform CreateCanvas(string name, Vector2 reference, int order, bool touches = true)
     {
         GameObject host = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         if (touches) host.AddComponent<GraphicRaycaster>();
@@ -88,8 +88,7 @@ public static class BerneoxUi
         CanvasScaler scaler = host.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = reference;
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight = landscape ? 1f : 0f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         EnsureEventSystem();
         return (RectTransform)host.transform;
     }
@@ -271,6 +270,13 @@ public static class BerneoxUi
             BerneoxSound.Play(Sfx.Tap, 0.5f);
             onClick();
         });
+        return button;
+    }
+
+    /// <summary>A finger needs some 48 dp, more than what a small control shows: this one also answers a little beyond its edge.</summary>
+    public static Button Reaching(this Button button, float beyond = 16f)
+    {
+        button.targetGraphic.raycastPadding = new Vector4(-beyond, -beyond, -beyond, -beyond);
         return button;
     }
 

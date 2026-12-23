@@ -83,8 +83,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
         stage.Build(work);
         FramePace.Begin(true, true);
-        canvas = BerneoxUi.CreateCanvas("BERNEOX Hub", new Vector2(1080f, 1920f), false, 10);
-        sparks = UiSparks.Create("Hub Sparks", new Vector2(1080f, 1920f), false, 20);
+        canvas = BerneoxUi.CreateCanvas("BERNEOX Hub", new Vector2(1080f, 1920f), 10);
+        sparks = UiSparks.Create("Hub Sparks", new Vector2(1080f, 1920f), 20);
         BerneoxWallet.Changed += RefreshChip;
         BerneoxPass.Changed += RefreshPassChip;
         BerneoxPass.Dressed += stage.Dress;
@@ -312,7 +312,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
             token.rectTransform.Place(side, 0.5f, 0f, 0f, TokenSize, TokenSize);
             // The one that has just been chosen jumps into its ring.
             if (active && wordsSide != 0f) UiMotion.Beat(token.rectTransform, 0.2f, 0.34f);
-            BerneoxUi.MakeButton(token, () => Select(game));
+            BerneoxUi.MakeButton(token, () => Select(game)).Reaching(8f);
         }
     }
 
@@ -355,7 +355,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
             .rectTransform.Row(58f, 52f, 132f, 170f);
         BerneoxUi.CreateText(row.transform, "Count", daily.done ? Counted(daily.completed, "reto", "retos") : progress + " de " + challenge.Target, 38, theme.Dim, TextAnchor.MiddleRight, UiWeight.SemiBold)
             .rectTransform.Row(0f, DailyHeight, 700f, 32f);
-        BerneoxUi.MakeButton(row, () => Select(BerneoxCatalog.Find(challenge.Game)));
+        BerneoxUi.MakeButton(row, () => Select(BerneoxCatalog.Find(challenge.Game))).Reaching(10f);
     }
 
     /// <summary>One line with the mark to beat.</summary>

@@ -21,7 +21,7 @@ public sealed class LivingBackdrop : MonoBehaviour
     /// <param name="icons">Drawings that float, as many as wished: they take turns.</param>
     public static LivingBackdrop Create(string name, int order, Color? ground, Color upper, Color lower, Color ink, params string[] icons)
     {
-        RectTransform canvas = BerneoxUi.CreateCanvas(name, new Vector2(1080f, 1920f), false, order, false);
+        RectTransform canvas = BerneoxUi.CreateCanvas(name, new Vector2(1080f, 1920f), order, false);
         LivingBackdrop backdrop = canvas.gameObject.AddComponent<LivingBackdrop>();
         backdrop.canvas = canvas;
         backdrop.still = BerneoxPreferences.ReducedMotion;

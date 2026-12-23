@@ -101,9 +101,10 @@ public sealed class MemoryScreen : CasualGameScreen
     {
         Button step = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(row, name, icon, Theme.Selected, Theme.Text), () =>
         {
-            level += change;
+            // Two fingers at once are two steps, and the second one may lead nowhere.
+            level = Mathf.Clamp(level + change, 1, LoadRecords().For(timed).NextLevel);
             Refresh();
-        });
+        }).Reaching();
         ((RectTransform)step.transform).Place(side, 0.5f, side > 0f ? -34f : 34f, 0f, 116f, 116f);
         step.interactable = available;
     }

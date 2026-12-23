@@ -43,7 +43,7 @@ public sealed class SceneCurtain : MonoBehaviour
         get
         {
             if (instance != null) return instance;
-            RectTransform canvas = BerneoxUi.CreateCanvas("BERNEOX Curtain", new Vector2(1080f, 1920f), false, 100);
+            RectTransform canvas = BerneoxUi.CreateCanvas("BERNEOX Curtain", new Vector2(1080f, 1920f), 100);
             DontDestroyOnLoad(canvas.gameObject);
             instance = canvas.gameObject.AddComponent<SceneCurtain>();
             return instance;

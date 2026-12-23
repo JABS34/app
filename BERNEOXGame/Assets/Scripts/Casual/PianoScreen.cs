@@ -14,7 +14,7 @@ public sealed class PianoScreen : CasualGameScreen
     private const float Shade = 250f;
     private const float SongHeight = 148f;
     private const float SongGap = 16f;
-    private const float AlbumHeight = 112f, AlbumGap = 14f;
+    private const float AlbumHeight = 112f, AlbumGap = 14f, AlbumReach = 12f;
     /// <summary>How much of a song is heard when it is chosen, in keys.</summary>
     private const double PreviewKeys = 25;
     private const float EndingSeconds = 1.5f;
@@ -120,7 +120,7 @@ public sealed class PianoScreen : CasualGameScreen
     {
         Image area = BerneoxUi.CreateImage(page, "Albums", null, Color.clear);
         area.raycastTarget = true;
-        area.rectTransform.Row(538f, AlbumHeight);
+        area.rectTransform.Row(538f - AlbumReach, AlbumHeight + AlbumReach * 2f);
         area.gameObject.AddComponent<RectMask2D>();
         RectTransform row = BerneoxUi.CreateRect(area.transform, "Row");
         float x = Margin, seen = 0f;
@@ -140,7 +140,7 @@ public sealed class PianoScreen : CasualGameScreen
                 album = each;
                 scrolled = 0f;
                 Refresh();
-            });
+            }).Reaching(AlbumReach);
             x += width + AlbumGap;
         }
         x += Margin - AlbumGap;

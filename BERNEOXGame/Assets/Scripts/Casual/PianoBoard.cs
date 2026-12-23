@@ -60,7 +60,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     public static PianoBoard Create(Transform parent, PianoGame game, BerneoxTheme theme, float shade)
     {
         // Out of the safe area on purpose: the lanes reach the edges of the glass.
-        float unit = Screen.width / 1080f;
+        float unit = parent.GetComponentInParent<Canvas>().rootCanvas.scaleFactor;
         Rect safe = Screen.safeArea;
         RectTransform rect = BerneoxUi.CreateRect(parent, "Board").Fill(-safe.xMin / unit, -(Screen.height - safe.yMax) / unit, -(Screen.width - safe.xMax) / unit, -safe.yMin / unit).Apart(true);
         PianoBoard board = rect.gameObject.AddComponent<PianoBoard>();

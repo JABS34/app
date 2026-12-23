@@ -29,7 +29,7 @@ public sealed class TicketShop : MonoBehaviour
     public static void Open(BerneoxTheme theme, UiSparks sparks)
     {
         if (open != null) return;
-        RectTransform canvas = BerneoxUi.CreateCanvas("Ticket Shop", new Vector2(1080f, 1920f), false, 15);
+        RectTransform canvas = BerneoxUi.CreateCanvas("Ticket Shop", new Vector2(1080f, 1920f), 15);
         open = canvas.gameObject.AddComponent<TicketShop>();
         open.theme = theme;
         open.sparks = sparks;
@@ -38,11 +38,12 @@ public sealed class TicketShop : MonoBehaviour
         cover.rectTransform.Fill();
         BerneoxUi.CreateImage(canvas, "Light", BerneoxUi.Soft, BerneoxPalette.Hex(0x2FA9A4).WithAlpha(BerneoxPreferences.DarkTheme ? 0.26f : 0.34f)).rectTransform.Place(0.5f, 1f, 260f, 420f, 1500f, 1500f);
         open.safe = BerneoxUi.CreateSafeArea(canvas);
+        // First of all, because it forgets what was said the last time.
+        TicketStore.Open();
         open.Draw();
         for (int i = 0; i < open.page.childCount; i++) UiMotion.Arrive((RectTransform)open.page.GetChild(i), 0f, -90f, 0.03f + 0.04f * i);
         TicketStore.Changed += open.Draw;
         TicketStore.Bought += open.Celebrate;
-        TicketStore.Open();
     }
 
     /// <returns>False when it was not open.</returns>
@@ -65,7 +66,7 @@ public sealed class TicketShop : MonoBehaviour
     {
         if (page != null) Destroy(page.gameObject);
         page = BerneoxUi.CreateRect(safe, "Page").Fill();
-        Button back = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(page, "Cerrar billetes", "back", theme.Raised, theme.Text), () => Close());
+        Button back = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(page, "Cerrar billetes", "back", theme.Raised, theme.Text), () => Close()).Reaching();
         ((RectTransform)back.transform).Place(0f, 1f, Margin - 8f, -30f, 112f, 112f);
         BerneoxUi.CreateText(page, "Title", "Billetes", 100, theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 124f, 200f, 300f);
         BerneoxUi.CreatePicture(page, "ticket", true).rectTransform.Place(1f, 1f, -Margin + 12f, -34f, 108f, 108f);

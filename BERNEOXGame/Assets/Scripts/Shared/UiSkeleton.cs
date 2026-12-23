@@ -127,8 +127,8 @@ public sealed class UiSkeleton : MaskableGraphic
         mesh.Clear();
         if (bones == null || shown <= 0f) return;
         Rect area = rectTransform.rect, whole = ((RectTransform)canvas.transform).rect;
-        // Each screen has its own measure: the run counts from its height and the rest from their width.
-        float unit = wide ? whole.height / 720f : whole.width / 1080f;
+        // Each screen has its own measure, and it fits whole as in its own canvas.
+        float unit = wide ? Mathf.Min(whole.width / 1280f, whole.height / 720f) : Mathf.Min(whole.width / 1080f, whole.height / 1920f);
         foreach (Bone bone in bones)
         {
             float width = bone.Width * unit, height = bone.Height * unit;

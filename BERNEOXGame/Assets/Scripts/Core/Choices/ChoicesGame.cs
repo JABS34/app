@@ -44,6 +44,10 @@ namespace Berneox.Choices
         public ChoicesTurn Current => turns[Index];
         public bool IsFinished { get; private set; }
         public int Chosen => turns.Count(t => t.Chosen != null);
+        /// <summary>How many must be chosen for the round to count: half of them.</summary>
+        public int Needed => (Count + 1) / 2;
+        /// <summary>Skipping is always fine, but whoever skips almost all of them has not played a round.</summary>
+        public bool IsPlayed => Chosen >= Needed;
 
         /// <summary>Settles the current dilemma once. Returns false when it was already settled.</summary>
         public bool Choose(Choice choice)

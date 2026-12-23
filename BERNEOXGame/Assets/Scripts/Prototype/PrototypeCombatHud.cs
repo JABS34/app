@@ -42,7 +42,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
             return;
         }
 
-        RectTransform canvas = BerneoxUi.CreateCanvas("Zombie Survival HUD", new Vector2(1280f, 720f), true, 10);
+        RectTransform canvas = BerneoxUi.CreateCanvas("Zombie Survival HUD", new Vector2(1280f, 720f), 10);
         Image vignette = BerneoxUi.CreateImage(canvas, "Damage Vignette", BerneoxUi.Vignette, BerneoxPalette.Ember.WithAlpha(0f));
         vignette.rectTransform.Fill();
         safe = BerneoxUi.CreateSafeArea(canvas);
@@ -109,6 +109,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
 
     private void GoBack()
     {
+        if (SceneCurtain.IsBusy) return;
         if (offered != null) offered.GiveUp();
         else if (menus.IsOpen) menus.GoBack();
         else if (backpack.IsOpen) CloseOverlay();

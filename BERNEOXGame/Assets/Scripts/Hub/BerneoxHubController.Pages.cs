@@ -102,7 +102,7 @@ public sealed partial class BerneoxHubController
         }
         else if (offered)
         {
-            Button enter = BerneoxUi.CreateButton(panel.transform, askingGoogle ? "Esperando a Google…" : "Entrar con Google", Color.white, BerneoxPalette.Hex(0x1F1F1F), EnterWithGoogle, 44, 36f);
+            Button enter = BerneoxUi.CreateButton(panel.transform, askingGoogle ? "Esperando a Google…" : "Entrar con Google", Color.white, BerneoxPalette.Hex(0x1F1F1F), EnterWithGoogle, 44, 36f).Reaching(10f);
             ((RectTransform)enter.transform).Row(168f, 122f, 30f, 30f);
             BerneoxUi.CreateImage(enter.transform, "Google", Resources.Load<Sprite>("BERNEOX/Logo/Google"), Color.white).rectTransform.Place(0f, 0.5f, 40f, 0f, 56f, 56f);
         }
@@ -399,10 +399,10 @@ public sealed partial class BerneoxHubController
     private void AddLink(RectTransform parent, ref float top, string label, Action onClick)
     {
         Image area = BerneoxUi.CreatePanel(parent, label, Color.clear, 30f);
-        area.rectTransform.Row(top, 116f, Margin, Margin);
+        area.rectTransform.Row(top, 136f, Margin, Margin);
         BerneoxUi.CreateText(area.transform, "Label", label, 44, theme.Link, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Fill();
         BerneoxUi.MakeButton(area, onClick);
-        top += 116f + 4f;
+        top += 136f;
     }
 
     /// <summary>A page that may be taller than the screen, between the heading and the navigation.</summary>

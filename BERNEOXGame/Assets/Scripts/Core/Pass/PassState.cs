@@ -69,16 +69,25 @@ namespace Berneox.Pass
 
         /// <summary>Turns what has been played since the last time into points. Calling it twice gives nothing twice.</summary>
         /// <returns>How many more there are.</returns>
-        public int Gain(PlayerRecords records, int challenges)
+        public int Gain(PlayerRecords records, int challenges) => Gain(records, challenges, out _);
+
+        /// <param name="changed">There is something to save, although it may give no points.</param>
+        public int Gain(PlayerRecords records, int challenges, out bool changed)
         {
             int before = points;
+            changed = false;
             for (int i = 0; i < PassSources.All.Count; i++)
             {
                 PassSource source = PassSources.All[i];
                 int total = source.Total(records, challenges);
                 // The records were deleted: it counts from there, and nothing is taken away.
-                if (total < seen[i]) seen[i] = total;
+                if (total < seen[i])
+                {
+                    seen[i] = total;
+                    changed = true;
+                }
                 int times = (total - seen[i]) / source.Every;
+                changed |= times > 0;
                 seen[i] += times * source.Every;
                 points = (int)Math.Min(Saved.Most, points + (long)times * source.Points);
             }

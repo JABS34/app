@@ -226,7 +226,7 @@ public sealed class TriviaScreen : CasualGameScreen
             BerneoxUi.CreateIcon(row.transform, right ? "check" : "close", right ? BerneoxTheme.Light.Good : Theme.Alert).rectTransform.Place(1f, 0.5f, -36f, 0f, 68f, 68f);
         if (asking)
         {
-            BerneoxUi.MakeButton(row, () => Answer(option));
+            BerneoxUi.MakeButton(row, () => Answer(option)).Reaching(AnswerGap * 0.5f);
             return;
         }
         row.raycastTarget = false;

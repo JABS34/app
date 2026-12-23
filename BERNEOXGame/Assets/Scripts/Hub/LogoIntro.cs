@@ -32,7 +32,7 @@ public sealed class LogoIntro : MonoBehaviour
 
     public static LogoIntro Create()
     {
-        RectTransform canvas = BerneoxUi.CreateCanvas("BERNEOX Logo", new Vector2(1080f, 1920f), false, 50);
+        RectTransform canvas = BerneoxUi.CreateCanvas("BERNEOX Logo", new Vector2(1080f, 1920f), 50);
         LogoIntro intro = canvas.gameObject.AddComponent<LogoIntro>();
         intro.Build(canvas);
         return intro;
@@ -207,7 +207,7 @@ public sealed class LogoIntro : MonoBehaviour
         {
             BerneoxAccount.EnterAsGuest();
             entered = true;
-        }, 48, 40f);
+        }, 48, 40f).Reaching(8f);
         AtBottom((RectTransform)guest.transform, 178f, 136f);
         UiMotion.Arrive((RectTransform)guest.transform, 0f, -160f, 0.18f);
         if (google)
