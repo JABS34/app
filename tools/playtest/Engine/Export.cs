@@ -236,13 +236,18 @@ namespace UnityEngine
                     {
                         renderer.model, matrix = M(o.transform), material,
                         clip = body is null ? null : body.Gesture ?? body.Main, time = body is null ? 0f : body.Gesture != null ? body.GestureTime : body.MainTime,
-                        legless = o.transform.Find("ShinR") is Transform shin && shin.localScale.x < 0.01f,
+                        missing = o.transform.children.Where(b => b.localScale.x < 0.01f).Select(b => b.name).ToArray(),
                         heldBy = grip is object && grip.name == "Grip" ? M(grip.parent) : null
                     });
                     continue;
                 }
                 Mesh shape = o.GetComponent<MeshFilter>()?.sharedMesh;
                 if (!shape) continue;
+                if (shape.model != null && shape.parts == null)
+                {
+                    models.Add(new { shape.model, matrix = M(o.transform), material, clip = (string)null, time = 0f, missing = new string[0], heldBy = (float[])null });
+                    continue;
+                }
                 string key = shape.kind?.ToString();
                 if (key == null && !shapes.TryGetValue(shape, out key))
                 {

@@ -80,6 +80,7 @@ public sealed class SurvivalWorld : MonoBehaviour
 
         ForestLamps lamps = gameObject.AddComponent<ForestLamps>();
         gameObject.AddComponent<SurvivalParticles>();
+        gameObject.AddComponent<LooseLimbs>();
         gameObject.AddComponent<ForestSky>();
         gameObject.AddComponent<ForestDread>().Build(plan.Trees);
         Places = gameObject.AddComponent<ForestPlaces>();

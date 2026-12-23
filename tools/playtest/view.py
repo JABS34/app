@@ -337,6 +337,13 @@ class Stage:
             function = props.SHELTER[name[8:]]
         elif name in structures.PLACES:
             function = structures.PLACES[name]
+        elif name.startswith("Parts_"):
+            whole = name[6:name.rindex("_")]
+            if (name,) not in self.models:
+                for item in characters.parts(whole, self.atlas):
+                    self.models[(item.name.split(".")[0],)] = item.data
+                    bpy.data.objects.remove(item)
+            return self.models[(name,)]
         else:
             plain = name[:-5] if name.endswith("_LOD1") else name
             function, levels = props.SCENERY[plain]
@@ -404,8 +411,8 @@ class Stage:
                 at = info["time"] * characters.FPS
                 once = info["clip"] not in (None, "Idle", "Walk", "Run", "Crawl", "CrawlIdle", "Lie") if info["model"] in characters.CHARACTERS else info["clip"] == "Dive"
                 pose_at(rig, clip, clip.frame_start + (min(at, length) if once else at % length))
-                if info.get("legless"):
-                    rig.pose.bones["ShinR"].scale = (.001,) * 3
+                for bone in info.get("missing") or ():
+                    rig.pose.bones[bone].scale = (.001,) * 3
                 rig.matrix_world = matrix
                 rigs[tuple(round(v, 3) for v in info["matrix"])] = rig
             else:

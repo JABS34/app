@@ -332,7 +332,13 @@ namespace UnityEngine
                 simple.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = simple.name, model = simple.name };
             }
             // Only the bones that the scripts look for by name.
-            foreach (string bone in new[] { "Spine", "Grip", "ShinR" })
+            foreach (Match part in Regex.Matches(text, @"(Parts_\w+_(?:Head|ArmL|ArmR|LegR))\x00\x01Model"))
+            {
+                GameObject piece = new GameObject(part.Groups[1].Value);
+                piece.transform.SetParent(prefab.transform, false);
+                piece.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = piece.name, model = piece.name };
+            }
+            foreach (string bone in new[] { "Spine", "Grip", "Head", "UpperArmL", "UpperArmR", "ShinR" })
                 if (text.Contains(bone + "\0\u0001Model")) new GameObject(bone).transform.SetParent(prefab.transform, false);
             if (text.Contains("AnimStack")) prefab.AddComponent<Animation>();
             World.Objects.Remove(prefab);

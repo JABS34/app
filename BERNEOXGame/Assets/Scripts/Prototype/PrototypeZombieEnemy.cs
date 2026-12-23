@@ -60,6 +60,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     /// <summary>True from the moment the red circle appears until the blow lands.</summary>
     public bool IsSlamming => slamAt >= 0f;
     public bool LastBlowHeavy { get; private set; }
+    /// <summary>Direction, along the ground, in which the last blow pushed it.</summary>
+    public Vector3 LastBlowWay { get; private set; }
     public float BodyRadius => controller.radius * transform.localScale.x;
 
     public event System.Action AttackStarted;
@@ -147,7 +149,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         }
         float gap = towardPlayer.magnitude - BodyRadius - targetBody.radius;
         Vector3 direction = towardPlayer.normalized;
-        bool canReachPlayer = gap <= stats.Reach && target.IsAlive;
+        bool canReachPlayer = gap <= Reach && target.IsAlive;
         bool busy = Time.time < busyUntil;
         if (IsRising && !busy) IsRising = false;
 
@@ -201,10 +203,10 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
             if (Time.time < strikeAt) return;
             strikeAt = -1f;
             // The blow lands a moment after the gesture, so stepping back in time avoids it.
-            if (obstacle != null) obstacle.TakeDamage(stats.Damage * stats.StructureDamageMultiplier);
-            else if (gap <= stats.Reach + 0.25f)
+            if (obstacle != null) obstacle.TakeDamage(stats.Damage * stats.StructureDamageMultiplier * Strength);
+            else if (gap <= Reach + 0.25f)
             {
-                target.TakeDamage(stats.Damage);
+                target.TakeDamage(stats.Damage * Strength);
                 if (IsLow) GrabAnkle();
             }
             return;
@@ -243,8 +245,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         Vector3 point = SlamPoint;
         Vector3 offset = target.transform.position - point;
         offset.y = 0f;
-        if (offset.magnitude <= stats.SlamRadius + targetBody.radius * 0.5f && obstacle == null) target.TakeDamage(stats.SlamDamage);
-        DamageShelter(point, stats.SlamRadius, stats.SlamDamage * stats.StructureDamageMultiplier * SlamOnShelter);
+        if (offset.magnitude <= stats.SlamRadius + targetBody.radius * 0.5f && obstacle == null) target.TakeDamage(stats.SlamDamage * Strength);
+        DamageShelter(point, stats.SlamRadius, stats.SlamDamage * stats.StructureDamageMultiplier * SlamOnShelter * Strength);
         if (SurvivalParticles.Current != null) SurvivalParticles.Current.Shock(point, stats.SlamRadius);
         BerneoxSound.PlayAt(Sfx.Slam, point, Kind == ZombieKind.Colossus ? 1f : 0.75f);
         float distance = (target.transform.position - point).magnitude;
@@ -389,6 +391,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         Vector3 knockback = transform.position - hitOrigin;
         knockback.y = 0f;
         knockback.Normalize();
+        LastBlowWay = knockback;
         bool isHeavyBody = Kind == ZombieKind.Brute || Kind == ZombieKind.Colossus;
         if (!isHeavyBody) hitImpulse = knockback * push;
         if (SurvivalParticles.Current != null)
@@ -404,12 +407,14 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
                 strikeAt = lungeFrom = -1f;
             }
             Hurt?.Invoke();
+            if (heavy) TryLoseArm();
             return;
         }
 
         if (TryLoseLeg()) return;
         Collapse();
         Fell?.Invoke();
+        LoseLimb(LostLimb.OnFall(Kind, heavy, MissingArm, IsLow, Random.value, Random.value));
         BerneoxSound.PlayAt(Sfx.ZombieFall, transform.position, 0.8f);
         if (Kind == ZombieKind.Bloater) LightFuse(Burst.WarningAfterFall);
         director.ReportDefeated(this);

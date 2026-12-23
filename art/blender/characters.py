@@ -923,13 +923,63 @@ def ground(rig, tall, base):
     action(rig, "GetUp", [(0, still, down, -.35), (.18, sit, down, -.35), (.42, sit, down, -.35), (.62, lean(-58), -tall * .5, -.3), (.84, lean(-22), -tall * .12, -.12), (1.1, base, -.02)])
 
 
-def make(name, material):
+def joints(body):
+    """Where a body can come apart: joint, way out of it, bones that leave, bone that stays and thickness."""
+    x, a, k = body.shoulders, body.arm_bulk, body.bulk
+    knee = Vector((-.11 * k ** .5, -.012, body.leg * .5))
+    return {
+        "Head": (Vector((0, -.01, body.neck + .035)), Vector((0, 0, 1)), {"Head"}, "Neck", .052 * k ** .5),
+        "ArmL": (Vector((x, 0, body.chest + .01)), Vector((.25, 0, -1)), {"UpperArmL", "ForearmL", "HandL"}, "Spine", .056 * a),
+        "ArmR": (Vector((-x, 0, body.chest + .01)), Vector((-.25, 0, -1)), {"UpperArmR", "ForearmR", "HandR", "Grip"}, "Spine", .056 * a),
+        "LegR": (knee, Vector((0, 0, -1)), {"ShinR", "FootR"}, "ThighR", .052 * k),
+    }
+
+
+def splinters(b, at, way, thick, on, rng, long=1.0):
+    """What there is inside of them: old wood and dry roots. Never blood."""
+    b.smooth = True
+    b.blob(at, thick, ["bark_dark", "wood_end", "bark_dark"], rng, .16, 1, on)
+    side = way.orthogonal().normalized()
+    for i in range(4):
+        t = i * 1.57 + rng.uniform(-.4, .4)
+        out = way.normalized() + (side * math.cos(t) + way.normalized().cross(side) * math.sin(t)) * .55
+        start = at + out * thick * .5
+        b.loft([(start, thick * .3, thick * .3, on), (start + out * thick * long * rng.uniform(.75, 1.05), .003, .003, on)], "bark_dark", 4)
+    b.smooth = False
+
+
+def dressed_body(name):
     body, tiles, gear = CHARACTERS[name]
     rng = seeded(name)
-    rig = skeleton(name + "_Rig", body)
     builder = Builder()
     flesh_out(builder, body, tiles, rng)
     gear(builder, body, rng)
+    return body, builder, rng
+
+
+def parts(name, material):
+    """The same body in pieces: every head, arm and leg that can come off, each around its own centre."""
+    body, whole, rng = dressed_body(name)
+    whole.shade(0, lambda p: .7 + .3 * min(1, max(0, p.z) / (body.top * .6)))
+    middle = {"Head": Vector((0, 0, .12)), "ArmL": Vector((.07, 0, -body.arm * .5)), "ArmR": Vector((-.07, 0, -body.arm * .5)), "LegR": Vector((0, 0, -body.leg * .24))}
+    pieces = []
+    for part, (at, way, bones, _, thick) in joints(body).items():
+        piece = whole.cut(bones, at + middle[part])
+        splinters(piece, -middle[part] + way * thick * .3, -way, thick * .95, None, rng, 1.3)
+        pieces.append(piece.build("Parts_%s_%s" % (name, part), material))
+    return pieces
+
+
+# The one that bursts leaves nothing behind, and the guardian is all one trunk.
+COMES_APART = [name for name in CHARACTERS if name not in ("Survivor", "Zombie_Bloater", "Zombie_Colossus")]
+
+
+def make(name, material):
+    body, builder, rng = dressed_body(name)
+    rig = skeleton(name + "_Rig", body)
+    if name in COMES_APART:     # what is seen where a limb was; it hides inside of the body meanwhile
+        for at, way, _, stays, thick in joints(body).values():
+            splinters(builder, at + way.normalized() * thick * .1, way, thick * .82, {stays: 1}, rng, .55)
     builder.shade(0, lambda p: .7 + .3 * min(1, max(0, p.z) / (body.top * .6)))
     mesh = builder.build(name, material)
     mesh.parent = rig

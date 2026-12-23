@@ -31,11 +31,25 @@ public sealed class CharacterModelView : MonoBehaviour
     };
     private static int nextLook;
 
+    /// <summary>Every body that can come apart, so that the pieces are ready before the first round.</summary>
+    public static IEnumerable<string> ZombieLooks
+    {
+        get
+        {
+            foreach (KeyValuePair<ZombieKind, string[]> kind in Looks)
+            {
+                if (!LostLimb.ComesApart(kind.Key) || kind.Key == ZombieKind.Crawler || kind.Key == ZombieKind.Fallen) continue;
+                foreach (string body in kind.Value) yield return body;
+            }
+        }
+    }
+
     private readonly Dictionary<string, Animation> bodies = new Dictionary<string, Animation>();
     private CharacterController controller;
     private PrototypeZombieEnemy zombie;
     private PrototypeMeleeAttack combat;
     private Animation body;
+    private string look;
     private Transform grip;
     private GameObject heldItem;
     private string gait;
@@ -46,7 +60,9 @@ public sealed class CharacterModelView : MonoBehaviour
     private Color flashColor;
     private float flash;
     private float nextDirt;
-    private Transform missingShin;
+    // Bones of what has come off, folded into the joint after the clips have posed the body.
+    private readonly List<Transform> missing = new List<Transform>();
+    private static readonly string[] LimbBones = { null, "Head", "UpperArmL", "UpperArmR", "ShinR" };
 
     /// <summary>Replaces the primitive rig of a character. Returns false when the model is not in the project.</summary>
     public static bool TryAttach(GameObject character)
@@ -79,7 +95,7 @@ public sealed class CharacterModelView : MonoBehaviour
             zombie.Exploded += Hide;
             zombie.ScreamStopped += StopRoar;
             zombie.Woke += PlayGetUp;
-            zombie.LegLost += PlayLoseLeg;
+            zombie.LimbLost += OnLimbLost;
             zombie.Lunged += PlayPounce;
             return;
         }
@@ -99,15 +115,16 @@ public sealed class CharacterModelView : MonoBehaviour
         down = false;
         string[] looks = Looks[zombie.Kind];
         Show(looks[nextLook++ % looks.Length]);
-        if (zombie.IsLow) HideShin();
+        if (zombie.IsLow) Hide(Limb.Leg);
         if (zombie.IsRising) PlayGesture("Rise");
     }
 
     private void Show(string model)
     {
         if (body != null) body.transform.parent.gameObject.SetActive(false);
-        if (missingShin != null) missingShin.localScale = Vector3.one;
-        missingShin = null;
+        foreach (Transform bone in missing) bone.localScale = Vector3.one;
+        missing.Clear();
+        look = model;
         if (!bodies.TryGetValue(model, out body)) bodies[model] = body = Create(model);
         body.transform.parent.gameObject.SetActive(true);
         body.Stop();
@@ -171,10 +188,26 @@ public sealed class CharacterModelView : MonoBehaviour
     /// <summary>After the clips have posed the skeleton: the trousers end where the leg does.</summary>
     private void LateUpdate()
     {
-        if (missingShin != null) missingShin.localScale = Vector3.one * 0.001f;
+        foreach (Transform bone in missing) bone.localScale = Vector3.one * 0.001f;
     }
 
-    private void HideShin() => missingShin = FindBone(body.transform, "ShinR");
+    private Transform Hide(Limb limb)
+    {
+        Transform bone = FindBone(body.transform, LimbBones[(int)limb]);
+        if (bone != null && !missing.Contains(bone)) missing.Add(bone);
+        return bone;
+    }
+
+    private void OnLimbLost(Limb limb)
+    {
+        Transform joint = Hide(limb);
+        if (joint != null && LooseLimbs.Current != null)
+            LooseLimbs.Current.Throw(look, limb, joint.position, transform.rotation, transform.localScale.x, zombie.LastBlowWay, zombie.LastBlowHeavy);
+        // Whoever loses a leg and is still in the fight goes on along the ground.
+        if (limb == Limb.Leg && !zombie.IsDefeated) PlayGesture("LoseLeg");
+        flashColor = Color.white;
+        flash = 1f;
+    }
 
     private void PlayAttack()
     {
@@ -200,14 +233,6 @@ public sealed class CharacterModelView : MonoBehaviour
     private void PlayPounce() => PlayGesture("Pounce");
     private void PlayGetUp() => PlayGesture("GetUp");
     private void StopRoar() => body.Stop("Roar");
-
-    private void PlayLoseLeg()
-    {
-        HideShin();
-        PlayGesture("LoseLeg");
-        flashColor = Color.white;
-        flash = 1f;
-    }
 
     /// <summary>Nothing is left after a burst but the cloud.</summary>
     private void Hide()

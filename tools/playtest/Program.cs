@@ -47,6 +47,7 @@ namespace Berneox.Playtest
                 else if (session == "trivia") Trivia();
                 else if (session == "choices") Choices();
                 else if (session == "zombies") Zombies();
+                else if (session == "limbs") Limbs();
                 else if (session == "tour") Tour();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else Soak();
@@ -745,6 +746,69 @@ namespace Berneox.Playtest
             if (s.Player.CurrentHealth < 70f) player.Rest(90f);
             if (!Hurried(s, 10f)) player.Tap("Start Horde");
             for (float t = 0f; t < 20f && !s.Horde.HordeActive; t += 0.5f) player.Wait(0.5f);
+        }
+
+        /// <summary>What comes off a zombie: with one arm, without the tool, without a leg and after the last blow.</summary>
+        private static void Limbs()
+        {
+            Enter();
+            SurvivalSession s = SurvivalSession.Current;
+            Vector3 stand = SurvivalWorld.YardCenter + new Vector3(0f, s.Player.transform.position.y, -2f);
+            player.Tap("Start Horde");
+            while (s.Horde.ActiveZombies.Count < 3) player.Wait(0.2f);
+            foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies) { z.enabled = false; z.transform.position = stand + new Vector3(30f, 0f, 30f); }
+            PrototypeZombieEnemy one = s.Horde.ActiveZombies[0];
+            int Loose() => LooseLimbs.Current.transform.children.Count(c => c.name == "Loose Limb" && c.gameObject.activeSelf);
+            string Missing(PrototypeZombieEnemy z) => string.Join(" ", z.GetComponentsInChildren<Transform>().Where(t => t.localScale.x < 0.01f).Select(t => t.name));
+            PrototypeZombieEnemy Face(ZombieKind kind, float side = 0.9f, float distance = 2.6f)
+            {
+                s.Movement.Teleport(stand);
+                s.Player.transform.rotation = Quaternion.identity;
+                s.Player.Heal(100f);
+                PrototypeZombieEnemy z = one;
+                z.gameObject.SetActive(true);
+                z.Activate(s.Horde, s.Player, kind, 50f, stand + new Vector3(side, PrototypeZombieEnemy.SizeOf(kind) - 1f, distance), false);
+                Camera.main.GetComponent<PrototypeFollowCamera>().SetTarget(s.Player.transform);
+                player.Wait(0.3f);
+                return z;
+            }
+            void Hit(PrototypeZombieEnemy z, float damage) => z.TakeDamage(damage, s.Player.transform.position, 2f, true);
+
+            foreach ((ZombieKind kind, Limb arm, string name) in new[] { (ZombieKind.Walker, Limb.LeftArm, "brazo"), (ZombieKind.Armed, Limb.RightArm, "desarmado"), (ZombieKind.Brute, Limb.LeftArm, "bruto") })
+            {
+                PrototypeZombieEnemy z = Face(kind);
+                if (kind == ZombieKind.Brute) z.TakeDamage(z.MaximumHealth * 0.5f, s.Player.transform.position, 0f);
+                int before = Loose();
+                for (int i = 0; i < 60 && z.MissingArm == Limb.None; i++) Hit(z, 1f);
+                Expect(z.MissingArm == arm && !z.IsDefeated, kind + " pierde un brazo y sigue en pie");
+                Expect(Loose() == before + 1, "el brazo sale volando");
+                player.Wait(0.2f); Shoot("suelto_" + name + "_vuela");
+                Expect(Missing(z) == (arm == Limb.LeftArm ? "UpperArmL" : "UpperArmR"), "el cuerpo se queda sin él: " + Missing(z));
+                player.Wait(1.3f); Shoot("suelto_" + name);
+                for (int i = 0; i < 40; i++) Hit(z, 1f);
+                Expect(Loose() == before + 1, "no pierde dos brazos en pie");
+            }
+
+            // Several last blows, until every piece has been seen.
+            System.Collections.Generic.HashSet<string> seen = new System.Collections.Generic.HashSet<string>();
+            for (int i = 0; i < 40 && seen.Count < 4; i++)
+            {
+                PrototypeZombieEnemy z = Face(i % 2 == 0 ? ZombieKind.Walker : ZombieKind.Runner, 0.7f, 2.2f);
+                while (!z.IsDefeated) Hit(z, 9999f);
+                player.Wait(0.22f);
+                string gone = Missing(z);
+                if (gone.Length > 0 && gone.IndexOf(' ') < 0 && seen.Add(gone)) { Shoot("suelto_final_" + gone); player.Wait(1f); Shoot("suelto_final_" + gone + "_suelo"); }
+                else player.Wait(0.4f);
+                Expect(Loose() <= 12, "las piezas se reutilizan");
+                z.gameObject.SetActive(true);
+                z.enabled = false;
+            }
+            Expect(seen.Count == 4, "la última puede ser cualquier pieza: " + string.Join(", ", seen));
+            PrototypeZombieEnemy again = Face(ZombieKind.Walker);
+            Expect(Missing(again).Length == 0 && again.MissingArm == Limb.None, "el siguiente vuelve entero: " + Missing(again));
+            again.enabled = false;
+            player.Wait(9.5f);
+            Expect(Loose() == 0, "las piezas se hunden en la hierba");
         }
 
         /// <summary>One of each kind, face to face: what it does, how it warns and what answers it.</summary>

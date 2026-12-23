@@ -38,7 +38,10 @@ public sealed partial class PrototypeZombieEnemy
     public event System.Action Exploded;
     public event System.Action ScreamStopped;
     public event System.Action Woke;
-    public event System.Action LegLost;
+    /// <summary>The arm it has lost while it was still standing.</summary>
+    public Limb MissingArm { get; private set; }
+    /// <summary>Something has come off. The leg of whoever goes on fighting also makes it fall forwards.</summary>
+    public event System.Action<Limb> LimbLost;
     public event System.Action Lunged;
 
     private void ResetTricks(bool lies)
@@ -48,6 +51,7 @@ public sealed partial class PrototypeZombieEnemy
         screams = 0;
         furyUntil = 0f;
         nextScream = Time.time + 2.5f;
+        MissingArm = Limb.None;
         IsLying = lies;
         lyingUntil = Time.time + Ambush.Patience;
         SetLow(Kind == ZombieKind.Crawler);
@@ -180,7 +184,30 @@ public sealed partial class PrototypeZombieEnemy
         furyUntil = Time.time + seconds;
     }
 
-    // ---- The one that loses a leg ---------------------------------------------------------------
+    // ---- Coming apart ---------------------------------------------------------------------------
+
+    private float Strength => LostLimb.DamageWithout(MissingArm);
+    private float Reach => MissingArm == Limb.RightArm ? ZombieStats.For(ZombieKind.Walker).Reach : stats.Reach;
+
+    /// <summary>With one arm it goes on, but hits less. The one with the tool loses it too.</summary>
+    private void TryLoseArm()
+    {
+        if (MissingArm != Limb.None || IsLow || IsRising) return;
+        Limb arm = LostLimb.OnHeavyBlow(Kind, Health / MaximumHealth, Random.value);
+        if (arm == Limb.None) return;
+        MissingArm = arm;
+        LoseLimb(arm);
+        SurvivalSession session = SurvivalSession.Current;
+        if (arm == Limb.RightArm && session != null) session.ShowMessage("¡Lo desarmaste! Ya no alcanza tan lejos");
+    }
+
+    private void LoseLimb(Limb limb)
+    {
+        if (limb == Limb.None) return;
+        BerneoxSound.PlayAt(Sfx.Limb, transform.position, 1f, 0.08f);
+        LimbLost?.Invoke(limb);
+    }
+
 
     /// <summary>Instead of falling for good it goes on along the ground.</summary>
     private bool TryLoseLeg()
@@ -192,7 +219,7 @@ public sealed partial class PrototypeZombieEnemy
         strikeAt = -1f;
         hitImpulse = Vector3.zero;
         BerneoxSound.PlayAt(Sfx.LegLost, transform.position, 1f);
-        LegLost?.Invoke();
+        LimbLost?.Invoke(Limb.Leg);
         return true;
     }
 

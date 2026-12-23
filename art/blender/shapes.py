@@ -194,6 +194,29 @@ class Builder:
             self.face((rim[n], rim[i], middle), tiles[0], [(0, 0), (.3, 0), (.15, 1)])
 
     # -- result ------------------------------------------------------------------------
+    def cut(self, bones, centre):
+        """A copy of the faces that follow some bones, moved so that `centre` becomes its origin."""
+        share = [sum(value for bone, value in weights.items() if bone in bones) / max(sum(weights.values()), 1e-6) for weights in self.weights]
+        piece, known = Builder(), {}
+        for face, uv, rounded in zip(self.faces, self.uvs, self.rounded):
+            if sum(share[i] for i in face) / len(face) < .5:
+                continue
+            for i in face:
+                if i in known:
+                    continue
+                known[i] = len(piece.verts)
+                piece.verts.append(self.verts[i] - Vector(centre))
+                piece.weights.append({})
+                piece.wind.append(self.wind[i])
+                piece.light.append(self.light[i])
+                piece.tremble.append(self.tremble[i])
+                if i in self.normals:
+                    piece.normals[known[i]] = self.normals[i]
+            piece.faces.append([known[i] for i in face])
+            piece.uvs.append(uv)
+            piece.rounded.append(rounded)
+        return piece
+
     def build(self, name, material, smooth=False):
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata([tuple(v) for v in self.verts], [], self.faces)

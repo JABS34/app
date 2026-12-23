@@ -86,6 +86,17 @@ public sealed class SurvivalParticles : MonoBehaviour
         Add(at, Vector3.zero, heavy ? 0.2f : 0.13f, heavy ? 0.5f : 0.3f, heavy ? 1.1f : 0.6f, heavy ? Spark : White * 0.8f, 0f, heavy ? Ring : Soft, 0f);
     }
 
+    /// <summary>What flies out where a limb comes off: old wood, leaves and spores.</summary>
+    public void Sever(Vector3 at, Vector3 away, float size)
+    {
+        for (int i = 0; i < 9; i++)
+            Add(at + Random.insideUnitSphere * 0.08f, away * Random.Range(0.6f, 2.2f) + Random.insideUnitSphere * 1.6f + Vector3.up * 2.1f,
+                Random.Range(0.45f, 0.85f), 0.075f * size, 0.05f * size, i % 3 == 0 ? Splinter : Bark, 1f, Leaf, 8f);
+        for (int i = 0; i < 8; i++)
+            Add(at, away * 0.4f + Random.insideUnitSphere * 1.1f, Random.Range(0.5f, 1.1f), 0.08f, 0.05f, i % 2 == 0 ? Spore : Leaves[i % Leaves.Length], 1f, Leaf, 2.4f);
+        for (int i = 0; i < 3; i++) Add(at, away * 0.5f + Random.insideUnitSphere * 0.5f, 0.6f, 0.18f * size, 0.6f * size, Spore * 0.7f, 0.5f, Soft, -0.5f);
+    }
+
     /// <summary>Bits of what is being worked.</summary>
     public void Chips(Vector3 at, ItemId item)
     {

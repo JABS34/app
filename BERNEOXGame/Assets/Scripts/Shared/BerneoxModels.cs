@@ -13,6 +13,7 @@ public static class BerneoxModels
     private static readonly Dictionary<string, GameObject> Models = new Dictionary<string, GameObject>();
     private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
     private static readonly Dictionary<string, Mesh> Meshes = new Dictionary<string, Mesh>();
+    private static readonly Dictionary<(string Model, string Part), Mesh> Parts = new Dictionary<(string Model, string Part), Mesh>();
 
     // What each painted material becomes on a device, or in an editor, that cannot run its shader.
     private static readonly Dictionary<string, string> PlainMaterials = new Dictionary<string, string>
@@ -27,6 +28,7 @@ public static class BerneoxModels
         Models.Clear();
         Materials.Clear();
         Meshes.Clear();
+        Parts.Clear();
     }
 
     public static bool Has(string name) => Load(name) != null;
@@ -84,6 +86,20 @@ public static class BerneoxModels
                 if (part.name.EndsWith(simple ? "_LOD1" : "_LOD0", System.StringComparison.Ordinal)) mesh = part.sharedMesh;
             }
         Meshes[key] = mesh;
+        return mesh;
+    }
+
+    /// <summary>Shape of a limb that can come off a zombie, or null when that body stays in one piece.</summary>
+    public static Mesh GetPart(string model, string part)
+    {
+        if (!Parts.TryGetValue((model, part), out Mesh mesh))
+        {
+            GameObject source = Load("Parts_" + model);
+            if (source != null)
+                foreach (MeshFilter piece in source.GetComponentsInChildren<MeshFilter>(true))
+                    if (piece.name.EndsWith("_" + part, System.StringComparison.Ordinal)) mesh = piece.sharedMesh;
+            Parts[(model, part)] = mesh;
+        }
         return mesh;
     }
 

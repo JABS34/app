@@ -153,6 +153,34 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
+        public void AHeavyBlowTakesAnArmOffOnlySomeOfThem()
+        {
+            Assert.That(LostLimb.OnHeavyBlow(ZombieKind.Walker, 0.5f, 0f), Is.EqualTo(Limb.LeftArm));
+            Assert.That(LostLimb.OnHeavyBlow(ZombieKind.Walker, 0.5f, LostLimb.WalkerArmChance), Is.EqualTo(Limb.None));
+            Assert.That(LostLimb.OnHeavyBlow(ZombieKind.Armed, 0.9f, 0f), Is.EqualTo(Limb.RightArm), "the tool goes with it");
+            Assert.That(LostLimb.OnHeavyBlow(ZombieKind.Brute, 0.9f, 0f), Is.EqualTo(Limb.None), "too strong yet");
+            Assert.That(LostLimb.OnHeavyBlow(ZombieKind.Brute, 0.3f, 0f), Is.EqualTo(Limb.LeftArm));
+            foreach (ZombieKind whole in new[] { ZombieKind.Bloater, ZombieKind.Colossus, ZombieKind.Runner, ZombieKind.Screamer })
+                Assert.That(LostLimb.OnHeavyBlow(whole, 0.1f, 0f), Is.EqualTo(Limb.None), whole.ToString());
+            Assert.That(LostLimb.DamageWithout(Limb.None), Is.EqualTo(1f));
+            Assert.That(LostLimb.DamageWithout(Limb.RightArm), Is.LessThan(LostLimb.DamageWithout(Limb.LeftArm)));
+        }
+
+        [Test]
+        public void TheLastBlowNeverTakesWhatWasAlreadyMissing()
+        {
+            foreach (ZombieKind kind in System.Enum.GetValues(typeof(ZombieKind)))
+                for (float pick = 0f; pick <= 1f; pick += 0.02f)
+                {
+                    Limb limb = LostLimb.OnFall(kind, true, Limb.LeftArm, true, 0f, pick);
+                    Assert.That(limb, Is.Not.EqualTo(Limb.LeftArm).And.Not.EqualTo(Limb.Leg), kind + " " + pick);
+                    Assert.That(limb == Limb.None, Is.EqualTo(!LostLimb.ComesApart(kind)), kind + " " + pick);
+                }
+            Assert.That(LostLimb.OnFall(ZombieKind.Walker, false, Limb.None, false, LostLimb.LightFallChance, 0f), Is.EqualTo(Limb.None));
+            Assert.That(LostLimb.OnFall(ZombieKind.Walker, true, Limb.None, false, LostLimb.LightFallChance, 0f), Is.EqualTo(Limb.Head));
+        }
+
+        [Test]
         public void AColossusClosesEveryFifthRound()
         {
             for (int round = 1; round <= 30; round++)
