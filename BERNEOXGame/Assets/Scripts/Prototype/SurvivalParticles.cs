@@ -184,6 +184,15 @@ public sealed class SurvivalParticles : MonoBehaviour
     /// <summary>A soft pool of light on the ground for this frame only.</summary>
     public void Glow(Vector3 at, float radius, Color color, float level) => AddMark(at, radius, color.linear * level, 0f, Soft);
 
+    /// <summary>The soft light around a lamp, for this frame only. It faces the camera.</summary>
+    public void Halo(Vector3 at, float radius, Color color, float level)
+    {
+        if (level > 0f) AddMark(at, radius, color.linear * level, 0f, Soft, 1f);
+    }
+
+    /// <summary>One spark that flies off.</summary>
+    public void Fling(Vector3 at, Vector3 speed, Color color) => Add(at, speed, Random.Range(0.45f, 1.1f), 0.06f, 0.015f, color.linear * 1.6f, 0f, Soft, 0.6f);
+
     /// <summary>Sparks and smoke of a campfire. Call it every frame.</summary>
     public void Embers(Vector3 fire)
     {

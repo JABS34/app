@@ -95,8 +95,8 @@ namespace Berneox.Playtest
             Expect(!Player.Shows("Continuar con Google") && Player.Shows("Entrar como invitado"), "sin Google configurado, a quien juega solo se le ofrece lo que funciona");
             Expect(BerneoxAccount.PurchaseGate == Berneox.Account.PurchaseGate.NeedsAccount, "sin cuenta no se puede comprar");
             player.Tap("Entrar como invitado");
-            player.Wait(0.35f); Shoot("ini_salida_1"); player.Wait(0.2f); Shoot("ini_salida_2");
-            player.Wait(2.5f); Shoot("cat_2_zombie");
+            player.Wait(0.35f); Shoot("ini_salida_1"); player.Wait(0.25f); Shoot("ini_salida_2"); player.Wait(0.2f); Shoot("ini_salida_3"); player.Wait(0.3f); Shoot("ini_salida_4");
+            player.Wait(2f); Shoot("cat_2_zombie");
             Expect(BerneoxAccount.Current.Kind == Berneox.Account.AccountKind.Guest, "queda dentro como invitado");
             Expect(Player.Shows("Jugar"), "Zombie Survival ofrece Jugar");
             string[] games = { "Zombie Survival", "Reflex", "Memory", "Trivia", "¿Qué prefieres?" };

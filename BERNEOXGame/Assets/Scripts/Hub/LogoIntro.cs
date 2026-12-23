@@ -24,7 +24,7 @@ public sealed class LogoIntro : MonoBehaviour
     private CanvasGroup group;
     private RectTransform frame;
     private UiSparks sparks;
-    private Image halo, glow, whole, body, shard, bolt, word, ring;
+    private Image ground, sky, halo, glow, whole, body, shard, bolt, word, ring;
     private readonly Image[] lightning = new Image[2];
     private readonly LogoRibbon[] strokes = new LogoRibbon[3], trails = new LogoRibbon[3];
     private bool skipped;
@@ -43,10 +43,10 @@ public sealed class LogoIntro : MonoBehaviour
     private void Build(RectTransform canvas)
     {
         group = gameObject.AddComponent<CanvasGroup>();
-        Image ground = BerneoxUi.CreateImage(canvas, "Ground", null, Night);
+        ground = BerneoxUi.CreateImage(canvas, "Ground", null, Night);
         ground.rectTransform.Fill();
         BerneoxUi.MakeButton(ground, () => skipped = true).transition = Selectable.Transition.None;
-        Image sky = BerneoxUi.CreateImage(canvas, "Sky", BerneoxUi.FadeUp, Upper);
+        sky = BerneoxUi.CreateImage(canvas, "Sky", BerneoxUi.FadeUp, Upper);
         sky.rectTransform.Fill();
         sky.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
         halo = BerneoxUi.CreateImage(canvas, "Halo", BerneoxUi.Soft, Halo.WithAlpha(0f));
@@ -270,34 +270,54 @@ public sealed class LogoIntro : MonoBehaviour
         bolt.rectTransform.anchoredPosition = new Vector2(-0.4f, -1f) * (3f + 3f * Mathf.Sin(time * 1.7f + 1f));
     }
 
-    /// <summary>The bolt leaves the letter, falls to the ground and the light that it makes is the campfire.</summary>
+    /// <summary>
+    /// The bolt leaves the letter and falls where the campfire is. The light that it makes opens the night
+    /// from that point, and behind it the clearing is already there.
+    /// </summary>
     /// <param name="fire">Receives the strength of the fire while it catches.</param>
-    public IEnumerator Leave(Action<float> fire)
+    /// <param name="at">Where the fire is, as a share of the screen.</param>
+    public IEnumerator Leave(Action<float> fire, Vector2 at)
     {
         group.blocksRaycasts = false;
         bool still = BerneoxPreferences.ReducedMotion, struck = false;
+        RectTransform canvas = (RectTransform)transform;
         Image flash = BerneoxUi.CreateImage(transform, "Flash", null, Pale.WithAlpha(0f));
         flash.rectTransform.Fill();
-        float length = still ? 0.3f : 1f;
-        Vector2 seat = bolt.rectTransform.anchoredPosition;
+        CanvasGroup letters = frame.gameObject.AddComponent<CanvasGroup>();
+        CurtainCloth night = null;
+        Vector2 seat = bolt.rectTransform.anchoredPosition, size = canvas.rect.size;
+        // The bolt is a child of the logo, which is scaled and not in the middle.
+        Vector2 target = (Vector2.Scale(at - Vector2.one * 0.5f, size) - frame.anchoredPosition) / Mathf.Max(0.01f, frame.localScale.x);
+        float skyLevel = sky.color.a, haloLevel = halo.color.a, length = still ? 0.3f : 1.25f, big = frame.localScale.x;
         for (float time = 0f; time < length; time += Step())
         {
             if (still) group.alpha = 1f - time / length;
             else
             {
-                float fall = Mathf.InverseLerp(0.06f, 0.3f, time), after = time - 0.3f;
-                bolt.rectTransform.anchoredPosition = seat + new Vector2(60f, -1500f) * (fall * fall);
+                float ready = Mathf.InverseLerp(0f, 0.14f, time), fall = Mathf.InverseLerp(0.14f, 0.36f, time), after = time - 0.36f;
+                // It gathers itself upwards, and then it drops.
+                bolt.rectTransform.anchoredPosition = Vector2.Lerp(seat + new Vector2(0f, 60f * Mathf.Sin(ready * Mathf.PI * 0.5f)), target, fall * fall);
+                bolt.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f + 0.08f * ready, 0.3f, fall * fall);
+                float dusk = 1f - Mathf.InverseLerp(0f, 0.34f, time);
+                sky.color = sky.color.WithAlpha(skyLevel * dusk);
+                halo.color = halo.color.WithAlpha(haloLevel * dusk);
                 if (after >= 0f && !struck)
                 {
                     struck = true;
                     BerneoxSound.Play(Sfx.Craft, 0.6f);
+                    bolt.enabled = ground.enabled = sky.enabled = halo.enabled = false;
+                    night = CurtainCloth.Create(transform, "Night", Night);
+                    night.raycastTarget = false;
+                    night.transform.SetSiblingIndex(0);
+                    sparks.Burst(Vector2.Scale(at - Vector2.one * 0.5f, size), BerneoxPalette.Lantern, 34, 1100f);
                 }
-                flash.color = Pale.WithAlpha(struck ? 0.75f * Mathf.Exp(-after * 9f) : 0f);
-                group.alpha = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.32f, 0.85f, time));
-                frame.localScale = Vector3.one * (frame.localScale.x + Step() * 0.25f);
+                if (struck) night.Open(SceneCurtain.Opening.Light, Mathf.Clamp01(after / 0.85f), at);
+                flash.color = Pale.WithAlpha(struck ? 0.5f * Mathf.Exp(-after * 10f) : 0f);
+                letters.alpha = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.7f, time));
+                frame.localScale = Vector3.one * (big * (1f + 0.16f * Mathf.InverseLerp(0.3f, 0.75f, time)));
                 // A flare first, and then the fire settles.
-                float catching = Mathf.InverseLerp(0.3f, 1f, time);
-                fire(Mathf.SmoothStep(0f, 1f, catching) + 0.7f * Mathf.Sin(catching * Mathf.PI));
+                float catching = Mathf.InverseLerp(0.36f, 1.2f, time);
+                fire(Mathf.SmoothStep(0f, 1f, catching * 1.4f) + 0.6f * Mathf.Sin(catching * Mathf.PI));
             }
             yield return null;
         }

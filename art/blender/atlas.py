@@ -47,11 +47,13 @@ TILES = [
     # Things that shine
     ("lantern", "#FFC46B", "soft", .03), ("eye_glow", "#FF8A2E", "soft", .02), ("eye_green", "#B9F25A", "soft", .02), ("window", "#FFBE63", "window", .10),
     ("ember", "#FF7A33", "stone", .40), ("flame", "#FFB13D", "soft", .20), ("apple", "#D23A3F", "soft", .08), ("apple_green", "#9CC24E", "soft", .10),
-    ("sac", "#8FA82C", "dots", .30),
+    ("sac", "#8FA82C", "dots", .30), ("fire", "#FFA336", "fire", .06),
 ]
 assert len(TILES) <= COLUMNS * ROWS, len(TILES)
 INDEX = {name: i for i, (name, *_rest) in enumerate(TILES)}
-EMISSIVE = {"lantern": 1.0, "eye_glow": 1.0, "eye_green": 1.0, "window": .8, "ember": 1.0, "flame": 1.0, "spore": .8, "sac": .5}
+EMISSIVE = {"lantern": 1.0, "eye_glow": 1.0, "eye_green": 1.0, "window": .8, "ember": 1.0, "flame": 1.0, "spore": .8, "sac": .5, "fire": 1.0}
+# From the root of a tongue of fire to its tip.
+FIRE = ("#FFF2BC", "#FFD863", "#FFA636", "#F76A2B", "#C93C20")
 
 
 def noise(rng, cells, size=TILE):
@@ -147,6 +149,10 @@ def build(color_path, emission_path):
     for i, (name, base, kind, contrast) in enumerate(TILES):
         rng = np.random.default_rng(1000 + i)
         rgb = np.array([int(base[j:j + 2], 16) for j in (1, 3, 5)]) / 255
+        if kind == "fire":
+            stops = np.array([[int(tone[j:j + 2], 16) / 255 for j in (1, 3, 5)] for tone in FIRE])
+            along = np.linspace(1, 0, TILE)
+            rgb = np.stack([np.interp(along, np.linspace(0, 1, len(FIRE)), stops[:, c]) for c in range(3)], axis=1)[:, None, :]
         tile = np.clip(rgb * (1 + pattern(kind, rng)[..., None] * contrast * 2), 0, 1)
         row, column = divmod(i, COLUMNS)
         area = np.s_[row * TILE:(row + 1) * TILE, column * TILE:(column + 1) * TILE]

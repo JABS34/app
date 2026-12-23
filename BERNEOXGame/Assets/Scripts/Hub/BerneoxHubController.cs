@@ -407,7 +407,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         contentGroup.alpha = 1f;
         Rebuild();
         UiMotion.Arrive(words, 0f, -120f, 0.4f, 0.5f);
-        yield return leavingIntro.Leave(level => stage.FireLevel = level);
+        yield return leavingIntro.Leave(level => stage.FireLevel = level, stage.FireOnScreen);
         if (dailyJustDone && content != null) sparks.Burst(new Vector2(0f, canvas.rect.height * 0.5f - DailyTop - DailyHeight * 0.5f), theme.Highlight, 30, 900f);
     }
 

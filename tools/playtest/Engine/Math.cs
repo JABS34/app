@@ -76,6 +76,8 @@ namespace UnityEngine
         public static Vector3 Cross(Vector3 a, Vector3 b) => new Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
         public static float Distance(Vector3 a, Vector3 b) => (a - b).magnitude;
         public static Vector3 Scale(Vector3 a, Vector3 b) => new Vector3(a.x * b.x, a.y * b.y, a.z * b.z);
+        public static Vector3 SmoothDamp(Vector3 current, Vector3 target, ref Vector3 speed, float smoothTime, float maxSpeed, float delta) => new Vector3(
+            Mathf.SmoothDamp(current.x, target.x, ref speed.x, smoothTime, maxSpeed, delta), Mathf.SmoothDamp(current.y, target.y, ref speed.y, smoothTime, maxSpeed, delta), Mathf.SmoothDamp(current.z, target.z, ref speed.z, smoothTime, maxSpeed, delta));
         public static Vector3 Lerp(Vector3 a, Vector3 b, float t) => a + (b - a) * Mathf.Clamp01(t);
         public static Vector3 Slerp(Vector3 a, Vector3 b, float t)
         {
@@ -328,6 +330,21 @@ namespace UnityEngine
         public static float DeltaAngle(float a, float b) { float d = Repeat(b - a, 360f); return d > 180f ? d - 360f : d; }
         public static float Atan(float f) => MathF.Atan(f);
         public static float LerpAngle(float a, float b, float t) => a + DeltaAngle(a, b) * Clamp01(t);
+        /// <summary>The spring that Unity documents: critically damped, and it never goes past its goal.</summary>
+        public static float SmoothDamp(float current, float target, ref float speed, float smoothTime, float maxSpeed, float delta)
+        {
+            smoothTime = Max(0.0001f, smoothTime);
+            float omega = 2f / smoothTime, x = omega * delta, exp = 1f / (1f + x + 0.48f * x * x + 0.235f * x * x * x);
+            float most = maxSpeed * smoothTime, change = Clamp(current - target, -most, most), goal = target;
+            target = current - change;
+            float temp = (speed + omega * change) * delta;
+            speed = (speed - omega * temp) * exp;
+            float next = target + (change + temp) * exp;
+            if (goal - current > 0f == next > goal) { next = goal; speed = (next - goal) / delta; }
+            return next;
+        }
+        public static float SmoothDampAngle(float current, float target, ref float speed, float smoothTime, float maxSpeed, float delta)
+            => SmoothDamp(current, current + DeltaAngle(current, target), ref speed, smoothTime, maxSpeed, delta);
         public static bool Approximately(float a, float b) => Abs(b - a) < Max(1e-6f * Max(Abs(a), Abs(b)), 1e-6f);
         public static float Sin(float v) => MathF.Sin(v);
         public static float Cos(float v) => MathF.Cos(v);

@@ -60,7 +60,7 @@ namespace UnityEngine
                 if (graphic is Image image) Picture(style, image, tint, folder);
                 else if (graphic is RawImage raw) style.Append($"background:url({Save((Texture2D)raw.texture, folder)}) center/100% 100% no-repeat;");
                 else if (graphic is Text text) { kind = " class=t"; content = Words(style, text, tint); }
-                else content = graphic.mainTexture is Texture2D picture ? picture.path != null ? Window(graphic, at.rect, picture, tint) : Painted(graphic, at.rect, picture, folder) : Shape(graphic, at.rect, tint);
+                else content = graphic.mainTexture is Texture2D picture ? picture.path != null ? Window(graphic, at.rect, picture, tint) : Painted(graphic, at.rect, picture, folder) : graphic is CurtainCloth ? Painted(graphic, at.rect, null, folder) : Shape(graphic, at.rect, tint);
             }
             string touch = at.TryGetComponent(out Button button) && button.IsInteractable() ? " data-touch=1" : string.Empty;
             html.Append($"<div{kind}{touch} title=\"{Escape(at.name)}\" style=\"{style}\">{content}");
@@ -156,7 +156,7 @@ namespace UnityEngine
                     float px = x + 0.5f, py = y + 0.5f, v = ((px - ax) * (cy - ay) - (cx - ax) * (py - ay)) / twice, u = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / twice, t = 1f - u - v;
                     // Half open, so that a shared side is painted once.
                     if (v < 0f || u <= 0f || t <= 0f) continue;
-                    Color light = texture.GetPixelBilinear(a.uv0.x * t + b.uv0.x * v + c.uv0.x * u, a.uv0.y * t + b.uv0.y * v + c.uv0.y * u);
+                    Color light = texture is null ? Color.white : texture.GetPixelBilinear(a.uv0.x * t + b.uv0.x * v + c.uv0.x * u, a.uv0.y * t + b.uv0.y * v + c.uv0.y * u);
                     Color ca = a.color, cb = b.color, cc = c.color;
                     float alpha = light.a * (ca.a * t + cb.a * v + cc.a * u);
                     int at = ((h - 1 - y) * w + x) * 4;

@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 import animals  # noqa: E402
 import atlas  # noqa: E402
 import characters  # noqa: E402
+import hub  # noqa: E402
 import props  # noqa: E402
 import structures  # noqa: E402
 
@@ -136,7 +137,7 @@ def jobs():
 
     work = [("Item_" + k, simple("Item_" + k, f)) for k, f in props.ITEMS.items()] + [("Shelter_" + k, simple("Shelter_" + k, f)) for k, f in props.SHELTER.items()]
     work += [(k, scenery(k, f, levels)) for k, (f, levels) in props.SCENERY.items()]
-    work += [(k, simple(k, f)) for k, f in structures.PLACES.items()]
+    work += [(k, simple(k, f)) for k, f in {**structures.PLACES, **hub.PLACES}.items()]
     work += [(k, rigged(k, lambda material, k=k: characters.make(k, material))) for k in characters.CHARACTERS]
     work += [("Parts_" + k, pieces(k)) for k in characters.COMES_APART]
     work += [(k, rigged(k, f)) for k, f in animals.ANIMALS.items()]

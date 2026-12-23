@@ -54,9 +54,11 @@ if __name__ == "__main__":
         row(small[10:], nature.PLANTS, atlas, 1.35)
         scene = stage(1500, 640, (9, -7, 4.4), (9, 1.4, .3), 80, 10)
     elif kind == "structures":
+        import hub
         import structures
-        names = only or list(structures.PLACES)
-        table = {n: (lambda b, r, low, f=structures.PLACES[n]: f(b, r),) for n in names}
+        places = {**structures.PLACES, **hub.PLACES}
+        names = only or list(places)
+        table = {n: (lambda b, r, low, f=places[n]: f(b, r),) for n in names}
         gap = float(os.environ.get("GAP", 14))
         row(names, table, atlas, gap)
         for item in bpy.data.objects:

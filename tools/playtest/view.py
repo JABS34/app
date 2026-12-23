@@ -23,6 +23,7 @@ import animals  # noqa: E402
 import build  # noqa: E402
 import characters  # noqa: E402
 import props  # noqa: E402
+import hub  # noqa: E402
 import structures  # noqa: E402
 
 SCALE = float(os.environ.get("VIEW_SCALE", "0.5"))
@@ -335,8 +336,8 @@ class Stage:
             function = props.ITEMS[name[5:]]
         elif name.startswith("Shelter_"):
             function = props.SHELTER[name[8:]]
-        elif name in structures.PLACES:
-            function = structures.PLACES[name]
+        elif name in structures.PLACES or name in hub.PLACES:
+            function = structures.PLACES.get(name) or hub.PLACES[name]
         elif name.startswith("Parts_"):
             whole = name[6:name.rindex("_")]
             if (name,) not in self.models:

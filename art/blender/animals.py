@@ -167,14 +167,8 @@ def beast_clips(rig, kind):
 
 
 # ---- Birds -------------------------------------------------------------------------------------------
-def bird(name, size, tile, belly, beak, material, owl=False):
-    s = size
-    body, head = Vector((0, 0, s * .62)), Vector((0, -s * .3, s * 1.08))
-    bones = [("Hips", (0, s * .2, s * .5), (0, -s * .12, s * .75), None), ("Head", (0, -s * .16, s * .86), (0, -s * .5, s * 1.1), "Hips"), ("Tail", (0, s * .35, s * .45), (0, s * .9, s * .36), "Hips")]
-    for side, x in (("L", 1), ("R", -1)):
-        bones += [("Wing" + side, (x * s * .24, -s * .08, s * .78), (x * s * .3, s * .22, s * .5), "Hips"), ("Tip" + side, (x * s * .3, s * .22, s * .5), (x * s * .2, s * .7, s * .36), "Wing" + side)]
-    rig = armature(name, bones)
-    b, rng = Builder(), seeded(name)
+def bird_plumage(b, rng, s, tile, belly, beak, owl):
+    head = Vector((0, -s * .3, s * 1.08))
     b.smooth = True
     on, up = {"Hips": 1}, {"Head": 1}
     b.loft([((0, s * .52, s * .4), s * .06, s * .06, on), ((0, s * .3, s * .5), s * .22, s * .24, on), ((0, .0, s * .64), s * .32, s * .34, on), ((0, -s * .2, s * .82), s * .25, s * .27, on), ((0, -s * .26, s * 1.0), s * .16, s * .16, {"Hips": .5, "Head": .5})], tile, 10)
@@ -208,6 +202,125 @@ def bird(name, size, tile, belly, beak, material, owl=False):
         b.tube((x * s * .1, 0, s * .38), (x * s * .1, -s * .02, .01), s * .025, s * .02, beak, 4, on)
         for d in (-.4, 0, .4):
             b.tube((x * s * .1, -s * .02, .012), (x * s * .1 + math.sin(d) * s * .14, -s * .02 - math.cos(d) * s * .14, .006), s * .018, s * .008, beak, 3, on)
+
+
+def owl_plumage(b, rng, s, tile, belly, beak, _owl):
+    """The owl of the start screen, seen from very near: feathers one by one, glasses and a lot of reading behind it."""
+    from hub import hoop, path
+    dark, pale = "fur_brown", "fur_cream"
+    on, up = {"Hips": 1}, {"Head": 1}
+    head, r = Vector((0, -s * .2, s * 1.12)), s * .3
+    b.smooth = True
+    b.loft([((0, s * y, s * z), s * rx, s * ry, w) for y, z, rx, ry, w in (
+        (.3, .3, .07, .07, on), (.2, .38, .2, .17, on), (.08, .52, .3, .27, on), (0, .68, .33, .3, on), (-.08, .84, .28, .26, on), (-.14, .96, .22, .2, {"Hips": .5, "Head": .5}), (-.17, 1.02, .19, .18, up))], tile, 16)
+    b.blob((0, -s * .1, s * .62), (s * .25, s * .23, s * .32), pale, rng, 0, 2, on)
+    b.blob(head, (r * 1.06, r * .94, r * .92), tile, rng, 0, 2, up)
+    b.smooth = False
+    # The breast, scale by scale, over the pale down.
+    for row in range(6):
+        for i in range(7 - row % 2):
+            a, lift = (i - (6 - row % 2) / 2) * .3, .98 - row * .29
+            if abs(a) > 1.05 - row * .06:
+                continue
+            c = Vector((0, -s * .1, s * .62))
+            def on_breast(da, dl, out=1.03):
+                x, z = a + da, lift + dl
+                flat = math.cos(z * .82)
+                return c + Vector((math.sin(x) * s * .25 * flat, -math.cos(x) * s * .23 * flat, math.sin(z * .82) * s * .32)) * out
+            ids = [b.vert(p, on) for p in (on_breast(-.11, .06), on_breast(0, .1), on_breast(.11, .06), on_breast(.07, -.1, 1.06), on_breast(0, -.17, 1.07), on_breast(-.07, -.1, 1.06))]
+            b.face(ids[::-1], tile if (row + i) % 3 else dark)
+    # The face: two plates of feathers with a dark edge, big eyes and a small hooked beak.
+    b.smooth = True
+    for x in (-1, 1):
+        eye = head + Vector((x * r * .44, -r * .78, r * .04))
+        first = b.here()
+        b.blob(eye + Vector((0, r * .1, 0)), (r * .56, r * .2, r * .58), dark, rng, 0, 1, up)
+        b.blob(eye + Vector((0, r * .04, 0)), (r * .49, r * .2, r * .51), pale, rng, 0, 1, up)
+        b.blob(eye + Vector((0, -r * .09, 0)), (r * .3, r * .13, r * .3), "rubber", rng, 0, 1, up)
+        b.blob(eye + Vector((0, -r * .13, 0)), (r * .262, r * .13, r * .262), "lantern", rng, 0, 1, up)
+        b.blob(eye + Vector((-x * r * .03, -r * .19, 0)), (r * .165, r * .1, r * .175), "rubber", rng, 0, 1, up)
+        b.blob(eye + Vector((r * .06, -r * .285, r * .075)), (r * .045, r * .02, r * .045), "petal_white", rng, 0, 0, up)
+        hoop(b, eye + Vector((0, -r * .17, 0)), r * .39, r * .034, "paint_yellow", 20, 5, True)
+        path(b, [eye + Vector((x * r * .38, -r * .17, r * .05)), head + Vector((x * r * .98, -r * .3, r * .16)), head + Vector((x * r * 1.02, r * .1, r * .12))], r * .022, "paint_yellow", 5)
+        for i in range(first, b.here()):
+            b.weights[i] = up
+        # Horns of feathers that say what it thinks.
+        b.loft([(head + Vector((x * r * q, r * w, r * e)), r * u, r * v, up) for q, w, e, u, v in ((.52, -.12, .58, .27, .18), (.66, -.08, .84, .2, .13), (.82, 0, 1.06, .11, .08), (.98, .1, 1.2, .015, .015))], [tile, tile, dark], 9)
+        b.loft([(head + Vector((x * r * q, r * w, r * e)), r * u, r * u * .6, up) for q, w, e, u in ((.54, -.27, .66, .12), (.68, -.2, .87, .08), (.82, -.08, 1.04, .01))], pale, 7)
+    first = b.here()
+    path(b, [head + Vector((-r * .08, -r * .97, r * .1)), head + Vector((0, -r * 1.0, r * .14)), head + Vector((r * .08, -r * .97, r * .1))], r * .03, "paint_yellow", 5)
+    for i in range(first, b.here()):
+        b.weights[i] = up
+    b.loft([(head + Vector((0, -r * y, r * z)), r * u, r * v, up) for y, z, u, v in ((.82, -.1, .13, .1), (1.08, -.14, .12, .11), (1.2, -.27, .08, .085), (1.17, -.42, .012, .012))], beak, 8)
+    b.smooth = False
+    # Brows, raised: this owl is curious and not angry.
+    b.smooth = True
+    first = b.here()
+    for x in (-1, 1):
+        path(b, [head + Vector((x * r * q, -r * w, r * e)) for q, w, e in ((.14, .9, .62), (.36, .88, .74), (.62, .74, .68), (.84, .56, .46))], [r * .05, r * .085, r * .075, r * .02], dark, 7)
+    for i in range(first, b.here()):
+        b.weights[i] = up
+    b.smooth = False
+
+    def feather(root, end, side, width, tones, weigh, thick):
+        """A blade with a ridge, that widens and ends round. Both faces are seen when the wings open."""
+        along = end - root
+        across = along.cross(side).normalized() * width
+        spine = [root + along * t + side * h for t, h in ((0, 0), (.45, thick), (.8, thick), (1, 0))]
+        for behind in (0, -s * .004):
+            rows = []
+            for (t, wide), middle in zip(((0, .5), (.45, .95), (.8, .8), (1, .16)), spine):
+                rows.append([b.vert(p + side * behind, weigh(t)) for p in (root + along * t - across * wide, middle, root + along * t + across * wide)])
+            for i in range(3):
+                for k in range(2):
+                    quad = (rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k])
+                    b.face(quad[::-1] if behind else quad, tones[min(i, len(tones) - 1)])
+
+    # The wings: three rows of feathers over the plane that the bones move.
+    top = [Vector((.27, -.13, .9)), Vector((.36, .2, .66)), Vector((.2, .66, .36))]
+    low = [Vector((.37, -.09, .52)), Vector((.35, .16, .3)), Vector((.2, .62, .2))]
+    for side, x in (("L", 1), ("R", -1)):
+        def wing_at(u, v):
+            u = max(0, min(1.15, u))
+            k = 0 if u < .5 else 1
+            f = (u - .5 * k) * 2
+            p = (top[k].lerp(top[k + 1], f)).lerp(low[k].lerp(low[k + 1], f), v)
+            return Vector((x * p.x, p.y, p.z)) * s
+
+        def bones_at(u):
+            t = min(1, max(0, (u - .3) / .45))
+            t = t * t * (3 - 2 * t)
+            return {"Wing" + side: 1 - t, "Tip" + side: t} if 0 < t < 1 else {("Wing" if t == 0 else "Tip") + side: 1}
+        out = Vector((x, -.12, .1)).normalized()
+        for count, v0, v1, du, width, lift, tones in ((9, .3, 1.18, .24, .072, 0, (tile, dark, pale)), (7, .02, .72, .18, .07, .02, (dark, tile, tile)), (6, -.12, .36, .12, .062, .038, (tile, tile, dark))):
+            for i in range(count):
+                u = i / (count - 1) * .94
+                shift = out * s * (lift + .004 * (i % 2))
+                feather(wing_at(u, v0) + shift, wing_at(u + du, v1) + shift, out, s * width, tones, lambda t, u=u, du=du: bones_at(u + du * t), s * .014)
+    for i in range(5):
+        x = (i - 2) * .5
+        feather(Vector((x * s * .1, s * .2, s * .42)), Vector((x * s * .3, s * .82, s * (.24 + .02 * abs(i - 2)))), Vector((0, .3, 1)).normalized(), s * .07, (tile, dark, pale), lambda t: {"Tail": 1}, s * .012)
+    b.smooth = True
+    for x in (-1, 1):
+        b.loft([((x * s * .11, -s * y, s * z), s * q, s * q, on) for y, z, q in ((.02, .42, .12), (.04, .28, .1), (.05, .16, .06), (.05, .08, .036))], pale, 10)
+        b.loft([((x * s * .11, -s * .05, s * z), s * q, s * q, on) for z, q in ((.1, .034), (.035, .036), (.012, .04))], beak, 8)
+        for d in (-.5, 0, .5, math.pi):
+            tip = .15 if abs(d) < 1 else .09
+            foot = Vector((x * s * .11, -s * .05, s * .028))
+            way = Vector((math.sin(d), -math.cos(d), 0)) * s
+            b.loft([(foot, s * .03, s * .028, on), (foot + way * tip * .55, s * .029, s * .026, on), (foot + way * tip, s * .021, s * .02, on)], beak, 7)
+            b.loft([(foot + way * tip, s * .015, s * .015, on), (foot + way * (tip + .05) + Vector((0, 0, -s * .018)), s * .002, s * .002, on)], "rubber", 5)
+    b.smooth = False
+
+
+def bird(name, size, tile, belly, beak, material, owl=False, fine=False):
+    s = size
+    bones = [("Hips", (0, s * .2, s * .5), (0, -s * .12, s * .75), None), ("Head", (0, -s * .16, s * .86), (0, -s * .5, s * 1.1), "Hips"), ("Tail", (0, s * .35, s * .45), (0, s * .9, s * .36), "Hips")]
+    for side, x in (("L", 1), ("R", -1)):
+        bones += [("Wing" + side, (x * s * .24, -s * .08, s * .78), (x * s * .3, s * .22, s * .5), "Hips"), ("Tip" + side, (x * s * .3, s * .22, s * .5), (x * s * .2, s * .7, s * .36), "Wing" + side)]
+    rig = armature(name, bones)
+    b, rng = Builder(), seeded(name)
+    (owl_plumage if fine else bird_plumage)(b, rng, s, tile, belly, beak, owl)
     rig, mesh = finish(name, rig, b, s, material)
     peek = {"Head": (0, 0, 40)}
     action(rig, "Idle", [(0, {}, 0), (.2, peek, 0), (1.1, peek, 0), (1.25, {"Head": (0, 14, -34)}, 0), (2.2, {"Head": (0, 14, -34)}, 0), (2.4, {"Head": (0, 0, 0), "Tail": (12, 0, 0)}, 0), (3.0, {}, 0)])
@@ -264,6 +377,7 @@ def rabbit(material):
 
 ANIMALS = {
     "Animal_Deer": deer, "Animal_Fox": fox, "Animal_Rabbit": rabbit,
+    "Animal_Owl_Wise": lambda material: bird("Animal_Owl_Wise", .42, "feather_owl", "fur_cream", "paint_yellow", material, True, True),
     "Animal_Owl": lambda material: bird("Animal_Owl", .42, "feather_owl", "fur_cream", "paint_yellow", material, True),
     "Animal_Crow": lambda material: bird("Animal_Crow", .34, "feather", "feather", "metal_dark", material),
 }
