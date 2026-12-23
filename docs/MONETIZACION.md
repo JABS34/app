@@ -14,7 +14,7 @@ Al perder una partida que iba bien, una sola pregunta y tres respuestas:
 
 | Juego | Cuándo pregunta | Cómo se sigue |
 | --- | --- | --- |
-| Piano | Tras 12 teclas o más | Desde la tecla fallada, con los puntos y la racha |
+| Piano | Tras 12 teclas o más | Desde la tecla fallada, con los puntos. La racha empieza de cero: no se compra |
 | Memory | Se acaba el tiempo con alguna pareja hecha | Con un 40 % más del tiempo del nivel, 20 segundos como mínimo |
 | Zombie Survival | Tras 45 segundos o más | Se levanta con el 60 % de la vida, los zombis cercanos retroceden y hay 3 segundos sin daño |
 
