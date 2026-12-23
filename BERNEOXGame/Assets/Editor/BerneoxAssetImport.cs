@@ -15,7 +15,7 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
     private const float SimpleTreeHeight = 0.18f;
     private const float HiddenTreeHeight = 0.055f;
 
-    public override uint GetVersion() => 5;
+    public override uint GetVersion() => 6;
 
     private bool IsRigged
     {
@@ -98,7 +98,8 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         // The logo is drawn at about its own size, so smaller copies of it would only take memory.
         importer.mipmapEnabled = !logo;
         if (logo) importer.npotScale = TextureImporterNPOTScale.None;
-        importer.maxTextureSize = icon && !logo ? 256 : assetPath.Contains("Props_") ? 2048 : 1024;
+        bool picture = Path.GetFileName(assetPath).StartsWith("pic_");
+        importer.maxTextureSize = picture ? 512 : icon && !logo ? 256 : assetPath.Contains("Props_") ? 2048 : 1024;
         if (icon)
         {
             importer.textureType = TextureImporterType.Sprite;
@@ -110,7 +111,7 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
             name = "Android",
             overridden = true,
             maxTextureSize = importer.maxTextureSize,
-            format = icon ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6
+            format = picture ? TextureImporterFormat.ASTC_5x5 : icon ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6
         });
     }
 }

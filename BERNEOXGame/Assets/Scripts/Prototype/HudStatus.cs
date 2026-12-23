@@ -38,6 +38,10 @@ public sealed class HudStatus : IDisposable
     private float messageUntil;
     private float nextTextRefresh;
     private bool resting;
+    private bool hordeShown;
+    private readonly Image heart;
+    private readonly RectTransform[] resourceIcons = new RectTransform[ItemCatalog.Resources.Length];
+    private readonly int[] shownAmounts = new int[ItemCatalog.Resources.Length];
 
     public HudStatus(RectTransform parent, SurvivalSession session, Image vignette)
     {
@@ -52,7 +56,8 @@ public sealed class HudStatus : IDisposable
         }
 
         RectTransform vitals = BerneoxUi.CreateRect(parent, "Vitals").Place(0f, 1f, 24f, -20f, 370f, 116f);
-        BerneoxUi.CreateIcon(vitals, "heart", BerneoxPalette.Moss).rectTransform.Place(0f, 1f, 0f, 0f, 32f, 32f);
+        heart = BerneoxUi.CreateIcon(vitals, "heart", BerneoxPalette.Moss);
+        heart.rectTransform.Place(0f, 1f, 0f, 0f, 32f, 32f);
         healthFill = CreateBar(vitals, 40f, -4f, 250f, 24f, BerneoxPalette.Moss, out healthColor);
         healthText = BerneoxUi.CreateText(vitals, "Health", "100", 24, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
         healthText.rectTransform.Place(0f, 1f, 300f, 0f, 70f, 32f);
@@ -65,7 +70,7 @@ public sealed class HudStatus : IDisposable
         for (int i = 0; i < ItemCatalog.Resources.Length; i++)
         {
             float x = 8f + i * 71f;
-            BerneoxUi.CreateIcon(counts.transform, HudFormat.Icon(ItemCatalog.Resources[i]), Color.white).rectTransform.Place(0f, 0.5f, x, 0f, 36f, 36f);
+            resourceIcons[i] = BerneoxUi.CreateIcon(counts.transform, HudFormat.Icon(ItemCatalog.Resources[i]), Color.white).rectTransform.Place(0f, 0.5f, x, 0f, 36f, 36f);
             resourceTexts[i] = BerneoxUi.CreateText(counts.transform, "Amount", "0", 22, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
             resourceTexts[i].rectTransform.Place(0f, 0.5f, x + 39f, 0f, 34f, 30f);
         }
@@ -145,6 +150,8 @@ public sealed class HudStatus : IDisposable
         HordeCycle cycle = session.Horde.Cycle;
         bool horde = cycle.Phase == HordePhase.Horde;
         moon.Phase = horde ? 1f : 1f - cycle.TimeToNextHorde / cycle.PhaseDuration;
+        if (horde != hordeShown) UiMotion.Beat(moon.rectTransform, 0.5f, 0.5f);
+        hordeShown = horde;
         moon.color = horde ? BerneoxPalette.Ember : BerneoxPalette.Mist;
         SetText(clockText, horde ? cycle.Remaining.ToString() : HudFormat.Clock(cycle.TimeToNextHorde));
         clockText.color = horde ? BerneoxPalette.Ember : BerneoxPalette.Mist;
@@ -160,20 +167,33 @@ public sealed class HudStatus : IDisposable
     private void RefreshResources()
     {
         for (int i = 0; i < resourceTexts.Length; i++)
-            SetText(resourceTexts[i], session.Backpack.GetAmount(ItemCatalog.Resources[i]).ToString());
+        {
+            int amount = session.Backpack.GetAmount(ItemCatalog.Resources[i]);
+            if (amount == shownAmounts[i]) continue;
+            // What has just been gathered jumps, and what is spent only changes.
+            if (amount > shownAmounts[i]) UiMotion.Beat(resourceIcons[i], 0.45f, 0.32f);
+            shownAmounts[i] = amount;
+            resourceTexts[i].text = amount.ToString();
+        }
     }
 
     private void OnHealthChanged(float current, float maximum)
     {
         SetText(healthText, Mathf.CeilToInt(current).ToString());
-        healthColor.color = current / maximum < 0.3f ? BerneoxPalette.Ember : BerneoxPalette.Moss;
+        bool low = current / maximum < 0.3f;
+        healthColor.color = heart.color = low ? BerneoxPalette.Ember : BerneoxPalette.Moss;
+        heart.GetComponent<LiveIcon>().IsAlive = low;
     }
 
     /// <summary>The build bar takes the usual place of the messages.</summary>
     public void SetBuilding(bool building) =>
         bubbleRect.anchoredPosition = new Vector2(0f, building ? MessageHeightWhileBuilding : MessageHeight);
 
-    private void OnDamaged() => damageFlash = 1f;
+    private void OnDamaged()
+    {
+        damageFlash = 1f;
+        UiMotion.Beat(heart.rectTransform, 0.5f, 0.3f);
+    }
 
     private void ShowMessage(string text, ItemId? item)
     {
@@ -181,6 +201,7 @@ public sealed class HudStatus : IDisposable
         messageIcon.enabled = false;
         if (item.HasValue) messageIcon.SetIcon(HudFormat.Icon(item.Value));
         messageUntil = Time.unscaledTime + MessageSeconds;
+        UiMotion.Beat(messageIcon.rectTransform, 0.4f, 0.3f);
         message.alpha = 1f;
     }
 

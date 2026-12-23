@@ -178,6 +178,7 @@ namespace UnityEngine
         public bool allowSceneActivation { get; set; } = true;
         public float progress => done ? 1f : 0.9f;
     }
+    public class WaitForSecondsRealtime : YieldInstruction { internal readonly float seconds; public WaitForSecondsRealtime(float seconds) { this.seconds = seconds; } }
     public class WaitForSeconds : YieldInstruction { internal readonly float seconds; public WaitForSeconds(float seconds) { this.seconds = seconds; } }
 
     public class MonoBehaviour : Behaviour
@@ -450,6 +451,7 @@ namespace UnityEngine
             if (c.wait is Coroutine inner) { if (!inner.done) return; }
             else if (c.wait is AsyncOperation operation) { if (!operation.done) return; }
             else if (c.wait is WaitForSeconds) { if (Time.time < c.until) return; }
+            else if (c.wait is WaitForSecondsRealtime) { if (Time.unscaledTime < c.until) return; }
             c.wait = null;
             try
             {
@@ -458,6 +460,7 @@ namespace UnityEngine
             catch (Exception e) { c.done = true; Report("Coroutine", e); return; }
             c.wait = c.routine.Current is IEnumerator nested ? c.owner.StartCoroutine(nested) : c.routine.Current;
             if (c.wait is WaitForSeconds wait) c.until = Time.time + wait.seconds;
+            if (c.wait is WaitForSecondsRealtime real) c.until = Time.unscaledTime + real.seconds;
         }
 
         internal static int CountListeners() => Objects.Count(o => o.activeInHierarchy && o.GetComponent<AudioListener>());

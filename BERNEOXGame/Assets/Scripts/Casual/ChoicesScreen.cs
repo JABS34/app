@@ -15,6 +15,7 @@ public sealed class ChoicesScreen : CasualGameScreen
     // Time to see what was chosen before the next decision comes.
     private const float SettleSeconds = 0.75f;
     private const float EnterSeconds = 0.22f;
+    private const float ComeSeconds = 0.42f;
     // Share of the height that the chosen card takes while the other one gives way.
     private const float ChosenShare = 0.72f;
 
@@ -32,6 +33,10 @@ public sealed class ChoicesScreen : CasualGameScreen
     private Image[] steps;
 
     protected override string Title => "¿Qué prefieres?";
+    protected override string Picture => "choices";
+    protected override Color UpperLight => BerneoxPalette.Hex(0x46B8A6);
+    protected override Color LowerLight => BerneoxPalette.Hex(0xF29A3C);
+    protected override string[] Floating => new[] { "game_choices", "heart", "choice_vida", "memory_star" };
 
     /// <summary>Decisions of this version. Drafts only come in the Editor and in development builds.</summary>
     private static List<Dilemma> Available
@@ -76,7 +81,7 @@ public sealed class ChoicesScreen : CasualGameScreen
 
     protected override void BuildStart(RectTransform start)
     {
-        AddRule(start, 196f, "Quédate con una", "No hay respuestas malas.", Theme.Highlight, "game_choices");
+        AddRule(start, 196f, "Quédate con una", "No hay respuestas malas.", Picture);
         AddParagraph(start, 446f, 60f, "Juega a solas o pásale el móvil a quien tengas al lado.");
 
         AddHeading(start, 544f, "Tema");
@@ -86,6 +91,7 @@ public sealed class ChoicesScreen : CasualGameScreen
 
         int drafts = Available.FindAll(d => !d.IsReviewed).Count;
         if (drafts > 0) AddParagraph(start, 1240f, 110f, "Versión de desarrollo: " + drafts + " de " + Available.Count + " decisiones están sin revisar.");
+        AddHero(start, drafts > 0 ? 1350f : 1240f, 234f, Picture);
         AddActions(start, "Empezar", Begin);
     }
 
@@ -95,14 +101,14 @@ public sealed class ChoicesScreen : CasualGameScreen
         int place = topic - DilemmaCategories.All;
         string name = topic == DilemmaCategories.All ? "Todos" : DilemmaCategories.Names[topic];
         RectTransform row = BerneoxUi.CreateRect(topics, "Row").Row(place / 2 * 204f, 180f);
-        Image tile = BerneoxUi.CreatePanel(row, name, active ? Theme.Selected : Theme.Raised, 36f);
+        Image tile = BerneoxUi.CreatePanel(row, name, active ? Theme.Selected : Theme.Raised.WithAlpha(Glass), 36f);
         tile.rectTransform.Column(place % 2, 2, 24f);
-        BerneoxUi.CreateIcon(tile.transform, IconOf(topic), active ? Theme.Text : Theme.Highlight).rectTransform.Place(0f, 0.5f, 30f, 0f, 76f, 76f);
+        BerneoxUi.CreatePicture(tile.transform, PictureOf(topic), active).rectTransform.Place(0f, 0.5f, 16f, 0f, 108f, 108f);
         BerneoxUi.CreateText(tile.transform, "Name", name, 42, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(38f, 56f, 130f, 10f);
         BerneoxUi.CreateText(tile.transform, "Detail", topic == DilemmaCategories.All ? "Mezclados al azar" : "Vistas: " + Progress(records, topic), 33, Theme.Dim)
             .rectTransform.Row(96f, 46f, 130f, 10f);
         // The chosen one also carries a mark: colour alone would not be enough.
-        if (active) BerneoxUi.CreateIcon(tile.transform, "check", Theme.Highlight).rectTransform.Place(1f, 1f, -22f, -22f, 46f, 46f);
+        if (active) UiMotion.Pop(BerneoxUi.CreateIcon(tile.transform, "check", Theme.Highlight).rectTransform.Place(1f, 1f, -22f, -22f, 46f, 46f));
         BerneoxUi.MakeButton(tile, () =>
         {
             category = topic;
@@ -112,8 +118,8 @@ public sealed class ChoicesScreen : CasualGameScreen
         });
     }
 
-    private static string IconOf(int topic) => topic == DilemmaCategories.All ? "choice_all"
-        : new[] { "choice_superpoderes", "choice_viajes", "choice_comida", "choice_imposibles", "choice_vida" }[topic];
+    private static readonly string[] Pictures = { "topic_superpoderes", "topic_viajes", "topic_comida", "topic_imposibles", "topic_vida" };
+    private static string PictureOf(int topic) => topic == DilemmaCategories.All ? "topic_all" : Pictures[topic];
 
     // ---- Game ----------------------------------------------------------------------------
 
@@ -158,13 +164,14 @@ public sealed class ChoicesScreen : CasualGameScreen
         cards = BerneoxUi.CreateRect(page, "Cards").Fill(Margin, CardsTop, Margin, CardsBottom);
         // Under the pause button and the text, so that nothing covers them while it moves.
         cards.SetSiblingIndex(0);
-        string icon = IconOf(DilemmaCategories.IndexOf(game.Current.Dilemma.category));
-        upper = new Card(cards, "Upper", game.Current.Upper, icon, Theme.Cold, BerneoxPalette.Night, Theme, () => Choose(Choice.Upper));
-        lower = new Card(cards, "Lower", game.Current.Lower, icon, Theme.Warm, BerneoxPalette.Night, Theme, () => Choose(Choice.Lower));
+        string picture = PictureOf(DilemmaCategories.IndexOf(game.Current.Dilemma.category));
+        upper = new Card(cards, "Upper", game.Current.Upper, picture, Theme.Cold, BerneoxPalette.Night, Theme, () => Choose(Choice.Upper));
+        lower = new Card(cards, "Lower", game.Current.Lower, picture, Theme.Warm, BerneoxPalette.Night, Theme, () => Choose(Choice.Lower));
         Image disc = BerneoxUi.CreateImage(cards, "Between", BerneoxUi.Circle, Theme.Background);
         disc.rectTransform.Place(0.5f, 0.5f, 0f, 0f, 124f, 124f);
         BerneoxUi.CreateText(disc.transform, "Or", "o", 60, Theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill(0f, 0f, 0f, 8f);
         between = disc.gameObject;
+        UiMotion.Pop(disc.rectTransform, 0.16f);
 
         number.text = "Decisión " + (game.Index + 1) + " de " + game.Count;
         RefreshSteps();
@@ -191,6 +198,8 @@ public sealed class ChoicesScreen : CasualGameScreen
         upper.Settle(choice == Choice.Upper);
         lower.Settle(choice == Choice.Lower);
         RefreshSteps();
+        UiMotion.Beat(steps[game.Index].rectTransform, 0.5f);
+        if (choice != Choice.Skipped) Sparks.BurstOver(choice == Choice.Upper ? upper.Place : lower.Place, BerneoxPalette.Mist, 26, 900f);
     }
 
     protected override void Advance()
@@ -219,9 +228,10 @@ public sealed class ChoicesScreen : CasualGameScreen
         Choice choice = game.Current.Choice;
         float share = still || choice == Choice.None || choice == Choice.Skipped ? 0.5f
             : Mathf.Lerp(0.5f, choice == Choice.Upper ? ChosenShare : 1f - ChosenShare, time);
-        upper.Place(1f - share, 1f, CardGap * 0.5f, 0f);
-        lower.Place(0f, 1f - share, 0f, CardGap * 0.5f);
-        cards.localScale = Vector3.one * (choice == Choice.None ? Mathf.Lerp(0.94f, 1f, time) : 1f);
+        // Each door comes from its own side and they meet in the middle.
+        float away = still || choice != Choice.None ? 0f : 1f - UiMotion.Overshoot(Mathf.Clamp01((Time.unscaledTime - changedAt) / ComeSeconds));
+        upper.Stretch(1f - share, 1f, CardGap * 0.5f, 0f, -away * 1100f);
+        lower.Stretch(0f, 1f - share, 0f, CardGap * 0.5f, away * 1100f);
     }
 
     // Nothing here depends on time, so there is no advantage to hide.
@@ -250,6 +260,7 @@ public sealed class ChoicesScreen : CasualGameScreen
             row.anchorMin = new Vector2(0f, 1f - (i + 1f) / game.Count);
             row.anchorMax = new Vector2(1f, 1f - (float)i / game.Count);
             row.offsetMin = row.offsetMax = Vector2.zero;
+            UiMotion.Arrive(row, turn.Choice == Choice.Upper ? -140f : 140f, 0f, 0.12f + 0.05f * i);
             Image mark = BerneoxUi.CreateImage(row, "Mark", BerneoxUi.Circle, turn.Chosen == null ? Theme.Raised : turn.Choice == Choice.Upper ? Theme.Cold : Theme.Warm);
             mark.rectTransform.Place(0f, 0.5f, 0f, 0f, 64f, 64f);
             BerneoxUi.CreateIcon(mark.transform, turn.Chosen == null ? "next" : "check", turn.Chosen == null ? Theme.Dim : BerneoxPalette.Night)
@@ -273,31 +284,38 @@ public sealed class ChoicesScreen : CasualGameScreen
     /// <summary>One of the two options. Both are alike until one is chosen.</summary>
     private sealed class Card
     {
+        private const float PictureSize = 170f;
+
         private readonly Image face;
         private readonly Text label;
         private readonly Image picture;
         private readonly BerneoxTheme theme;
         private readonly Color ink;
 
-        public Card(RectTransform parent, string name, string text, string icon, Color fill, Color ink, BerneoxTheme theme, System.Action choose)
+        public RectTransform Place => face.rectTransform;
+
+        public Card(RectTransform parent, string name, string text, string topic, Color fill, Color ink, BerneoxTheme theme, System.Action choose)
         {
             this.theme = theme;
             this.ink = ink;
             face = BerneoxUi.CreatePanel(parent, name, fill, 48f);
-            picture = BerneoxUi.CreateIcon(face.transform, icon, ink.WithAlpha(0.16f));
-            picture.rectTransform.Place(1f, 0f, -36f, 36f, 220f, 220f);
+            // A big one, almost clear, that fills the card, and the same in its colours.
+            BerneoxUi.CreateIcon(face.transform, "pic_" + topic, ink.WithAlpha(0.1f)).rectTransform.Place(1f, 0f, 90f, -90f, 520f, 520f);
+            face.gameObject.AddComponent<RectMask2D>();
+            picture = BerneoxUi.CreatePicture(face.transform, topic, true);
+            picture.rectTransform.Place(0f, 1f, 44f, -34f, PictureSize, PictureSize);
             label = BerneoxUi.CreateText(face.transform, "Label", text, BerneoxPreferences.LargeText ? 92 : 78, ink, TextAnchor.MiddleLeft, UiWeight.SemiBold);
-            label.rectTransform.Fill(56f, 30f, 56f, 30f);
+            label.rectTransform.Fill(56f, PictureSize + 20f, 56f, 30f);
             BerneoxUi.MakeButton(face, choose);
         }
 
-        public void Place(float from, float to, float insetBelow, float insetAbove)
+        public void Stretch(float from, float to, float insetBelow, float insetAbove, float aside)
         {
             RectTransform rect = face.rectTransform;
             rect.anchorMin = new Vector2(0f, from);
             rect.anchorMax = new Vector2(1f, to);
-            rect.offsetMin = new Vector2(0f, insetBelow);
-            rect.offsetMax = new Vector2(0f, -insetAbove);
+            rect.offsetMin = new Vector2(aside, insetBelow);
+            rect.offsetMax = new Vector2(aside, -insetAbove);
         }
 
         public void Settle(bool chosen)
@@ -306,13 +324,15 @@ public sealed class ChoicesScreen : CasualGameScreen
             face.raycastTarget = false;
             if (chosen)
             {
-                picture.enabled = false;
-                BerneoxUi.CreateIcon(face.transform, "check", ink).rectTransform.Place(1f, 0f, -50f, 46f, 120f, 120f);
+                picture.GetComponent<LiveIcon>().Play();
+                UiMotion.Pop(BerneoxUi.CreateIcon(face.transform, "check", ink).rectTransform.Place(1f, 0f, -50f, 46f, 120f, 120f));
                 return;
             }
             face.color = theme.Raised;
             label.color = theme.Dim;
             label.fontSize = 46;
+            // Its picture leaves, and the text takes the whole of what is left of the card.
+            label.rectTransform.Fill(56f, 20f, 56f, 20f);
             picture.enabled = false;
         }
     }

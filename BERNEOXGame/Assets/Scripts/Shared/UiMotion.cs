@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class UiMotion : MonoBehaviour
 {
-    private enum Kind { Pop, Arrive, Shake, Beat, Count }
+    private enum Kind { Pop, Arrive, Slide, Shake, Beat, Count }
 
     private struct Move
     {
@@ -43,6 +43,10 @@ public sealed class UiMotion : MonoBehaviour
         Add(new Move { Rect = rect, Group = group, Kind = Kind.Arrive, Length = length, Rest = rect.anchoredPosition, From = new Vector2(x, y) }, delay);
     }
 
+    /// <summary>Comes to its place from another one, always in sight.</summary>
+    public static void Slide(RectTransform rect, float x, float y, float length = 0.2f) =>
+        Add(new Move { Rect = rect, Kind = Kind.Slide, Length = length, Rest = rect.anchoredPosition, From = new Vector2(x, y) }, 0f);
+
     /// <summary>Says no from side to side.</summary>
     public static void Shake(RectTransform rect, float amount = 22f) =>
         Add(new Move { Rect = rect, Kind = Kind.Shake, Length = 0.36f, Amount = amount, Rest = rect.anchoredPosition }, 0f);
@@ -62,11 +66,16 @@ public sealed class UiMotion : MonoBehaviour
     {
         if (BerneoxPreferences.ReducedMotion) return;
         List<Move> all = Instance.moves;
+        // The place where it rests is measured again if the point that holds it changes.
+        Vector2 held = move.Rect.anchoredPosition;
+        move.Rect.TurnFromMiddle();
+        move.Rest += move.Rect.anchoredPosition - held;
         // Two movements of the same kind over the same thing would pull it out of its place.
         for (int i = all.Count - 1; i >= 0; i--)
         {
             if (all[i].Rect != move.Rect || Family(all[i].Kind) != Family(move.Kind)) continue;
             move.Rest = all[i].Rest;
+            if (all[i].Group != null) all[i].Group.alpha = 1f;
             all.RemoveAt(i);
         }
         move.Start = Time.unscaledTime + delay;
@@ -106,6 +115,9 @@ public sealed class UiMotion : MonoBehaviour
                 float left = (1f - t) * (1f - t) * (1f - t);
                 move.Rect.anchoredPosition = move.Rest + move.From * left;
                 move.Group.alpha = t >= 1f ? 1f : Mathf.Clamp01(t * 2f);
+                break;
+            case Kind.Slide:
+                move.Rect.anchoredPosition = move.Rest + move.From * ((1f - t) * (1f - t));
                 break;
             case Kind.Shake:
                 move.Rect.anchoredPosition = move.Rest + Vector2.right * (Mathf.Sin(t * 22f) * move.Amount * (1f - t));

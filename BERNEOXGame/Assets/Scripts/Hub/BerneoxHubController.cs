@@ -45,6 +45,10 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     private bool leaving;
     /// <summary>The logo, while it covers everything.</summary>
     private LogoIntro intro;
+    /// <summary>What moves behind Profile and Settings, and the theme that it was painted with.</summary>
+    private LivingBackdrop backdrop;
+    private bool backdropDark;
+    private UiSparks sparks;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState()
@@ -67,6 +71,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         stage = new GameObject("Hub Stage").AddComponent<HubStage>();
         stage.Build();
         canvas = BerneoxUi.CreateCanvas("BERNEOX Hub", new Vector2(1080f, 1920f), false, 10);
+        sparks = UiSparks.Create("Hub Sparks", new Vector2(1080f, 1920f), false, 20);
         Rebuild();
         stage.Show(selected.Id, true);
         if (openingShown)
@@ -115,8 +120,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         contentGroup = content.gameObject.AddComponent<CanvasGroup>();
         words = null;
 
-        if (page != Page.Games) BerneoxUi.CreateImage(content, "Ground", null, theme.Background).rectTransform.Fill();
-        else
+        ShowBackdrop(page != Page.Games);
+        if (page == Page.Games)
         {
             Shade("Lower Shade", BerneoxUi.FadeUp, 0f, 0.62f, 1f);
             // The middle of the first one is already half open; the words need more under them.
@@ -129,6 +134,21 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         else if (page == Page.Profile) BuildProfile(safe);
         else BuildSettings(safe);
         BuildNavigation(safe);
+    }
+
+    /// <summary>The scene rests behind the flat pages, and something lighter moves instead.</summary>
+    private void ShowBackdrop(bool shown)
+    {
+        bool dark = BerneoxPreferences.DarkTheme;
+        if (shown && (backdrop == null || backdropDark != dark))
+        {
+            if (backdrop != null) Destroy(backdrop.gameObject);
+            float light = dark ? 0.2f : 0.34f;
+            backdrop = LivingBackdrop.Create("Hub Backdrop", 5, theme.Background, BerneoxPalette.Hex(0x8D63E6).WithAlpha(light), BerneoxPalette.Flame.WithAlpha(light), theme.Text,
+                "trophy", "fire", "moon", "memory_star", "memory_crown");
+            backdropDark = dark;
+        }
+        if (backdrop != null) backdrop.gameObject.SetActive(shown);
     }
 
     /// <summary>The colour of the page over the scene, solid at one edge and gone at the other.</summary>
@@ -146,9 +166,14 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         if (leaving) return;
         page = next;
         confirmingReset = showingMore = showingRecords = false;
+        accountNote = null;
         scrolled = 0f;
         chosenMedal = null;
+        arriving = true;
         Rebuild();
+        arriving = false;
+        if (scrollPage == null || page == Page.Games) return;
+        for (int i = 0; i < scrollPage.childCount; i++) UiMotion.Arrive((RectTransform)scrollPage.GetChild(i), 0f, -110f, 0.03f + 0.03f * i);
     }
 
     /// <summary>Three quiet words. The colour of the main action is not used here.</summary>
@@ -167,7 +192,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         Image surface = BerneoxUi.CreatePanel(bar, label, Color.clear, 36f);
         surface.rectTransform.Column(index, 3, 12f);
         Color ink = active ? theme.Text : theme.Dim;
-        BerneoxUi.CreateIcon(surface.transform, icon, ink).rectTransform.Place(0.5f, 1f, 0f, -20f, 54f, 54f);
+        BerneoxUi.CreateIcon(surface.transform, icon, ink, active).rectTransform.Place(0.5f, 1f, 0f, -20f, 54f, 54f);
         BerneoxUi.CreateText(surface.transform, "Label", label, 36, ink, TextAnchor.MiddleCenter, active ? UiWeight.SemiBold : UiWeight.Regular).rectTransform.Place(0.5f, 0f, 0f, 18f, 280f, 48f);
         if (active) BerneoxUi.CreatePanel(surface.transform, "Here", theme.Text, 4f).rectTransform.Place(0.5f, 0f, 0f, 6f, 56f, 8f);
         BerneoxUi.MakeButton(surface, () => Open(target));
@@ -196,6 +221,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         Button action = BerneoxUi.CreateButton(parent, selected.IsPlayable ? "Jugar" : "Todavía no disponible",
             selected.IsPlayable ? theme.Accent : theme.Raised, selected.IsPlayable ? theme.OnAccent : theme.Dim, Play, 58, 40f);
         action.interactable = selected.IsPlayable;
+        ButtonShine.Add(action);
         PlaceRow((RectTransform)action.transform, bottom, 156f);
         bottom += 156f + 34f;
 
@@ -219,13 +245,29 @@ public sealed partial class BerneoxHubController : MonoBehaviour
             BerneoxGame game = BerneoxCatalog.Games[i];
             bool active = game == selected;
             RectTransform cell = BerneoxUi.CreateRect(row, "Cell").Column(i, count, 0f);
-            Image token = BerneoxUi.CreateDisc(cell, game.Title, game.Icon, active ? theme.Text : theme.Raised.WithAlpha(0.88f),
-                active ? theme.Background : game.IsPlayable ? theme.Text : theme.Dim, 0.54f);
+            Image token = CreateToken(cell, game, active, game.IsPlayable ? 1f : 0.4f);
             // The first and the last one touch the margins that the button and the title share.
             float side = i / (count - 1f);
             token.rectTransform.Place(side, 0.5f, 0f, 0f, TokenSize, TokenSize);
+            // The one that has just been chosen jumps into its ring.
+            if (active && wordsSide != 0f) UiMotion.Beat(token.rectTransform, 0.2f, 0.34f);
             BerneoxUi.MakeButton(token, () => Select(game));
         }
+    }
+
+    /// <summary>A clear disc with the drawing of a game. The chosen one is lit, has a ring and moves by itself.</summary>
+    private Image CreateToken(Transform parent, BerneoxGame game, bool active, float alpha)
+    {
+        Image token = BerneoxUi.CreateImage(parent, game.Title, BerneoxUi.Circle, active ? theme.Selected.WithAlpha(0.94f) : theme.Raised.WithAlpha(0.62f));
+        token.raycastTarget = true;
+        if (active)
+        {
+            BerneoxUi.CreateImage(token.transform, "Halo", BerneoxUi.Soft, theme.Highlight.WithAlpha(0.42f)).rectTransform.Fill(-16f, -16f, -16f, -16f);
+            BerneoxUi.CreateImage(token.transform, "Rim", BerneoxUi.Ring, theme.Highlight).rectTransform.Fill();
+        }
+        float inset = active ? 14f : 22f;
+        BerneoxUi.CreatePicture(token.transform, game.Picture, active, alpha).rectTransform.Fill(inset, inset, inset, inset);
+        return token;
     }
 
     /// <summary>Something to come back for. It leads to its game, and says how it is going.</summary>
@@ -244,7 +286,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         done.fillMethod = Image.FillMethod.Radial360;
         done.fillOrigin = (int)Image.Origin360.Top;
         done.fillAmount = (float)progress / challenge.Target;
-        BerneoxUi.CreateIcon(row.transform, daily.done ? "check" : "fire", daily.done ? theme.Good : theme.Highlight).rectTransform.Place(0f, 0.5f, 40f, 0f, 48f, 48f);
+        if (daily.done) BerneoxUi.CreateIcon(row.transform, "check", theme.Good).rectTransform.Place(0f, 0.5f, 40f, 0f, 48f, 48f);
+        else BerneoxUi.CreatePicture(row.transform, "flame", true).rectTransform.Place(0f, 0.5f, 32f, 0f, 64f, 64f);
         BerneoxUi.CreateText(row.transform, "Name", daily.done ? dailyJustDone ? "¡Reto de hoy cumplido!" : "Reto de hoy cumplido" : "Reto de hoy", 36, theme.Dim)
             .rectTransform.Row(16f, 44f, 132f, 210f);
         BerneoxUi.CreateText(row.transform, "Text", daily.done ? "Mañana habrá otro" : challenge.Text, 42, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold)
@@ -363,7 +406,9 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         contentGroup.blocksRaycasts = true;
         contentGroup.alpha = 1f;
         Rebuild();
+        UiMotion.Arrive(words, 0f, -120f, 0.4f, 0.5f);
         yield return leavingIntro.Leave(level => stage.FireLevel = level);
+        if (dailyJustDone && content != null) sparks.Burst(new Vector2(0f, canvas.rect.height * 0.5f - DailyTop - DailyHeight * 0.5f), theme.Highlight, 30, 900f);
     }
 
     /// <summary>Full-width row inside the margins, measured up from the bottom edge.</summary>

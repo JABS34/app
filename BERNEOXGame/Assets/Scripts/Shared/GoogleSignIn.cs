@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// The Android window that asks which Google account to use. The Java side is in Assets/Plugins/Google~,
+/// The Android window that asks which Google account to use. The Java side is in Assets/Editor/Android~,
 /// and it only travels in the app when there is an identifier of Google (see docs/CUENTA.md).
 /// </summary>
 public sealed class GoogleSignIn : MonoBehaviour

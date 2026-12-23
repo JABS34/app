@@ -143,6 +143,7 @@ public sealed class HudControls : IDisposable
         interactLabel.text = verb;
         string icon = target.Icon;
         interactIcon.SetIcon(icon);
+        UiMotion.Beat(interactIcon.rectTransform, 0.2f, 0.24f);
         // Drawn things keep their colours; the plain symbols take the colour of the text.
         interactIcon.color = icon.StartsWith("Item_", StringComparison.Ordinal) ? Color.white : BerneoxPalette.Night;
     }
@@ -220,6 +221,8 @@ public sealed class HudControls : IDisposable
 
         public void Show(ItemId value, int amount, float quality, bool inHand)
         {
+            // What enters the bar, and what is taken in hand, says so.
+            if (!button.interactable || item != value || inHand && !mark.activeSelf) UiMotion.Beat(picture.rectTransform, 0.24f, 0.28f);
             item = value;
             button.interactable = true;
             picture.SetIcon(HudFormat.Icon(value));

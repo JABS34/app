@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -13,6 +14,8 @@ public abstract class CasualGameScreen : MonoBehaviour
     private const string HubScene = "BERNEOXHub";
     // Time to see how the game ended, and for a hurried finger to leave the screen.
     private const float ResultsDelay = 1f;
+    /// <summary>Panels let a little of what moves behind them through.</summary>
+    protected const float Glass = 0.84f;
 
     private enum Stage { Start, Playing, Ending, Results }
 
@@ -25,9 +28,18 @@ public abstract class CasualGameScreen : MonoBehaviour
     private Action pending;
     private Stage stage;
     private float resultsAt;
+    /// <summary>Bursts over everything, and motes behind the page.</summary>
+    protected UiSparks Sparks { get; private set; }
 
     protected BerneoxTheme Theme { get; private set; }
     protected abstract string Title { get; }
+    /// <summary>Picture that stands for the game.</summary>
+    protected abstract string Picture { get; }
+    /// <summary>Colours of the two lights that wander behind the pages.</summary>
+    protected abstract Color UpperLight { get; }
+    protected abstract Color LowerLight { get; }
+    /// <summary>Drawings that float behind the pages.</summary>
+    protected abstract string[] Floating { get; }
 
     protected abstract void BuildStart(RectTransform page);
     protected abstract void BuildGame(RectTransform page);
@@ -59,11 +71,15 @@ public abstract class CasualGameScreen : MonoBehaviour
         lens.clearFlags = CameraClearFlags.SolidColor;
         lens.backgroundColor = Theme.Background;
 
-        RectTransform canvas = BerneoxUi.CreateCanvas(Title, new Vector2(1080f, 1920f), false, 10);
-        BerneoxUi.CreateImage(canvas, "Ground", null, Theme.Background).rectTransform.Fill();
+        Vector2 reference = new Vector2(1080f, 1920f);
+        float light = BerneoxPreferences.DarkTheme ? 0.2f : 0.34f;
+        LivingBackdrop.Create("Backdrop", 1, null, UpperLight.WithAlpha(light), LowerLight.WithAlpha(light), Theme.Text, Floating);
+        UiSparks.Create("Motes", reference, false, 2).SetMotes(0.42f, true, UpperLight.WithAlpha(0.6f), LowerLight.WithAlpha(0.6f));
+        RectTransform canvas = BerneoxUi.CreateCanvas(Title, reference, false, 10);
+        Sparks = UiSparks.Create("Bursts", reference, false, 20);
         safe = BerneoxUi.CreateSafeArea(canvas);
         BuildDialogs();
-        ShowStart();
+        ShowStart(true);
     }
 
     private void Update()
@@ -75,7 +91,9 @@ public abstract class CasualGameScreen : MonoBehaviour
         if (stage == Stage.Playing || stage == Stage.Ending) Animate();
         if (stage != Stage.Ending || Time.unscaledTime < resultsAt) return;
         stage = Stage.Results;
-        BuildResults(NewPage());
+        RectTransform results = NewPage();
+        BuildResults(results);
+        Enter(results);
     }
 
     private void OnApplicationPause(bool paused)
@@ -88,7 +106,7 @@ public abstract class CasualGameScreen : MonoBehaviour
         if (confirm.activeSelf) confirm.SetActive(false);
         else if (pause.activeSelf) Resume();
         else if (stage == Stage.Playing) Pause();
-        else if (stage == Stage.Results) ShowStart();
+        else if (stage == Stage.Results) ShowStart(true);
         else if (stage == Stage.Start) Leave();
     }
 
@@ -100,7 +118,8 @@ public abstract class CasualGameScreen : MonoBehaviour
         return page;
     }
 
-    private void ShowStart()
+    /// <param name="arriving">False when a choice on the page only draws it again.</param>
+    private void ShowStart(bool arriving = false)
     {
         stage = Stage.Start;
         RectTransform content = NewPage();
@@ -108,6 +127,13 @@ public abstract class CasualGameScreen : MonoBehaviour
         ((RectTransform)back.transform).Place(0f, 1f, Margin - 8f, -30f, 112f, 112f);
         BerneoxUi.CreateText(content, "Title", Title, 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 124f, 200f, Margin);
         BuildStart(content);
+        if (arriving) Enter(content);
+    }
+
+    /// <summary>The pieces of a page come up one after the other.</summary>
+    private static void Enter(RectTransform content)
+    {
+        for (int i = 0; i < content.childCount; i++) UiMotion.Arrive((RectTransform)content.GetChild(i), 0f, -90f, 0.05f + 0.035f * i);
     }
 
     /// <summary>Draws the start page again after a choice on it.</summary>
@@ -141,6 +167,7 @@ public abstract class CasualGameScreen : MonoBehaviour
         if (stage != Stage.Playing) return;
         Suspend();
         pause.SetActive(true);
+        UiMotion.Pop((RectTransform)pause.transform.GetChild(0), 0f, 0.24f);
     }
 
     private void Resume()
@@ -181,6 +208,7 @@ public abstract class CasualGameScreen : MonoBehaviour
         confirmLabel.text = action;
         pending = onAccept;
         confirm.SetActive(true);
+        UiMotion.Pop((RectTransform)confirm.transform.GetChild(0), 0f, 0.24f);
     }
 
     private void CloseDialogs()
@@ -211,26 +239,48 @@ public abstract class CasualGameScreen : MonoBehaviour
     protected void AddParagraph(RectTransform parent, float top, float height, string text) =>
         BerneoxUi.CreateText(parent, "Paragraph", text, 38, Theme.Dim, TextAnchor.UpperLeft).rectTransform.Row(top, height, Margin, Margin);
 
-    /// <summary>A rule in words with the symbols it talks about.</summary>
-    protected void AddRule(RectTransform parent, float top, string title, string detail, Color tint, params string[] icons)
+    /// <summary>A rule in words with the pictures it talks about.</summary>
+    protected void AddRule(RectTransform parent, float top, string title, string detail, params string[] pictures)
     {
-        RectTransform row = BerneoxUi.CreatePanel(parent, title, Theme.Raised, 36f).rectTransform.Row(top, 226f, Margin, Margin);
+        RectTransform row = BerneoxUi.CreatePanel(parent, title, Theme.Raised.WithAlpha(Glass), 36f).rectTransform.Row(top, 226f, Margin, Margin);
         BerneoxUi.CreateText(row, "Title", title, 48, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(54f, 60f, 40f, 440f);
         BerneoxUi.CreateText(row, "Detail", detail, 36, Theme.Dim).rectTransform.Row(118f, 50f, 40f, 440f);
-        float size = icons.Length == 1 ? 158f : 108f;
-        for (int i = 0; i < icons.Length; i++)
-            BerneoxUi.CreateIcon(row, icons[i], tint).rectTransform.Place(1f, 0.5f, -40f - (icons.Length - 1 - i) * (size + 24f), 0f, size, size);
+        float size = pictures.Length == 1 ? 178f : 118f;
+        for (int i = 0; i < pictures.Length; i++)
+            BerneoxUi.CreatePicture(row, pictures[i], true).rectTransform.Place(1f, 0.5f, -34f - (pictures.Length - 1 - i) * (size + 14f), 0f, size, size);
+        // Whoever pokes the pictures gets an answer.
+        row.gameObject.AddComponent<PressMotion>();
+    }
+
+    /// <summary>The picture of the game, big and alive, in the room that a page leaves free.</summary>
+    protected void AddHero(RectTransform parent, float top, float bottom, string picture)
+    {
+        RectTransform room = BerneoxUi.CreateRect(parent, "Hero").Fill(Margin, top, Margin, bottom);
+        Image halo = BerneoxUi.CreateImage(room, "Halo", BerneoxUi.Soft, UpperLight.WithAlpha(BerneoxPreferences.DarkTheme ? 0.34f : 0.5f));
+        halo.preserveAspect = true;
+        halo.rectTransform.Fill(0f, -60f, 0f, -60f);
+        // Never bigger than it was drawn, whatever the phone.
+        RectTransform frame = BerneoxUi.CreateRect(room, "Frame").Fill(200f, 20f, 200f, 20f);
+        Image drawing = BerneoxUi.CreatePicture(frame, picture, true);
+        drawing.rectTransform.Fill();
+        Image touch = BerneoxUi.CreateImage(room, "Touch", null, Color.clear);
+        touch.rectTransform.Fill(200f, 20f, 200f, 20f);
+        BerneoxUi.MakeButton(touch, () =>
+        {
+            drawing.GetComponent<LiveIcon>().Play();
+            Sparks.BurstOver(drawing.rectTransform, UpperLight, 14, 560f);
+        });
     }
 
     /// <summary>One of two ways to play. Choosing it draws the start page again.</summary>
     protected void AddChoice(RectTransform row, int column, string name, string detail, bool active, Action choose)
     {
-        Image tile = BerneoxUi.CreatePanel(row, name, active ? Theme.Selected : Theme.Raised, 36f);
+        Image tile = BerneoxUi.CreatePanel(row, name, active ? Theme.Selected : Theme.Raised.WithAlpha(Glass), 36f);
         tile.rectTransform.Column(column, 2, 24f);
         BerneoxUi.CreateText(tile.transform, "Name", name, 46, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(38f, 58f, 34f, 100f);
         BerneoxUi.CreateText(tile.transform, "Detail", detail, 34, Theme.Dim).rectTransform.Row(102f, 48f, 34f, 10f);
         // The chosen one also carries a mark: colour alone would not be enough.
-        if (active) BerneoxUi.CreateIcon(tile.transform, "check", Theme.Highlight).rectTransform.Place(1f, 1f, -30f, -36f, 60f, 60f);
+        if (active) UiMotion.Pop(BerneoxUi.CreateIcon(tile.transform, "check", Theme.Highlight).rectTransform.Place(1f, 1f, -30f, -36f, 60f, 60f));
         BerneoxUi.MakeButton(tile, () =>
         {
             choose();
@@ -242,8 +292,20 @@ public abstract class CasualGameScreen : MonoBehaviour
     {
         Image tile = BerneoxUi.CreateFigure(row, value, label, Theme);
         tile.rectTransform.Column(column, 2, 24f);
-        if (isRecord)
-            BerneoxUi.CreateText(tile.transform, "Record", "Récord", 34, Theme.Good, TextAnchor.MiddleRight, UiWeight.SemiBold).rectTransform.Row(140f, 50f, 260f, 30f);
+        Text figure = tile.transform.GetChild(0).GetComponent<Text>();
+        // Only plain figures climb: a time or a percentage is read better already written.
+        if (int.TryParse(value, out int amount)) UiMotion.Count(figure, amount, "", 0.3f);
+        if (!isRecord) return;
+        Text record = BerneoxUi.CreateText(tile.transform, "Record", "Récord", 34, Theme.Good, TextAnchor.MiddleRight, UiWeight.SemiBold);
+        record.rectTransform.Row(140f, 50f, 260f, 30f);
+        UiMotion.Pop(BerneoxUi.CreatePicture(tile.transform, "crown", true).rectTransform.Place(1f, 1f, -26f, -22f, 104f, 104f), 0.55f);
+        StartCoroutine(Celebrate(tile.rectTransform));
+    }
+
+    private IEnumerator Celebrate(RectTransform tile)
+    {
+        yield return new WaitForSecondsRealtime(0.6f);
+        if (tile != null) Sparks.BurstOver(tile, Theme.Highlight, 26, 760f);
     }
 
     protected void AddCoinsNote(RectTransform parent, float top) =>
@@ -258,7 +320,9 @@ public abstract class CasualGameScreen : MonoBehaviour
             PlaceAtBottom(BerneoxUi.CreateButton(parent, secondary, Theme.Raised, Theme.Text, onSecondary, 46, 36f), bottom);
             bottom += 172f;
         }
-        PlaceAtBottom(BerneoxUi.CreateButton(parent, main, Theme.Accent, Theme.OnAccent, onMain, 52, 36f), bottom);
+        Button action = BerneoxUi.CreateButton(parent, main, Theme.Accent, Theme.OnAccent, onMain, 52, 36f);
+        PlaceAtBottom(action, bottom);
+        ButtonShine.Add(action);
     }
 
     private static void PlaceAtBottom(Button button, float bottom)

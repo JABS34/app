@@ -16,11 +16,8 @@ public sealed class MemoryScreen : CasualGameScreen
     {
         "moon", "star", "fir", "mushroom", "flame", "key", "leaf", "fish", "cabin", "cloud", "umbrella", "bell", "bolt", "crown", "cat"
     };
-    // Dark enough for the pale face of the cards. They only help: the outline is what tells the drawings apart.
-    private static readonly Color[] Inks =
-    {
-        BerneoxPalette.Hex(0x5B3FA8), BerneoxPalette.Hex(0xA34F00), BerneoxPalette.Hex(0x2F6B2A), BerneoxPalette.Hex(0xB0246A), BerneoxPalette.Hex(0x1F5FA8)
-    };
+    // Now and then a wave crosses the cards that are still face down.
+    private const float WaveEvery = 5f, WaveStep = 0.07f;
 
     private MemoryGame game;
     private Card[] cards;
@@ -32,8 +29,14 @@ public sealed class MemoryScreen : CasualGameScreen
     private Text clock;
     private Text pairs;
     private Text mistakes;
+    private float waveStart;
+    private int waveAt;
 
     protected override string Title => "Memory";
+    protected override string Picture => "memory";
+    protected override Color UpperLight => BerneoxPalette.Hex(0x8D63E6);
+    protected override Color LowerLight => BerneoxPalette.Hex(0x3FA79A);
+    protected override string[] Floating => new[] { "memory_moon", "memory_star", "memory_leaf", "memory_crown", "memory_bolt" };
 
     public static MemoryRecords LoadRecords() => BerneoxStorage.Load<MemoryRecords>(RecordsKey);
 
@@ -58,7 +61,7 @@ public sealed class MemoryScreen : CasualGameScreen
     protected override void BuildStart(RectTransform page)
     {
         MemoryModeRecords records = LoadRecords().For(timed);
-        AddRule(page, 196f, "Encuentra las parejas", "Toca dos cartas iguales.", Theme.Highlight, "memory_moon", "memory_moon");
+        AddRule(page, 196f, "Encuentra las parejas", "Toca dos cartas iguales.", "moon", "moon");
         AddParagraph(page, 446f, 60f, "Equivocarte solo cuenta si ya habías visto la carta.");
 
         AddHeading(page, 544f, "Reloj");
@@ -76,6 +79,7 @@ public sealed class MemoryScreen : CasualGameScreen
         MemorySizeRecord best = records.sizes[MemoryLevels.SizeIndex(level)];
         AddParagraph(page, 1150f, 60f, best.timesSolved == 0 ? "Aún no has resuelto este tablero."
             : "Tu mejor tiempo: " + Clock(best.bestMilliseconds) + ". Tu mejor partida: " + Mistakes(best.fewestMistakes).ToLowerInvariant() + ".");
+        AddHero(page, 1220f, 234f, Picture);
         AddActions(page, "Empezar", Begin);
     }
 
@@ -109,9 +113,11 @@ public sealed class MemoryScreen : CasualGameScreen
     protected override void BuildGame(RectTransform page)
     {
         game = new MemoryGame(level, timed, System.Environment.TickCount);
-        game.CardChanged += index => cards[index].Turn(game[index]);
-        game.PairTried += pair => BerneoxSound.Play(pair ? Sfx.CardPair : Sfx.CardMiss, 0.7f);
+        game.CardChanged += OnCardChanged;
+        game.PairTried += OnPairTried;
         shownSecond = -1;
+        waveStart = Time.unscaledTime + 2f;
+        waveAt = 0;
 
         BerneoxUi.CreateText(page, "Level", "Nivel " + level, 60, Theme.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(46f, 80f, Margin, 200f);
         clock = BerneoxUi.CreateText(page, "Clock", string.Empty, 130, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold);
@@ -132,7 +138,9 @@ public sealed class MemoryScreen : CasualGameScreen
         {
             int drawing = game.DrawingOf(i);
             RectTransform place = BerneoxUi.CreateRect(area, "Place").Place(0f, 1f, i % size.Columns * (side + CardGap), -(i / size.Columns) * (side + CardGap), side, side);
-            cards[i] = new Card(place, i, side, "memory_" + Drawings[drawing], Inks[drawing % Inks.Length], Theme);
+            cards[i] = new Card(place, i, side, "pic_" + Drawings[drawing], Theme);
+            // They are dealt one by one.
+            UiMotion.Pop(place, 0.4f * i / cards.Length, 0.3f);
             int index = i;
             cards[i].Touched += () =>
             {
@@ -140,6 +148,22 @@ public sealed class MemoryScreen : CasualGameScreen
             };
         }
         RefreshFigures();
+    }
+
+    private void OnCardChanged(int index)
+    {
+        cards[index].Turn(game[index]);
+        if (game[index] != MemoryCard.Solved) return;
+        UiMotion.Beat(cards[index].Place, 0.12f, 0.36f);
+        Sparks.BurstOver(cards[index].Place, Theme.Highlight, 14, 520f);
+    }
+
+    private void OnPairTried(bool pair)
+    {
+        BerneoxSound.Play(pair ? Sfx.CardPair : Sfx.CardMiss, 0.7f);
+        if (pair) return;
+        for (int i = 0; i < cards.Length; i++)
+            if (game[i] == MemoryCard.Up) UiMotion.Shake(cards[i].Place, 12f);
     }
 
     protected override void Advance()
@@ -161,6 +185,10 @@ public sealed class MemoryScreen : CasualGameScreen
     protected override void Animate()
     {
         foreach (Card card in cards) card.Tick(Time.unscaledDeltaTime);
+        while (waveAt < cards.Length && Time.unscaledTime >= waveStart + waveAt * WaveStep) cards[waveAt++].Glint();
+        if (waveAt < cards.Length || Time.unscaledTime < waveStart + WaveEvery) return;
+        waveStart = Time.unscaledTime;
+        waveAt = 0;
     }
 
     // Without this, a pause would be free time to learn the cards that are up.
@@ -176,7 +204,11 @@ public sealed class MemoryScreen : CasualGameScreen
         if (second != shownSecond)
         {
             bool hurry = game.Limit.HasValue && second <= LastSeconds;
-            if (hurry && second > 0) BerneoxSound.Play(Sfx.Tick, 0.5f, 0f);
+            if (hurry && second > 0)
+            {
+                BerneoxSound.Play(Sfx.Tick, 0.5f, 0f);
+                UiMotion.Beat(clock.rectTransform, 0.08f);
+            }
             shownSecond = second;
             clock.text = HudFormat.Clock(second);
             clock.color = hurry ? Theme.Alert : Theme.Text;
@@ -203,6 +235,7 @@ public sealed class MemoryScreen : CasualGameScreen
         if (result.won) level++;
         AddParagraph(page, 600f, 60f, (result.won ? "Siguiente: " : "Otra vez: ") + LowerFirst(DescribeLevel(level)) + ".");
         AddCoinsNote(page, 690f);
+        AddHero(page, 810f, 404f, result.won ? beaten == MemoryRecordKind.None ? Picture : "crown" : "moon");
         AddActions(page, result.won ? "Siguiente nivel" : "Repetir nivel", Begin, "Volver al catálogo", Leave);
     }
 
@@ -216,19 +249,20 @@ public sealed class MemoryScreen : CasualGameScreen
         private readonly RectTransform body;
         private readonly Image surface;
         private readonly Image picture;
+        private readonly LiveIcon life;
         private readonly string drawing;
-        private readonly Color ink;
         private readonly BerneoxTheme theme;
         private MemoryCard shown = MemoryCard.Down;
         private MemoryCard wanted = MemoryCard.Down;
         private float turn = 1f;
 
         public event System.Action Touched;
+        public RectTransform Place { get; }
 
-        public Card(RectTransform place, int index, float side, string drawing, Color ink, BerneoxTheme theme)
+        public Card(RectTransform place, int index, float side, string drawing, BerneoxTheme theme)
         {
+            Place = place;
             this.drawing = drawing;
-            this.ink = ink;
             this.theme = theme;
             // The part that receives touches keeps its size while the card turns.
             Image area = BerneoxUi.CreateImage(place, "Card " + (index + 1), null, Color.clear);
@@ -238,8 +272,15 @@ public sealed class MemoryScreen : CasualGameScreen
             surface = BerneoxUi.CreatePanel(area.transform, "Body", theme.Selected, side * 0.14f);
             surface.raycastTarget = false;
             body = surface.rectTransform.Fill();
-            picture = BerneoxUi.CreateIcon(body, "marker", theme.Dim);
+            picture = BerneoxUi.CreatePicture(body, "back");
+            life = picture.GetComponent<LiveIcon>();
             Paint();
+        }
+
+        /// <summary>A small sign of life of a card that nobody has found yet.</summary>
+        public void Glint()
+        {
+            if (shown == MemoryCard.Down && turn >= 1f) life.Play();
         }
 
         public void Turn(MemoryCard state)
@@ -256,7 +297,9 @@ public sealed class MemoryScreen : CasualGameScreen
             if (turn >= 1f) return;
             turn = Mathf.Min(1f, turn + seconds / TurnSeconds);
             if (turn >= 0.5f && shown != wanted) { shown = wanted; Paint(); }
-            body.localScale = new Vector3(Mathf.Abs(1f - 2f * turn), 1f, 1f);
+            // It rises from the table while it turns.
+            float lift = 1f + 0.1f * Mathf.Sin(turn * Mathf.PI);
+            body.localScale = new Vector3(Mathf.Abs(1f - 2f * turn) * lift, lift, 1f);
         }
 
         private void Show()
@@ -270,11 +313,12 @@ public sealed class MemoryScreen : CasualGameScreen
         private void Paint()
         {
             bool down = shown == MemoryCard.Down;
-            surface.color = down ? theme.Selected : shown == MemoryCard.Solved ? theme.Solved : theme.Card;
-            picture.SetIcon(down ? "game_memory" : drawing);
-            picture.color = down ? theme.Highlight : ink;
-            float inset = ((RectTransform)body.parent.parent).sizeDelta.x * (down ? 0.32f : 0.18f);
+            surface.color = down ? theme.Back : shown == MemoryCard.Solved ? theme.Solved : theme.Card;
+            picture.SetIcon(down ? "pic_back" : drawing);
+            float inset = Place.sizeDelta.x * (down ? 0.1f : 0.13f);
             picture.rectTransform.Fill(inset, inset, inset, inset);
+            // The pairs already found keep breathing on the table.
+            life.IsAlive = shown == MemoryCard.Solved;
         }
     }
 }

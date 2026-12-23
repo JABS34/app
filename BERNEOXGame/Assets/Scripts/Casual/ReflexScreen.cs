@@ -19,11 +19,17 @@ public sealed class ReflexScreen : CasualGameScreen
     private ReflexMode mode;
     private ReflexRecordKind beaten;
     private int shownLevel;
+    private int shownLives;
+    private RectTransform board;
     private Text score;
     private Text pace;
     private Text streak;
 
     protected override string Title => "Reflex";
+    protected override string Picture => "reflex";
+    protected override Color UpperLight => BerneoxPalette.Lantern;
+    protected override Color LowerLight => BerneoxPalette.Flame;
+    protected override string[] Floating => new[] { "reflex_signal", "clock", "moon", "fire" };
 
     public static ReflexRecords LoadRecords() => BerneoxStorage.Load<ReflexRecords>(RecordsKey);
 
@@ -41,17 +47,15 @@ public sealed class ReflexScreen : CasualGameScreen
         base.Awake();
     }
 
-    private Color SignalColor => BerneoxPreferences.DarkTheme ? BerneoxPalette.Lantern : BerneoxPalette.Hex(0xA34F00);
-
-    private static string Icon(ReflexSymbol symbol) => "reflex_" + symbol.ToString().ToLowerInvariant();
+    /// <summary>All the signs share their colours on purpose: only the shape tells which one to touch.</summary>
+    private static string Sign(ReflexSymbol symbol) => "sign_" + symbol.ToString().ToLowerInvariant();
 
     // ---- Start ---------------------------------------------------------------------------
 
     protected override void BuildStart(RectTransform page)
     {
-        AddRule(page, 196f, "Toca la señal", "Cuanto antes, más puntos.", SignalColor, Icon(ReflexSymbol.Signal));
-        AddRule(page, 446f, "Deja pasar el resto", "Son señales falsas.", ColorOf(ReflexSymbol.Cross),
-            Icon(ReflexSymbol.Triangle), Icon(ReflexSymbol.Cross), Icon(ReflexSymbol.Square));
+        AddRule(page, 196f, "Toca la señal", "Cuanto antes, más puntos.", Sign(ReflexSymbol.Signal));
+        AddRule(page, 446f, "Deja pasar el resto", "Son señales falsas.", Sign(ReflexSymbol.Triangle), Sign(ReflexSymbol.Cross), Sign(ReflexSymbol.Square));
         AddParagraph(page, 700f, 110f, "Tienes 3 vidas. Con 10 aciertos seguidos, los puntos valen el doble.");
 
         AddHeading(page, 838f, "Ritmo");
@@ -62,6 +66,7 @@ public sealed class ReflexScreen : CasualGameScreen
         ReflexModeRecords best = LoadRecords().For(mode);
         AddParagraph(page, 1146f, 60f, best.gamesPlayed == 0 ? "Aún no has jugado con este ritmo."
             : "Tu récord: " + best.bestScore + " puntos" + (best.bestReactionMs > 0 ? ", " + best.bestReactionMs + " ms de media." : "."));
+        AddHero(page, 1220f, 234f, Picture);
         AddActions(page, "Empezar", Begin);
     }
 
@@ -71,8 +76,6 @@ public sealed class ReflexScreen : CasualGameScreen
         PlayerPrefs.SetInt(ModeKey, option == ReflexMode.Calm ? 1 : 0);
         PlayerPrefs.Save();
     }
-
-    private Color ColorOf(ReflexSymbol symbol) => symbol == ReflexSymbol.Signal ? SignalColor : Theme.Highlight;
 
     // ---- Game ----------------------------------------------------------------------------
 
@@ -95,15 +98,17 @@ public sealed class ReflexScreen : CasualGameScreen
         streak = BerneoxUi.CreateText(page, "Streak", string.Empty, 44, Theme.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold);
         streak.rectTransform.Row(346f, 60f, Margin, Margin);
 
-        RectTransform board = BerneoxUi.CreateRect(page, "Board");
+        shownLives = game.Lives;
+        board = BerneoxUi.CreateRect(page, "Board");
         const float size = 1080f - Margin * 2f;
         board.Place(0.5f, 0f, 0f, BoardBottom, size, size);
         const float side = (size - CellGap * (Columns - 1)) / Columns;
         for (int i = 0; i < cells.Length; i++)
         {
-            Image surface = BerneoxUi.CreatePanel(board, "Cell " + (i + 1), Theme.Raised, 44f);
+            Image surface = BerneoxUi.CreatePanel(board, "Cell " + (i + 1), Theme.Selected.WithAlpha(0.55f), 44f);
             surface.rectTransform.Place(0f, 1f, i % Columns * (side + CellGap), -(i / Columns) * (side + CellGap), side, side);
             cells[i] = new Cell(surface, Theme);
+            UiMotion.Pop(surface.rectTransform, 0.03f * (i % Columns + i / Columns), 0.3f);
             int index = i;
             // On contact, not on release: the time until the finger lifts is not a reaction.
             surface.gameObject.AddComponent<HoldButton>().Changed += down => { if (down) Touch(index); };
@@ -132,7 +137,7 @@ public sealed class ReflexScreen : CasualGameScreen
 
     private void ShowSymbols()
     {
-        for (int i = 0; i < cells.Length; i++) cells[i].Show(game[i] == ReflexSymbol.None ? null : Icon(game[i]), ColorOf(game[i]));
+        for (int i = 0; i < cells.Length; i++) cells[i].Show(game[i] == ReflexSymbol.None ? null : "pic_" + Sign(game[i]));
     }
 
     private void OnWaveEnded(ReflexOutcome outcome, int index)
@@ -142,14 +147,18 @@ public sealed class ReflexScreen : CasualGameScreen
         {
             case ReflexOutcome.Hit:
                 cells[index].Mark("+" + game.LastPoints, Theme.Good);
+                Sparks.BurstOver(cells[index].Place, Theme.Highlight, game.IsDoubling ? 26 : 16);
+                UiMotion.Beat(score.rectTransform, 0.08f);
                 BerneoxSound.Play(game.Level > shownLevel && mode == ReflexMode.Normal ? Sfx.ReflexLevel : Sfx.ReflexGood);
                 break;
             case ReflexOutcome.WrongSymbol:
                 cells[index].Mark("Falsa", BerneoxPalette.Ember);
+                UiMotion.Shake(board, 16f);
                 BerneoxSound.Play(Sfx.ReflexWrong);
                 break;
             case ReflexOutcome.TooLate:
                 cells[index].Mark("Tarde", BerneoxPalette.Ember);
+                UiMotion.Shake(board, 10f);
                 BerneoxSound.Play(Sfx.ReflexLate);
                 break;
         }
@@ -164,6 +173,10 @@ public sealed class ReflexScreen : CasualGameScreen
     private void RefreshFigures()
     {
         for (int i = 0; i < hearts.Length; i++) hearts[i].color = i < game.Lives ? BerneoxPalette.Ember : Theme.Raised;
+        // The heart that goes out says goodbye; the last one left is alive with fear.
+        if (game.Lives < shownLives && game.Lives < hearts.Length) UiMotion.Beat(hearts[game.Lives].rectTransform, 0.6f, 0.4f);
+        shownLives = game.Lives;
+        hearts[0].GetComponent<LiveIcon>().IsAlive = game.Lives == 1;
         score.text = game.Score.ToString();
         pace.text = mode == ReflexMode.Calm ? Name(mode) : "Nivel " + (game.Level + 1);
         streak.text = game.IsDoubling ? "Racha de " + game.Streak + ", puntos dobles" : game.Streak > 1 ? "Racha de " + game.Streak : string.Empty;
@@ -197,6 +210,7 @@ public sealed class ReflexScreen : CasualGameScreen
         AddFigure(lower, 0, result.bestStreak.ToString(), "Mejor racha", beaten.HasFlag(ReflexRecordKind.Streak));
         AddFigure(lower, 1, result.mistakes.ToString(), "Fallos", false);
         AddCoinsNote(page, 894f);
+        AddHero(page, 1010f, 404f, beaten == ReflexRecordKind.None ? Picture : "crown");
         AddActions(page, "Jugar otra vez", Begin, "Volver al catálogo", Leave);
     }
 
@@ -209,25 +223,28 @@ public sealed class ReflexScreen : CasualGameScreen
         private readonly Color rest;
         private float clearAt = -1f;
 
+        public RectTransform Place => surface.rectTransform;
+
         public Cell(Image surface, BerneoxTheme theme)
         {
             this.surface = surface;
-            rest = theme.Raised;
+            rest = surface.color;
             symbol = BerneoxUi.CreateImage(surface.transform, "Symbol", null, Color.white);
             symbol.preserveAspect = true;
-            symbol.rectTransform.Fill(54f, 54f, 54f, 54f);
+            symbol.rectTransform.Fill(38f, 38f, 38f, 38f);
             symbol.enabled = false;
             mark = BerneoxUi.CreateText(surface.transform, "Mark", string.Empty, 72, theme.Background, TextAnchor.MiddleCenter, UiWeight.SemiBold);
             mark.rectTransform.Fill();
         }
 
-        public void Show(string icon, Color color)
+        public void Show(string icon)
         {
             Clear();
             symbol.enabled = false;
             if (icon == null) return;
             symbol.SetIcon(icon);
-            symbol.color = color;
+            // It is whole from the first moment: the beat only draws the eye and hides nothing.
+            UiMotion.Beat(symbol.rectTransform, 0.12f, 0.2f);
         }
 
         public void Mark(string text, Color color)
@@ -235,6 +252,7 @@ public sealed class ReflexScreen : CasualGameScreen
             mark.text = text;
             surface.color = color;
             clearAt = Time.unscaledTime + MarkSeconds;
+            UiMotion.Pop(mark.rectTransform, 0f, 0.2f);
         }
 
         public void Tick()

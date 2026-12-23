@@ -14,6 +14,8 @@ public sealed class BerneoxTheme
     public Color Warm, Cold;
     /// <summary>Face of a playing card, and the same once it is solved. Both are pale in both themes.</summary>
     public Color Card, Solved;
+    /// <summary>Back of a playing card.</summary>
+    public Color Back;
 
     public static BerneoxTheme Current => BerneoxPreferences.DarkTheme ? Dark : Light;
 
@@ -33,7 +35,8 @@ public sealed class BerneoxTheme
         Warm = BerneoxPalette.Lantern,
         Cold = BerneoxPalette.Hex(0x86D6C6),
         Card = BerneoxPalette.Mist,
-        Solved = BerneoxPalette.Hex(0xC6DFB2)
+        Solved = BerneoxPalette.Hex(0xC6DFB2),
+        Back = BerneoxPalette.Hex(0x46338F)
     };
 
     public static readonly BerneoxTheme Light = new BerneoxTheme
@@ -52,6 +55,7 @@ public sealed class BerneoxTheme
         Warm = BerneoxPalette.Hex(0xF2B65C),
         Cold = BerneoxPalette.Hex(0x7CC7B8),
         Card = BerneoxPalette.Hex(0xFFFBF2),
-        Solved = BerneoxPalette.Hex(0xD0E3BE)
+        Solved = BerneoxPalette.Hex(0xD0E3BE),
+        Back = BerneoxPalette.Hex(0x6B52C8)
     };
 }

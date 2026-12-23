@@ -15,10 +15,11 @@ public sealed class LiveIcon : MonoBehaviour
     private static readonly Dictionary<string, Way> Ways = new Dictionary<string, Way>
     {
         { "gear", Way.Spin }, { "rotate", Way.Spin }, { "clock", Way.Turn }, { "trophy", Way.Swing }, { "play", Way.Nudge }, { "next", Way.Nudge }, { "back", Way.Nudge },
-        { "fire", Way.Flicker }, { "memory_flame", Way.Flicker }, { "heart", Way.Beat }, { "moon", Way.Swing }, { "boss", Way.Shiver }, { "attack", Way.Turn }, { "backpack", Way.Hop },
-        { "game_zombie", Way.Shiver }, { "game_reflex", Way.Swing }, { "game_memory", Way.Flip }, { "game_trivia", Way.Hop }, { "game_choices", Way.Open },
-        { "token_zombie", Way.Shiver }, { "token_reflex", Way.Swing }, { "token_memory", Way.Flip }, { "token_trivia", Way.Hop }, { "token_choices", Way.Open },
-        { "choice_viajes", Way.Spin }, { "choice_imposibles", Way.Flip }, { "choice_superpoderes", Way.Shiver }, { "choice_comida", Way.Swing }, { "choice_vida", Way.Hop }
+        { "fire", Way.Flicker }, { "heart", Way.Beat }, { "moon", Way.Swing }, { "boss", Way.Shiver }, { "attack", Way.Turn }, { "backpack", Way.Hop },
+        { "pic_zombie", Way.Shiver }, { "pic_reflex", Way.Swing }, { "pic_memory", Way.Flip }, { "pic_trivia", Way.Hop }, { "pic_choices", Way.Open },
+        { "pic_topic_viajes", Way.Spin }, { "pic_topic_imposibles", Way.Flip }, { "pic_topic_superpoderes", Way.Shiver }, { "pic_topic_comida", Way.Swing }, { "pic_topic_vida", Way.Hop },
+        { "pic_flame", Way.Flicker }, { "pic_bell", Way.Swing }, { "pic_umbrella", Way.Swing }, { "pic_leaf", Way.Swing }, { "pic_key", Way.Swing }, { "pic_moon", Way.Swing },
+        { "pic_star", Way.Hop }, { "pic_mushroom", Way.Hop }, { "pic_cat", Way.Hop }, { "pic_fish", Way.Nudge }, { "pic_cloud", Way.Nudge }, { "pic_bolt", Way.Shiver }, { "pic_medal_won", Way.Flip }
     };
 
     private RectTransform rect;
@@ -45,6 +46,16 @@ public sealed class LiveIcon : MonoBehaviour
         return live;
     }
 
+    /// <summary>Whether it also moves without being touched.</summary>
+    public bool IsAlive
+    {
+        set
+        {
+            alive = value;
+            if (value && !BerneoxPreferences.ReducedMotion) enabled = true;
+        }
+    }
+
     public void Play()
     {
         if (BerneoxPreferences.ReducedMotion) return;
@@ -62,6 +73,7 @@ public sealed class LiveIcon : MonoBehaviour
             enabled = false;
             return;
         }
+        rect.TurnFromMiddle();
         float strength = playing ? 1f - t : 0f, wave = now * 2.1f + phase;
         float turn = 0f, wide = 1f, tall = 1f;
         switch (way)

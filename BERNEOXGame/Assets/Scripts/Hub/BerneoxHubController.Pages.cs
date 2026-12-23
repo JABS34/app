@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Berneox.Account;
 using Berneox.Choices;
 using Berneox.Memory;
 using Berneox.Progress;
@@ -21,6 +22,14 @@ public sealed partial class BerneoxHubController
     private bool showingMore;
     private bool confirmingReset;
     private float scrolled;
+    /// <summary>True while a page is drawn because somebody has just come to it.</summary>
+    private bool arriving;
+    private RectTransform scrollPage;
+    /// <summary>What the last try to enter with Google had to say.</summary>
+    private string accountNote;
+    private bool askingGoogle;
+    /// <summary>The setting that was just touched: its switch slides instead of jumping.</summary>
+    private string touched;
 
     // ---- Profile -------------------------------------------------------------------------
 
@@ -32,15 +41,18 @@ public sealed partial class BerneoxHubController
         RectTransform page = BuildScroll(parent, 160f);
         float top = 0f;
 
-        Image band = BerneoxUi.CreatePanel(page, "Medals", theme.Raised, 40f);
+        Image band = BerneoxUi.CreatePanel(page, "Medals", theme.Raised.WithAlpha(0.84f), 40f);
         band.raycastTarget = false;
         band.rectTransform.Row(top, 212f, Margin, Margin);
-        BerneoxUi.CreateText(band.transform, "Won", won.ToString(), 150, theme.Highlight, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Place(0f, 0.5f, 40f, 0f, 170f, 180f);
+        Text total = BerneoxUi.CreateText(band.transform, "Won", won.ToString(), 150, theme.Highlight, TextAnchor.MiddleLeft, UiWeight.Display);
+        total.rectTransform.Place(0f, 0.5f, 40f, 0f, 170f, 180f);
+        if (arriving) UiMotion.Count(total, won, "", 0.2f);
         BerneoxUi.CreateText(band.transform, "All", "de " + all + " medallas", 50, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(38f, 60f, 220f, 30f);
         BerneoxUi.CreateText(band.transform, "Days", daily.completed == 0 ? "Aún sin retos cumplidos" : Counted(daily.completed, "reto cumplido", "retos cumplidos"), 38, theme.Dim)
             .rectTransform.Row(96f, 50f, 220f, 30f);
         AddBar(band.transform, 164f, 220f, 40f, (float)won / all, theme.Highlight);
-        top += 212f + 34f;
+        top += 212f + 24f;
+        AddAccount(page, ref top);
 
         RectTransform tabs = BerneoxUi.CreateRect(page, "Tabs").Row(top, TokenSize, Margin, Margin);
         for (int i = 0; i < playable.Count; i++) AddTab(tabs, i, playable.Count, playable[i]);
@@ -61,10 +73,59 @@ public sealed partial class BerneoxHubController
         page.sizeDelta = new Vector2(page.sizeDelta.x, top + 30f);
     }
 
+    /// <summary>Who plays on this device. Signing in is offered here too, for whoever began as a guest.</summary>
+    private void AddAccount(RectTransform page, ref float top)
+    {
+        PlayerAccount account = BerneoxAccount.Current;
+        bool google = account.Kind == AccountKind.Google, offered = !google && BerneoxAccount.OffersGoogle;
+        float height = offered ? 320f : 160f;
+        Image panel = BerneoxUi.CreatePanel(page, "Account", theme.Raised.WithAlpha(0.84f), 40f);
+        panel.raycastTarget = false;
+        panel.rectTransform.Row(top, height, Margin, Margin);
+        top += height + 34f;
+        string name = google ? account.name.Length > 0 ? account.name : "Tu cuenta de Google" : "Juegas como invitado";
+        string detail = accountNote ?? (google ? "Tus récords siguen en este dispositivo." : offered ? "Para mejorar o comprar algo hará falta tu cuenta." : "Tus récords se guardan en este dispositivo.");
+        BerneoxUi.CreatePicture(panel.transform, google ? "crown" : "cat", true).rectTransform.Place(0f, 1f, 30f, -28f, 104f, 104f);
+        float right = google ? 260f : 30f;
+        BerneoxUi.CreateText(panel.transform, "Name", name, 46, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(26f, 56f, 160f, right);
+        BerneoxUi.CreateText(panel.transform, "Detail", detail, 36, theme.Dim).rectTransform.Row(82f, 50f, 160f, right);
+        if (google)
+        {
+            Button leave = BerneoxUi.CreateButton(panel.transform, "Cerrar sesión", theme.Selected, theme.Text, () =>
+            {
+                BerneoxAccount.Leave();
+                accountNote = null;
+                Rebuild();
+            }, 36, 30f);
+            ((RectTransform)leave.transform).Place(1f, 0.5f, -30f, 0f, 220f, 96f);
+        }
+        else if (offered)
+        {
+            Button enter = BerneoxUi.CreateButton(panel.transform, askingGoogle ? "Esperando a Google…" : "Entrar con Google", Color.white, BerneoxPalette.Hex(0x1F1F1F), EnterWithGoogle, 44, 36f);
+            ((RectTransform)enter.transform).Row(168f, 122f, 30f, 30f);
+            BerneoxUi.CreateImage(enter.transform, "Google", Resources.Load<Sprite>("BERNEOX/Logo/Google"), Color.white).rectTransform.Place(0f, 0.5f, 40f, 0f, 56f, 56f);
+        }
+    }
+
+    private void EnterWithGoogle()
+    {
+        if (askingGoogle) return;
+        askingGoogle = true;
+        accountNote = null;
+        Rebuild();
+        BerneoxAccount.EnterWithGoogle(problem =>
+        {
+            askingGoogle = false;
+            accountNote = string.IsNullOrEmpty(problem) ? null : problem;
+            // The answer can come when the player is already somewhere else.
+            if (this != null && !leaving) Rebuild();
+        });
+    }
+
     private void AddTab(RectTransform tabs, int index, int count, BerneoxGame game)
     {
         bool active = game == profile;
-        Image token = BerneoxUi.CreateDisc(tabs, game.Title, game.Icon, active ? theme.Text : theme.Raised, active ? theme.Background : theme.Text, 0.54f);
+        Image token = CreateToken(tabs, game, active, 1f);
         token.rectTransform.Place(count == 1 ? 0f : index / (count - 1f), 0.5f, 0f, 0f, TokenSize, TokenSize);
         BerneoxUi.MakeButton(token, () =>
         {
@@ -86,10 +147,11 @@ public sealed partial class BerneoxHubController
             Medal medal = medals[i];
             bool won = medal.IsWon(records), active = medal == chosenMedal;
             RectTransform cell = BerneoxUi.CreateRect(row, "Cell").Place(i / (medals.Count - 1f), 0.5f, 0f, 0f, size, size);
-            Image face = BerneoxUi.CreateImage(cell, medal.Title, BerneoxUi.Circle, won ? BerneoxPalette.Lantern : theme.Raised);
+            Image face = BerneoxUi.CreatePicture(cell, won ? "medal_won" : "medal_rest");
+            face.name = medal.Title;
             face.rectTransform.Fill();
-            BerneoxUi.CreateIcon(cell, medal.Icon, won ? BerneoxPalette.Night : theme.Dim).rectTransform.Fill(40f, 40f, 40f, 40f);
-            BerneoxUi.CreateImage(cell, "Rim", BerneoxUi.Ring, won ? theme.Highlight : theme.Selected).rectTransform.Fill();
+            BerneoxUi.CreateIcon(face.transform, medal.Icon, won ? BerneoxPalette.Hex(0x6B3A08) : BerneoxPalette.Mist.WithAlpha(0.45f), active).rectTransform.Fill(47f, 47f, 47f, 47f);
+            if (arriving) UiMotion.Pop(cell, 0.28f + 0.06f * i);
             if (!won && medal.Progress(records) > 0)
             {
                 Image done = BerneoxUi.CreateImage(cell, "Done", BerneoxUi.Ring, theme.Highlight);
@@ -104,11 +166,12 @@ public sealed partial class BerneoxHubController
             {
                 chosenMedal = medal;
                 Rebuild();
+                if (won) sparks.Burst(sparks.PlaceOf(cell), theme.Highlight, 16, 480f);
             });
         }
         top += size + 40f;
 
-        Image card = BerneoxUi.CreatePanel(page, "Medal", theme.Raised, 36f);
+        Image card = BerneoxUi.CreatePanel(page, "Medal", theme.Raised.WithAlpha(0.84f), 36f);
         card.raycastTarget = false;
         card.rectTransform.Row(top, 186f, Margin, Margin);
         int progress = chosenMedal.Progress(records);
@@ -238,7 +301,9 @@ public sealed partial class BerneoxHubController
         });
         if (showingMore)
         {
-            AddParagraph(page, ref top, 154f, "BERNEOX no pide datos personales ni usa internet. Los récords y estos ajustes se guardan en tu dispositivo.");
+            AddParagraph(page, ref top, 154f, BerneoxAccount.OffersGoogle
+                ? "Los récords y estos ajustes se guardan en tu dispositivo. Si entras con Google, aquí solo se guarda tu nombre."
+                : "BERNEOX no pide datos personales ni usa internet. Los récords y estos ajustes se guardan en tu dispositivo.");
             Button reset = BerneoxUi.CreateButton(page, confirmingReset ? "Toca otra vez para borrarlos" : "Borrar mis récords",
                 confirmingReset ? theme.Alert : theme.Raised, confirmingReset ? theme.Background : theme.Text, ResetRecords, 44, 36f);
             ((RectTransform)reset.transform).Row(top, 132f, Margin, Margin);
@@ -251,7 +316,7 @@ public sealed partial class BerneoxHubController
 
     private void AddToggle(RectTransform parent, ref float top, string title, string detail, bool value, Action<bool> change)
     {
-        Image row = BerneoxUi.CreatePanel(parent, title, theme.Raised, 36f);
+        Image row = BerneoxUi.CreatePanel(parent, title, theme.Raised.WithAlpha(0.84f), 36f);
         row.rectTransform.Row(top, 158f, Margin, Margin);
         top += 158f + RowGap;
         BerneoxUi.CreateText(row.transform, "Title", title, 46, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(24f, 58f, 36f, 210f);
@@ -259,10 +324,17 @@ public sealed partial class BerneoxHubController
         Image track = BerneoxUi.CreatePanel(row.transform, "Switch", value ? theme.Text : theme.Selected, 38f);
         track.raycastTarget = false;
         track.rectTransform.Place(1f, 0.5f, -36f, 0f, 136f, 76f);
-        BerneoxUi.CreateImage(track.transform, "Knob", BerneoxUi.Circle, value ? theme.Background : theme.Dim).rectTransform.Place(value ? 1f : 0f, 0.5f, value ? -8f : 8f, 0f, 60f, 60f);
+        RectTransform knob = BerneoxUi.CreateImage(track.transform, "Knob", BerneoxUi.Circle, value ? theme.Background : theme.Dim).rectTransform;
+        knob.Place(value ? 1f : 0f, 0.5f, value ? -8f : 8f, 0f, 60f, 60f);
+        if (touched == title)
+        {
+            touched = null;
+            UiMotion.Slide(knob, value ? -60f : 60f, 0f);
+        }
         BerneoxUi.MakeButton(row, () =>
         {
             change(!value);
+            touched = title;
             Rebuild();
         });
     }
@@ -307,7 +379,7 @@ public sealed partial class BerneoxHubController
         area.raycastTarget = true;
         area.rectTransform.Fill(0f, top, 0f, NavigationHeight + 24f);
         area.gameObject.AddComponent<RectMask2D>();
-        RectTransform page = BerneoxUi.CreateRect(area.transform, "Page").Row(0f, 100f);
+        RectTransform page = scrollPage = BerneoxUi.CreateRect(area.transform, "Page").Row(0f, 100f);
         ScrollRect scroll = area.gameObject.AddComponent<ScrollRect>();
         scroll.content = page;
         scroll.viewport = area.rectTransform;

@@ -27,8 +27,14 @@ public sealed class TriviaScreen : CasualGameScreen
     private Text score;
     private Text clock;
     private RectTransform timeLeft;
+    /// <summary>The row of the answer that was right.</summary>
+    private RectTransform celebrated;
 
     protected override string Title => "Trivia";
+    protected override string Picture => "trivia";
+    protected override Color UpperLight => BerneoxPalette.Hex(0x4FA3C7);
+    protected override Color LowerLight => BerneoxPalette.Lantern;
+    protected override string[] Floating => new[] { "game_trivia", "memory_star", "memory_leaf", "clock" };
 
     /// <summary>Questions of this version. Drafts only come in the Editor and in development builds.</summary>
     private static List<TriviaQuestion> Available
@@ -66,7 +72,7 @@ public sealed class TriviaScreen : CasualGameScreen
 
     protected override void BuildStart(RectTransform start)
     {
-        AddRule(start, 196f, "Elige la respuesta", "Diez preguntas al azar.", Theme.Highlight, "game_trivia");
+        AddRule(start, 196f, "Elige la respuesta", "Diez preguntas al azar.", Picture);
         AddParagraph(start, 446f, 60f, "Las difíciles y las rachas dan más puntos.");
 
         AddHeading(start, 544f, "Reloj");
@@ -78,6 +84,7 @@ public sealed class TriviaScreen : CasualGameScreen
         AddParagraph(start, 856f, 60f, best == 0 ? "Aún no tienes récord con esta opción." : "Tu récord: " + best + " puntos.");
         int drafts = Available.FindAll(q => !q.IsReviewed).Count;
         if (drafts > 0) AddParagraph(start, 930f, 110f, "Versión de desarrollo: " + drafts + " de " + Available.Count + " preguntas están sin revisar.");
+        AddHero(start, drafts > 0 ? 1050f : 940f, 234f, Picture);
         AddActions(start, "Empezar", Begin);
     }
 
@@ -139,7 +146,9 @@ public sealed class TriviaScreen : CasualGameScreen
     {
         if (!game.Answer(option)) return;
         BerneoxSound.Play(game.WasRight ? Sfx.CardPair : Sfx.CardMiss);
+        celebrated = null;
         ShowQuestion();
+        if (celebrated != null) Sparks.BurstOver(celebrated, Theme.Good, 24, 820f);
     }
 
     private void GoOn()
@@ -176,7 +185,18 @@ public sealed class TriviaScreen : CasualGameScreen
         BerneoxUi.CreateText(card, "Question", question.question, large ? 68 : 56, Theme.Text, TextAnchor.UpperLeft, UiWeight.SemiBold)
             .rectTransform.Row(362f, 340f, Margin, Margin);
         for (int i = 0; i < game.Answers.Count; i++) AddAnswer(i, large ? 54 : 44);
-        if (game.Phase != TriviaPhase.Explaining) return;
+        if (game.Phase != TriviaPhase.Explaining)
+        {
+            // The owl waits for the answer below, and the next question comes from the side.
+            AddHero(card, 1316f, 46f, Picture);
+            for (int i = 0; i < card.childCount; i++) UiMotion.Arrive((RectTransform)card.GetChild(i), 170f, 0f, 0.03f * i, 0.32f);
+            return;
+        }
+        // It comes closer to look at what was answered.
+        Image owl = BerneoxUi.CreatePicture(card, Picture, true);
+        owl.rectTransform.Place(0.5f, 1f, 60f, -36f, 200f, 200f);
+        if (game.WasRight) owl.GetComponent<LiveIcon>().Play();
+        else UiMotion.Shake(owl.rectTransform, 14f);
 
         string verdict = game.WasRight ? "¡Correcto! +" + game.LastPoints + " puntos" : game.ChosenAnswer < 0 ? "Se acabó el tiempo" : "No es correcto";
         BerneoxUi.CreateText(card, "Verdict", verdict, 48, game.WasRight ? Theme.Good : Theme.Alert, TextAnchor.MiddleLeft, UiWeight.SemiBold)
@@ -192,14 +212,22 @@ public sealed class TriviaScreen : CasualGameScreen
         bool right = !asking && option == game.RightAnswer;
         bool mistaken = !asking && !right && option == game.ChosenAnswer;
         Color ink = right ? BerneoxTheme.Light.Text : asking || mistaken ? Theme.Text : Theme.Dim;
-        Image row = BerneoxUi.CreatePanel(card, "Answer " + (option + 1), right ? Theme.Solved : Theme.Raised, 32f);
+        Image row = BerneoxUi.CreatePanel(card, "Answer " + (option + 1), right ? Theme.Solved : Theme.Raised.WithAlpha(Glass), 32f);
         row.rectTransform.Row(AnswerTop + option * (AnswerHeight + AnswerGap), AnswerHeight, Margin, Margin);
         BerneoxUi.CreateText(row.transform, "Label", game.Answers[option], size, ink, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Fill(40f, 0f, 130f, 0f);
         // Each result has its own symbol: colour alone would not be enough.
         if (right || mistaken)
             BerneoxUi.CreateIcon(row.transform, right ? "check" : "close", right ? BerneoxTheme.Light.Good : Theme.Alert).rectTransform.Place(1f, 0.5f, -36f, 0f, 68f, 68f);
-        if (asking) BerneoxUi.MakeButton(row, () => Answer(option));
-        else row.raycastTarget = false;
+        if (asking)
+        {
+            BerneoxUi.MakeButton(row, () => Answer(option));
+            return;
+        }
+        row.raycastTarget = false;
+        if (mistaken) UiMotion.Shake(row.rectTransform);
+        if (!right) return;
+        UiMotion.Beat(row.rectTransform, 0.04f, 0.34f);
+        if (game.WasRight) celebrated = row.rectTransform;
     }
 
     private void RefreshClock()
@@ -210,7 +238,11 @@ public sealed class TriviaScreen : CasualGameScreen
         if (second == shownSecond) return;
         shownSecond = second;
         bool hurry = second <= LastSeconds;
-        if (hurry && second > 0 && game.Phase == TriviaPhase.Asking) BerneoxSound.Play(Sfx.Tick, 0.5f, 0f);
+        if (hurry && second > 0 && game.Phase == TriviaPhase.Asking)
+        {
+            BerneoxSound.Play(Sfx.Tick, 0.5f, 0f);
+            UiMotion.Beat(clock.rectTransform, 0.1f);
+        }
         clock.text = second + " s";
         clock.color = hurry ? Theme.Alert : Theme.Text;
     }
@@ -227,6 +259,7 @@ public sealed class TriviaScreen : CasualGameScreen
         AddFigure(figures, 0, game.Score.ToString(), "Puntos", beaten.HasFlag(TriviaRecordKind.Score));
         AddFigure(figures, 1, game.BestStreak.ToString(), "Mejor racha", beaten.HasFlag(TriviaRecordKind.Streak));
         AddCoinsNote(results, 600f);
+        AddHero(results, 720f, 404f, beaten == TriviaRecordKind.None ? Picture : "crown");
         AddActions(results, "Jugar otra vez", Begin, "Volver al catálogo", Leave);
     }
 }

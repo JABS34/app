@@ -61,7 +61,11 @@ public sealed class HudMenus
         RefreshOptions();
     }
 
-    public void OpenPause() => pause.SetActive(true);
+    public void OpenPause()
+    {
+        pause.SetActive(true);
+        UiMotion.Pop((RectTransform)pause.transform.GetChild(0), 0f, 0.24f);
+    }
 
     public void Close()
     {
@@ -86,7 +90,7 @@ public sealed class HudMenus
 
         int survived = run.hordesCleared;
         string title = survived == 0 ? "La primera horda pudo contigo" : survived == 1 ? "Superaste 1 horda" : "Superaste " + survived + " hordas";
-        BerneoxUi.CreateText(card, "Title", title, 50, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 60f, 40f, 40f);
+        BerneoxUi.CreateText(card, "Title", title, 50, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 60f, 40f, 170f);
         BerneoxUi.CreateText(card, "Score", run.Score + " puntos", 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(84f, 40f, 40f, 40f);
 
         AddFigure(card, 0, "clock", HudFormat.Clock(run.secondsSurvived), "Tiempo", beaten.HasFlag(RecordKind.Time));
@@ -99,6 +103,8 @@ public sealed class HudMenus
             .rectTransform.Row(344f, 64f, 40f, 40f);
         Button again = BerneoxUi.CreateButton(card, "Jugar otra vez", BerneoxPalette.Flame, BerneoxPalette.Night, restart, 28);
         ((RectTransform)again.transform).Place(0f, 0f, 40f, 36f, 360f, 88f);
+        ButtonShine.Add(again);
+        BerneoxUi.CreatePicture(card, beaten == RecordKind.None ? "zombie" : "crown", true).rectTransform.Place(1f, 1f, -30f, -6f, 132f, 132f);
         Button exit = BerneoxUi.CreateButton(card, "Volver al catálogo", BerneoxPalette.Raised, BerneoxPalette.Mist, leave, 28);
         ((RectTransform)exit.transform).Place(1f, 0f, -40f, 36f, 360f, 88f);
     }
@@ -117,10 +123,13 @@ public sealed class HudMenus
         Image tile = BerneoxUi.CreatePanel(card, label, BerneoxPalette.Raised, 18f);
         tile.raycastTarget = false;
         tile.rectTransform.Place(0f, 1f, 40f + column * 188f, -142f, 176f, 184f);
-        BerneoxUi.CreateIcon(tile.transform, icon, isRecord ? BerneoxPalette.Lantern : BerneoxPalette.Dim).rectTransform.Place(0f, 1f, 16f, -16f, 38f, 38f);
+        UiMotion.Arrive(tile.rectTransform, 0f, -120f, ResultsDelay + 0.1f + 0.08f * column);
+        BerneoxUi.CreateIcon(tile.transform, icon, isRecord ? BerneoxPalette.Lantern : BerneoxPalette.Dim, isRecord).rectTransform.Place(0f, 1f, 16f, -16f, 38f, 38f);
         if (isRecord)
             BerneoxUi.CreateText(tile.transform, "Record", "Récord", 22, BerneoxPalette.Lantern, TextAnchor.MiddleRight, UiWeight.SemiBold).rectTransform.Row(18f, 34f, 60f, 16f);
-        BerneoxUi.CreateText(tile.transform, "Value", value, 46, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(76f, 56f, 16f, 8f);
+        Text figure = BerneoxUi.CreateText(tile.transform, "Value", value, 46, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+        figure.rectTransform.Row(76f, 56f, 16f, 8f);
+        if (int.TryParse(value, out int amount)) UiMotion.Count(figure, amount, "", ResultsDelay + 0.2f + 0.08f * column);
         BerneoxUi.CreateText(tile.transform, "Label", label, 23, BerneoxPalette.Dim).rectTransform.Row(134f, 32f, 16f, 8f);
     }
 

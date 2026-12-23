@@ -1,0 +1,188 @@
+// Draws the coloured pictures of the interface: the five games, the signs of Reflex, the cards of
+// Memory, the subjects of ¿Qué prefieres? and the medals. 512 px, with their own light and a clear glaze.
+// Usage: node art/icons/build_pictures.js [name…]   (needs Playwright with Chromium)
+const { chromium } = require('playwright');
+const path = require('path');
+
+const out = path.join(__dirname, '../../BERNEOXGame/Assets/Resources/BERNEOX/Icons');
+const SIZE = 512;
+
+// ---- Shapes, in a square of 128 ------------------------------------------------------------------
+const circle = (x, y, r, s = r) => `M${x - r} ${y}a${r} ${s} 0 1 0 ${2 * r} 0a${r} ${s} 0 1 0 ${-2 * r} 0z`;
+const box = (x, y, w, h, r = 0) => `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
+const star = (x, y, far, near, points = 5, turn = -90) => {
+  let d = '';
+  for (let i = 0; i < points * 2; i++) {
+    const a = (turn + i * 180 / points) * Math.PI / 180, r = i % 2 ? near : far;
+    d += (i ? 'L' : 'M') + (x + Math.cos(a) * r).toFixed(1) + ' ' + (y + Math.sin(a) * r).toFixed(1);
+  }
+  return d + 'z';
+};
+/** A solid piece: outline, colour from top to bottom, light on its upper left edge and shade on the other. */
+const part = (d, top, bottom, more = {}) => ({ d, top, bottom, ...more });
+/** Something flat on the pieces drawn before it. */
+const mark = (d, color, alpha = 1) => ({ d, color, alpha, flat: true });
+const stroke = (d, color, width, alpha = 1) => ({ d, color, alpha, width, flat: true });
+const glow = (x, y, r, color, alpha = 0.9) => ({ glow: [x, y, r], color, alpha });
+
+const INK = '#23150f';
+const flame = 'M68 6c4 26 38 38 38 72 0 25-19 42-42 42S22 103 22 78c0-17 10-27 18-40 2 10 6 15 13 17 2-17 3-34 15-49z';
+const flameHeart = 'M65 66c-4 14-19 18-19 33 0 11 8 19 18 19s18-8 18-19c0-11-12-15-17-33z';
+const bolt = 'M76 5L22 71h33l-11 52 60-71H70z';
+const crescent = 'M84 10a55 55 0 1 0 34 76A47 47 0 0 1 84 10z';
+const leaf = 'M116 10C60 6 14 30 14 76c0 12 4 20 9 26 5 6 13 9 22 9 46 3 79-40 71-101z';
+const card = (x, y, turn, inside, back) => ({ group: inside, turn: [turn, x + 27, y + 37], d: box(x, y, 54, 74, 10), top: back ? '#6a4fc4' : '#fffaf0', bottom: back ? '#3c2a86' : '#ead9ba' });
+const door = (x, top, bottom, knob) => [
+  part(`M${x} 112V52a23 27 0 0 1 46 0v60z`, top, bottom),
+  mark(`M${x + 8} 104V54a15 18 0 0 1 30 0v50z`, '#000', 0.16),
+  mark(box(x + 13, 56, 20, 16, 4), '#fff', 0.4),
+  mark(box(x + 13, 78, 20, 20, 4), '#000', 0.14),
+  mark(circle(knob, 84, 3.6), '#fff3c4')
+];
+const owlEye = x => [part(circle(x, 50, 21), '#fff8e6', '#e2cfa8', { thin: true }), mark(circle(x, 50, 14), '#ffc23d'), mark(circle(x, 50, 14), '#ff8a1e', 0.35), mark(circle(x, 51, 8.500), '#1a100b'), mark(circle(x + 3.500, 46, 3.200), '#fff')];
+
+const pictures = {
+  // ---- Games -------------------------------------------------------------------------------------
+  zombie: { ground: '#1d5140', parts: [
+    part('M30 128c0-18 14-26 34-26s34 8 34 26z', '#8b3a2c', '#4d1d18'),
+    stroke('M44 104v24M84 104v24M30 116h68', '#2a100d', 3, 0.5),
+    part('M22 54C22 26 40 10 64 10s42 16 42 44c0 14-3 23-10 30l-3 16c-2 7-7 10-14 10H49c-7 0-12-3-14-10l-3-16c-7-7-10-16-10-30z', '#a3c98a', '#4f8068'),
+    part('M20 46C16 22 36 4 62 4c28 0 48 16 46 42-8-10-14-15-20-15-6 0-8 7-15 7s-8-9-16-9-10 9-17 9-12 0-20 8z', '#6b3b28', '#36190f'),
+    glow(46, 60, 22, '#ffb02e', 0.55), glow(84, 58, 26, '#ffb02e', 0.6),
+    mark(circle(46, 61, 11.500), '#241009'), mark(circle(84, 59, 14), '#241009'),
+    mark(circle(46, 61, 7), '#ffd257'), mark(circle(84, 59, 9), '#ffd257'), mark(circle(47, 62, 2.600), '#7a2b06'), mark(circle(85, 60, 3.200), '#7a2b06'),
+    mark('M60 74l5-9 5 9z', '#2c4a3d'),
+    mark('M42 88c14-6 32-6 44 0-2 10-10 14-22 14s-20-4-22-14z', '#2a0f12'),
+    mark('M46 87l4 8 4-9zM60 85l4 8 4-8zM74 86l3 8 5-7zM54 101l3-7 4 8zM70 101l3-6 3 5z', '#f5ecd2'),
+    stroke('M28 72l12 6M31 82l7-10M94 78l8 7', '#2f5a49', 3.200),
+    part('M92 18c8-12 20-12 26-10-1 12-9 20-24 18z', '#a6d65b', '#4f8a2c', { thin: true })
+  ] },
+  reflex: { ground: '#5c3410', parts: [
+    glow(64, 66, 62, '#ffb63d', 0.75),
+    stroke(circle(64, 66, 57), '#ffd98a', 3, 0.35), stroke(circle(64, 66, 48), '#ffd98a', 3.500, 0.6),
+    stroke('M50 20c0-18 28-18 28 0', INK, 11), stroke('M50 20c0-18 28-18 28 0', '#d9964a', 6),
+    part('M42 32c0-9 8-14 22-14s22 5 22 14z', '#f0a94f', '#8a4a1c'),
+    part('M36 32h56l6 60H30z', '#fff0b8', '#ffa32b'),
+    mark('M36 32h56l6 60H30z', '#ff7a1a', 0.18),
+    glow(64, 66, 30, '#fffbe0', 1),
+    mark('M66 40c2 14 16 20 16 35 0 11-8 18-18 18s-18-7-18-18c0-8 5-13 8-18 1 4 3 6 6 7 1-8 1-16 6-24z', '#ff8b1f'),
+    mark('M65 62c-2 7-9 9-9 18 0 6 4 10 8 10s8-4 8-10c0-6-5-9-7-18z', '#fff3b0'),
+    stroke('M52 32l-3 60M76 32l3 60', '#7a3f16', 5),
+    part(box(26, 90, 76, 16, 6), '#f0a94f', '#7a3f16'), part(box(38, 104, 52, 12, 5), '#c97a34', '#5e2d10')
+  ] },
+  memory: { ground: '#31205f', parts: [
+    card(10, 32, -14, [stroke(box(17, 39, 40, 60, 6), '#b9a6ff', 3, 0.7), mark(star(37, 69, 17, 7, 4), '#e3d8ff', 0.95), mark(circle(37, 69, 26), '#b9a6ff', 0.16)], true),
+    card(60, 26, 11, [part('M95 42a22 22 0 1 0 15 30A19 19 0 0 1 95 42z', '#ffd45e', '#ee8f1c', { thin: true }), mark(star(100, 54, 6, 2.600, 4), '#8d63e6'), mark(star(72, 40, 4, 1.700, 4), '#8d63e6'), mark(star(103, 88, 4, 1.700, 4), '#8d63e6')], false)
+  ] },
+  trivia: { ground: '#4a2c14', parts: [
+    part('M12 104c18-8 38-8 52 2 14-10 34-10 52-2v16c-18-7-38-7-52 3-14-10-34-10-52-3z', '#fffaf0', '#d8c094'),
+    stroke('M64 107v15', '#8d6a3c', 3, 0.7), stroke('M22 112c12-3 24-2 34 3M106 112c-12-3-24-2-34 3', '#b79a68', 2.500, 0.8),
+    part('M24 64c-4 22 6 44 40 44s44-22 40-44z', '#a9713d', '#5d3417'),
+    part('M42 76c2-8 42-8 44 0 2 18-6 30-22 30S40 94 42 76z', '#f3dcb1', '#c99a5e', { thin: true }),
+    stroke('M50 84l5 4 5-4M68 84l5 4 5-4M58 94l6 4 6-4', '#8a5a2b', 3),
+    part('M14 6l24 13c16-6 36-6 52 0L114 6c4 18 2 26-1 34 3 26-17 44-49 44S12 66 15 40c-3-8-5-16-1-34z', '#bb8049', '#6e401d'),
+    ...owlEye(42), ...owlEye(86),
+    part('M56 62h16l-8 17z', '#ffc24a', '#d9761a', { thin: true }),
+    stroke('M22 26c10-2 20 0 30 10M106 26c-10-2-20 0-30 10', '#4c2a11', 6)
+  ] },
+  choices: { ground: '#1f3f46', parts: [
+    ...door(14, '#8fe6d3', '#2f8f8a', 52), ...door(68, '#ffc873', '#d9631f', 76),
+    mark('M10 112h108v6H10z', '#000', 0.35),
+    glow(64, 28, 26, '#fff', 0.35),
+    part(circle(64, 26, 19), '#fffaf0', '#e6d2ab'),
+    mark('M56 23c0-6 4-9 9-9s9 3 9 8c0 6-7 6-8 12h-5c0-8 7-8 7-12 0-2-1-3-3-3s-3 1-3 4z', '#7a3a12'), mark(circle(63.500, 38.500, 3), '#7a3a12')
+  ] },
+
+  // ---- Signs of Reflex: the shape tells them apart -------------------------------------------------
+  sign_signal: { parts: [
+    glow(64, 64, 64, '#ffb63d', 0.5),
+    part(circle(64, 64, 52), '#ffe08a', '#ef8b1a'), part(circle(64, 64, 34), '#5a2f0e', '#2c1405'),
+    glow(64, 64, 32, '#ffb63d', 0.9), part(circle(64, 64, 20), '#fffbe2', '#ffb02e', { thin: true })
+  ] },
+  sign_triangle: { parts: [part('M64 14c5 0 8 2 11 7l40 70c6 11 1 21-11 21H24c-12 0-17-10-11-21l40-70c3-5 6-7 11-7z', '#ffe08a', '#e07a18'), part('M64 48l24 42H40z', '#8a4a16', '#4a2208', { thin: true })] },
+  sign_cross: { parts: [part('M30 14l34 34 34-34 16 16-34 34 34 34-16 16-34-34-34 34-16-16 34-34-34-34z', '#ffe08a', '#e07a18'), stroke('M32 32l64 64M96 32L32 96', '#a35513', 5, 0.55)] },
+  sign_square: { parts: [part(box(12, 12, 104, 104, 20), '#ffe08a', '#e07a18'), part(box(38, 38, 52, 52, 10), '#8a4a16', '#4a2208', { thin: true })] },
+
+  // ---- Cards of Memory ---------------------------------------------------------------------------
+  moon: { parts: [part(crescent, '#ffe58c', '#f0a222'), mark(circle(46, 50, 7), '#d98612', 0.4), mark(circle(36, 76, 5), '#d98612', 0.4), mark(circle(60, 90, 8), '#d98612', 0.35), mark(star(96, 40, 12, 4, 4), '#8d63e6'), mark(star(112, 62, 6, 2, 4), '#8d63e6')] },
+  star: { parts: [part('M64 8c3 0 5 2 7 6l13 28 31 4c8 1 10 8 4 13L96 80l6 31c1 8-5 12-12 8L64 104l-26 15c-7 4-13 0-12-8l6-31L9 59c-6-5-4-12 4-13l31-4 13-28c2-4 4-6 7-6z', '#ffe27a', '#f0861a'), mark(circle(50, 62, 5), '#5a2a08'), mark(circle(78, 62, 5), '#5a2a08'), stroke('M53 76c6 7 16 7 22 0', '#5a2a08', 4.500), mark(circle(41, 72, 5), '#ff6f3c', 0.5), mark(circle(87, 72, 5), '#ff6f3c', 0.5)] },
+  fir: { parts: [part(box(54, 100, 20, 24, 4), '#9a6135', '#54301a'), part('M64 58l44 44c4 5 1 10-6 10H26c-7 0-10-5-6-10z', '#4fae5b', '#1f6a44'), part('M64 32l35 38c4 5 1 9-5 9H34c-6 0-9-4-5-9z', '#66c566', '#2b7d4a'), part('M64 5l26 32c4 5 1 9-5 9H43c-6 0-9-4-5-9z', '#86dc72', '#389450'), mark(circle(50, 92, 4.500), '#ffd257'), mark(circle(80, 88, 4.500), '#ff7a5c'), mark(circle(66, 66, 4), '#ffd257'), mark(circle(58, 36, 3.600), '#ff7a5c')] },
+  mushroom: { parts: [part('M46 70h36l6 38c1 8-4 13-11 13H51c-7 0-12-5-11-13z', '#fff6e2', '#d9bd8e'), mark(circle(56, 94, 4), '#3b2113'), mark(circle(73, 94, 4), '#3b2113'), stroke('M60 103c3 3 6 3 9 0', '#3b2113', 3.500), part('M6 68C6 32 32 8 64 8s58 24 58 60c0 7-4 11-11 11H17C10 79 6 75 6 68z', '#ff7a68', '#b3232c'), mark(circle(38, 48, 10), '#fff6e2'), mark(circle(70, 30, 11), '#fff6e2'), mark(circle(97, 54, 9), '#fff6e2'), mark(circle(62, 62, 6), '#fff6e2')] },
+  flame: { parts: [glow(64, 78, 60, '#ff9a2e', 0.4), part(flame, '#ffb13b', '#e0401c'), mark('M67 40c3 17 24 25 24 46 0 17-12 27-27 27S38 103 38 88c0-9 5-15 9-22 2 6 5 9 9 10 1-12 3-24 11-36z', '#ffc93f', 0.85), mark(flameHeart, '#fff4b8')] },
+  key: { parts: [part('M38 24a34 34 0 1 0 31 48h15v17h18V72h10v14h14V54H69a34 34 0 0 0-31-30zm0 22a13 13 0 1 1 0 26 13 13 0 0 1 0-26z', '#ffe08a', '#d98218'), mark('M72 60h50v4H72z', '#fff', 0.45)] },
+  leaf: { parts: [part(leaf, '#a6dc5e', '#3a8a3a'), stroke('M14 120C30 84 56 54 96 32', '#2a6630', 6), stroke('M44 78c-1-12 1-22 6-32M60 60c1-10 4-18 10-24M50 86c10 2 24 0 34-6M70 62c10 1 20-1 28-6', '#2a6630', 3.500, 0.75)] },
+  fish: { parts: [part('M92 62l30-20c-6 18-6 34 0 52L92 78z', '#ffb14a', '#d95a1c'), part('M4 66c18-28 42-38 66-32 16 4 28 18 34 32-6 14-18 28-34 32C46 104 22 94 4 66z', '#62c8f0', '#1f6bb8'), part('M52 36c6-14 20-18 32-14-2 8-4 14-8 18z', '#ffb14a', '#d95a1c', { thin: true }), mark('M50 40c10 16 10 36 0 52 8 4 18 5 26 3 8-20 8-40-2-59-8-2-16 0-24 4z', '#fff', 0.24), mark(circle(30, 60, 8), '#fff'), mark(circle(31, 60, 4.500), '#10253a'), stroke('M58 58c4 5 4 11 0 16M72 56c4 7 4 13 0 20', '#0f4a86', 3.500, 0.7)] },
+  cabin: { parts: [part(box(84, 14, 18, 34, 3), '#b5634a', '#6e2f22'), part('M22 58h84v56c0 4-2 6-6 6H28c-4 0-6-2-6-6z', '#d79a5b', '#8a5227'), stroke('M24 74h80M24 88h80M24 102h80', '#6a3a18', 3, 0.55), part('M4 66L58 14c4-4 8-4 12 0l54 52c4 5 2 9-4 9H8c-6 0-8-4-4-9z', '#e8694c', '#9c2c23'), part('M50 120V94a14 14 0 0 1 28 0v26z', '#7a4522', '#46230f'), mark(circle(72, 106, 2.600), '#ffd257'), part(circle(64, 50, 9), '#fff3b0', '#ffb63d', { thin: true }), mark(box(29, 84, 15, 15, 3), '#ffe28a'), mark(box(84, 84, 15, 15, 3), '#ffe28a')] },
+  cloud: { parts: [part('M36 98a27 27 0 0 1-2-54 35 35 0 0 1 66-6 30 30 0 0 1-4 60z', '#ffffff', '#9fc4ea'), mark(circle(50, 66, 5), '#24405e'), mark(circle(78, 66, 5), '#24405e'), stroke('M57 77c4 5 10 5 14 0', '#24405e', 4), mark(circle(40, 76, 5.500), '#ff9fb0', 0.6), mark(circle(88, 76, 5.500), '#ff9fb0', 0.6), part('M44 104l-6 14a4 4 0 0 0 8 2zM68 106l-5 14a4 4 0 0 0 8 2zM92 104l-6 14a4 4 0 0 0 8 2z', '#7cc8f5', '#2f7fc4', { thin: true })] },
+  umbrella: { parts: [stroke('M64 60v44c0 16 24 16 24 0', INK, 14), stroke('M64 60v44c0 16 24 16 24 0', '#c98a3c', 7), part('M6 68C8 34 34 12 64 12s56 22 58 56c-6-9-17-9-23 0-7-11-27-11-35 0-8-11-28-11-35 0-6-9-17-9-23 0z', '#ff6f8e', '#b01e58'), mark('M64 13C48 24 38 42 29 68c8-11 28-11 35 0 8-11 28-11 35 0C90 42 80 24 64 13z', '#fff', 0.3), part(circle(64, 11, 6), '#ffd257', '#d98218', { thin: true })] },
+  bell: { parts: [part(circle(64, 108, 14), '#e08a24', '#8a4310'), part('M64 8c5 0 9 3 9 8 21 4 31 20 31 42 0 20 4 28 13 36 4 5 2 10-4 10H15c-6 0-8-5-4-10 9-8 13-16 13-36 0-22 10-38 31-42 0-5 4-8 9-8z', '#ffe07a', '#e0861a'), stroke('M20 92h88', '#a35513', 5, 0.6), mark('M46 30c-8 8-10 18-10 32 0 9-1 16-4 22h10c2-20-2-38 4-54z', '#fff', 0.45)] },
+  bolt: { parts: [glow(64, 64, 58, '#7ad0ff', 0.35), part(bolt, '#fff07a', '#f59a14'), mark('M70 20L36 62h20l12-1 4-14z', '#fff', 0.4)] },
+  crown: { parts: [part('M8 36c0-6 7-8 11-4l21 20 18-34c3-6 9-6 12 0l18 34 21-20c4-4 11-2 11 4l-10 58H18z', '#ffe27a', '#e0861a'), part(box(16, 92, 96, 22, 7), '#ffcf52', '#c96a12'), part(circle(64, 74, 9), '#ff7a8e', '#b01e48', { thin: true }), part(circle(36, 78, 6), '#7ad0ff', '#1f6bb8', { thin: true }), part(circle(92, 78, 6), '#7ad0ff', '#1f6bb8', { thin: true }), mark(circle(40, 103, 4), '#fff', 0.8), mark(circle(64, 103, 4), '#fff', 0.8), mark(circle(88, 103, 4), '#fff', 0.8)] },
+  back: { clear: true, parts: [stroke(box(6, 6, 116, 116, 12), '#c9b8ff', 3, 0.55), mark(circle(64, 64, 46), '#c9b8ff', 0.13), stroke(circle(64, 64, 46), '#c9b8ff', 2.500, 0.6), mark(star(64, 64, 44, 15, 8, -90), '#c9b8ff', 0.35), mark(star(64, 64, 34, 11, 4, -90), '#efe6ff', 0.95), mark(star(20, 20, 7, 2.600, 4), '#efe6ff', 0.8), mark(star(108, 20, 7, 2.600, 4), '#efe6ff', 0.8), mark(star(20, 108, 7, 2.600, 4), '#efe6ff', 0.8), mark(star(108, 108, 7, 2.600, 4), '#efe6ff', 0.8)] },
+  cat: { parts: [part('M16 14c1-6 6-7 10-4l22 18c11-3 21-3 32 0l22-18c4-3 9-2 10 4 5 24 6 42 4 60-3 28-24 44-52 44S15 102 12 74c-2-18-1-36 4-60z', '#ff9f5a', '#c44f1e'), mark('M23 22l15 13c-7 3-12 8-15 14-2-9-2-18 0-27zM105 22L90 35c7 3 12 8 15 14 2-9 2-18 0-27z', '#ffd2b8', 0.9), mark('M58 28h12l-3 22h-6zM40 34l9 1 2 15zM88 34l-9 1-2 15z', '#8a2f0e', 0.65), part(circle(42, 68, 13), '#f6ffd9', '#a8d95a', { thin: true }), part(circle(86, 68, 13), '#f6ffd9', '#a8d95a', { thin: true }), mark(circle(42, 68, 4, 10), '#1d1208'), mark(circle(86, 68, 4, 10), '#1d1208'), mark('M56 84h16l-8 9z', '#7a1f2e'), stroke('M64 93c-2 8-12 8-14 3M64 93c2 8 12 8 14 3', '#7a2a0c', 3.500), stroke('M34 88L12 84M34 94l-20 5M94 88l22-4M94 94l20 5', '#fff3e0', 3, 0.85)] },
+
+  // ---- Subjects of ¿Qué prefieres? ---------------------------------------------------------------
+  topic_all: { parts: [part(circle(38, 38, 25), '#8fe6d3', '#2f8f8a'), part(box(72, 14, 44, 44, 11), '#ffc873', '#d9631f'), part('M38 72c3 0 5 1 7 5l19 34c3 6 0 10-6 10H18c-6 0-9-4-6-10l19-34c2-4 4-5 7-5z', '#ff8fa6', '#b01e58'), part(star(94, 95, 29, 13), '#ffe27a', '#e0861a')] },
+  topic_superpoderes: { parts: [part('M64 6c16 11 34 15 50 15 2 48-14 84-50 101C28 105 12 69 14 21 30 21 48 17 64 6z', '#7aa8ff', '#2b3fa8'), mark('M64 18c-12 8-25 12-39 13 1 38 13 64 39 79z', '#fff', 0.2), part('M74 24L38 70h22l-8 36 40-48H70z', '#fff07a', '#f59a14', { thin: true })] },
+  topic_viajes: { parts: [part(circle(64, 64, 57), '#ffd98a', '#a85f20'), part(circle(64, 64, 45), '#eaf9ff', '#8cc4e6', { thin: true }), stroke('M64 25v8M64 95v8M25 64h8M95 64h8', '#2c5a7a', 5), part('M92 36L74 74 54 54z', '#ff7a5c', '#b3232c', { thin: true }), part('M36 92l18-38 20 20z', '#fffaf0', '#b9c6d2', { thin: true }), part(circle(64, 64, 7), '#ffe08a', '#c96a12', { thin: true })] },
+  topic_comida: { parts: [stroke('M64 38c0-14 4-22 12-28', INK, 12), stroke('M64 38c0-14 4-22 12-28', '#8a5227', 6), part('M72 26c8-16 24-18 36-14-3 14-14 22-34 20z', '#a6dc5e', '#3a8a3a', { thin: true }), part('M64 40C52 30 14 28 14 66c0 28 18 56 34 56 7 0 10-3 16-3s9 3 16 3c16 0 34-28 34-56 0-38-38-36-50-26z', '#ff7a68', '#a81a2a'), mark('M30 50c-8 8-7 28 0 40 4-2 4-8 2-16-3-10-2-18 5-26-2-2-5 0-7 2z', '#fff', 0.6)] },
+  topic_imposibles: { parts: [stroke('M64 64c-11-15-22-24-34-24a24 24 0 0 0 0 48c12 0 23-9 34-24s22-24 34-24a24 24 0 0 1 0 48c-12 0-23-9-34-24z', INK, 27), stroke('M64 64c-11-15-22-24-34-24a24 24 0 0 0 0 48c12 0 23-9 34-24s22-24 34-24a24 24 0 0 1 0 48c-12 0-23-9-34-24z', '#a06bff', 18), stroke('M64 64c-11 15-22 24-34 24a24 24 0 0 1-24-24', '#5a2fc4', 18, 0.75), stroke('M30 40c12 0 23 9 34 24s22 24 34 24', '#ff8ad8', 18, 0.75), stroke('M17 50c4-6 10-8 16-7M84 50c4-5 10-8 16-7', '#fff', 5, 0.7), mark(star(64, 26, 12, 4, 4), '#ffe27a'), mark(star(92, 112, 8, 3, 4), '#ffe27a'), mark(star(34, 110, 7, 2.600, 4), '#ffe27a')] },
+  topic_vida: { parts: [stroke('M88 62h8a14 14 0 0 1 0 30h-12', INK, 18), stroke('M88 62h8a14 14 0 0 1 0 30h-12', '#d9e6ee', 9), part('M14 48h78v44c0 18-11 28-29 28H43c-18 0-29-10-29-28z', '#fffaf0', '#a9bfd0'), part(circle(53, 49, 39, 9), '#8a5227', '#4a2410', { thin: true }), mark(circle(53, 48, 27, 4.500), '#c98a4a', 0.7), mark('M53 104c-14-9-19-15-19-22 0-6 5-10 10-10 4 0 7 2 9 6 2-4 5-6 9-6 5 0 10 4 10 10 0 7-5 13-19 22z', '#ff6f5c'), stroke('M36 32c-5-7 5-10 0-18M54 30c-5-8 5-12 0-20M72 32c-5-7 5-10 0-18', '#fff', 5, 0.6)] },
+
+  // ---- Faces of the medals -------------------------------------------------------------------------
+  medal_won: { parts: [part(star(64, 64, 62, 54, 16), '#ffe890', '#d27a14'), part(circle(64, 64, 47), '#ffd766', '#f0a22a', { thin: true }), stroke(circle(64, 64, 41), '#fff7d0', 2.500, 0.8)] },
+  medal_rest: { parts: [part(star(64, 64, 62, 54, 16), '#8d7a68', '#4a3b30', { clear: 0.55 }), part(circle(64, 64, 47), '#6b5a4b', '#3b2e25', { thin: true, clear: 0.7 }), stroke(circle(64, 64, 41), '#d8c6b0', 2.500, 0.25)] }
+};
+
+// ---- Drawing -------------------------------------------------------------------------------------
+let ids = 0;
+const outline = p => p.group ? turned(p, outline({ d: p.d })) : p.flat || p.glow ? '' : `<path d="${p.d}" fill="${INK}" stroke="${INK}" stroke-width="${p.thin ? 5 : 9}" stroke-linejoin="round" fill-rule="evenodd"${p.clear ? ` opacity="${p.clear}"` : ''}/>`;
+const turned = (p, body) => `<g transform="rotate(${p.turn.join(' ')})">${body}</g>`;
+
+function draw(p) {
+  if (p.glow) {
+    const id = 'g' + ids++, [x, y, r] = p.glow;
+    return `<radialGradient id="${id}"><stop offset="0" stop-color="${p.color}" stop-opacity="${p.alpha}"/><stop offset=".45" stop-color="${p.color}" stop-opacity="${p.alpha * 0.45}"/><stop offset="1" stop-color="${p.color}" stop-opacity="0"/></radialGradient><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>`;
+  }
+  if (p.flat) return p.width ? `<path d="${p.d}" fill="none" stroke="${p.color}" stroke-width="${p.width}" stroke-linecap="round" stroke-linejoin="round" opacity="${p.alpha}"/>` : `<path d="${p.d}" fill="${p.color}" fill-rule="evenodd" opacity="${p.alpha}"/>`;
+  const id = 'p' + ids++, edge = p.thin ? 3 : 6;
+  const body = `<linearGradient id="${id}f" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="${p.top}"/><stop offset="1" stop-color="${p.bottom}"/></linearGradient>
+    <clipPath id="${id}c"><path d="${p.d}" clip-rule="evenodd"/></clipPath>
+    ${outline({ ...p, group: null })}
+    <g${p.clear ? ` opacity="${p.clear}"` : ''}><path d="${p.d}" fill="url(#${id}f)" fill-rule="evenodd"/>
+    <g clip-path="url(#${id}c)">
+      <path d="${p.d}" fill="none" stroke="#1a0a20" stroke-opacity=".3" stroke-width="${edge * 2.4}" transform="translate(${-edge * 0.55} ${-edge * 0.75})"/>
+      <path d="${p.d}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="${edge * 1.1}" transform="translate(${edge * 0.4} ${edge * 0.5})"/>
+    </g></g>`;
+  const inside = p.group ? p.group.map(draw).join('') : '';
+  return p.group ? turned(p, body + inside) : body;
+}
+
+function svg(picture) {
+  ids = 0;
+  const solids = picture.parts.filter(p => !p.flat && !p.glow), back = picture.parts.map(outline).join('');
+  const shape = solids.map(p => p.group ? turned(p, `<path d="${p.d}"/>`) : `<path d="${p.d}" clip-rule="evenodd"/>`).join('');
+  // A wide clear glaze over the upper half, as on glass, only where there is something under it.
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="-8 -8 144 144">
+    <defs><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+    <mask id="glass" maskUnits="userSpaceOnUse" x="-8" y="-8" width="144" height="144"><g fill="#fff" fill-rule="evenodd">${shape}</g></mask>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient></defs>
+    <g filter="url(#soft)" opacity=".38" transform="translate(0 4)">${back}</g>${back}
+    ${picture.parts.map(draw).join('')}
+    <g mask="url(#glass)"><path d="M-10 -10h150v44C104 60 34 62-10 46z" fill="url(#shine)"/></g></svg>`;
+}
+
+(async () => {
+  const wanted = process.argv.slice(2);
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE } });
+  let count = 0;
+  for (const [name, picture] of Object.entries(pictures)) {
+    if (wanted.length && !wanted.includes(name)) continue;
+    await page.setContent(`<body style="margin:0;background:transparent">${svg(picture)}</body>`);
+    await page.screenshot({ path: path.join(out, 'pic_' + name + '.png'), omitBackground: true });
+    count++;
+  }
+  await browser.close();
+  console.log(count + ' pictures written to ' + out);
+})();

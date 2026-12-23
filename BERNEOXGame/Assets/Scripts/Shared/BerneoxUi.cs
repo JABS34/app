@@ -151,6 +151,24 @@ public static class BerneoxUi
         return rect;
     }
 
+    /// <summary>
+    /// Whatever turns or grows does it around its middle, however it was placed. A text grows from the side
+    /// where its letters begin.
+    /// </summary>
+    public static void TurnFromMiddle(this RectTransform rect)
+    {
+        Vector2 middle = new Vector2(0.5f, 0.5f);
+        if (rect.TryGetComponent(out Text text))
+        {
+            int side = (int)text.alignment % 3;
+            middle.x = side == 0 ? 0f : side == 1 ? 0.5f : 1f;
+        }
+        Vector2 change = middle - rect.pivot;
+        if (change == Vector2.zero) return;
+        rect.pivot = middle;
+        rect.anchoredPosition += Vector2.Scale(rect.sizeDelta, change);
+    }
+
     /// <summary>One of several equal columns that fill the parent, with a gap between them.</summary>
     public static RectTransform Column(this RectTransform rect, int column, int count, float gap)
     {
@@ -185,14 +203,19 @@ public static class BerneoxUi
         return image;
     }
 
-    public static Image CreateIcon(Transform parent, string icon, Color tint)
+    public static Image CreateIcon(Transform parent, string icon, Color tint, bool alive = false)
     {
         Image image = CreateImage(parent, "Icon " + icon, null, tint);
         image.preserveAspect = true;
         image.SetIcon(icon);
-        LiveIcon.Add(image, icon);
+        LiveIcon.Add(image, icon, alive);
         return image;
     }
+
+    /// <summary>A drawing with its own colours.</summary>
+    /// <param name="alive">It also moves without being touched.</param>
+    public static Image CreatePicture(Transform parent, string picture, bool alive = false, float alpha = 1f) =>
+        CreateIcon(parent, "pic_" + picture, Color.white.WithAlpha(alpha), alive);
 
     /// <summary>Swaps the picture. A missing icon hides the image instead of showing a white box.</summary>
     public static void SetIcon(this Image image, string icon)
@@ -257,11 +280,11 @@ public static class BerneoxUi
     }
 
     /// <summary>Round control with an icon. The returned image is the disc that receives touches.</summary>
-    public static Image CreateDisc(Transform parent, string name, string icon, Color fill, Color tint, float iconScale = 0.5f)
+    public static Image CreateDisc(Transform parent, string name, string icon, Color fill, Color tint, float iconScale = 0.5f, bool alive = false)
     {
         Image disc = CreateImage(parent, name, Circle, fill);
         disc.raycastTarget = true;
-        RectTransform picture = CreateIcon(disc.transform, icon, tint).rectTransform;
+        RectTransform picture = CreateIcon(disc.transform, icon, tint, alive).rectTransform;
         float inset = (1f - iconScale) * 0.5f;
         picture.anchorMin = new Vector2(inset, inset);
         picture.anchorMax = new Vector2(1f - inset, 1f - inset);

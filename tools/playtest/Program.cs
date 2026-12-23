@@ -253,7 +253,7 @@ namespace Berneox.Playtest
             Expect(!s.Shelter.IsBuilding, "atrás sale de construir");
             Fingers.PressBack(); player.Wait(0.1f);
             Expect(Time.timeScale == 0f && Player.Shows("Continuar"), "atrás abre la pausa y detiene el tiempo");
-            Shoot("run_3_pausa");
+            player.Wait(0.4f); Shoot("run_3_pausa");
             float frozen = s.Horde.Cycle.TimeToNextHorde;
             player.Wait(1f);
             Expect(frozen == s.Horde.Cycle.TimeToNextHorde, "el reloj no avanza en pausa");
