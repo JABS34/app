@@ -16,26 +16,57 @@ after(() => here.close());
 test('whoever has bought nothing has nothing, and leaves no trace', async () => {
   const { status, body } = await here.ask('player-1', { action: 'balance', spent: 4 });
   assert.equal(status, 200);
-  assert.deepEqual(body, { owner: one, bought: 0, spent: 0, passes: {} });
+  assert.deepEqual(body, { owner: one, account: one, bought: 0, spent: 0, passes: {} });
   assert.equal(here.store.accounts.size, 0);
 });
 
 test('a payment is added once, however many times it is sent', async () => {
   here.play.pay(paid, one, 'billetes_15');
-  assert.deepEqual((await here.ask('player-1', { action: 'buy', purchase: paid, spent: 0 })).body, { owner: one, bought: 15, spent: 0, passes: {} });
-  assert.deepEqual((await here.ask('player-1', { action: 'buy', purchase: paid, spent: 2 })).body, { owner: one, bought: 15, spent: 2, passes: {} });
-  await Promise.all(Array.from({ length: 8 }, () => here.ask('player-1', { action: 'buy', purchase: paid, spent: 2 })));
-  assert.deepEqual((await here.ask('player-1', { action: 'balance', spent: 2 })).body, { owner: one, bought: 15, spent: 2, passes: {} });
+  const { account, ...first } = (await here.ask('player-1', { action: 'buy', purchase: paid, spent: 0 })).body;
+  assert.deepEqual(first, { owner: one, bought: 15, spent: 0, passes: {} });
+  assert.deepEqual((await here.ask('player-1', { action: 'buy', purchase: paid, account, spent: 2 })).body, { owner: one, account, bought: 15, spent: 2, passes: {} });
+  await Promise.all(Array.from({ length: 8 }, () => here.ask('player-1', { action: 'buy', purchase: paid, account, spent: 2 })));
+  assert.deepEqual((await here.ask('player-1', { action: 'balance', account, spent: 2 })).body, { owner: one, account, bought: 15, spent: 2, passes: {} });
   await here.queue.finished();
   assert.ok(here.play.consumed.length > 0 && here.play.consumed.every(token => token === paid));
 });
 
 test('what was used is never given back, and never more than was bought', async () => {
   here.play.pay(paid, one, 'billetes_5');
-  await here.ask('player-1', { action: 'buy', purchase: paid, spent: 0 });
-  assert.equal((await here.ask('player-1', { action: 'balance', spent: 3 })).body.spent, 3);
-  assert.equal((await here.ask('player-1', { action: 'balance', spent: 1 })).body.spent, 3);
-  assert.equal((await here.ask('player-1', { action: 'balance', spent: 99 })).body.spent, 5);
+  const { account } = (await here.ask('player-1', { action: 'buy', purchase: paid, spent: 0 })).body;
+  const used = async spent => (await here.ask('player-1', { action: 'balance', account, spent })).body.spent;
+  assert.deepEqual([await used(3), await used(1), await used(99)], [3, 3, 5]);
+});
+
+test('what one player has used is never taken from another one who enters on the same phone', async () => {
+  here.play.pay(paid, one, 'billetes_40');
+  here.play.pay('token-of-the-other-one-1', two, 'billetes_15');
+  const first = (await here.ask('player-1', { action: 'buy', purchase: paid })).body;
+  assert.equal((await here.ask('player-1', { action: 'balance', account: first.account, spent: 30 })).body.spent, 30);
+  // The phone still has what the first one said when the second one enters, buys and opens the shop.
+  const second = (await here.ask('player-2', { action: 'buy', purchase: 'token-of-the-other-one-1', account: first.account, spent: 30 })).body;
+  assert.deepEqual([second.bought, second.spent], [15, 0]);
+  assert.notEqual(second.account, first.account);
+  assert.equal((await here.ask('player-2', { action: 'balance', account: first.account, spent: 30 })).body.spent, 0);
+  // An app that does not say whose they are does not take anything away either.
+  assert.equal((await here.ask('player-2', { action: 'balance', spent: 30 })).body.spent, 0);
+});
+
+test('an account made again after deleting it starts from nothing, whatever another phone remembers', async () => {
+  here.play.pay(paid, one, 'billetes_15');
+  const before = (await here.ask('player-1', { action: 'buy', purchase: paid })).body;
+  await here.ask('player-1', { action: 'forget' });
+  here.play.pay('token-after-coming-back-1', one, 'billetes_5');
+  await here.ask('player-1', { action: 'buy', purchase: 'token-after-coming-back-1' });
+  const { account, bought, spent } = (await here.ask('player-1', { action: 'balance', account: before.account, spent: 12 })).body;
+  assert.deepEqual([bought, spent], [5, 0]);
+  assert.notEqual(account, before.account);
+});
+
+test('whoever has played for years can still buy', async () => {
+  here.play.pay(paid, one, 'pase_1');
+  assert.deepEqual((await here.ask('player-1', { action: 'balance', points: 250_000 })).status, 200);
+  assert.deepEqual((await here.ask('player-1', { action: 'buy', purchase: paid, points: 250_000, spent: 1e9 })).body.passes, { pase_1: 100_000 });
 });
 
 test('the purchase of another account is not added to this one', async () => {
@@ -80,7 +111,7 @@ test('what does not make sense is refused before asking anybody', async () => {
   assert.deepEqual(await send('{'), [400, 'json']);
   assert.deepEqual(await send('[]'), [400, 'json']);
   assert.deepEqual(await send({ action: 'gift', tickets: 1000 }), [400, 'action']);
-  for (const spent of [-1, 1.5, '3', null, 1e9]) assert.deepEqual(await send({ action: 'balance', spent }), [400, 'spent']);
+  for (const spent of [-1, 1.5, '3', null]) assert.deepEqual(await send({ action: 'balance', spent }), [400, 'spent']);
   for (const purchase of [undefined, 7, '', 'short', '../../other/tokens/1234567890', 'a'.repeat(3000)]) assert.deepEqual(await send({ action: 'buy', purchase }), [400, 'purchase']);
   assert.deepEqual(await send({ action: 'balance', more: 'a'.repeat(9000) }), [413, 'size']);
   assert.deepEqual(await status(here.ask('player-1', undefined, { method: 'GET', body: undefined })), [405, 'method']);
@@ -99,6 +130,10 @@ test('if Google does not answer nothing is added, and it works later', async t =
   here.play.broken = true;
   assert.deepEqual(await status(here.ask('player-1', { action: 'buy', purchase: paid })), [503, 'unavailable']);
   assert.equal(here.store.accounts.size, 0);
+  const log = t.mock.method(console, 'error', () => {});
+  t.mock.method(here.play, 'purchase', async () => { throw new Error('request to https://google/tokens/' + paid + ' failed, reason: cut'); }, { times: 1 });
+  assert.deepEqual(await status(here.ask('player-1', { action: 'buy', purchase: paid })), [503, 'unavailable']);
+  assert.deepEqual(log.mock.calls.map(call => call.arguments.join(' ')), ['berneox Error  request to (address) failed, reason: cut']);
   here.play.broken = false;
   assert.equal((await here.ask('player-1', { action: 'buy', purchase: paid })).body.bought, 5);
 });
@@ -106,23 +141,33 @@ test('if Google does not answer nothing is added, and it works later', async t =
 test('an account that is deleted takes nothing with it to another one', async () => {
   here.play.pay(paid, one, 'billetes_5');
   await here.ask('player-1', { action: 'buy', purchase: paid });
-  assert.deepEqual((await here.ask('player-1', { action: 'forget' })).body, { owner: one, bought: 0, spent: 0, passes: {} });
+  assert.deepEqual((await here.ask('player-1', { action: 'forget' })).body, { owner: one, account: one, bought: 0, spent: 0, passes: {} });
   assert.equal(here.store.accounts.size, 0);
   await here.queue.finished();
-  assert.deepEqual([...here.store.purchases.values()], [{ owner: null }]);
+  assert.ok(!JSON.stringify([...here.store.purchases]).includes(one));
   assert.deepEqual(await status(here.ask('player-1', { action: 'buy', purchase: paid })), [409, 'other-account']);
 });
 
 test('the pass is bought once and keeps the most points that were seen', async () => {
   assert.deepEqual((await here.ask('player-1', { action: 'balance', points: 900 })).body.passes, {});
   here.play.pay(paid, one, 'pase_1');
-  assert.deepEqual((await here.ask('player-1', { action: 'buy', purchase: paid, points: 900 })).body, { owner: one, bought: 0, spent: 0, passes: { pase_1: 900 } });
+  assert.deepEqual((await here.ask('player-1', { action: 'buy', purchase: paid, points: 900 })).body.passes, { pase_1: 900 });
   assert.deepEqual((await here.ask('player-1', { action: 'balance', points: 1200 })).body.passes, { pase_1: 1200 });
   assert.deepEqual((await here.ask('player-1', { action: 'balance', points: 40 })).body.passes, { pase_1: 1200 });
   here.play.pay('token-of-some-tickets-01', one, 'billetes_5');
-  assert.deepEqual((await here.ask('player-1', { action: 'buy', purchase: 'token-of-some-tickets-01' })).body, { owner: one, bought: 5, spent: 0, passes: { pase_1: 1200 } });
+  assert.deepEqual((await here.ask('player-1', { action: 'buy', purchase: 'token-of-some-tickets-01' })).body.passes, { pase_1: 1200 });
   assert.deepEqual((await here.ask('player-2', { action: 'balance', points: 5000 })).body.passes, {});
-  for (const points of [-1, 2.5, '9', 1e9]) assert.deepEqual(await status(here.ask('player-1', { action: 'balance', points })), [400, 'points']);
+  for (const points of [-1, 2.5, '9']) assert.deepEqual(await status(here.ask('player-1', { action: 'balance', points })), [400, 'points']);
+});
+
+test('a pass bought on two phones at once is only paid once', async () => {
+  here.play.pay(paid, one, 'pase_1');
+  here.play.pay('token-of-the-same-pass-1', one, 'pase_1');
+  await here.ask('player-1', { action: 'buy', purchase: paid, points: 300 });
+  assert.deepEqual((await here.ask('player-1', { action: 'buy', purchase: 'token-of-the-same-pass-1' })).body.passes, { pase_1: 300 });
+  await here.queue.finished();
+  // Google gives back by itself the money of what is not finished.
+  assert.deepEqual(here.play.consumed, [paid]);
 });
 
 test('a pass that was given back is not given', async () => {
@@ -142,16 +187,20 @@ test('the player does not wait for the purchase to be finished, and it is tried 
   assert.deepEqual([here.queue.tries, here.play.consumed], [3, [paid]]);
 });
 
-test('without the queue the billetes are given all the same, and an account is not left half deleted', async t => {
+test('without the queue the billetes are given all the same, and the sweep finishes the payment', async t => {
   t.mock.method(console, 'error', () => {});
   here.play.pay(paid, one, 'billetes_5');
   here.queue.broken = true;
   assert.equal((await here.ask('player-1', { action: 'buy', purchase: paid })).body.bought, 5);
-  assert.deepEqual(await status(here.ask('player-1', { action: 'forget' })), [503, 'unavailable']);
-  assert.equal(here.store.accounts.size, 1);
-  here.queue.broken = false;
-  assert.equal((await here.ask('player-1', { action: 'buy', purchase: paid })).body.bought, 5);
-  await here.queue.finished();
+  assert.deepEqual(here.play.consumed, []);
+  here.play.broken = true;
+  assert.equal(await here.jobs.sweep(), 1);
+  here.play.broken = false;
+  assert.equal(await here.jobs.sweep(), 0);
+  assert.deepEqual(here.play.consumed, [paid]);
+  // The key of the payment is only kept while it is needed.
+  assert.ok(!JSON.stringify([...here.store.purchases]).includes(paid));
+  await here.jobs.sweep();
   assert.deepEqual(here.play.consumed, [paid]);
 });
 

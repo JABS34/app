@@ -78,7 +78,12 @@ async function attack() {
   };
   const now = Math.floor(Date.now() / 1000);
   const players = Array.from({ length: PLAYERS }, (_, i) => ({
-    owner: ownerOf('load-' + i), idToken: sign({ iss: 'https://accounts.google.com', aud: CLIENT, sub: 'load-' + i, iat: now, exp: now + 3600 }), spent: 0, points: 0, bought: 0, passes: false, paid: []
+    owner: ownerOf('load-' + i), idToken: sign({ iss: 'https://accounts.google.com', aud: CLIENT, sub: 'load-' + i, iat: now, exp: now + 3600 }),
+    // The phone: what it has heard of its account, and the billetes that it has used of those.
+    account: '', known: 0, used: 0, points: 0,
+    // What the server has to know at the end: every payment, and at least the used ones that it answered for.
+    bought: 0, passes: false, paid: [], unanswered: [], told: 0,
+    calls: 0, minute: 0
   }));
 
   let turn = 0, serial = 0;
@@ -92,7 +97,18 @@ async function attack() {
     ask.on('error', () => end(0)).on('timeout', () => ask.destroy());
     ask.end(text);
   });
-  const buy = (player, purchase) => call(player.idToken, { action: 'buy', purchase, spent: player.spent, points: player.points });
+  /** What the app does: it says what it has used of the account that it knows of, and learns from the answer. */
+  async function ask(player, action, purchase) {
+    const minute = Math.floor(Date.now() / 60_000), said = { account: player.account, spent: player.used };
+    player.calls = player.minute === minute ? player.calls + 1 : 1;
+    player.minute = minute;
+    const answer = await call(player.idToken, { action, purchase, ...said, points: player.points });
+    if (answer.status !== 200) return answer;
+    const got = JSON.parse(answer.answer);
+    if (got.bought >= player.known) Object.assign(player, { account: got.account, known: got.bought });
+    if (said.account === got.account) player.told = Math.max(player.told, said.spent);
+    return answer;
+  }
 
   /** What one call of the crowd is. @returns the calls that were made, and whether each was answered as it should. */
   async function act() {
@@ -106,26 +122,34 @@ async function attack() {
       player.bought += PRODUCTS[product].tickets ?? 0;
       player.paid.push(purchase);
       // An impatient phone, or a bad connection: the same payment two or three times at once.
-      const answers = await Promise.all(Array.from({ length: Math.random() < 0.3 ? 2 + Math.floor(Math.random() * 2) : 1 }, () => buy(player, purchase)));
+      const answers = await Promise.all(Array.from({ length: Math.random() < 0.3 ? 2 + Math.floor(Math.random() * 2) : 1 }, () => ask(player, 'buy', purchase)));
+      if (!answers.some(answer => answer.status === 200)) player.unanswered.push(purchase);
       return answers.map(answer => ({ ...answer, right: 200 }));
     }
     player.points += 5;
-    return [{ ...await call(player.idToken, { action: 'balance', spent: player.spent, points: player.points }), right: 200 }];
+    if (player.known > player.used) player.used++;
+    return [{ ...await ask(player, 'balance'), right: 200 }];
   }
 
-  console.log(`${onFirestore ? 'Con el emulador de Firestore' : 'Con las cuentas en memoria'}, ${instances.length} instancia(s), ${PLAYERS} cuentas. Simulado en este ordenador.`);
-  console.log('por segundo  atendidas  p50 ms  p95 ms  p99 ms   peor  fallos');
-  const wanted = process.argv.slice(2).map(Number).filter(Boolean);
-  let best = 0, broken = null;
-  for (const rate of wanted.length ? wanted : onFirestore ? [50, 200, 800, 1600, 3200] : [200, 800, 3200, 6400, 12_800]) {
+  /** They come when they come, whether or not those before have been answered: so does a real crowd. */
+  async function crowd(rate, seconds) {
     const acts = [], began = performance.now();
-    // They come when they come, whether or not those before have been answered: so does a real crowd.
-    for (let sent = 0; performance.now() - began < SECONDS * 1000;) {
+    for (let sent = 0; performance.now() - began < seconds * 1000;) {
       const due = Math.floor((performance.now() - began) / 1000 * rate);
       for (; sent < due; sent++) acts.push(act());
       await wait(4);
     }
-    const calls = (await Promise.all(acts)).flat(), took = (performance.now() - began) / 1000;
+    return (await Promise.all(acts)).flat();
+  }
+
+  console.log(`${onFirestore ? 'Con el emulador de Firestore' : 'Con las cuentas en memoria'}, ${instances.length} instancia(s), ${PLAYERS} cuentas. Simulado en este ordenador.`);
+  console.log('por segundo  atendidas  p50 ms  p95 ms  p99 ms   peor  fallos');
+  // The first calls to a server that has just started are slower. They count for the accounts, but not for the times.
+  await crowd(50, 3);
+  const wanted = process.argv.slice(2).map(Number).filter(Boolean);
+  let best = 0, broken = null;
+  for (const rate of wanted.length ? wanted : onFirestore ? [50, 200, 800, 1600, 3200] : [200, 800, 3200, 6400, 12_800]) {
+    const began = performance.now(), calls = await crowd(rate, SECONDS), took = (performance.now() - began) / 1000;
     const times = calls.map(each => each.ms).sort((a, b) => a - b), at = share => Math.round(times[Math.min(times.length - 1, Math.floor(times.length * share))]);
     const failed = calls.filter(each => each.status !== each.right), kinds = {};
     for (const each of failed) kinds[each.status] = (kinds[each.status] ?? 0) + 1;
@@ -136,17 +160,17 @@ async function attack() {
   }
   console.log(broken ? `Aguanta ${best} por segundo y se rompe a ${broken}.` : `Aguanta ${best} por segundo sin romperse.`);
 
-  // The limit of calls belongs to each minute, and what comes now is not part of the crowd.
-  await wait(Math.max(0, 60_000 - Date.now() % 60_000 + 200) * (best * SECONDS > PLAYERS * 4 ? 1 : 0));
+  // Each account has so many calls in a minute, and those of the crowd are not a reason to refuse the ones that count.
+  const minute = Math.floor(Date.now() / 60_000);
+  if (players.some(player => player.minute === minute && player.calls + player.unanswered.length + 2 > MOST_CALLS)) await wait(60_000 - Date.now() % 60_000 + 200);
   let wrong = 0, again = 0;
   const check = async player => {
-    let answer = await call(player.idToken, { action: 'balance', spent: player.spent, points: player.points });
-    const isRight = () => { const got = answer.status === 200 && JSON.parse(answer.answer); return got && got.bought === player.bought && ('pase_1' in got.passes) === player.passes; };
-    if (!isRight()) {
-      // What was not answered is sent again, as the app does the next time that it opens.
-      for (const purchase of player.paid) { again++; answer = await buy(player, purchase); }
-    }
-    if (!isRight()) { wrong++; if (wrong < 4) console.log('  mal:', answer.status, answer.answer, 'debía tener', player.bought, player.passes); }
+    // Only what nobody answered is sent again, as the app does when it opens. If anything else is missing, it was lost.
+    for (const purchase of player.unanswered) { again++; await ask(player, 'buy', purchase); }
+    // Another phone of the same account, which has used none, has to hear of all of them.
+    const answer = await call(player.idToken, { action: 'balance', account: player.account, spent: 0 }), got = answer.status === 200 ? JSON.parse(answer.answer) : null;
+    if (got && got.bought === player.bought && ('pase_1' in got.passes) === player.passes && got.spent >= player.told && got.spent <= player.used) return;
+    if (++wrong < 4) console.log('  mal:', answer.status, answer.answer, 'debía tener', player.bought, player.passes, 'y usados entre', player.told, 'y', player.used);
   };
   const buyers = players.filter(player => player.paid.length);
   for (let i = 0; i < buyers.length; i += 40) await Promise.all(buyers.slice(i, i + 40).map(check));
@@ -154,7 +178,7 @@ async function attack() {
   const ends = await Promise.all(instances.map(({ child }) => new Promise(done => { child.once('message', done); child.send('finish'); })));
   agent.destroy();
   const finished = new Set(ends.flatMap(end => end.finished)), left = buyers.flatMap(player => player.paid).filter(purchase => !finished.has(purchase)).length;
-  console.log(`${buyers.length} cuentas con ${buyers.reduce((sum, player) => sum + player.paid.length, 0)} pagos: ${wrong} mal contadas. ${again} pagos enviados otra vez. ${left} sin terminar en Google.`);
+  console.log(`${buyers.length} cuentas con ${buyers.reduce((sum, player) => sum + player.paid.length, 0)} pagos y ${buyers.reduce((sum, player) => sum + player.used, 0)} billetes usados: ${wrong} mal contadas. ${again} pagos que nadie contestó, enviados otra vez. ${left} sin terminar en Google.`);
   console.log(`Memoria de cada instancia: ${ends.map(end => end.memory + ' MB').join(', ')}.`);
   for (const [problem, times] of Object.entries(Object.assign({}, ...ends.map(end => end.problems)))) console.log(`  ${times} × ${problem}`);
   process.exitCode = wrong || left ? 1 : 0;

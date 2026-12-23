@@ -17,6 +17,7 @@ export class Refusal extends Error {
     super(code);
     this.status = status;
     this.code = code;
+    this.expected = true;
   }
 }
 
@@ -30,11 +31,11 @@ export const digest = text => createHash('sha256').update(text).digest('base64ur
 /**
  * @param identity (idToken) => the number of the account, or null when Google did not sign the token for BERNEOX
  * @param play     asks Google Play: purchase(token)
- * @param store    keeps the accounts: settle, credit and forget
+ * @param store    keeps the accounts: settle, credit, finished and forget
  * @param queue    leaves for later what nobody has to wait for: add(job, data)
  * @param allow    (owner) => whether this account can still call in this minute
  */
-export function createTickets({ identity, play, store, queue, allow, now = Date.now }) {
+export function createTickets({ identity, play, store, queue, allow }) {
   const running = new Map();
 
   return async ({ idToken, body }) => {
@@ -51,10 +52,8 @@ export function createTickets({ identity, play, store, queue, allow, now = Date.
         return describe(owner, await once(owner + key, () => buy(owner, token, key, claims)));
       }
       case 'forget':
-        // The account goes now. Its payments, however many, lose their owner in the queue.
-        await queue.add('erase', { owner, before: now() });
         await timed('forget', () => store.forget(owner));
-        return describe(owner, settled());
+        return describe(owner, settled(owner));
       default: throw new Refusal(400, 'action');
     }
   };
@@ -85,36 +84,47 @@ export function createTickets({ identity, play, store, queue, allow, now = Date.
     }
     if (!gives.tickets && !gives.passes.length) throw new Refusal(410, 'not-paid');
 
-    const account = await timed('credit', () => store.credit(owner, key, {
-      ...gives, claims, order: purchase.orderId ?? null, product: items[0].productId, test: Boolean(purchase.testPurchaseContext)
-    }));
     // Google keeps the money for good, and lets the same thing be bought again, once it hears that it was given.
-    // The player does not wait for that. If not even the queue answers, the phone sends the purchase again the
-    // next time, and nothing is added twice.
-    const left = items.filter(item => item.productOfferDetails?.consumptionState !== 'CONSUMPTION_STATE_CONSUMED');
-    await Promise.all(left.map(item => queue.add('finish', { product: item.productId, token })))
-      .catch(error => console.error('berneox', 'queue', error.code ?? error.name));
-    return account;
+    // What is left to tell is written together with the payment, so that it is never forgotten.
+    const left = { token, products: items.filter(item => item.productOfferDetails?.consumptionState !== 'CONSUMPTION_STATE_CONSUMED').map(item => item.productId) };
+    const isGiven = await timed('credit', () => store.credit(owner, key, {
+      ...gives, left, order: purchase.orderId ?? null, product: items[0].productId, test: Boolean(purchase.testPurchaseContext)
+    }));
+    // The player does not wait for that. If not even the queue answers, the sweep finds it later.
+    if (isGiven && left.products.length) await queue.add('finish', { key, ...left }).catch(error => console.error('berneox', 'queue', error.code ?? error.name));
+    return timed('settle', () => store.settle(owner, claims));
   }
 }
 
-/** What an account has, with what the phone says about it. */
-export const settled = (account, claims) => {
-  const bought = Math.min(MOST, account?.bought ?? 0);
-  const passes = { ...account?.passes };
-  // The points only change how things look, so the phone is believed. The most that was seen stays.
-  if (SEASON in passes) passes[SEASON] = Math.max(passes[SEASON], claims?.points ?? 0);
-  // The phone only knows how many it has used. An old answer never gives them back.
-  return { bought, spent: Math.min(bought, Math.max(account?.spent ?? 0, claims?.spent ?? 0)), passes };
+/**
+ * What an account has, with what the phone says about it.
+ *
+ * Each account has an id by chance, made with its first purchase. The phone keeps it and says it back with the
+ * billetes that it has used, so that those of one player are never taken from another who uses the same phone,
+ * nor from the account that somebody makes again after deleting the first one.
+ */
+export const settled = (owner, account, claims) => {
+  const said = account?.said?.[account.id] ?? {}, bought = Math.min(MOST, account?.bought ?? 0);
+  const used = account && claims?.account === account.id ? claims.spent : 0;
+  return {
+    account: account?.id ?? owner, bought,
+    // The phone only knows how many it has used. An old answer never gives them back.
+    spent: Math.min(bought, Math.max(said.spent ?? 0, used)),
+    // The points only change how things look, so the phone is believed. The most that was seen stays.
+    passes: Object.fromEntries((account?.passes ?? []).map(pass => [pass, Math.max(said[pass] ?? 0, pass === SEASON ? claims?.points ?? 0 : 0)]))
+  };
 };
 /** Whether writing down what the phone says would change nothing. */
-export const isSame = (a, b) =>
-  (a.spent ?? 0) === b.spent && Object.keys(b.passes).every(pass => a.passes?.[pass] === b.passes[pass]);
+export const isSame = (account, next) => {
+  const said = account.said?.[account.id] ?? {};
+  return (said.spent ?? 0) === next.spent && Object.entries(next.passes).every(([pass, points]) => (said[pass] ?? 0) === points);
+};
 
-const claimsOf = body => ({ spent: count(body.spent, 'spent'), points: count(body.points, 'points') });
+const claimsOf = body => ({ account: typeof body.account === 'string' ? body.account : '', spent: count(body.spent, 'spent'), points: count(body.points, 'points') });
+/** Too much is not a reason to refuse a payment that is already made: it counts as the most. */
 const count = (value, name) => {
   if (value === undefined) return 0;
-  if (!Number.isInteger(value) || value < 0 || value > MOST) throw new Refusal(400, name);
-  return value;
+  if (!Number.isInteger(value) || value < 0) throw new Refusal(400, name);
+  return Math.min(MOST, value);
 };
-const describe = (owner, { bought, spent, passes }) => ({ owner, bought, spent, passes });
+const describe = (owner, { account, bought, spent, passes }) => ({ owner, account, bought, spent, passes });

@@ -2,9 +2,11 @@ import { GoogleAuth, OAuth2Client } from 'google-auth-library';
 
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/';
 const PATIENCE = 8000;
+/** Everybody waits for the same certificates, so a cut must be noticed soon. The library tries again by itself. */
+export const CERTIFICATES = { transporterOptions: { timeout: 3000 } };
 
 /** Google signs who the player is. The token must have been made for BERNEOX and not for another app. */
-export function createIdentity(clientId, client = new OAuth2Client()) {
+export function createIdentity(clientId, client = new OAuth2Client(CERTIFICATES)) {
   let asking;
   // The library keeps them for the hours that Google says. Whoever comes meanwhile waits for the same answer.
   const certificates = () => asking ??= client.getFederatedSignonCertsAsync().finally(() => { asking = null; });

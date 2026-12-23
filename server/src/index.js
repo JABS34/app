@@ -3,7 +3,8 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getFunctions } from 'firebase-admin/functions';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { defineString } from 'firebase-functions/params';
-import { onRequest } from 'firebase-functions/v2/https';
+import { HttpsError, onRequest } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onTaskDispatched } from 'firebase-functions/v2/tasks';
 import { createIdentity, createPlay } from './google.js';
 import { createHandler } from './http.js';
@@ -35,8 +36,19 @@ export const tickets = onRequest({ concurrency: 80, maxInstances: 20, cors: fals
   return handler(request, response);
 });
 
-/** Tries for almost two days, more and more apart. Google waits for three before it returns the money. */
-const patient = { retryConfig: { maxAttempts: 15, minBackoffSeconds: 60, maxBackoffSeconds: 21_600, maxDoublings: 9 }, rateLimits: { maxConcurrentDispatches: 10, maxDispatchesPerSecond: 10 }, maxInstances: 3 };
-const job = name => onTaskDispatched(patient, request => timed(name, () => createJobs(parts())[name](request.data)));
-export const finish = job('finish');
-export const erase = job('erase');
+/** Tries for about an hour, more and more apart. */
+const patient = { retryConfig: { maxAttempts: 8, minBackoffSeconds: 30, maxBackoffSeconds: 3600, maxDoublings: 7 }, rateLimits: { maxConcurrentDispatches: 10, maxDispatchesPerSecond: 10 }, maxInstances: 3 };
+export const finish = onTaskDispatched(patient, async request => {
+  try {
+    await timed('finish', () => createJobs(parts()).finish(request.data));
+  } catch {
+    // It is written down already, without the purchase. Failing is what makes the queue try again.
+    throw new HttpsError('internal', 'finish');
+  }
+});
+
+/** What the queue could not do. Google waits for three days before it returns the money, so there are a dozen chances more. */
+export const sweep = onSchedule({ schedule: 'every 6 hours', maxInstances: 1, timeoutSeconds: 300 }, async () => {
+  const left = await timed('sweep', () => createJobs(parts()).sweep());
+  if (left) console.warn(JSON.stringify({ severity: 'WARNING', message: 'unfinished payments', left }));
+});

@@ -1,24 +1,39 @@
 # Servidor de BERNEOX
 
-Confirma los pagos de billetes. Es el único que puede sumar billetes comprados: pregunta a Google por cada pago, lo suma una vez y contesta cuántos tiene la cuenta. **No está desplegado en ningún sitio.** Cómo ponerlo en marcha: [docs/MONETIZACION.md](../docs/MONETIZACION.md).
+Confirma los pagos de billetes y del pase. Es el único que puede dar lo que se paga: pregunta a Google por cada pago, lo suma una vez y contesta qué tiene la cuenta. **No está desplegado en ningún sitio.** Cómo ponerlo en marcha: [docs/MONETIZACION.md](../docs/MONETIZACION.md).
 
 | Archivo | Qué hace |
 |---|---|
-| `src/tickets.js` | Las reglas: qué da cada paquete y cuándo se suma |
+| `src/tickets.js` | Las reglas: qué da cada producto y cuándo se suma |
 | `src/http.js` | La puerta: solo POST y JSON, con tamaño máximo |
 | `src/google.js` | Quién es el jugador y qué dice Google Play de un pago |
-| `src/store.js` | Las cuentas en Firestore, cada cambio en una transacción |
-| `src/index.js` | La función de Firebase que lo une todo |
+| `src/store.js` | Las cuentas en Firestore, sin bloquearlas |
+| `src/jobs.js` | Lo que se hace después, en una cola con reintentos |
+| `src/limit.js` | Cuántas veces puede llamar una cuenta en un minuto |
+| `src/traces.js` | Las peticiones lentas o fallidas, con OpenTelemetry |
+| `src/index.js` | Las tres funciones de Firebase: la puerta (`tickets`), la cola (`finish`) y el repaso cada 6 horas (`sweep`) |
+| `firestore.indexes.json` | Qué datos no necesitan índice |
 
 La app envía `POST` con el token de Google en `Authorization: Bearer …` y uno de estos cuerpos:
 
 | `action` | Además | Para qué |
 |---|---|---|
-| `balance` | `spent` | Saber cuántos billetes compró la cuenta |
-| `buy` | `purchase`, `spent` | Entregar un pago. Enviarlo dos veces no suma dos veces |
+| `balance` | `account`, `spent`, `points` | Saber qué tiene la cuenta, y contar lo que ha usado el teléfono |
+| `buy` | `purchase`, `account`, `spent`, `points` | Entregar un pago. Enviarlo dos veces no suma dos veces |
 | `forget` | | Borrar la cuenta |
 
-Contesta `{ "owner", "bought", "spent" }`. `owner` es un resumen cifrado del número de la cuenta: no se guarda ni el número, ni el nombre, ni el correo.
+Contesta `{ "owner", "account", "bought", "spent", "passes": { "pase_1": 1200 } }`.
+
+- `owner` es un resumen cifrado del número de la cuenta de Google. Con él se pide el pago a Google Play. No se guarda ni el número, ni el nombre, ni el correo.
+- `account` es un número al azar que se crea con la primera compra. El teléfono lo devuelve junto a los billetes que ha usado (`spent`). Si no coincide con la cuenta que pregunta, esos usados no se cuentan: así, en un teléfono compartido, lo que gasta una persona no se le quita a otra.
+- Los puntos son los del pase; se guarda el número más alto y solo si la cuenta lo compró.
+
+| En Firestore | Qué guarda |
+|---|---|
+| `accounts/{owner}` | `id`, `bought`, `passes` y, en `said`, lo que ha contado el teléfono |
+| `purchases/{resumen del pago}` | `account`, `tickets`, `order`, `product`, `test`, `at`. Mientras falte avisar a Google, también `unfinished` y `left` |
+
+Borrar una cuenta es borrar su documento. Los pagos se quedan, por si hay que responder por uno, pero ya no dicen de quién eran.
 
 ## Pruebas
 
@@ -31,4 +46,28 @@ Las de `firestore.test.js` se saltan si no está el emulador. Con Java 21 o post
 
 ```bash
 npx firebase-tools emulators:exec --only firestore --project demo-berneox "npm test"
+```
+
+## Prueba de carga
+
+Un público simulado que sube hasta que algo se rompe y, al final, cuenta los billetes de cada cuenta. Todo ocurre en este ordenador; **no llama nunca al servidor de verdad**. Dura menos de un minuto.
+
+```bash
+npm run load
+```
+
+Así prueba solo el programa, con las cuentas en memoria. Con la base de datos y varias instancias:
+
+```bash
+npx firebase-tools emulators:exec --only firestore --project demo-berneox "npm run load"
+```
+
+Los últimos resultados están en [docs/RENDIMIENTO.md](../docs/RENDIMIENTO.md#prueba-de-carga).
+
+## Ver las peticiones lentas
+
+En Google Cloud, en *Logging*, con este filtro. Cada línea dice qué paso tardó:
+
+```text
+resource.type="cloud_run_revision" jsonPayload.message="slow request"
 ```

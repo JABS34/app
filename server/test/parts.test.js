@@ -1,7 +1,10 @@
 // The small parts of the server, one by one.
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { test } from 'node:test';
-import { createIdentity, createPlay } from '../src/google.js';
+import { trace } from '@opentelemetry/api';
+import { OAuth2Client } from 'google-auth-library';
+import { CERTIFICATES, createIdentity, createPlay } from '../src/google.js';
 import { createQueue } from '../src/jobs.js';
 import { createLimit } from '../src/limit.js';
 import { Refusal } from '../src/tickets.js';
@@ -56,9 +59,25 @@ test('each job goes to its own queue, next to the server', async () => {
   const sent = [];
   let opened = 0;
   const queue = createQueue({ taskQueue: name => (opened++, { enqueue: async data => { sent.push([name, data]); } }) }, 'europe-west1');
-  await Promise.all([queue.add('finish', { product: 'a' }), queue.add('finish', { product: 'b' }), queue.add('erase', { owner: 'c' })]);
-  assert.deepEqual(sent, [['locations/europe-west1/functions/finish', { product: 'a' }], ['locations/europe-west1/functions/finish', { product: 'b' }], ['locations/europe-west1/functions/erase', { owner: 'c' }]]);
+  await Promise.all([queue.add('finish', { key: 'a' }), queue.add('finish', { key: 'b' }), queue.add('another', { key: 'c' })]);
+  assert.deepEqual(sent, [['locations/europe-west1/functions/finish', { key: 'a' }], ['locations/europe-west1/functions/finish', { key: 'b' }], ['locations/europe-west1/functions/another', { key: 'c' }]]);
   assert.equal(opened, 2);
+});
+
+test('nobody waits long for a queue that does not answer', async () => {
+  const queue = createQueue({ taskQueue: () => ({ enqueue: () => new Promise(() => {}) }) }, 'europe-west1', 20);
+  await assert.rejects(queue.add('finish', {}), { code: 'late' });
+});
+
+test('one cut with Google does not stop everybody from entering', async () => {
+  const deaf = createServer(() => {});
+  await new Promise(ready => deaf.listen(0, '127.0.0.1', ready));
+  const url = `http://127.0.0.1:${deaf.address().port}/`;
+  const client = new OAuth2Client({ ...CERTIFICATES, transporterOptions: { timeout: 40 }, endpoints: { oauth2FederatedSignonPemCertsUrl: url, oauth2FederatedSignonJwkCertsUrl: url } });
+  await assert.rejects(createIdentity('berneox', client)('a.b.c'));
+  assert.ok(CERTIFICATES.transporterOptions.timeout <= 5000);
+  deaf.closeAllConnections();
+  deaf.close();
 });
 
 test('only slow or failed requests are written, with their steps and without anything of the player', async () => {
@@ -76,5 +95,14 @@ test('only slow or failed requests are written, with their steps and without any
   assert.ok(lines[0].steps[1].ms >= 55 && lines[0].ms >= 55);
   await assert.rejects(timed('request', () => timed('google-play', async () => { throw new Error('the token abc123 failed'); })));
   assert.deepEqual([lines[1].severity, lines[1].error], ['ERROR', 'Error']);
+  // The errors of Google also have a status, and they are not an answer for the player.
+  await assert.rejects(timed('finish', async () => { throw Object.assign(new Error('forbidden'), { status: 403, code: 403 }); }));
+  assert.deepEqual([lines[2].name, lines[2].error], ['finish', '403']);
   assert.ok(!JSON.stringify(lines).includes('abc123'));
+  // What the data base calls a failure can be an answer here, and it carries names of accounts and payments.
+  await timed('request', () => trace.getTracer('of the data base').startActiveSpan('commit', async span => {
+    span.setStatus({ code: 2, message: 'ALREADY_EXISTS: /purchases/xyz789' });
+    span.end();
+  }));
+  assert.equal(lines.length, 3);
 });

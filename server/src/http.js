@@ -22,8 +22,8 @@ export const createHandler = tickets => async (request, response) => {
     reply(200, await timed('request', async () => tickets({ idToken, body: parse(await read(request)) })));
   } catch (error) {
     if (error instanceof Refusal) return reply(error.status, { error: error.code });
-    // The message may be about a service; tokens never get into the log.
-    console.error('berneox', error.name, error.code ?? '', String(error.message).slice(0, 200));
+    // The addresses of Google carry the purchase inside, and that does not get into the log.
+    console.error('berneox', error.name, error.code ?? '', String(error.message).replace(/https?:\/\/\S+/g, '(address)').slice(0, 200));
     reply(503, { error: 'unavailable' });
   }
 };

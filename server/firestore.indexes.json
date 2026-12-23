@@ -1,13 +1,16 @@
 {
   "indexes": [],
   "fieldOverrides": [
+    { "collectionGroup": "accounts", "fieldPath": "id", "indexes": [] },
     { "collectionGroup": "accounts", "fieldPath": "bought", "indexes": [] },
-    { "collectionGroup": "accounts", "fieldPath": "spent", "indexes": [] },
     { "collectionGroup": "accounts", "fieldPath": "passes", "indexes": [] },
+    { "collectionGroup": "accounts", "fieldPath": "said", "indexes": [] },
+    { "collectionGroup": "purchases", "fieldPath": "account", "indexes": [] },
     { "collectionGroup": "purchases", "fieldPath": "tickets", "indexes": [] },
     { "collectionGroup": "purchases", "fieldPath": "order", "indexes": [] },
     { "collectionGroup": "purchases", "fieldPath": "product", "indexes": [] },
     { "collectionGroup": "purchases", "fieldPath": "test", "indexes": [] },
-    { "collectionGroup": "purchases", "fieldPath": "at", "indexes": [] }
+    { "collectionGroup": "purchases", "fieldPath": "at", "indexes": [] },
+    { "collectionGroup": "purchases", "fieldPath": "left", "indexes": [] }
   ]
 }

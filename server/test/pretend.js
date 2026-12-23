@@ -31,28 +31,36 @@ export function pretendPlay() {
 /** The same as the store of Firestore, in memory. */
 export function pretendStore() {
   const accounts = new Map(), purchases = new Map();
+  let made = 0;
   return {
     accounts, purchases,
     async settle(owner, claims) {
-      const next = settled(accounts.get(owner), claims);
-      if (accounts.has(owner)) accounts.set(owner, next);
+      const mine = accounts.get(owner), next = settled(owner, mine, claims);
+      if (mine) mine.said = { [mine.id]: { spent: next.spent, ...next.passes } };
       return next;
     },
-    async credit(owner, key, gives) {
-      const before = purchases.get(key);
-      if (before && before.owner !== owner) throw new Refusal(409, 'other-account');
-      if (!before) {
-        const { bought = 0, spent = 0, passes = {} } = accounts.get(owner) ?? {};
-        purchases.set(key, { owner });
-        accounts.set(owner, { bought: bought + gives.tickets, spent, passes: { ...Object.fromEntries(gives.passes.map(pass => [pass, 0])), ...passes } });
+    async credit(owner, key, { tickets, passes, left }) {
+      const paid = purchases.get(key), mine = accounts.get(owner);
+      if (paid) {
+        if (paid.account !== mine?.id) throw new Refusal(409, 'other-account');
+        return true;
       }
-      return this.settle(owner, gives.claims);
+      if (!tickets && passes.every(pass => mine?.passes.includes(pass))) return false;
+      const now = mine ?? { id: 'account-' + ++made, bought: 0, passes: [] };
+      now.bought += tickets;
+      now.passes = [...new Set([...now.passes, ...passes])];
+      accounts.set(owner, now);
+      purchases.set(key, { account: now.id, left });
+      return true;
+    },
+    async finished(key) {
+      delete purchases.get(key).left;
+    },
+    async *unfinished() {
+      yield [...purchases].filter(([, { left }]) => left).map(([key, { left }]) => ({ key, ...left }));
     },
     async forget(owner) {
       accounts.delete(owner);
-    },
-    async erase(owner) {
-      for (const each of purchases.values()) if (each.owner === owner) each.owner = null;
     }
   };
 }
@@ -82,7 +90,7 @@ export function pretendQueue(jobs, { attempts = 5, wait = 5 } = {}) {
 export const pretendIdentity = async token => /^player-\d+$/.test(token) ? 'number-of-' + token : null;
 
 export async function pretendServer({ store = pretendStore(), play = pretendPlay(), identity = pretendIdentity, allow = createLimit(MOST_CALLS) } = {}) {
-  const queue = pretendQueue(createJobs({ play, store }));
+  const jobs = createJobs({ play, store }), queue = pretendQueue(jobs);
   const server = createServer(createHandler(createTickets({ identity, play, store, queue, allow })));
   await new Promise(ready => server.listen(0, '127.0.0.1', ready));
   const address = `http://127.0.0.1:${server.address().port}/`;
@@ -92,5 +100,5 @@ export async function pretendServer({ store = pretendStore(), play = pretendPlay
     });
     return { status: response.status, headers: response.headers, body: await response.json() };
   };
-  return { server, address, ask, store, play, queue, close: () => new Promise(done => server.close(done)) };
+  return { server, address, ask, store, play, jobs, queue, close: () => new Promise(done => server.close(done)) };
 }
