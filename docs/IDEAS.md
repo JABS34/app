@@ -1,6 +1,6 @@
 # Ideas para mejorar BERNEOX y ganar dinero con Google
 
-Actualizado: 2026-12-23. Son propuestas para que el propietario elija. **Hecho**: seguir la partida con un anuncio o un billete, sin conectar todavía ([MONETIZACION.md](MONETIZACION.md)), y las 52 canciones de Piano. Lo demás no está hecho. Las normas de Google salen de su ayuda oficial, leída a través de un buscador; conviene abrir cada enlace antes de aplicarlas, porque cambian.
+Actualizado: 2026-12-24. Son propuestas para que el propietario elija. **Hecho**: seguir la partida con un anuncio o un billete, sin conectar todavía ([MONETIZACION.md](MONETIZACION.md)), y las 52 canciones de Piano. Lo demás no está hecho. Las normas de Google salen de su ayuda oficial, leída a través de un buscador; conviene abrir cada enlace antes de aplicarlas, porque cambian.
 
 ## Dos cosas distintas que se llaman parecido
 
@@ -8,6 +8,19 @@ Actualizado: 2026-12-23. Son propuestas para que el propietario elija. **Hecho**
 - **Google Ads**: anuncios **de** BERNEOX en YouTube, Play y el buscador. Es donde **pagas** para traer jugadores.
 
 El orden importa: primero que la app enganche, luego AdMob, y al final Google Ads. Pagar por jugadores que se van el primer día es tirar el dinero.
+
+## Lo que dice el mercado
+
+Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las páginas. Casi todas las cifras son estimaciones de empresas que miden tiendas: sirven para decidir, no para prometer.
+
+| Qué pasa | Qué hacemos con eso |
+| --- | --- |
+| Block Blast! es de lo más descargado de 2026, y en medio año salieron [más de 2.000 juegos de bloques](https://appmagic.rocks/research/casual-report-H12026) | Un juego de bloques más no nos traerá gente por sí solo. Solo tendría sentido con el bosque dentro |
+| Archero y Survivor.io enganchan con [elegir una habilidad entre tres](https://naavik.co/deep-dives/survivorio-archeros-footsteps/) en mitad de la partida | **Hecho**: la linterna y los dones de Zombie Survival |
+| «99 Nights in the Forest», de Roblox, llegó a [14,2 millones de personas a la vez](https://www.pcgamer.com/games/survival-crafting/with-a-peak-player-count-of-14-2-million-99-nights-in-the-forest-has-an-audience-other-multiplayer-games-would-kill-for-to-find-these-behemoth-playerbases-you-need-to-be-on-a-platform-like-roblox/) | Bosque, noches y fabricar gustan mucho. Su monstruo también es un ciervo: el Acechador tiene que seguir siendo distinto |
+| En Sudamérica, de cada 100 personas vuelven [unas 20 al día siguiente](https://www.gameanalytics.com/reports/2026-mobile-pc-gaming-benchmarks) | Lo primero es el primer minuto. **Hecho**: en la primera noche sale un zombi a los 25 segundos |
+| Aquí [se juega acompañado](https://medium.com/googleplaydev/engaging-players-and-unlocking-spend-in-spanish-speaking-latin-america-1cfef4ac08b) (encuesta de Google en México, Colombia, Chile y Perú, hacia 2021) | **Hecho**: «¿Cuánto me conoces?», para dos en un teléfono |
+| Mil anuncios con premio dejan entre [1,8](https://blog.playio.co/mobile-game-ecpm-benchmarks-2026) y [3,2 dólares](https://adsondrama.com/guides/video-ad-cpm-benchmarks) en Android en la región | Los anuncios solos no bastan: hacen falta el pase y los billetes |
 
 ## Las cinco que haría primero
 

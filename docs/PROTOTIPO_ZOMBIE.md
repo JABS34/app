@@ -10,6 +10,7 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 | Mirar | Arrastrar por el lado derecho | Arrastrar con el botón derecho |
 | Atacar | Botón grande; se puede mantener | Espacio |
 | Esquivar | Botón de esquivar; gasta 25 de energía | C |
+| Soltar la furia | Botón de la llama, cuando se llena | F |
 | Recoger, talar, registrar, reparar, abrir | Botón amarillo, cuando aparece | E |
 | Correr | Mantener el botón de correr | Mayús |
 | Mochila | Botón de la mochila | I |
@@ -36,19 +37,56 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 2. La primera horda tiene 3 zombis. Hasta la sexta, cada una trae alguno nuevo.
 3. Cada cinco hordas llega el Coloso del bosque. Antes de golpear el suelo aparece un círculo rojo durante 1 s: hay que salir de él o esquivar. Los brutos dan un golpe parecido, más pequeño.
 4. Al derrotar al último zombi empiezan 3 minutos de preparación.
-5. Al perder toda la vida tras 45 segundos o más se puede [levantar con un anuncio o un billete](MONETIZACION.md), hasta tres veces: vuelve con el 60 % de la vida, los zombis cercanos retroceden y hay 3 segundos sin daño. Si no, la partida acaba. El resumen muestra tiempo, horda, zombis, recursos y puntos: 10 por zombi, 100 por horda superada y 1 por segundo.
+5. Al perder toda la vida tras 45 segundos o más se puede [levantar con un anuncio o un billete](MONETIZACION.md), hasta tres veces: vuelve con el 60 % de la vida, los zombis cercanos retroceden y hay 3 segundos sin daño. Si no, la partida acaba. El resumen muestra tiempo, horda, zombis, recursos, los dones aprendidos y los puntos: 10 por zombi, 100 por horda superada, 1 por segundo y los de la racha.
 
 ### Cada horda, más difícil
 
 | Por cada horda | Cuánto sube | Hasta |
 | --- | --- | --- |
 | Cantidad de zombis | Siempre hay más que en la anterior | Sin límite; 25 a la vez |
-| Vida | 4 % | Sin límite |
-| Daño | 3 % | El doble |
+| Vida | 4 %, y cada vez más deprisa: 30 % más en la horda 5, el doble en la 10 y cinco veces en la 20 | Sin límite |
+| Daño | 3 %, y cada vez más deprisa: 21 % más en la horda 5 y 72 % en la 10 | 3 veces |
 | Velocidad | 1,2 % | Un 20 % más |
 | Tiempo entre un zombi y otro | 0,02 s menos | 0,35 s |
 
 Ningún zombi corre más que el paso normal del superviviente, por avanzada que esté la partida; solo es más rápido el salto del corredor. Las cifras están en `RoundStrength`, en `Scripts/Core/HordeCycle.cs`, y las pruebas comprueban que cada horda supera a la anterior hasta la 200.
+
+## La linterna y los dones
+
+Cada zombi que cae suelta brasas que vuelan solas hasta la linterna. También hay una dentro de cada árbol, roca o coche que se agota, y tres en cada lugar que se pisa por primera vez. Al llenarse, el bosque se para y se elige **un don entre tres**. Quien ya jugó alguna partida empieza con uno.
+
+- Se llevan seis dones como mucho, cada uno con tres niveles. La primera vez siempre hay alguno que se ve en el bosque.
+- «Cambiar las tres» se puede usar una vez por partida. «No, gracias» cura 25 de vida.
+- No hay reloj para elegir y nada de esto se vende: ni las brasas, ni los dones, ni los cambios.
+
+| Don | Qué hace |
+| --- | --- |
+| Filo, Manos rápidas, Brazo largo | Más daño, golpes más seguidos y más alcance |
+| Botas ligeras, Respiro, Aguante | Correr más, cansarse menos y más vida |
+| Rayo | Cada pocos golpes cae un rayo que salta de un zombi a otro |
+| Estela de fuego | Rodar deja brasas que queman |
+| Luciérnagas | Giran alrededor y golpean |
+| Onda | Los golpes fuertes empujan a todos |
+| Escarcha | Los golpeados caminan más lento |
+| Corteza, Savia, Último aliento | Devolver daño, curarse al derrotar y resistir una vez en lugar de caer |
+| Amigo zorro | Un zorro pelea al lado |
+| Furia larga, Buen ojo, Semillas, Imán | Más furia, más cosas por el suelo, zombis que estallan en esporas y recoger de lejos |
+
+Algunas parejas despiertan un **don secreto**: Tormenta (Rayo 3 y Manos rápidas 2), Fuegos fatuos (Luciérnagas 3 y Estela de fuego 2), Avalancha (Onda 2 y Aguante 2) y Reacción en cadena (Semillas 2 y Filo 3). La carta avisa de con quién se junta.
+
+Lo que se pisa se recoge solo, hasta un hueco de la mochila por cosa. Las reglas están en `Scripts/Core/Boons.cs`.
+
+## Golpes nuevos
+
+| Movimiento | Cómo se hace | Qué pasa |
+| --- | --- | --- |
+| Embestida | Atacar mientras se corre | Salta hasta 2,8 m y golpea más fuerte; gasta 20 de energía |
+| Giro | Atacar justo al salir de rodar | Alcanza a todos los de alrededor |
+| Esquiva perfecta | Rodar justo antes de recibir un golpe | No cansa, el tiempo se frena medio segundo y el siguiente golpe vale el doble |
+| Furia | El botón de la llama, cuando se llena peleando | 6 s con más daño, más velocidad y golpes más seguidos |
+| Racha | Derrotar a varios seguidos | Suma puntos y sube de palabra, de «¡Bien!» a «¡Leyenda del bosque!» |
+
+El último zombi de cada horda cae a cámara lenta. Con «Movimiento reducido» el tiempo no se frena.
 
 ## Los zombis
 
@@ -94,6 +132,7 @@ El tercer golpe seguido hace un 60 % más de daño y empuja más lejos. Esquivar
 | Arco | Tensa, suelta y vuelve a cargar |
 | Sin arma | Tres puñetazos |
 | Trabajar | Talar con el hacha o el bate, picar con el martillo, cortar con el cuchillo, recoger plantas con las manos y tirar de lo que se resiste si no hay herramienta |
+| Embestida, giro y furia | Salto con el arma por delante o por encima de la cabeza, vuelta entera con el brazo extendido y el grito de la furia |
 | Lo demás | Recoger, comer, reparar, registrar, empujar, rodar, forcejear, recibir un golpe, cansarse, celebrar y caer |
 
 El daño y el material llegan cuando la herramienta toca, no al pulsar el botón. Las reglas están en `Scripts/Core/SurvivorMoves.cs` y las animaciones en `art/blender/moves.py`.

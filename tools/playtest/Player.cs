@@ -236,6 +236,17 @@ namespace Berneox.Playtest
             }
             Tap("Backpack");
             Button button = UnityEngine.Object.FindObjectsByType<Image>().First(i => i.name == "Recipe " + product).GetComponentInChildren<Button>();
+            if (ItemCatalog.IsWeapon(product) && Session.Backpack.GetAmount(product) > 0 && !Session.Backpack.HasUsableWeapon(product) && Shows("Reparar"))
+            {
+                Tap("Reparar");
+                shoot("mochila_reparar");
+                if (Session.Backpack.HasUsableWeapon(product))
+                {
+                    Count("reparaciones");
+                    Tap("Close");
+                    return true;
+                }
+            }
             bool ready = button.IsInteractable();
             int before = Session.Backpack.GetAmount(product);
             if (ready)
@@ -247,7 +258,7 @@ namespace Berneox.Playtest
             }
             shoot("mochila_" + product);
             Tap("Close");
-            if (ready && Session.Backpack.GetAmount(product) <= before) throw new InvalidOperationException("Fabricar " + product + " no dio nada");
+            if (ready && Session.Backpack.GetAmount(product) <= before) throw new InvalidOperationException("Fabricar " + product + " no dio nada; mochila: " + string.Join(", ", Enumerable.Range(0, SurvivalInventory.SlotCount).Select(i => Session.Backpack.GetSlot(i)).Select(k => k.IsEmpty ? "-" : k.Item + " " + k.Amount + (ItemCatalog.IsWeapon(k.Item) ? " (" + k.Durability + ")" : ""))));
             log((ready ? "fabricado " : "no se pudo fabricar ") + product);
             return ready;
         }

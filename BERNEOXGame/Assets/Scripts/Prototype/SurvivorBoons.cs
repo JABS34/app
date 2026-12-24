@@ -403,8 +403,8 @@ public sealed class SurvivorBoons : MonoBehaviour
             for (int i = 0; i < shining.Count && pulled.Count < PullLimit; i++)
             {
                 if (!(shining[i] is PrototypeResourcePickup find) || !find.IsLoose || find.IsPulled) continue;
-                // A weapon takes a whole place of the backpack: a second one is only taken on purpose.
-                if (ItemCatalog.IsWeapon(find.Item) && session.Backpack.HasUsableWeapon(find.Item)) continue;
+                // Nothing fills the backpack by itself: more than one place of anything is only taken on purpose.
+                if (session.Backpack.GetAmount(find.Item) + find.Amount > ItemCatalog.Get(find.Item).StackLimit) continue;
                 Vector3 offset = find.transform.position - transform.position;
                 offset.y = 0f;
                 // What does not fit stays where it is, without saying it again and again.

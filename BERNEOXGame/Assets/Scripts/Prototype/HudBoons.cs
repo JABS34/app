@@ -40,7 +40,9 @@ public sealed class HudBoons : IDisposable
         this.session = session;
         // Along the top edge, where it is seen without looking at it.
         RectTransform lantern = BerneoxUi.CreateRect(parent, "Embers").Row(4f, 9f, 24f, 24f).Apart();
-        BerneoxUi.CreatePanel(lantern, "Track", BerneoxPalette.Night.WithAlpha(0.72f), 4f).raycastTarget = false;
+        Image track = BerneoxUi.CreatePanel(lantern, "Track", BerneoxPalette.Night.WithAlpha(0.72f), 4f);
+        track.rectTransform.Fill();
+        track.raycastTarget = false;
         Image filled = BerneoxUi.CreatePanel(lantern, "Filled", BerneoxPalette.Flame, 4f);
         filled.raycastTarget = false;
         embers = filled.rectTransform.Fill();

@@ -13,9 +13,11 @@ public sealed class SurvivalSession : MonoBehaviour
     private const string RecordsKey = "berneox.zombie.records";
     private const string UnfinishedKey = "berneox.zombie.unfinished";
     private const float RepelRadius = 9f;
+    private const float FirstEncounter = 25f;
 
     private readonly List<KeyValuePair<float, ResourceNode>> respawns = new List<KeyValuePair<float, ResourceNode>>();
     private float nextRespawnCheck;
+    private bool isFirstNight;
     private bool registered;
 
     public static SurvivalSession Current { get; private set; }
@@ -66,7 +68,9 @@ public sealed class SurvivalSession : MonoBehaviour
         Skills = Player.gameObject.AddComponent<SurvivorSkills>();
         Player.gameObject.AddComponent<SurvivorBoons>();
         // Whoever has already played begins with a choice: every run is different from the first second.
-        if (LoadRecords().runsPlayed > 0) Boons.Grant();
+        // Whoever has not meets one zombie soon, to learn to fight before three of them come together.
+        isFirstNight = LoadRecords().runsPlayed == 0;
+        if (!isFirstNight) Boons.Grant();
         gameObject.AddComponent<SurvivalSounds>();
         FramePace.Begin(false, true);
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
@@ -107,6 +111,11 @@ public sealed class SurvivalSession : MonoBehaviour
         if (Player.IsAlive) ElapsedSeconds += Time.deltaTime;
         if (Time.time < nextRespawnCheck) return;
         nextRespawnCheck = Time.time + 1f;
+        if (isFirstNight && ElapsedSeconds >= FirstEncounter)
+        {
+            isFirstNight = false;
+            if (Player.IsAlive && !Horde.HordeActive) Horde.SendOneAhead();
+        }
         for (int i = respawns.Count - 1; i >= 0; i--)
         {
             ResourceNode node = respawns[i].Value;

@@ -10,9 +10,9 @@ namespace Berneox.Survival
     {
         private const float HealthStep = 0.04f, DamageStep = 0.03f, PaceStep = 0.012f, IntervalStep = 0.02f;
         // The boons of the survivor multiply each other, so the forest also has to grow faster and faster.
-        private const float HealthRush = 0.007f, DamageRush = 0.0045f;
+        private const float HealthRush = 0.009f, DamageRush = 0.0055f;
         // Blows that kill at once or zombies that cannot be outrun would not be a challenge.
-        private const float MostDamage = 2.6f, MostPace = 1.2f, ShortestInterval = 0.35f, FirstInterval = 0.7f;
+        private const float MostDamage = 3f, MostPace = 1.2f, ShortestInterval = 0.35f, FirstInterval = 0.7f;
 
         public readonly float Health;
         public readonly float Damage;

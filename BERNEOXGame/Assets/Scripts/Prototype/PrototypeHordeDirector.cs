@@ -101,6 +101,9 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
 
     public bool StartNow() => Cycle.SkipPreparation();
 
+    /// <summary>One that comes out of the ground before its horde. Like those who wait beside the houses, it does not belong to any.</summary>
+    public void SendOneAhead() => lurkers.Add(Spawn(ZombieKind.Walker, true));
+
     /// <summary>Called by a zombie once its fall has been shown and it can be reused.</summary>
     public void Recycle(PrototypeZombieEnemy zombie)
     {

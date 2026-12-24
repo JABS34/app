@@ -89,6 +89,14 @@ public sealed class HudBackpack : IDisposable
         feedback.text = string.Empty;
         root.SetActive(true);
         if (session.Backpack.GetSlot(selected).IsEmpty) selected = 0;
+        // A broken weapon is the most likely reason to be here: its repair is one touch away.
+        for (int i = 0; i < slots.Length; i++)
+        {
+            ItemStack stack = session.Backpack.GetSlot(i);
+            if (stack.IsEmpty || !ItemCatalog.IsWeapon(stack.Item) || stack.Durability > 0) continue;
+            selected = i;
+            break;
+        }
         Refresh();
     }
 
