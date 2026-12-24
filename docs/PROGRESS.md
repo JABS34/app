@@ -1,6 +1,6 @@
 # Progreso de BERNEOX
 
-Actualizado: 2026-12-23
+Actualizado: 2026-12-24
 
 ## Cómo leer este documento
 
@@ -18,7 +18,10 @@ Actualizado: 2026-12-23
 | Entrada con Google | Código completo; **falta conectarla**: pasos en [CUENTA.md](CUENTA.md). Nunca se ha probado con Google |
 | Rincones del inicio modelados de nuevo, transición propia al entrar en cada juego y otra al abrirse, iconos que se mueven al tocarlos y dibujos a color | Simulado |
 | Pantalla esqueleto mientras carga un juego: la silueta de sus botones, con un brillo que la recorre | Simulado |
-| 50 animaciones del superviviente: caminar, trotar y correr según lo que lleva, tres golpes propios por arma, talar, picar, recoger, comer, reparar | Simulado; la sesión `moves` ve jugar 43 de las 50 |
+| 55 animaciones del superviviente: caminar, trotar y correr según lo que lleva, tres golpes propios por arma, golpe cargado, giro, furia, talar, picar, recoger, comer, reparar | Simulado (sesión `moves`) |
+| Dones: tras cada horda se elige 1 de 3, con 4 niveles de rareza y parejas secretas. Cambian la forma de jugar: cadenas de rayo, fuego al correr, luciérnagas, imán. «No, gracias» siempre a la vista. Se ganan jugando: no se venden | Simulado (sesión `boons`) y con pruebas |
+| Golpe cargado al mantener el botón, embestida, esquiva perfecta que frena el tiempo, racha de bajas y furia | Simulado y con pruebas |
+| La primera noche de quien nunca ha jugado llega un zombi suelto a los 25 segundos, para aprender a pelear antes de la horda | Simulado |
 | Cada horda es más difícil que la anterior: más zombis, más vida, golpes más fuertes, más rápidos y más seguidos | Simulado y con pruebas hasta la horda 200 |
 | Botones con relieve, joystick con luz de dirección y mapa redondo dibujado a más resolución | Simulado |
 | Icono de la aplicación y color de arranque | Puestos en el proyecto; sin comprobar en un teléfono |
@@ -47,9 +50,9 @@ Actualizado: 2026-12-23
 | COINS | No implementadas |
 | 66 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords | Simulado y con pruebas; **nadie lo ha oído todavía** |
-| Memory, con cinco tableros, niveles con límite de tiempo opcional y récords | Simulado y con pruebas |
-| Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
-| ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen | Simulado y con pruebas; decisiones **sin revisar por una persona** |
+| Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
+| Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande. Cuatro comodines (50 y 50, Otra pregunta, Segunda oportunidad y Vale doble), dos libros para elegir el tema de la siguiente y un búho que dice qué repasar | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
+| ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen. «¿Cuánto me conoces?»: dos personas con un solo móvil, una elige en secreto y la otra adivina. Ni los nombres ni lo elegido se guardan | Simulado y con pruebas; decisiones **sin revisar por una persona** |
 
 ## Comprobaciones del 23 de diciembre
 

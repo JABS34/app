@@ -9,6 +9,7 @@
 - El reloj empieza con la primera carta y se detiene en la pausa, que esconde el tablero.
 - Si se acaba el tiempo con alguna pareja hecha, se puede [seguir](../MONETIZACION.md) con un anuncio o un billete, hasta tres veces. Se suma un 40 % del tiempo del nivel, 20 segundos como mínimo.
 - Dos, cuatro, seis y ocho parejas seguidas se celebran.
+- Las parejas seguidas dan **poderes** (más abajo).
 - Un intento cuenta como fallo solo si la carta elegida, o la pareja de la primera, ya se había visto. Descubrir cartas nuevas no penaliza.
 
 | Nivel | Tablero | Tiempo |
@@ -19,6 +20,20 @@
 | 17 en adelante | 5 × 6 | Un segundo menos en cada nivel, hasta 36 s en el 40 |
 
 Desde el nivel 10, **dos cartas tapadas cambian de sitio** a la vista de todos cada cuatro fallos; cada tres desde el 13 y cada dos desde el 16. La portada lo avisa.
+
+### Poderes
+
+Se ganan solo jugando, siempre con las mismas parejas seguidas. Se guarda uno de cada clase y pasan al nivel siguiente.
+
+| Poder | Se gana con | Qué hace |
+| --- | --- | --- |
+| Ojo | 2 parejas seguidas | Enseña todas las cartas un momento, con el reloj parado |
+| Rayo | 3 parejas seguidas | Trae la pareja de la carta destapada |
+| Reloj | 4 parejas seguidas | 10 segundos más. Solo en los niveles con límite. Si el tiempo se acaba y no se ha usado, se usa solo |
+
+Cada poder usado suma 10 segundos y un fallo **al récord**, para que un récord con ayuda no valga lo mismo que uno sin ella. El nivel cuenta igual.
+
+En algunos niveles hay **cartas comodín**: unen cualquier carta con su pareja.
 
 El límite se puede quitar en la portada. Sin él, el tablero de 5 × 6 se queda desde el nivel 5: ninguno es más fácil que el anterior. Los niveles y los récords de cada opción van aparte.
 

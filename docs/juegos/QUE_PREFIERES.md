@@ -8,9 +8,19 @@
 - Una ronda tiene 10 decisiones al azar, de todos los temas o de uno. Se puede saltar cualquiera, pero la ronda solo cuenta para el pase, el reto y las medallas si se eligen al menos 5.
 - Al final se muestra un resumen de lo elegido.
 
+### ¿Cuánto me conoces?
+
+Para dos personas con un solo móvil.
+
+- Una elige en secreto, las puertas se cierran y pasa el móvil. La otra adivina qué eligió. Después cambian los papeles: 10 decisiones, 5 para cada una.
+- «Mano en el fuego» es para cuando se está muy seguro. Se puede hacer una vez por persona y solo cambia lo que se cuenta al final.
+- Hay 3 decisiones de repuesto para cambiar las que no gusten.
+- Al final se ve cuánto se conocen, lo que acertó cada una y una decisión de la que hablar.
+- **Ni los nombres ni lo elegido se guardan ni salen del móvil.**
+
 ## Controles y contenido
 
-- Dos tarjetas grandes, una encima de otra, y un botón para saltar. Al elegir, la elegida crece y la otra se apaga; con movimiento reducido no cambian de tamaño.
+- Dos tarjetas grandes, una encima de otra, y un botón para saltar. Se tocan o se tira de ellas con el dedo. Al elegir, la elegida crece y la otra se apaga; con movimiento reducido no cambian de tamaño.
 - El lugar de cada opción se sortea, para que ninguna tenga ventaja.
 - Temas: superpoderes, viajes, comida, imposibles y vida diaria, con 30 decisiones cada uno.
 - Quedan fuera la violencia, la sexualidad, las sustancias, la religión, la política y las comparaciones entre personas.
