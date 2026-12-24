@@ -23,8 +23,9 @@ namespace Berneox.Memory
     public static class MemoryLevels
     {
         public const int FirstTimedLevel = 6;
-        /// <summary>Different drawings needed for the largest board.</summary>
-        public const int Drawings = 15;
+        /// <summary>The drawing of the jokers. Below it are those of the fifteen pairs that the largest board needs.</summary>
+        public const int Joker = 15;
+        public const int Drawings = Joker + 1;
 
         private const double SecondsPerPair = 7.0;
         // It falls quickly to a minute and from there little by little, so that there is always a harder level.
@@ -39,6 +40,10 @@ namespace Berneox.Memory
         public const int FirstMovingLevel = 10;
         private const int SlowestMoves = 4, FastestMoves = 2, LevelsPerMove = 3;
         private const double LongestLook = 1.0, ShortestLook = 0.55, LookStep = 0.05;
+
+        /// <summary>From here on, one level of each four has two jokers.</summary>
+        public const int FirstJokerLevel = 8;
+        private const int LevelsPerJoker = 4;
 
         public static readonly MemorySize[] Sizes =
         {
@@ -58,6 +63,12 @@ namespace Berneox.Memory
         /// <summary>After how many failed pairs two cards change places, or 0 when they never do.</summary>
         public static int MovesEvery(int level) =>
             level < FirstMovingLevel ? 0 : Math.Max(FastestMoves, SlowestMoves - (level - FirstMovingLevel) / LevelsPerMove);
+
+        /// <summary>
+        /// A joker joins any card with its partner. They take the place of one pair, in levels that are always the
+        /// same ones, so that whoever plays knows when they come.
+        /// </summary>
+        public static bool HasJokers(int level) => level >= FirstJokerLevel && level % LevelsPerJoker == 0;
 
         /// <summary>Seconds allowed, or null when the level has no limit.</summary>
         public static double? LimitOf(int level, bool timed)

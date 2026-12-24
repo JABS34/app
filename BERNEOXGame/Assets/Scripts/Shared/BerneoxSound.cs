@@ -69,6 +69,10 @@ public sealed class BerneoxSound : MonoBehaviour
     public static void Play(Sfx effect, float volume = 1f, float pitchSpread = 0.05f) =>
         Instance.Emit(effect, volume, pitchSpread, null);
 
+    /// <summary>The same effect some half tones higher, for what climbs step by step.</summary>
+    public static void PlayTuned(Sfx effect, float volume, int halfTones) =>
+        Instance.Emit(effect, volume, 0f, null, Mathf.Pow(2f, halfTones / 12f));
+
     /// <summary>An effect with a place in the world: it fades with distance and tells its side.</summary>
     public static void PlayAt(Sfx effect, Vector3 position, float volume = 1f, float pitchSpread = 0.08f) =>
         Instance.Emit(effect, volume, pitchSpread, position);
@@ -98,7 +102,7 @@ public sealed class BerneoxSound : MonoBehaviour
         ambience.Tick(step);
     }
 
-    private void Emit(Sfx effect, float volume, float pitchSpread, Vector3? position)
+    private void Emit(Sfx effect, float volume, float pitchSpread, Vector3? position, float pitch = 1f)
     {
         if (!BerneoxPreferences.Effects) return;
         float now = Time.unscaledTime;
@@ -110,7 +114,7 @@ public sealed class BerneoxSound : MonoBehaviour
         AudioSource voice = position.HasValue ? WorldVoice(position.Value) : voices[nextVoice = (nextVoice + 1) % voices.Length];
         voice.clip = options[Random.Range(0, options.Length)];
         voice.volume = volume;
-        voice.pitch = 1f + Random.Range(-pitchSpread, pitchSpread);
+        voice.pitch = pitch + Random.Range(-pitchSpread, pitchSpread);
         voice.Play();
     }
 

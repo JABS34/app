@@ -396,6 +396,8 @@ namespace Berneox.Playtest
                     : Enumerable.Range(0, cards).First(i => i != first && game.DrawingOf(i) == game.DrawingOf(first));
                 foreach (int card in new[] { first, second })
                     foreach (var c in Controls()) if (c.Name == "Card " + (card + 1)) { TapAt(c.Name, c.At); break; }
+                // The powers at any moment: with a card turned, with two and with none.
+                if (random.Next(5) == 0) TapNamed("Poder " + new[] { "Ojo", "Rayo", "Reloj" }[random.Next(3)]);
                 if (random.Next(20) == 0) { Reshape(); return; }
                 if (random.Next(24) == 0) { Suspend(); return; }
                 if (careless) Wait(0.9f);
@@ -547,11 +549,27 @@ namespace Berneox.Playtest
                 object card = cards.GetValue(i);
                 if (!(RectTransform)card.GetType().GetProperty("Place").GetValue(card)) return;
                 RectTransform place = (RectTransform)card.GetType().GetProperty("Place").GetValue(card);
-                if ((float)Field(card, "turn") < 1f) continue;
+                if ((float)Field(card, "turn") < 1f || (bool)card.GetType().GetProperty("IsTravelling").GetValue(card)) continue;
                 if ((MemoryCard)Field(card, "shown") != game[i]) Broken("una carta de Memory enseña " + Field(card, "shown") + " y es " + game[i]);
                 float side = place.sizeDelta.x, pitch = side + gap;
                 Vector2 corner = new Vector2(place.anchoredPosition.x - side * place.pivot.x, place.anchoredPosition.y + side * (1f - place.pivot.y));
                 if (Math.Abs(corner.x - i % game.Size.Columns * pitch) > 2f || Math.Abs(corner.y + i / game.Size.Columns * pitch) > 2f) Broken("una carta de Memory está fuera de su sitio");
+            }
+            CheckPowers(screen, game);
+        }
+
+        /// <summary>What shines at the thumb is what the player has, and it is already written.</summary>
+        private void CheckPowers(MemoryScreen screen, MemoryGame game)
+        {
+            int[] kept = MemoryScreen.LoadRecords().pouch.held;
+            Array slots = (Array)Field(Field(screen, "powers"), "slots");
+            for (int i = 0; i < kept.Length; i++)
+            {
+                MemoryPower power = (MemoryPower)i;
+                if (kept[i] != (game.Has(power) ? 1 : 0)) Broken("el poder " + power + " guardado no es el que hay");
+                object slot = slots.GetValue(i);
+                if (slot == null) { if (MemoryPowers.IsFor(power, game.Limit.HasValue)) Broken("falta el botón de " + power); continue; }
+                if (!(bool)Field(slot, "IsComing") && (bool)Field(slot, "IsHeld") != game.Has(power)) Broken("el botón de " + power + " no dice si lo hay");
             }
         }
 

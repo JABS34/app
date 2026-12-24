@@ -18,7 +18,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `moves` | Las animaciones del superviviente con cada arma y en cada trabajo |
 | `bones` | La pantalla esqueleto de cada juego junto a la de verdad |
 | `piano` | Una canción tocada hasta sus tres estrellas, un fallo, otra a ritmo tranquilo que pierde sus vidas, con pausas y récords |
-| `memory` | Los seis primeros niveles de Memory, con pausa y tiempo agotado, y uno sin límite |
+| `memory` | Los diez primeros niveles de Memory: los tres poderes ganados y usados con el dedo, pausa, tiempo agotado, comodines, cartas que se cruzan y uno sin límite ni movimiento |
 | `billetes` | Los regalos, la tienda, seguir con un anuncio de prueba y con un billete en Piano, Memory y Zombie Survival, y la versión para jugadores sin nada conectado |
 | `pase` | El pase entero: puntos de una partida, premios, compra confirmada por el servidor, estilos puestos en cada juego y las cartas de Memory que se mueven |
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |

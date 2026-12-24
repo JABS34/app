@@ -435,17 +435,23 @@ namespace Berneox.Playtest
             Shoot("run_11_perfil");
         }
 
-        /// <summary>The first six levels of Memory with a pause and a lost level, and then a game without limit.</summary>
+        /// <summary>
+        /// The first ten levels of Memory with every power won and used, a pause, a lost level, the jokers and the cards
+        /// that move, and then a game without limit.
+        /// </summary>
         private static void Memory()
         {
             Arrive();
             player.Tap("Memory"); player.Tap("Jugar"); player.Wait(3f);
             Expect(World.SceneName == "Memory", "Jugar abre Memory");
             Shoot("memory_1_inicio");
-            player.Tap("Empezar"); player.Wait(2f);
+            player.Tap("Empezar"); player.Wait(0.05f); Shoot("memory_2_reparto"); player.Wait(2f);
             MemoryGame game = Rules<MemoryScreen, MemoryGame>();
             Expect(game.Elapsed == 0.0, "el reloj espera a la primera carta");
             Shoot("memory_2_nivel_1");
+            Expect(Player.Shows("Poder Ojo") && Player.Shows("Poder Rayo") && !Player.Shows("Poder Reloj"), "sin límite de tiempo no hay Reloj");
+            player.Tap("Poder Rayo"); player.Wait(0.3f);
+            Expect(Player.Reads("Rayo: se gana con 3 parejas seguidas.") && game.PowersUsed == 0 && !game.HasStarted, "un poder que falta dice cómo se gana");
 
             int other = Enumerable.Range(1, game.Size.Cards - 1).First(i => game.DrawingOf(i) != game.DrawingOf(0));
             player.Tap("Card 1"); player.Wait(0.3f); player.Tap("Card " + (other + 1)); player.Wait(0.25f);
@@ -458,21 +464,56 @@ namespace Berneox.Playtest
             Shoot("memory_4_pausa");
             player.Tap("Continuar"); player.Wait(1.2f);
             Expect(game[0] == MemoryCard.Down && game[other] == MemoryCard.Down && CardsInSight() == game.Size.Cards, "las cartas distintas se tapan");
+            FindPair(game); FindPair(game); player.Wait(0.15f); Shoot("memory_5_ojo_ganado");
+            player.Wait(0.8f); Shoot("memory_5_ojo_en_su_sitio");
+            Expect(game.Has(MemoryPower.Eye) && Player.Reads("Ojo: todas las cartas se dejan ver un momento."), "dos parejas seguidas dan el Ojo, que se explica la primera vez");
             SolveMemory(game);
-            player.Wait(0.5f);
+            player.Wait(0.35f);
             Expect(CardWidths().All(w => w == 1f), "la última carta termina de girar");
             Shoot("memory_5_ultima");
-            player.Wait(1f);
+            player.Wait(0.62f); Shoot("memory_5_recogida");
+            player.Wait(1.6f);
             Expect(Player.Shows("Siguiente nivel"), "aparecen los resultados");
             Shoot("memory_6_resultados");
 
-            for (int level = 2; level <= 5; level++)
+            // Second level: the powers won in the first one.
+            player.Tap("Siguiente nivel"); player.Wait(1f);
+            game = Rules<MemoryScreen, MemoryGame>();
+            Expect(game.Has(MemoryPower.Eye) && game.Has(MemoryPower.Bolt), "los poderes pasan al nivel siguiente");
+            Shoot("memory_7_con_poderes");
+            player.Tap("Poder Ojo"); player.Wait(0.05f); Shoot("memory_7_ojo_se_abre"); player.Wait(0.4f);
+            Expect(game.Phase == MemoryPhase.Peeking && Faces() == game.Size.Cards, "el Ojo enseña todas las cartas");
+            Shoot("memory_7_ojo");
+            player.Tap("Pause"); player.Wait(4f);
+            Expect(game.Phase == MemoryPhase.Peeking && CardsInSight() == 0, "la pausa también cierra el Ojo");
+            player.Tap("Continuar");
+            Expect(game.Phase == MemoryPhase.Peeking, "y al volver sigue abierto lo que le quedaba");
+            player.Wait(1.6f);
+            Expect(game.Phase == MemoryPhase.Playing && Faces() == 0 && game.PowersUsed == 1, "después todas se tapan");
+            player.Tap("Card 1"); player.Wait(0.3f); player.Tap("Poder Rayo"); Shoot("memory_7_rayo");
+            Expect(game[0] == MemoryCard.Solved && game.PairsFound == 1 && game.Streak == 0, "el Rayo trae la pareja de la carta destapada");
+            player.Wait(0.6f); player.Tap("Poder Rayo"); player.Wait(0.4f); Shoot("memory_7_sin_poderes");
+            Expect(game.PowersUsed == 2, "un poder gastado no se usa dos veces");
+            SolveMemory(game);
+            player.Wait(3f); Shoot("memory_7_resultados_con_poderes");
+            Expect(MemoryScreen.LoadRecords().timed.sizes[1].bestMilliseconds == game.Result.milliseconds + 20000 && MemoryScreen.LoadRecords().timed.sizes[1].fewestMistakes == 2, "cada poder suma 10 s y un fallo al récord");
+
+            for (int level = 3; level <= 5; level++)
             {
                 player.Tap("Siguiente nivel"); player.Wait(0.3f);
                 game = Rules<MemoryScreen, MemoryGame>();
                 Expect(game.Level == level && !game.Limit.HasValue, "nivel " + level + ", tablero de " + game.Size);
+                if (level == 3)
+                {
+                    // Asked for in the middle of a comparison: it waits for the two cards.
+                    other = Enumerable.Range(1, game.Size.Cards - 1).First(i => game.DrawingOf(i) != game.DrawingOf(0));
+                    player.Tap("Card 1"); player.Tap("Card " + (other + 1)); player.Tap("Poder Rayo");
+                    Expect(game.Phase == MemoryPhase.Comparing && game.PowersUsed == 0 && game[0] == MemoryCard.Up, "un poder no toca las cartas que se comparan");
+                    player.Wait(1f);
+                    Expect(game.PowersUsed == 1 && game.PairsFound == 1, "y se usa en cuanto se tapan");
+                }
                 SolveMemory(game, level == 5);
-                player.Wait(1.5f);
+                player.Wait(1.7f);
             }
             player.Tap("Siguiente nivel"); player.Wait(0.3f);
             game = Rules<MemoryScreen, MemoryGame>();
@@ -481,32 +522,91 @@ namespace Berneox.Playtest
             Shoot("memory_8_pocos_segundos");
             player.Wait(9f);
             Expect(game.Phase == MemoryPhase.TimeUp && Player.Shows("Repetir nivel"), "sin tiempo se pierde el nivel");
-            Shoot("memory_9_sin_tiempo");
+            player.Wait(1f); Shoot("memory_9_sin_tiempo");
             Expect(MemoryScreen.LoadRecords().timed.highestLevel == 5, "un nivel perdido no cuenta");
-            player.Tap("Repetir nivel"); player.Wait(0.3f);
-            SolveMemory(Rules<MemoryScreen, MemoryGame>());
-            player.Wait(1.5f);
+            player.Tap("Repetir nivel"); player.Wait(0.6f);
+            game = Rules<MemoryScreen, MemoryGame>();
+            Expect(!game.Has(MemoryPower.Clock) && Player.Shows("Poder Reloj"), "con límite aparece el Reloj");
+            for (int i = 0; i < 4; i++) FindPair(game);
+            player.Wait(1f); Shoot("memory_10_reloj_ganado");
+            Expect(game.Has(MemoryPower.Clock), "cuatro parejas seguidas dan el Reloj");
+            player.Tap("Poder Reloj"); player.Wait(0.2f); Shoot("memory_10_reloj_vuela"); player.Wait(0.35f); Shoot("memory_10_reloj_llega");
+            Expect(game.Limit == 52.0 && Player.Reads(HudFormat.Clock((float)Math.Ceiling(game.Limit.Value - game.Elapsed))), "el Reloj da 10 segundos más");
+            SolveMemory(game);
+            player.Wait(2.5f);
             Expect(MemoryScreen.LoadRecords().timed.highestLevel == 6, "el nivel 6 queda guardado");
             Shoot("memory_10_resultado_con_limite");
 
+            player.Tap("Siguiente nivel"); player.Wait(0.6f);
+            game = Rules<MemoryScreen, MemoryGame>();
+            for (int i = 0; i < 4; i++) FindPair(game);
+            player.Wait((float)(game.Limit.Value - game.Elapsed) + 0.3f); Shoot("memory_11_reloj_salta_solo");
+            Expect(game.Limit == 66.0 && game.Phase == MemoryPhase.Playing && !game.Has(MemoryPower.Clock), "nadie pierde con el Reloj en la mano");
+            SolveMemory(game); player.Wait(2.5f); Shoot("memory_11_viene_un_comodin");
+            player.Tap("Siguiente nivel"); player.Wait(0.8f);
+            game = Rules<MemoryScreen, MemoryGame>();
+            int joker = Enumerable.Range(0, game.Size.Cards).First(game.IsJoker), any = Enumerable.Range(0, game.Size.Cards).First(i => !game.IsJoker(i));
+            player.Tap("Card " + (joker + 1)); player.Wait(0.3f); Shoot("memory_11_comodin");
+            player.Tap("Card " + (any + 1)); Shoot("memory_11_comodin_une");
+            Expect(Enumerable.Range(0, game.Size.Cards).Count(i => game[i] == MemoryCard.Solved) == 3 && game[any] == MemoryCard.Solved, "el comodín une una carta con su pareja");
+            player.Wait(0.8f);
+            for (int i = 0; i < game.Size.Cards; i++) if (!game.IsJoker(i) && game[i] == MemoryCard.Down) { FindPair(game, i); }
+            Expect(game.Phase == MemoryPhase.Won, "el otro comodín no se queda solo");
+            player.Wait(2.5f);
+
+            player.Tap("Siguiente nivel"); player.Wait(0.6f); SolveMemory(Rules<MemoryScreen, MemoryGame>()); player.Wait(2.5f);
+            player.Tap("Siguiente nivel"); player.Wait(0.8f);
+            game = Rules<MemoryScreen, MemoryGame>();
+            int moved = 0;
+            game.CardsMoved += (a, b) => moved++;
+            for (int i = 0; i < 4; i++)
+            {
+                int first = Enumerable.Range(0, game.Size.Cards).First(c => game[c] == MemoryCard.Down);
+                player.Tap("Card " + (first + 1));
+                player.Tap("Card " + (Enumerable.Range(0, game.Size.Cards).First(c => game[c] == MemoryCard.Down && game.DrawingOf(c) != game.DrawingOf(first)) + 1));
+                while (game.Phase == MemoryPhase.Comparing) World.Tick(1f / 60f);
+            }
+            player.Wait(0.2f); Shoot("memory_12_cartas_se_cruzan");
+            Expect(moved == 1, "al cuarto fallo dos cartas cambian de sitio");
+            player.Wait(1f);
+            SolveMemory(game); player.Wait(2.5f);
+            Expect(MemoryScreen.LoadRecords().timed.highestLevel == 10, "se llega al nivel 10");
+
             Fingers.PressBack(); player.Wait(0.2f);
-            player.Tap("Nivel anterior"); player.Tap("Nivel anterior"); Shoot("memory_11_niveles");
+            player.Tap("Nivel anterior"); player.Tap("Nivel anterior"); player.Tap("Nivel anterior"); Shoot("memory_13_niveles");
             player.Tap("Sin límite");
             Expect(Player.Reads("Nivel 1"), "sin límite se empieza por el primer nivel");
             BerneoxPreferences.ReducedMotion = true;
             player.Tap("Empezar"); player.Wait(0.3f);
+            game = Rules<MemoryScreen, MemoryGame>();
             player.Tap("Card 1");
-            Expect(Rules<MemoryScreen, MemoryGame>()[0] == MemoryCard.Up && CardWidths().All(w => w == 1f), "con movimiento reducido la carta no gira");
+            Expect(game[0] == MemoryCard.Up && CardWidths().All(w => w == 1f), "con movimiento reducido la carta no gira");
+            player.Tap("Poder Ojo");
+            Expect(game.Phase == MemoryPhase.Peeking && Faces() == game.Size.Cards && !UiMotion.IsMoving, "y el Ojo las enseña todas a la vez");
+            Shoot("memory_14_ojo_sin_movimiento");
+            player.Wait(1.5f); player.Tap("Poder Rayo");
+            Expect(game.PairsFound == 1, "el Rayo tampoco espera a ninguna animación");
             player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Cancelar");
-            player.Tap("Continuar"); SolveMemory(Rules<MemoryScreen, MemoryGame>()); player.Wait(1.5f);
+            player.Tap("Continuar"); SolveMemory(game); player.Wait(1.5f); Shoot("memory_15_resultado_sin_movimiento");
             player.Tap("Volver al catálogo"); player.Wait(1.6f);
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Memory elegido");
             CollectGifts(false);
-            Shoot("memory_12_catalogo");
-            player.Tap("Perfil"); Shoot("memory_13_perfil");
+            Shoot("memory_16_catalogo");
+            player.Tap("Perfil"); Shoot("memory_17_perfil");
             DeleteRecords();
-            Expect(MemoryScreen.LoadRecords().timed.highestLevel == 0, "borrar los récords incluye Memory");
+            Expect(MemoryScreen.LoadRecords().timed.highestLevel == 0 && MemoryScreen.LoadRecords().pouch.held.Sum() == 0, "borrar los récords incluye Memory y sus poderes");
         }
+
+        /// <summary>One pair, with the finger on each of its cards.</summary>
+        private static void FindPair(MemoryGame game, int from = 0)
+        {
+            int first = Enumerable.Range(from, game.Size.Cards - from).First(i => game[i] == MemoryCard.Down);
+            player.Tap("Card " + (first + 1));
+            player.Tap("Card " + (Enumerable.Range(0, game.Size.Cards).First(i => i != first && game.DrawingOf(i) == game.DrawingOf(first)) + 1));
+        }
+        /// <summary>How many cards show something else than their back.</summary>
+        private static int Faces() => CardBodies().Count(b => b.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i => i.name.StartsWith("Icon ") && i.sprite is object && i.sprite.name != "pic_back"));
+
         private static void SolveMemory(MemoryGame game, bool shoot = false)
         {
             for (int i = 0; i < game.Size.Cards; i++)
