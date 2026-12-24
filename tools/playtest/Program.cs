@@ -831,18 +831,18 @@ namespace Berneox.Playtest
             player.Wait(0.2f);
         }
 
-        /// <summary>Rounds of ¿Qué prefieres? with every kind of answer, a whole subject, and the longest texts.</summary>
+        /// <summary>Rounds of ¿Qué prefieres? with every kind of answer, doors that are pulled, a whole subject, two games for two, and the longest texts.</summary>
         private static void Choices()
         {
             Arrive();
             player.Tap("Memory"); player.Swipe("Memory", -500f); player.Tap("Trivia"); player.Tap("¿Qué prefieres?"); player.Tap("Jugar"); player.Wait(3f);
             Expect(World.SceneName == "Choices", "Jugar abre ¿Qué prefieres?");
-            Shoot("choices_1_inicio");
+            player.Wait(0.6f); Shoot("choices_1_inicio");
             player.Tap("Empezar"); player.Wait(0.5f);
             ChoicesGame game = Rules<ChoicesScreen, ChoicesGame>();
             string[] first = game.Turns.Select(t => t.Dilemma.id).ToArray();
             Shoot("choices_2_decision");
-            player.Tap("Upper"); player.Wait(0.4f);
+            player.Tap("Upper"); player.Wait(0.05f); Shoot("choices_3_crece"); player.Wait(0.3f);
             Expect(game.Turns[0].Chosen == game.Turns[0].Upper && Player.Reads(game.Turns[0].Chosen), "la elegida queda marcada");
             Shoot("choices_3_elegida");
             Expect(!Player.Shows("Lower"), "no se puede cambiar la elección");
@@ -850,12 +850,15 @@ namespace Berneox.Playtest
             Expect(game.Index == 0, "la pausa no pasa a la siguiente");
             player.Tap("Continuar"); player.Wait(1f);
             Expect(game.Index == 1, "después llega otra decisión");
-            player.Tap("Lower"); player.Wait(0.4f); Shoot("choices_4_abajo"); player.Wait(0.7f);
+            player.Tap("Lower"); player.Wait(0.4f); Shoot("choices_4_abajo");
+            for (int i = 0; i < 40 && game.Index == 1; i++) player.Wait(1f / 30f);
+            player.Wait(0.24f); Shoot("choices_4_se_abre"); player.Wait(0.5f);
             player.Tap("Saltar"); player.Wait(0.8f);
             Expect(game.Index == 3 && game.Turns[2].Choice == Choice.Skipped, "se puede saltar");
+            Pull(game);
             FinishRound(game);
             Expect(game.Chosen == 9 && Player.Reads("Tus elecciones") && Player.Reads("Elegiste 9 y saltaste 1."), "aparece el resumen");
-            Shoot("choices_5_resumen");
+            player.Wait(0.9f); Shoot("choices_5_resumen");
             Expect(ChoicesScreen.LoadRecords().rounds == 1, "la ronda queda contada");
             player.Tap("Otra ronda"); player.Wait(0.3f);
             game = Rules<ChoicesScreen, ChoicesGame>();
@@ -874,6 +877,8 @@ namespace Berneox.Playtest
                 FinishRound(game);
             }
             Expect(ChoicesScreen.LoadRecords().completed[2] == 1, "el tema se completa una vez");
+            Fingers.PressBack(); player.Wait(0.3f); player.Tap("Todos");
+            ForTwo();
 
             // Options with the greatest length that review.py admits.
             const string words = "Encontrar extraordinarios laberintos subterráneos";
@@ -885,24 +890,189 @@ namespace Berneox.Playtest
             object real = bank.GetValue(null);
             bank.SetValue(null, longest);
             BerneoxPreferences.LargeText = true;
-            Fingers.PressBack(); player.Wait(0.2f);
-            player.Tap("Todos"); player.Tap("Empezar"); player.Wait(0.5f);
+            LongestForTwo();
+            player.Tap("A solas"); player.Tap("Empezar"); player.Wait(0.5f);
             Shoot("choices_7_letra_grande");
             game = Rules<ChoicesScreen, ChoicesGame>();
             player.Tap("Lower"); player.Wait(0.4f); Shoot("choices_8_letra_grande_elegida"); player.Wait(0.7f);
             player.Tap("Saltar"); player.Wait(0.8f);
             FinishRound(game);
-            Shoot("choices_9_letra_grande_resumen");
+            player.Wait(0.9f); Shoot("choices_9_letra_grande_resumen");
             bank.SetValue(null, real);
             player.Tap("Otra ronda"); player.Wait(0.3f);
             player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(1.6f);
-            Expect(ChoicesScreen.LoadRecords().rounds == 7, "la ronda abandonada no cuenta");
+            Expect(ChoicesScreen.LoadRecords().rounds == 10, "la ronda abandonada no cuenta");
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con el juego elegido");
             CollectGifts(false);
             Shoot("choices_10_catalogo");
             player.Tap("Perfil"); Shoot("choices_11_perfil");
             DeleteRecords();
             Expect(ChoicesScreen.LoadRecords().rounds == 0, "borrar los récords incluye ¿Qué prefieres?");
+        }
+        /// <summary>The doors go with the finger: a small pull does nothing, and a long one chooses, to either side or over the other door.</summary>
+        private static void Pull(ChoicesGame game)
+        {
+            int at = game.Index;
+            player.Swipe("Upper", 90f); player.Wait(0.4f);
+            Expect(game.Index == at && game.Current.Choice == Choice.None && Player.Shows("Upper"), "tirar un poco de una puerta y soltarla no elige nada");
+            player.Slide("Upper", -120f); player.Wait(0.4f);
+            Expect(game.Current.Choice == Choice.None, "empujarla un poco tampoco");
+            float before = Height("Upper");
+            Vector2 finger = Middle("Upper");
+            Fingers.Press(2, finger);
+            for (int i = 1; i <= 10; i++) { Fingers.Move(2, finger + new Vector2(-32f * i, 0f)); player.Wait(1f / 30f); }
+            Expect(Height("Upper") > before + 200f && game.Current.Choice == Choice.None, "la puerta crece bajo el dedo antes de soltarla");
+            Shoot("choices_4_tira");
+            Fingers.Lift(2); player.Wait(0.1f);
+            Expect(game.Turns[at].Choice == Choice.Upper, "tirar de una puerta hacia un lado la elige");
+            player.Wait(1.2f);
+            player.Swipe("Lower", 340f); Expect(game.Turns[at + 1].Choice == Choice.Lower, "también hacia el otro lado"); player.Wait(1.2f);
+            player.Slide("Upper", 420f); Expect(game.Turns[at + 2].Choice == Choice.Lower, "empujar el borde hacia arriba agranda y elige la de abajo"); player.Wait(1.2f);
+            player.Slide("Upper", -420f); Expect(game.Turns[at + 3].Choice == Choice.Upper, "y hacia abajo, la de arriba"); player.Wait(1.2f);
+            Expect(game.Index == at + 4, "cada tirón elige una sola vez");
+        }
+        private static Rect On(string name) => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Graphic>().Last(g => g.name == name && g.raycastTarget).rectTransform.OnScreen;
+        private static float Height(string name) => On(name).height;
+        private static Vector2 Middle(string name) => On(name).center;
+
+        private static PairGame Two() => (PairGame)typeof(ChoicesScreen).GetField("pair", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+            .GetValue(UnityEngine.Object.FindAnyObjectByType<ChoicesScreen>());
+        private static System.Collections.Generic.IEnumerable<Color> StepColours() => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Image>().Where(i => i.name == "Step").Select(i => i.color);
+        private static bool Says(string part) => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => t.text != null && t.text.Contains(part));
+
+        /// <summary>«¿Cuánto me conoces?» with fingers from the names to the talk at the end, and once more to improve it.</summary>
+        private static void ForTwo()
+        {
+            player.Tap("Para dos"); player.Wait(0.5f); Shoot("choices_a_dos_inicio");
+            Expect(Player.Reads("Gato") && Player.Reads("Pez"), "sin nombres, cada uno es su dibujo");
+            player.Tap("Player 1"); player.Wait(0.4f); Shoot("choices_b_nombre_vacio");
+            foreach (char letter in "INEO") player.Tap(letter.ToString());
+            Expect(Player.Reads("Ineo"), "el nombre se escribe letra a letra");
+            player.Tap("Borrar"); player.Tap("Tilde"); player.Tap("S"); player.Wait(0.2f);
+            Expect(Player.Reads("Inés"), "se puede corregir");
+            player.Tap("Cerrar"); player.Wait(0.3f);
+            Expect(Player.Reads("Gato"), "cerrar sin «Listo» no cambia el nombre");
+            player.Tap("Player 1"); foreach (char letter in "INE") player.Tap(letter.ToString()); player.Tap("Tilde"); player.Tap("S"); player.Wait(0.2f); Shoot("choices_b_nombre");
+            player.Tap("Listo"); player.Wait(0.3f);
+            Expect(Player.Reads("Inés"), "el nombre queda puesto");
+            player.Tap("Player 2"); player.Wait(0.2f);
+            Fingers.PressBack(); player.Wait(0.3f);
+            Expect(World.SceneName == "Choices" && Player.Reads("Pez") && !Player.Shows("Listo"), "atrás cierra el teclado y no el juego");
+            Shoot("choices_c_dos_listos");
+
+            int rounds = ChoicesScreen.LoadRecords().rounds;
+            player.Tap("Empezar"); player.Wait(0.7f);
+            PairGame game = Two();
+            string[] played = ChoicesScreen.LoadRecords().last.ToArray();
+            Expect(game.NameOf(0) == "Inés" && game.Stage == PairStage.Answer, "empieza eligiendo la primera persona");
+            Shoot("choices_d_secreto");
+            string swapped = game.Dilemma.id;
+            player.Tap("Otra decisión"); player.Wait(0.7f);
+            Expect(game.Dilemma.id != swapped && game.SparesLeft == 2 && Says("quedan 2"), "una decisión se puede cambiar por otra");
+
+            string upper = game.Upper, lower = game.Lower;
+            player.Tap("Upper"); Shoot("choices_e_se_cierra");
+            Expect(game.Stage == PairStage.Pass, "la elección queda guardada");
+            for (int i = 0; i < 30 && !Player.Shows("Tomar el móvil"); i++) player.Wait(1f / 30f);
+            player.Tap("Tomar el móvil");
+            Expect(game.Stage == PairStage.Pass, "un dedo con prisa no abre la puerta que se acaba de cerrar");
+            player.Wait(0.8f); Shoot("choices_f_pasa_el_movil");
+            Expect(!Says(upper) && !Says(lower) && !Player.Shows("Upper"), "mientras el móvil cambia de manos no se ve ninguna opción");
+            Expect(UnityEngine.EventSystems.Ui.Hit(new Vector2(Screen.width * 0.5f, Screen.height * 0.12f)).name.EndsWith("Leaf"), "la puerta cerrada recibe los toques de lo que tapa");
+            player.Tap("Pause"); player.Wait(0.5f); player.Tap("Continuar"); player.Wait(0.2f);
+            player.Tap("Tomar el móvil"); player.Wait(0.15f); Shoot("choices_g_se_abre"); player.Wait(0.6f);
+            Expect(game.Stage == PairStage.Guess && Says(upper) && Says(lower), "la otra persona ve las dos opciones");
+            Expect(game.Results.Count == 0 && UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Image>().Count(i => i.name == "Icon check" && i.rectTransform.localScale.x > 0f) == 0, "y nada marcado");
+            Shoot("choices_h_adivina");
+            player.Tap("Mano en el fuego"); player.Wait(0.4f); Shoot("choices_i_mano_en_el_fuego");
+            Expect(game.IsVowed, "la mano está en el fuego");
+            player.Tap(game.Upper == upper ? "Upper" : "Lower"); player.Wait(1.1f);
+            Expect(game.Last.IsHit && !Player.Shows("Seguir") && !Player.Reads(game.Last.Word), "el resultado se hace esperar");
+            Shoot("choices_j_dos_tapadas");
+            Expect(StepColours().Distinct().Count() == 2, "tampoco lo cuenta la barra de arriba");
+            player.Tap("Pause"); player.Wait(2f);
+            Expect(!Player.Reads(game.Last.Word), "la pausa no las destapa");
+            player.Tap("Continuar"); player.Wait(1.7f);
+            Expect(Player.Reads(game.Last.Word) && Player.Reads(game.Last.Line), "se destapan las dos a la vez: " + game.Last.Word + " " + game.Last.Line);
+            Shoot("choices_k_acierto");
+
+            // A miss, by pulling instead of touching, and the rest as it comes.
+            player.Tap("Seguir"); player.Wait(0.7f);
+            Expect(game.Answering == 1 && game.Stage == PairStage.Answer && Player.Reads("Pez, ¿qué prefieres?"), "ahora elige quien adivinaba, sin pasar el móvil otra vez");
+            upper = game.Upper;
+            player.Swipe("Lower", -340f); player.Wait(1f);
+            Expect(game.Stage == PairStage.Pass, "en secreto también se puede tirar de la puerta");
+            player.Tap("Tomar el móvil"); player.Wait(0.8f);
+            player.Tap(game.Upper == upper ? "Upper" : "Lower"); player.Wait(3f);
+            Expect(!game.Last.IsHit, "un fallo"); Shoot("choices_l_fallo");
+            player.Tap("Seguir"); player.Wait(0.6f);
+            PlayForTwo(game, new[] { true, true, true, false, true, true, false, true }, "choices_m_racha");
+            Expect(game.Percent == 70 && Player.Reads("70 %") && Player.Reads("Inés y Pez se conocen un"), "el porcentaje es lo acertado: " + game.Percent + " %");
+            Expect(game.HitsOf(0) + game.HitsOf(1) == 7 && Player.Reads("Acertó " + game.HitsOf(0) + " de 5") && Player.Reads("Acertó " + game.HitsOf(1) + " de 5"), "cada persona ve lo que acertó");
+            Expect(Says("«" + game.Surprise.Guess + "»") && Player.Reads(game.Invitation), "y la decisión de la que hablar: " + game.Invitation);
+            Shoot("choices_n_resultado");
+            Expect(ChoicesScreen.LoadRecords().rounds == rounds + 1, "cuenta como una ronda");
+            string kept = string.Join("\n", PlayerPrefs.GetString("berneox.choices.records", ""));
+            Expect(!kept.Contains("Inés") && !kept.Contains("Ines") && !kept.Contains(game.Surprise.Answer), "ni el nombre ni lo elegido se guardan");
+
+            played = ChoicesScreen.LoadRecords().last.ToArray();
+            player.Tap("La revancha"); player.Wait(0.6f);
+            game = Two();
+            Expect(game.NameOf(0) == "Inés" && !played.Contains(game.Dilemma.id), "la revancha conserva los nombres y no repite nada");
+            PlayForTwo(game, new[] { true, true, true, true, true, true, true, true, true, true });
+            Expect(game.Percent == 100 && !played.Intersect(game.Results.Select(r => r.Dilemma.id)).Any() && Says("La vez anterior, un 70 %."), "se compara con la vez anterior");
+            Shoot("choices_o_cien");
+            Fingers.PressBack(); player.Wait(0.5f);
+            Expect(Player.Reads("Inés") && Player.Shows("Empezar"), "los nombres siguen puestos mientras no se sale");
+
+            // With reduced motion, everything is in its place at once.
+            BerneoxPreferences.ReducedMotion = true;
+            player.Tap("Empezar"); player.Wait(0.2f);
+            game = Two();
+            upper = game.Upper;
+            player.Tap("Upper"); Expect(Player.Shows("Tomar el móvil") && !Says(upper), "con movimiento reducido la puerta tapa la elección al momento");
+            player.Wait(0.5f); player.Tap("Tomar el móvil"); Shoot("choices_p_quieto_adivina");
+            player.Tap("Lower"); player.Wait(0.5f); Shoot("choices_p_quieto_resultado");
+            Expect(Player.Reads(game.Last.Word) && Player.Shows("Seguir"), "y el resultado no se hace esperar");
+            BerneoxPreferences.ReducedMotion = false;
+            player.Tap("Pause"); player.Tap("Empezar de nuevo"); player.Tap("Aceptar"); player.Wait(0.5f);
+            Expect(Two().Results.Count == 0 && Two().Stage == PairStage.Answer, "se puede empezar de nuevo a la mitad");
+            Fingers.PressBack(); player.Wait(0.2f); player.Tap("Continuar"); player.Wait(0.2f);
+        }
+
+        /// <summary>Plays what is left of a game for two. Each value says whether the guess is right.</summary>
+        private static void PlayForTwo(PairGame game, bool[] hits, string picture = null)
+        {
+            foreach (bool hit in hits)
+            {
+                string wanted = game.Index % 3 == 0 ? game.Lower : game.Upper;
+                player.Tap(game.Index % 3 == 0 ? "Lower" : "Upper"); player.Wait(0.8f);
+                player.Tap("Tomar el móvil"); player.Wait(game.Index % 2 == 0 ? 0.5f : 1.7f);
+                player.Tap(game.Upper == wanted == hit ? "Upper" : "Lower"); player.Wait(2.5f);
+                if (game.Last.IsHit != hit) throw new InvalidOperationException("La decisión " + (game.Index + 1) + " no sale como se esperaba");
+                if (picture != null && game.Last.Streak == 3) Shoot(picture);
+                player.Tap("Seguir"); player.Wait(0.6f);
+            }
+            player.Wait(1.6f);
+        }
+
+        /// <summary>The longest options and names, with large text.</summary>
+        private static void LongestForTwo()
+        {
+            player.Tap("Pause"); player.Tap("Empezar de nuevo"); player.Tap("Aceptar"); player.Wait(0.5f);
+            foreach (var each in new[] { (0, "Maximilian"), (1, "Maximilian") })
+                ((string[])typeof(ChoicesScreen).GetField("names", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(UnityEngine.Object.FindAnyObjectByType<ChoicesScreen>()))[each.Item1] = each.Item2;
+            player.Tap("Pause"); player.Tap("Empezar de nuevo"); player.Tap("Aceptar"); player.Wait(0.6f);
+            PairGame game = Two();
+            Expect(game.NameOf(1) == "Maximilian 2", "dos personas con el mismo nombre se distinguen");
+            Shoot("choices_q_largo_secreto");
+            player.Tap("Upper"); player.Wait(0.8f); Shoot("choices_q_largo_pasa");
+            player.Tap("Tomar el móvil"); player.Wait(0.7f); Shoot("choices_q_largo_adivina");
+            player.Tap("Mano en el fuego"); player.Tap("Lower"); player.Wait(3f); Shoot("choices_q_largo_resultado");
+            player.Tap("Seguir"); player.Wait(0.6f);
+            PlayForTwo(game, new[] { false, false, true, false, false, false, false, false, false });
+            Shoot("choices_q_largo_final");
+            Fingers.PressBack(); player.Wait(1f); Shoot("choices_q_largo_inicio");
         }
         private static void FinishRound(ChoicesGame game)
         {

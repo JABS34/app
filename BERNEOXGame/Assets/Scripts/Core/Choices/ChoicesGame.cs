@@ -20,6 +20,8 @@ namespace Berneox.Choices
         public string Upper { get; }
         public string Lower { get; }
         public Choice Choice { get; internal set; }
+        /// <summary>How long it took to choose, without the pauses.</summary>
+        public double Seconds { get; internal set; }
         /// <summary>The chosen option, or null when it was skipped.</summary>
         public string Chosen => Choice == Choice.Upper ? Upper : Choice == Choice.Lower ? Lower : null;
         /// <summary>The option left behind, or null when it was skipped.</summary>
@@ -50,10 +52,12 @@ namespace Berneox.Choices
         public bool IsPlayed => Chosen >= Needed;
 
         /// <summary>Settles the current dilemma once. Returns false when it was already settled.</summary>
-        public bool Choose(Choice choice)
+        /// <param name="seconds">How long it took, without the pauses.</param>
+        public bool Choose(Choice choice, double seconds = 0.0)
         {
             if (IsFinished || choice == Choice.None || Current.Choice != Choice.None) return false;
             Current.Choice = choice;
+            Current.Seconds = seconds > 0.0 ? seconds : 0.0;
             return true;
         }
 
