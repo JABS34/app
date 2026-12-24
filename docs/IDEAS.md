@@ -26,7 +26,7 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 
 1. **«Te faltaron 2 zombis para la horda 6»**: Piano ya dice cuántas teclas faltaron para la siguiente estrella. Llevarlo a todos los juegos, con repetir en un toque.
 2. **El misterio del Acechador**: páginas de un diario escondidas en el bosque, una por noche superada, que cuentan quién es.
-3. **Compartir el reto de hoy**: ya existe y es el mismo para todos. Falta una imagen bonita con el resultado para mandarla a los amigos: es publicidad gratis.
+3. **Compartir las misiones de hoy**: ya existen y son las mismas para todos. Falta una imagen bonita con el resultado para mandarla a los amigos: es publicidad gratis.
 4. ~~**Un solo anuncio con premio por partida**~~: hecho. Falta conectarlo con tu cuenta de AdMob.
 5. **Medir** con Firebase Analytics antes de gastar un euro en publicidad.
 
@@ -35,8 +35,10 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 | Idea | Dónde | Por qué funciona | Trabajo |
 | --- | --- | --- | --- |
 | Lo cerca que te quedaste y repetir en un toque | Todos; Piano ya lo dice | El «casi» es lo que más invita a otra partida | Poco |
-| Que el reto de hoy sean tres, de juegos distintos («toca 100 teclas», «sobrevive a dos hordas») | Inicio | Lleva a probar juegos que no se habrían abierto | Medio |
-| Racha de días jugados con **un día libre por semana** | Inicio | Crea costumbre sin castigar a quien falla un día | Poco |
+| ~~Tres misiones al día, de juegos distintos~~: hecho | Inicio | Lleva a probar juegos que no se habrían abierto | — |
+| ~~Racha de días~~: hecho de otra forma, como un camino que no se pierde aunque se falte un mes | Inicio | Crea costumbre sin castigar a nadie | — |
+| Dormir junto a la hoguera: guardar al amanecer y seguir otro día | Zombie Survival | Una partida larga cabe en ratos cortos | Medio |
+| Retar a un amigo con un código o una imagen: la misma canción, el mismo tablero o las mismas preguntas | Todos | Es publicidad gratis y aquí se juega acompañado | Medio |
 | Diario del Acechador, 20 páginas | Zombie Survival | Una historia a medias hace volver | Medio |
 | Noche especial cada fin de semana: niebla total, solo corredores, luna roja | Zombie Survival | Cambia el juego sin hacer otro mapa | Medio |
 | Una canción nueva cada semana, además de las que ya se abren con estrellas | Piano | Siempre hay algo por conseguir | Poco: las canciones son datos. Solo obras de dominio público |
