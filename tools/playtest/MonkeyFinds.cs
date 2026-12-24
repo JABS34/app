@@ -53,7 +53,7 @@ namespace Berneox.Playtest
         {
             player.Tap("Empezar"); player.Wait(0.5f);
             TriviaGame game = Rules<TriviaGame>();
-            while (game.Phase != TriviaPhase.Finished) { player.Tap("Answer " + (game.RightAnswer + 1)); player.Tap(game.Index + 1 == game.Count ? "Ver resultados" : "Siguiente"); }
+            while (game.Phase != TriviaPhase.Finished) { if (game.Phase == TriviaPhase.Choosing) player.Tap("Libro 1"); player.Wait(0.2f); player.Tap("Answer " + (game.RightAnswer + 1)); player.Tap(game.Index + 1 == game.Count ? "Ver resultados" : "Siguiente"); }
             player.Wait(1.5f);
         }
         private void Delete()
@@ -459,6 +459,8 @@ namespace Berneox.Playtest
             TriviaGame trivia = Rules<TriviaGame>();
             for (int turn = 0; trivia.Phase != TriviaPhase.Finished && turn < 40; turn++)
             {
+                if (trivia.Phase == TriviaPhase.Choosing) Press("Libro 1");
+                player.Wait(0.2f);
                 Press("Answer " + ((turn == 1 ? trivia.RightAnswer + 1 : trivia.RightAnswer) % 4 + 1));
                 if (turn < 2) Snap(turn == 0 ? "24_trivia_acierto" : "25_trivia_fallo", 1.2f);
                 Press(trivia.Index + 1 == trivia.Count ? "Ver resultados" : "Siguiente");

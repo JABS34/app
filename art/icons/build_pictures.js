@@ -107,6 +107,73 @@ const pictures = {
     mark('M56 23c0-6 4-9 9-9s9 3 9 8c0 6-7 6-8 12h-5c0-8 7-8 7-12 0-2-1-3-3-3s-3 1-3 4z', '#7a3a12'), mark(circle(63.500, 38.500, 3), '#7a3a12')
   ] },
 
+  // ---- Helps and subjects of Trivia --------------------------------------------------------------
+  help_half: { parts: [
+    { ...part(box(4, 72, 54, 34, 10), '#8d7a94', '#4a3a58', { clear: 0.75 }), turn: [-13, 31, 89], group: [stroke('M17 89h28', '#2a1f36', 5, 0.5)] },
+    { ...part(box(70, 86, 54, 34, 10), '#8d7a94', '#4a3a58', { clear: 0.75 }), turn: [15, 97, 103], group: [stroke('M83 103h28', '#2a1f36', 5, 0.5)] },
+    part(box(2, 12, 60, 42, 12), '#ffe58c', '#f0941f'), part(box(66, 12, 60, 42, 12), '#8fe6d3', '#1f8f88'),
+    stroke('M18 33h28', '#7a3a0c', 6, 0.75), stroke('M82 33h28', '#0b4a52', 6, 0.75),
+    mark(star(56, 66, 6, 2.200, 4), '#fff'), mark(star(72, 74, 5, 2, 4), '#fff'), mark(star(48, 112, 5, 2, 4), '#fff', 0.8)
+  ] },
+  help_swap: { parts: [
+    stroke('M16 58A49 49 0 0 1 100 30', INK, 21), stroke('M112 70A49 49 0 0 1 28 98', INK, 21),
+    part('M122 40L88 46 104 12z', '#ffd66b', '#e8831c', { thin: true }), part('M6 88l34-6-16 34z', '#8fe6d3', '#1f8f88', { thin: true }),
+    stroke('M16 58A49 49 0 0 1 100 30', '#ffb63d', 12), stroke('M112 70A49 49 0 0 1 28 98', '#4fc4b4', 12),
+    part(circle(64, 64, 29), '#fffaf0', '#dcc69c', { thin: true }),
+    stroke('M54 56c0-14 21-14 21 0 0 9-11 8-11 16', '#7a3a12', 7), mark(circle(64, 82, 4.200), '#7a3a12')
+  ] },
+  help_again: { parts: [
+    part(`${circle(64, 64, 58)}${circle(64, 64, 25)}`, '#ff7a68', '#b3232c'),
+    ...[45, 135, 225, 315].map(a => ({ ...part('M50 7.500a58 58 0 0 1 28 0L73 40.500a25 25 0 0 0-18 0z', '#fffaf0', '#dccab0', { thin: true }), turn: [a, 64, 64], group: [] })),
+    stroke('M23 50a43 43 0 0 1 14-22', '#fff', 6, 0.75)
+  ] },
+  help_double: { parts: [
+    glow(64, 66, 62, '#ffd66b', 0.5),
+    part('M64 2c4 0 6 3 9 8l15 30 33 5c9 1 12 9 5 16L102 85l6 34c1 9-6 13-14 9L64 112l-30 16c-8 4-15 0-14-9l6-34L2 61c-7-7-4-15 5-16l33-5 15-30c3-5 5-8 9-8z', '#ffe27a', '#ee7f18'),
+    stroke('M38 62l17 19M55 62L38 81', '#6b2708', 8.500), stroke('M66 62c1-16 26-15 25 0-1 9-14 13-25 23h26', '#6b2708', 8.500)
+  ] },
+  subject_cultura: { parts: [
+    stroke('M84 10A56 56 0 1 1 26 100', INK, 17), part(box(38, 112, 52, 13, 6), '#ffd66b', '#b8661a', { thin: true }), stroke('M84 10A56 56 0 1 1 26 100', '#f0a22a', 8),
+    part(circle(58, 58, 45), '#7fd0ff', '#1f62b0'),
+    mark('M38 22c10-6 24-6 32-1 2 8-6 10-8 17-3 8-14 4-16 12-2 7 8 8 6 16-3 9-14 8-18 0-4-9-16-10-19-16 2-12 10-22 23-28z', '#7ac65a'), mark('M76 48c8-4 18-2 25 3 1 12-3 24-10 33-7 3-13-2-12-10-6-6-9-20-3-26z', '#7ac65a'), mark('M48 88c7-4 18-3 22 3-3 6-9 9-15 9-5-2-9-6-7-12z', '#7ac65a'),
+    mark('M26 34c7-10 16-15 27-17-12 8-20 18-24 30z', '#fff', 0.5)
+  ] },
+  subject_tecnologia: { parts: [
+    stroke('M64 26V10', INK, 13), stroke('M64 26V10', '#9fb8cc', 5), part(circle(64, 9, 8), '#ff8a7a', '#c01f45', { thin: true }),
+    part(box(2, 52, 18, 34, 7), '#ffc873', '#c9641f', { thin: true }), part(box(108, 52, 18, 34, 7), '#ffc873', '#c9641f', { thin: true }),
+    part(box(14, 25, 100, 92, 24), '#cfe3f2', '#6d8ca8'), part(box(25, 42, 78, 42, 17), '#1d3450', '#0c1626', { thin: true }),
+    glow(46, 63, 17, '#6ff0ff', 0.7), glow(82, 63, 17, '#6ff0ff', 0.7), mark(circle(46, 63, 9), '#8ff6ff'), mark(circle(82, 63, 9), '#8ff6ff'), mark(circle(48, 60, 3), '#fff'), mark(circle(84, 60, 3), '#fff'),
+    stroke('M47 99h34', '#33485e', 6), stroke('M56 95v8M64 95v8M72 95v8', '#cfe3f2', 2.500)
+  ] },
+  subject_ciencia: { parts: [
+    part('M46 10h36v34l35 58c7 11 1 22-12 22H23c-13 0-19-11-12-22l35-58z', '#f2fbff', '#a9c6d6', { clear: 0.95 }),
+    mark('M36 74h56l18 30c4 7 1 13-7 13H25c-8 0-11-6-7-13z', '#5fcf6a'), mark('M36 74c9-6 18 5 28 0s19-5 28 0l4 7c-10 5-20-4-32 1s-23 3-32-1z', '#a8f08a'),
+    mark(circle(48, 98, 7), '#d8ffc0', 0.85), mark(circle(74, 104, 5), '#d8ffc0', 0.85), mark(circle(66, 88, 4), '#d8ffc0', 0.85),
+    part(box(38, 3, 52, 14, 6), '#ffd66b', '#c9741a', { thin: true }), mark(circle(58, 50, 5), '#5fcf6a', 0.9), mark(circle(70, 36, 3.500), '#5fcf6a', 0.9), stroke('M54 24v18', '#fff', 5, 0.8)
+  ] },
+  subject_historia: { parts: [
+    part(box(18, 50, 20, 56, 3), '#fff6e2', '#c9a878', { thin: true }), part(box(54, 50, 20, 56, 3), '#fff6e2', '#c9a878', { thin: true }), part(box(90, 50, 20, 56, 3), '#fff6e2', '#c9a878', { thin: true }),
+    stroke('M25 56v44M31 56v44M61 56v44M67 56v44M97 56v44M103 56v44', '#a57c4c', 2.500, 0.7),
+    part('M64 4l58 32c4 3 3 8-2 8H8c-5 0-6-5-2-8z', '#ffe0a8', '#c98a3c'), part(circle(64, 29, 8), '#ff8a5c', '#b3401c', { thin: true }),
+    part(box(9, 40, 110, 13, 4), '#fff6e2', '#d2ad74', { thin: true }), part(box(4, 104, 120, 18, 5), '#ffe0a8', '#b87a34')
+  ] },
+  subject_entretenimiento: { parts: [
+    ...[[34, 38, 17], [94, 38, 17], [52, 24, 18], [78, 22, 18], [64, 42, 18]].map(([x, y, r]) => part(circle(x, y, r), '#fffbe6', '#f0c86a', { thin: true })),
+    ...[[40, 34], [58, 22], [84, 24], [68, 40], [92, 40]].map(([x, y]) => mark(circle(x, y, 4), '#d99a3a', 0.45)),
+    part('M12 50h104l-14 68c-1 5-4 7-9 7H35c-5 0-8-2-9-7z', '#ff6f5c', '#a81a2a'),
+    mark('M31 50h17l5 75H42zM80 50h17L86 125H75z', '#fff6ea'), mark('M12 50h104l-2 10H14z', '#7a0f1c', 0.35)
+  ] },
+  subject_videojuegos: { parts: [
+    part('M34 30h60c18 0 28 14 31 38 3 20 1 40-13 40-11 0-15-10-22-18H38c-7 8-11 18-22 18C2 108 0 88 3 68 6 44 16 30 34 30z', '#a88bff', '#4a2fae'),
+    part('M31 48h12v11h11v12H43v11H31V71H20V59h11z', '#fffaf0', '#cbbbe8', { thin: true }),
+    part(circle(96, 52, 8), '#ffe27a', '#ee8f1c', { thin: true }), part(circle(96, 80, 8), '#8fe6d3', '#1f8f88', { thin: true }), part(circle(82, 66, 8), '#ff9fb0', '#c0305a', { thin: true }), part(circle(110, 66, 8), '#8fd0ff', '#1f6bb8', { thin: true }),
+    stroke('M58 42h12', '#2a1670', 5, 0.6)
+  ] },
+  subject_deportes: { parts: [
+    part(circle(64, 64, 58), '#ffa552', '#c9521a'),
+    stroke('M64 7v114M7 64h114M24 23c18 24 18 58 0 82M104 23c-18 24-18 58 0 82', '#4a1c0a', 5.500), mark('M22 42c7-14 18-23 33-27-10 9-18 20-22 33z', '#fff', 0.45)
+  ] },
+
   // ---- Cards of Memory ---------------------------------------------------------------------------
   moon: { parts: [part(crescent, '#ffe58c', '#f0a222'), mark(circle(46, 50, 7), '#d98612', 0.4), mark(circle(36, 76, 5), '#d98612', 0.4), mark(circle(60, 90, 8), '#d98612', 0.35), mark(star(96, 40, 12, 4, 4), '#8d63e6'), mark(star(112, 62, 6, 2, 4), '#8d63e6')] },
   star: { parts: [part('M64 8c3 0 5 2 7 6l13 28 31 4c8 1 10 8 4 13L96 80l6 31c1 8-5 12-12 8L64 104l-26 15c-7 4-13 0-12-8l6-31L9 59c-6-5-4-12 4-13l31-4 13-28c2-4 4-6 7-6z', '#ffe27a', '#f0861a'), mark(circle(50, 62, 5), '#5a2a08'), mark(circle(78, 62, 5), '#5a2a08'), stroke('M53 76c6 7 16 7 22 0', '#5a2a08', 4.500), mark(circle(41, 72, 5), '#ff6f3c', 0.5), mark(circle(87, 72, 5), '#ff6f3c', 0.5)] },
@@ -237,8 +304,8 @@ function svg(picture) {
   let count = 0;
   for (const [name, picture] of Object.entries(pictures)) {
     if (wanted.length && !wanted.includes(name)) continue;
-    // The boons are many and are seen small.
-    const size = /^(boon_|power_|fury|ember)/.test(name) ? SIZE / 2 : SIZE;
+    // The boons, the powers and what belongs to Trivia are many and are seen small.
+    const size = /^(boon_|power_|fury|ember|help_|subject_)/.test(name) ? SIZE / 2 : SIZE;
     await page.setViewportSize({ width: size, height: size });
     await page.setContent(`<body style="margin:0;background:transparent">${svg(picture).replace(`width="${SIZE}" height="${SIZE}"`, `width="${size}" height="${size}"`)}</body>`);
     await page.screenshot({ path: path.join(out, 'pic_' + name + '.png'), omitBackground: true });
