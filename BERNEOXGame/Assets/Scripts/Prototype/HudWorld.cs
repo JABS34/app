@@ -212,6 +212,9 @@ public sealed class HudWorld : IDisposable
 
     // ---- Announcements --------------------------------------------------------------------------
 
+    /// <summary>The banner is on the screen.</summary>
+    public bool IsAnnouncing => banner.alpha > 0f;
+
     private void Announce(string title, string detail, Color color)
     {
         bannerTitle.text = title;

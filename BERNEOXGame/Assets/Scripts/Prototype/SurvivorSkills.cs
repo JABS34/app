@@ -91,7 +91,14 @@ public sealed class SurvivorSkills : MonoBehaviour
 
     private void OnHit(int hits) => Fury.Add((session.Combat.IsHeavyBlow ? FuryMeter.PerHeavyBlow : FuryMeter.PerBlow) * hits * session.Boons.FuryGain);
     private void OnDamaged() => Fury.Add(FuryMeter.PerWound * session.Boons.FuryGain);
-    private void OnDefeated() => Fury.Stop();
+
+    private void OnDefeated()
+    {
+        if (!Fury.IsActive) return;
+        Fury.Stop();
+        // Whoever gets up again must not go on glowing.
+        FuryEnded?.Invoke();
+    }
 
     private void OnZombieFell(PrototypeZombieEnemy zombie)
     {

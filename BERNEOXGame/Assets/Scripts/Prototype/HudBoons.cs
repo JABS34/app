@@ -10,9 +10,13 @@ public sealed class HudBoons : IDisposable
     private const float IconSize = 38f, IconStep = 42f;
     private const int MostIcons = 10, IconsInRow = 5;
     private const float ShoutSeconds = 1.05f;
+    // Under the banner that tells the hordes and who has arrived, while there is one.
+    private const float ShoutTop = -236f, ShoutUnderBanner = -306f;
     private static readonly Color FuryTone = BerneoxPalette.Hex(0x9E3A22);
 
     private readonly SurvivalSession session;
+    private readonly HudWorld world;
+    private readonly RectTransform words;
     private readonly RectTransform embers;
     private readonly Image emberLight;
     private readonly RectTransform emberTip;
@@ -35,9 +39,10 @@ public sealed class HudBoons : IDisposable
     /// <summary>Where the boons are kept.</summary>
     public RectTransform Row { get; }
 
-    public HudBoons(RectTransform parent, RectTransform actions, SurvivalSession session)
+    public HudBoons(RectTransform parent, RectTransform actions, SurvivalSession session, HudWorld world)
     {
         this.session = session;
+        this.world = world;
         // Along the top edge, where it is seen without looking at it.
         RectTransform lantern = BerneoxUi.CreateRect(parent, "Embers").Row(4f, 9f, 24f, 24f).Apart();
         BerneoxUi.CreatePanel(lantern, "Track", BerneoxPalette.Night.WithAlpha(0.72f), 4f).raycastTarget = false;
@@ -69,7 +74,7 @@ public sealed class HudBoons : IDisposable
         streakLeft = BerneoxUi.CreateImage(back.transform, "Bar", null, BerneoxPalette.Lantern).rectTransform.Fill();
         streak.SetActive(false);
 
-        RectTransform words = BerneoxUi.CreateRect(parent, "Shout").Place(0.5f, 1f, 0f, -236f, 700f, 74f).Apart();
+        words = BerneoxUi.CreateRect(parent, "Shout").Place(0.5f, 1f, 0f, ShoutTop, 700f, 74f).Apart();
         shout = Shadowed(words, "Word", 54, BerneoxPalette.Lantern, TextAnchor.MiddleCenter);
         shout.rectTransform.Fill();
         shoutGroup = words.gameObject.AddComponent<CanvasGroup>();
@@ -81,6 +86,8 @@ public sealed class HudBoons : IDisposable
         furyRect = fury.rectTransform.Place(1f, 0f, x, y, size, size);
         furyRect.pivot = new Vector2(0.5f, 0.5f);
         furyRect.anchoredPosition = new Vector2(x - size * 0.5f, y + size * 0.5f);
+        // Its light and its gauge change in every frame while it is ready.
+        furyRect.Apart(true);
         HudArt.Dress(fury);
         furyPicture = fury.transform.GetChild(1).GetComponent<Image>();
         furyGauge = HudArt.CreateGauge(fury.transform, "Charge", BerneoxPalette.Lantern);
@@ -117,6 +124,8 @@ public sealed class HudBoons : IDisposable
         float passed = Time.unscaledTime - shoutAt;
         float alpha = passed >= ShoutSeconds ? 0f : Mathf.Clamp01((ShoutSeconds - passed) * 4f);
         if (shoutGroup.alpha != alpha) shoutGroup.alpha = alpha;
+        float top = world.IsAnnouncing ? ShoutUnderBanner : ShoutTop;
+        if (alpha > 0f && words.anchoredPosition.y != top) words.anchoredPosition = new Vector2(0f, top);
     }
 
     private void TickEmbers(float delta, bool still)

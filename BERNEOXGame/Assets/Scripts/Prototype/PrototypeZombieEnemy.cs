@@ -245,8 +245,10 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
             if (obstacle != null) obstacle.TakeDamage(stats.Damage * stats.StructureDamageMultiplier * Strength);
             else if (gap <= Reach + 0.25f)
             {
+                // The bark of the survivor may bring it down, or take its leg, with this same blow.
+                bool grabs = IsLow;
                 target.TakeDamage(stats.Damage * Strength);
-                if (IsLow) GrabAnkle();
+                if (grabs && !IsDefeated && target.IsAlive) GrabAnkle();
             }
             return;
         }
@@ -432,7 +434,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         knockback.Normalize();
         LastBlowWay = knockback;
         bool isHeavyBody = Kind == ZombieKind.Brute || Kind == ZombieKind.Colossus;
-        if (!isHeavyBody) hitImpulse = knockback * push;
+        // A touch of fire does not stop a body that a strong blow has thrown.
+        if (!isHeavyBody && push * push >= hitImpulse.sqrMagnitude) hitImpulse = knockback * push;
         if (SurvivalParticles.Current != null)
             SurvivalParticles.Current.Blow(transform.position - knockback * BodyRadius * 0.6f + Vector3.up * (IsLow ? -0.6f : 0.25f * transform.localScale.y), knockback, heavy);
         director.ReportHit(this, damage, heavy);

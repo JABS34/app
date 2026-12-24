@@ -110,7 +110,11 @@ public sealed class SurvivorFox : MonoBehaviour
         Show(runs ? "Run" : "Walk", speed / (runs ? RunClip : WalkClip));
     }
 
-    private void Turn(Vector3 way) => transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(way), 12f * Time.deltaTime);
+    private void Turn(Vector3 way)
+    {
+        // Right over whoever it bites there is no way to look at.
+        if (way.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(way), 12f * Time.deltaTime);
+    }
 
     private Vector3 Beside()
     {

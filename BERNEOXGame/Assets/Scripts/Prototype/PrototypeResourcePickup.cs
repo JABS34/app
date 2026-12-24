@@ -6,11 +6,14 @@ using UnityEngine;
 public sealed class PrototypeResourcePickup : SurvivalInteractable
 {
     private const float LootLifetime = 90f;
+    private const float RestHeight = 0.30f;
     private static readonly Dictionary<Color, Material> ResourceMaterials = new Dictionary<Color, Material>();
     [SerializeField] private ItemId resourceType;
     [SerializeField, Min(1)] private int amount = 1;
 
     private ItemStack dropped;
+    // It is still there until the frame ends, and the button and the magnet can both reach it before that.
+    private bool taken;
 
     public ItemId Item => resourceType;
     public int Amount => amount;
@@ -18,6 +21,7 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
     public bool IsLoose => dropped.IsEmpty;
     /// <summary>It is already on its way to the backpack.</summary>
     public bool IsPulled { get; set; }
+    public override bool IsAvailable(SurvivalSession session) => !IsPulled && !taken;
     public override string Verb => "Recoger";
     public override float RepeatSeconds => 0.25f;
     public override string GestureWith(ItemId? tool) => "PickUp";
@@ -29,9 +33,13 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
 
     public override void Interact(SurvivalSession session)
     {
-        bool taken = dropped.IsEmpty ? session.TryCollect(resourceType, amount) : session.TryPickBack(dropped);
+        if (taken) return;
+        taken = dropped.IsEmpty ? session.TryCollect(resourceType, amount) : session.TryPickBack(dropped);
         if (taken) Destroy(gameObject);
     }
+
+    /// <summary>Lies on the ground, under wherever it was.</summary>
+    public void Rest() => transform.position = new Vector3(transform.position.x, RestHeight, transform.position.z);
 
     /// <summary>Loot that disappears by itself so long runs do not fill the forest with objects.</summary>
     public static void SpawnLoot(Vector3 position, ItemId type, int count) =>
@@ -171,7 +179,7 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
     {
         // The prototype uses a level ground plane at y=0. Keep pickups resting on it;
         // they should not hover or drift while the player is trying to collect them.
-        transform.position = new Vector3(transform.position.x, 0.30f, transform.position.z);
+        Rest();
     }
 
     private void Start() => RefreshVisual();

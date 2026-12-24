@@ -25,6 +25,8 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
 
     private readonly List<PrototypeZombieEnemy> active = new List<PrototypeZombieEnemy>();
     private readonly Stack<PrototypeZombieEnemy> pool = new Stack<PrototypeZombieEnemy>();
+    // They have fallen and nobody fights them any more, but they are still going to burst.
+    private readonly List<PrototypeZombieEnemy> swollen = new List<PrototypeZombieEnemy>();
     // Those that wait by the houses. They do not belong to any horde.
     private readonly HashSet<PrototypeZombieEnemy> lurkers = new HashSet<PrototypeZombieEnemy>();
     private readonly List<float> approachAngles = new List<float>();
@@ -105,12 +107,14 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     public void Recycle(PrototypeZombieEnemy zombie)
     {
         zombie.Retire();
+        swollen.Remove(zombie);
         pool.Push(zombie);
     }
 
     public void ReportDefeated(PrototypeZombieEnemy zombie)
     {
         active.Remove(zombie);
+        if (zombie.Kind == ZombieKind.Bloater) swollen.Add(zombie);
         if (Boss == zombie) Boss = null;
         ZombieFell?.Invoke(zombie);
         if (lurkers.Remove(zombie)) lurkersDefeated++;
@@ -121,6 +125,8 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     public bool IsBlowNear(float seconds)
     {
         foreach (PrototypeZombieEnemy zombie in active)
+            if (zombie.IsAboutToHit(seconds)) return true;
+        foreach (PrototypeZombieEnemy zombie in swollen)
             if (zombie.IsAboutToHit(seconds)) return true;
         return false;
     }

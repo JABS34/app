@@ -127,6 +127,41 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
+        public void ASecretIsOnlyPromisedWhileItCanStillBeReached()
+        {
+            // The two halves have to fit among the places that are left.
+            BoonId[] others = { BoonId.LongArm, BoonId.Boots, BoonId.Breath, BoonId.Sap, BoonId.KeenEye, BoonId.Magnet };
+            BoonInfo chain = BoonCatalog.Get(BoonId.ChainReaction);
+            Assert.That(Learn(1, others.Take(4).ToArray()).PartnerOf(BoonId.Edge), Is.SameAs(chain), "with two places left");
+            Assert.That(Learn(2, others.Take(5).ToArray()).PartnerOf(BoonId.Edge), Is.Null, "taking the first half leaves no place for the second");
+            Assert.That(Learn(3, others.Take(5).Append(BoonId.Edge).ToArray()).PartnerOf(BoonId.Edge), Is.Null, "all the places are taken");
+            BoonSet both = Learn(4, others.Take(4).Append(BoonId.Edge).Append(BoonId.Seeds).ToArray());
+            Assert.That(both.PartnerOf(BoonId.Edge), Is.SameAs(chain), "with both halves carried no place is needed");
+            Assert.That(both.PartnerOf(BoonId.Seeds), Is.SameAs(chain));
+            Assert.That(both.PartnerOf(BoonId.Lightning), Is.Null);
+        }
+
+        [Test]
+        public void WhateverIsPromisedCanBeLearned()
+        {
+            for (int seed = 0; seed < 80; seed++)
+            {
+                var random = new Random(seed);
+                var boons = new BoonSet(new Random(seed));
+                for (int turn = 0; turn < 8; turn++) { boons.Grant(); if (boons.Offer.Count > 0) boons.Take(boons.Offer[random.Next(boons.Offer.Count)]); }
+                foreach (BoonId id in boons.Carried.ToArray())
+                {
+                    BoonInfo secret = boons.PartnerOf(id);
+                    if (secret == null) continue;
+                    while (boons.LevelOf(secret.First) < secret.FirstLevel) Force(boons, secret.First);
+                    while (boons.LevelOf(secret.Second) < secret.SecondLevel) Force(boons, secret.Second);
+                    Force(boons, secret.Id);
+                    Assert.That(boons.Has(secret.Id), Is.True, "seed " + seed + ": " + secret.Name);
+                }
+            }
+        }
+
+        [Test]
         public void ASecretIsOnTheTableAsSoonAsItsTwoHalvesAreReady()
         {
             for (int i = 0; i < BoonCatalog.Count; i++)

@@ -58,7 +58,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         world = new HudWorld(safe, session);
         status = new HudStatus(safe, session, vignette);
         controls = new HudControls(safe, session, OpenBackpack, ToggleBuilding);
-        boons = new HudBoons(safe, controls.Actions, session);
+        boons = new HudBoons(safe, controls.Actions, session, world);
         buildBar = new HudBuildBar(safe, session, () => session.Shelter.End());
         backpack = new HudBackpack(safe, session, CloseOverlay);
         menus = new HudMenus(safe, session, CloseOverlay, Restart, ReturnToHub);
@@ -169,7 +169,8 @@ public sealed class PrototypeCombatHud : MonoBehaviour
 
     private void OpenPause()
     {
-        if (!session.Player.IsAlive) return;
+        // The forest is already stopped while choosing, and choosing would set it going behind the menu.
+        if (!session.Player.IsAlive || choosing != null) return;
         menus.OpenPause();
         Time.timeScale = 0f;
     }
