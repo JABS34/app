@@ -29,6 +29,8 @@ public sealed class ChoiceDoors : MonoBehaviour
     private float bottom;
     private float born, settledAt, openedAt = -1f;
     private Choice chosen;
+    /// <summary>It answers no more. Another finger may still lift in the same frame.</summary>
+    private bool closed;
     /// <summary>Which one is under the finger.</summary>
     private Choice held;
     /// <summary>How much the upper one has grown at the expense of the lower one, and how far aside the one that is held is.</summary>
@@ -49,9 +51,9 @@ public sealed class ChoiceDoors : MonoBehaviour
         doors.area = area;
         doors.theme = theme;
         doors.bottom = bottom;
-        doors.choose = choose;
-        doors.upper = new Card(area, "Upper", upper, picture, theme.Cold, theme, () => choose(Choice.Upper));
-        doors.lower = new Card(area, "Lower", lower, picture, theme.Warm, theme, () => choose(Choice.Lower));
+        doors.choose = choice => { if (!doors.closed) choose(choice); };
+        doors.upper = new Card(area, "Upper", upper, picture, theme.Cold, theme, () => doors.choose(Choice.Upper));
+        doors.lower = new Card(area, "Lower", lower, picture, theme.Warm, theme, () => doors.choose(Choice.Lower));
         doors.Listen(doors.upper, Choice.Upper);
         doors.Listen(doors.lower, Choice.Lower);
         Image disc = BerneoxUi.CreateImage(area, "Between", BerneoxUi.Circle, theme.Background);
@@ -146,6 +148,7 @@ public sealed class ChoiceDoors : MonoBehaviour
         if (BerneoxPreferences.ReducedMotion || chosen != Choice.Upper && chosen != Choice.Lower)
         {
             Cover = 0f;
+            closed = true;
             Destroy(gameObject);
             return;
         }
@@ -160,6 +163,7 @@ public sealed class ChoiceDoors : MonoBehaviour
     private void Close()
     {
         held = Choice.None;
+        closed = true;
         upper.Close();
         lower.Close();
     }

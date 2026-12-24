@@ -354,7 +354,8 @@ namespace Berneox.Playtest
             if (Rules<PianoGame>() is PianoGame piano && Stage == "Playing") { Perform(piano); return; }
             if (Rules<TriviaGame>() is TriviaGame trivia && Stage == "Playing") { Answer(trivia); return; }
             if (Rules<ChoicesGame>() is ChoicesGame choices && Stage == "Playing") { Choose(choices); return; }
-            if (Stage == "Start" || Stage == "Results") { foreach (string name in new[] { "Empezar", "Tocar", "Siguiente nivel", "Repetir nivel", "Jugar otra vez", "Otra ronda" }) if (TapNamed(name)) return; }
+            if (Two() is PairGame two && Stage == "Playing") { ChooseForTwo(two); return; }
+            if (Stage == "Start" || Stage == "Results") { if (random.Next(4) == 0) TapNamed("Para dos"); foreach (string name in new[] { "Listo", "Empezar", "La revancha", "Tocar", "Siguiente nivel", "Repetir nivel", "Jugar otra vez", "Otra ronda" }) if (TapNamed(name)) return; }
             if (World.SceneName == "ZombiePrototype") { Survive(); return; }
             switch (random.Next(6))
             {
@@ -447,6 +448,22 @@ namespace Berneox.Playtest
             for (int i = 0; i < most && Stage == "Playing"; i++) { TapNamed(random.Next(5) == 0 ? "Saltar" : random.Next(2) == 0 ? "Upper" : "Lower"); Wait(random.Next(2) == 0 ? 0.1f : 0.9f); }
         }
 
+        /// <summary>The game of ¿Qué prefieres? for two, if there is one.</summary>
+        private static PairGame Two() => Game is ChoicesScreen screen ? Field(screen, "pair") as PairGame : null;
+
+        private void ChooseForTwo(PairGame game)
+        {
+            Note("se conocen");
+            int most = random.Next(2, 45);
+            for (int i = 0; i < most && Stage == "Playing"; i++)
+            {
+                if (random.Next(6) == 0) TapNamed(random.Next(2) == 0 ? "Otra decisión" : "Mano en el fuego");
+                foreach (string name in new[] { "Tomar el móvil", "Seguir", random.Next(2) == 0 ? "Upper" : "Lower" }) if (TapNamed(name)) break;
+                Wait(random.Next(3) == 0 ? 0.1f : 0.8f);
+                Check();
+            }
+        }
+
         private void Survive()
         {
             SurvivalSession s = SurvivalSession.Current;
@@ -502,6 +519,7 @@ namespace Berneox.Playtest
             if (AudioListener.pause && !Has<TestAd>()) Broken("el sonido se queda parado en " + where);
             if (World.SceneName == "BERNEOXHub" && !SceneCurtain.IsBusy) CheckGains();
             if (Game is MemoryScreen && !SceneCurtain.IsBusy) CheckCards();
+            if (Two() is PairGame two && Stage == "Playing" && !SceneCurtain.IsBusy) CheckSecret(two);
             Look(where);
         }
 
@@ -553,6 +571,21 @@ namespace Berneox.Playtest
                 Vector2 corner = new Vector2(place.anchoredPosition.x - side * place.pivot.x, place.anchoredPosition.y + side * (1f - place.pivot.y));
                 if (Math.Abs(corner.x - i % game.Size.Columns * pitch) > 2f || Math.Abs(corner.y + i / game.Size.Columns * pitch) > 2f) Broken("una carta de Memory está fuera de su sitio");
             }
+        }
+
+        /// <summary>Between both players nothing on the screen may tell what the first one chose.</summary>
+        private void CheckSecret(PairGame game)
+        {
+            string shown = Field(Game, "shown").ToString();
+            bool uncovered = (bool)Field(Game, "uncovered");
+            Text[] texts = UnityEngine.Object.FindObjectsByType<Text>().ToArray();
+            if (game.Stage == PairStage.Pass && Field(Game, "sign") is RectTransform sign && sign && texts.Any(t => t.text == game.Upper || t.text == game.Lower)) Broken("mientras el móvil cambia de manos se lee una opción");
+            if (game.Stage == PairStage.Pass && shown != "Shut") Broken("la elección está hecha y la puerta no se cierra");
+            if (game.Stage == PairStage.Guess && game.Results.Count != game.Index) Broken("hay un resultado antes de adivinar");
+            if (game.Stage == PairStage.Guess && texts.Any(t => t.name == "Word" || t.name == "Line")) Broken("se comenta una respuesta que nadie ha dado");
+            if (game.Stage == PairStage.Reveal && !uncovered && texts.Any(t => t.text == game.Last.Word || t.text == game.Last.Line)) Broken("el resultado se lee antes de destaparlo");
+            string kept = PlayerPrefs.GetString("berneox.choices.records", string.Empty);
+            if (kept.Contains(game.NameOf(0)) || kept.Contains(game.NameOf(1))) Broken("un nombre acaba en lo guardado");
         }
 
         // ---- What is seen ------------------------------------------------------------------------
