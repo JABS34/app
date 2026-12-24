@@ -747,6 +747,8 @@ namespace Berneox.Playtest
             if (SceneCurtain.IsBusy || UiMotion.IsMoving) return;
             // The two doors of a dilemma come in from the sides.
             if (Game is ChoicesScreen doors && Stage == "Playing" && Time.unscaledTime - (float)Field(doors, "changedAt") < 1f) return;
+            // Cards that change places fly over the others.
+            if (Game is MemoryScreen table && Field(table, "cards") is Array dealt && dealt.Cast<object>().Any(c => c is object && (bool)c.GetType().GetProperty("IsTravelling").GetValue(c))) return;
             string name = where + " " + Shapes[shape].Name;
             CheckReach(where);
             if (shots <= 0 || folder == null) return;
