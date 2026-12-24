@@ -18,6 +18,8 @@ public sealed class HudControls : IDisposable
     private readonly SurvivalSession session;
     private readonly GameObject root;
     private readonly GameObject actions;
+    /// <summary>Around the right thumb.</summary>
+    public RectTransform Actions { get; }
     private readonly GameObject quickbar;
     private readonly GameObject buildButton;
     private readonly GameObject hordeButton;
@@ -54,6 +56,7 @@ public sealed class HudControls : IDisposable
 
         RectTransform cluster = BerneoxUi.CreateRect(area, "Actions").Place(1f, 0f, -24f, 24f, 330f, 300f);
         actions = cluster.gameObject;
+        Actions = cluster;
         Image attack = CreateAction(cluster, "Attack", "attack", AttackTone, BerneoxPalette.Mist, 0f, 0f, 144f, session.Combat.SetHeld);
         attackIcon = Picture(attack);
         cooldown = HudArt.CreateGauge(attack.transform, "Cooldown", BerneoxPalette.Mist);
@@ -130,7 +133,7 @@ public sealed class HudControls : IDisposable
         cooldown.enabled = readiness < 1f;
         if (sprintLight.enabled != session.Movement.IsSprinting) sprintLight.enabled = session.Movement.IsSprinting;
         // The ring fills with the strength that a roll needs.
-        float strength = Mathf.Clamp01(session.Movement.CurrentStamina / PrototypePlayerController.DodgeCost);
+        float strength = Mathf.Clamp01(session.Movement.CurrentStamina / session.Movement.DodgeStamina);
         dodgeWait.fillAmount = strength;
         dodgeIcon.color = BerneoxPalette.Mist.WithAlpha(strength < 1f ? 0.4f : 1f);
         // Offered only while there is a wait worth skipping.

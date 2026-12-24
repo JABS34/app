@@ -489,6 +489,41 @@ def piano():
         yield f"Piano_{midi}", string_note(midi, float(np.interp(midi, [36, 60, 87], [2.4, 1.9, 1.1])))
 
 
+def boons():
+    """The lantern, its boons and the fury. They have their own dice, so what was made before stays the same."""
+    dice = np.random.default_rng(77)
+    t = span(.16)
+    for i, name in enumerate(("E6", "G6", "B6", "D7"), 1):
+        yield f"Ember_{i}", at(.3, (0, .7 * bell(note(name), .28, 1, .5)), (0, .18 * noise(len(t), 3000, 9000, dice=dice) * decay(t, .02)))
+    # The lantern opens: a breath that rises into an open chord.
+    t = span(.7)
+    rise = noise(len(t), 500, 6000, dice=dice) * np.interp(t, [0, .45, .7], [0, .5, 0]) ** 1.6
+    chord = [(.3 + .055 * i, .6 * bell(note(n), 1.6, 1, .8)) for i, n in enumerate(("D4", "A4", "D5", "F#5", "A5"))]
+    yield "Boon_1", at(2.1, (0, .5 * rise), *chord)
+    yield "BoonTaken_1", at(1.5, (0, .7 * thud(70, .22)), *[(.05 * i, .7 * bell(note(n), 1.1, 1, 1.1)) for i, n in enumerate(("A4", "D5", "A5", "D6"))])
+    # A roar made of low strings and breath, not of a voice.
+    t = span(1.3)
+    growl = np.tanh(2.4 * sum(np.sin(TAU * f * t * (1 + .02 * np.sin(TAU * 5.3 * t))) for f in (55, 82.4, 110.6, 165))) * np.interp(t, [0, .08, .5, 1.3], [0, 1, .7, 0]) ** 1.3
+    yield "Fury_1", at(1.6, (0, .6 * growl), (0, .5 * noise(len(t), 200, 2600, dice=dice) * np.interp(t, [0, .1, .6, 1.3], [0, .8, .3, 0]) ** 1.5), (0, 1.1 * thud(46, .5)))
+    # Time stops: a glass note that bends down.
+    t = span(.9)
+    yield "Perfect_1", at(1.0, (0, .5 * glide(t, 1760, 1174, .25) * decay(t, .3, .004)), (0, .35 * glide(t, 2640, 1760, .25) * decay(t, .2, .004)), (.02, .4 * bell(note("D6"), .8)), (0, .3 * noise(int(.2 * RATE), 2000, 9000, dice=dice) * np.interp(span(.2), [0, .1, .2], [0, 1, 0])))
+    for i, f in enumerate((1500, 1900), 1):
+        t = span(.42)
+        crack = noise(len(t), f * .5, 12000, dice=dice) * decay(t, .035, .0008)
+        hum = np.sign(np.sin(TAU * 98 * t)) * noise(len(t), 300, 5000, dice=dice) * decay(t, .09, .001)
+        yield f"Zap_{i}", at(.7, (0, 1.2 * crack), (.012, .7 * hum), (.05, .5 * crack[::-1][:4000] * .4), (0, .7 * thud(62, .2)))
+    for i, f in enumerate((210, 250, 180), 1):
+        t = span(.22)
+        yield f"Pop_{i}", at(.3, (0, glide(t, f * 2.2, f * .6, .03) * decay(t, .05)), (0, .6 * noise(len(t), 400, 4000, dice=dice) * decay(t, .045)))
+    for i, f in enumerate((640, 760), 1):
+        t = span(.16)
+        yield f"Bite_{i}", at(.34, (0, .7 * noise(len(t), f, f * 5, dice=dice) * decay(t, .02)), (.06, .9 * noise(len(t), f * .7, f * 4, dice=dice) * decay(t, .022)), (.05, .4 * glide(t, f * .7, f * .4, .05) * decay(t, .05)))
+    for i, f in enumerate((340, 400), 1):
+        t = span(.5)
+        yield f"Leap_{i}", at(.62, (0, noise(len(t), f * .6, f * 7, dice=dice) * np.interp(t, [0, .12, .24, .5], [0, .55, 1, 0]) ** 1.6), (.26, .7 * thud(74, .16)))
+
+
 # ---- Files -----------------------------------------------------------------------------------
 
 def write(name, signal, peak):
@@ -524,6 +559,7 @@ def main():
     made += [(name, write(name, finish(signal), .8), False) for name, signal in piano()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in dread()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in billetes()]
+    made += [(name, write(name, finish(signal), .8), False) for name, signal in boons()]
     print(len(made), "files,", round(sum(len(s) for _, s, _ in made) * 2 / 1e6, 1), "MB in", OUT)
     if not check:
         return

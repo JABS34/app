@@ -13,6 +13,11 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
     private ItemStack dropped;
 
     public ItemId Item => resourceType;
+    public int Amount => amount;
+    /// <summary>Something found in the forest, and not what the player left on the ground.</summary>
+    public bool IsLoose => dropped.IsEmpty;
+    /// <summary>It is already on its way to the backpack.</summary>
+    public bool IsPulled { get; set; }
     public override string Verb => "Recoger";
     public override float RepeatSeconds => 0.25f;
     public override string GestureWith(ItemId? tool) => "PickUp";

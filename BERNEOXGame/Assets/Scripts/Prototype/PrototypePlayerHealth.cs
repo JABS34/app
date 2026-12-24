@@ -12,7 +12,7 @@ public sealed class PrototypePlayerHealth : MonoBehaviour
     private SurvivorVitals vitals;
     private float standsAt = -1f;
 
-    public float MaximumHealth => maximumHealth;
+    public float MaximumHealth => Vitals.MaximumHealth;
     public float CurrentHealth => Vitals.Health;
     public bool IsAlive => Vitals.IsAlive;
     public bool IsHurt => Vitals.IsHurt;
@@ -24,6 +24,8 @@ public sealed class PrototypePlayerHealth : MonoBehaviour
     public event Action Defeated;
     /// <summary>It gets up again after being defeated.</summary>
     public event Action Revived;
+    /// <summary>It should have fallen and has resisted.</summary>
+    public event Action Resisted;
 
     private SurvivorVitals Vitals => vitals ?? (vitals = new SurvivorVitals(maximumHealth));
 
@@ -38,18 +40,33 @@ public sealed class PrototypePlayerHealth : MonoBehaviour
         IsByTheFire = session != null && !session.Horde.HordeActive && SurvivalWorld.IsByTheFire(transform.position);
         float healing = IsByTheFire ? SurvivorVitals.CampfireHealingInterval
             : session != null && session.Shelter.IsUnderRoof(transform.position) ? SurvivorVitals.ShelterHealingInterval : 0f;
-        if (Vitals.Tick(Time.deltaTime, healing)) HealthChanged?.Invoke(CurrentHealth, maximumHealth);
+        if (Vitals.Tick(Time.deltaTime, healing)) Report();
     }
 
     /// <summary>Nothing hurts for a moment.</summary>
     public void Protect(float seconds) => Vitals.Protect(seconds);
 
+    /// <summary>More health for the rest of the run.</summary>
+    public void Grow(float amount)
+    {
+        Vitals.Grow(amount);
+        Report();
+    }
+
+    public void KeepLastBreath() => Vitals.KeepLastBreath();
+
     public void TakeDamage(float damage)
     {
-        if (!Vitals.TakeDamage(damage)) return;
-        HealthChanged?.Invoke(CurrentHealth, maximumHealth);
+        bool resists = Vitals.HasLastBreath;
+        SurvivalSession session = SurvivalSession.Current;
+        if (!Vitals.TakeDamage(session != null ? damage * session.Boons.DamageTaken : damage)) return;
+        Report();
         Damaged?.Invoke();
-        if (IsAlive) return;
+        if (IsAlive)
+        {
+            if (resists && !Vitals.HasLastBreath) Resisted?.Invoke();
+            return;
+        }
         SetFree(false);
         Defeated?.Invoke();
     }
@@ -59,7 +76,7 @@ public sealed class PrototypePlayerHealth : MonoBehaviour
     {
         if (!Vitals.Revive()) return false;
         standsAt = Time.time + GettingUpSeconds;
-        HealthChanged?.Invoke(CurrentHealth, maximumHealth);
+        Report();
         Revived?.Invoke();
         return true;
     }
@@ -74,7 +91,9 @@ public sealed class PrototypePlayerHealth : MonoBehaviour
     public bool Heal(float amount)
     {
         if (!Vitals.Heal(amount)) return false;
-        HealthChanged?.Invoke(CurrentHealth, maximumHealth);
+        Report();
         return true;
     }
+
+    private void Report() => HealthChanged?.Invoke(CurrentHealth, MaximumHealth);
 }

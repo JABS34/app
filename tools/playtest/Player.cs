@@ -36,7 +36,45 @@ namespace Berneox.Playtest
 
         // ---- Fingers ----------------------------------------------------------------------------
 
-        public void Wait(float seconds) { for (float t = 0f; t < seconds; t += Step) World.Tick(Step); }
+        public void Wait(float seconds) { for (float t = 0f; t < seconds; t += Step) Advance(); }
+
+        /// <summary>False for the sessions that want to answer the choice of boons by themselves.</summary>
+        public bool ChoosesBoons = true;
+        private bool choosing;
+
+        /// <summary>One moment. With the lantern full everything is stopped until something is chosen, so it is chosen here.</summary>
+        private void Advance()
+        {
+            World.Tick(Step);
+            if (!ChoosesBoons || choosing || BoonPanel.Current is null) return;
+            choosing = true;
+            ChooseBoon();
+            choosing = false;
+        }
+
+        /// <summary>Taps one of the cards, as a person would: after reading them.</summary>
+        /// <param name="wanted">Learned if it is on the table. Otherwise, any of them.</param>
+        public BoonId ChooseBoon(BoonId? wanted = null)
+        {
+            BoonPanel panel = BoonPanel.Current;
+            Fingers.Lift(Left);
+            Fingers.Lift(Right);
+            for (float t = 0f; t < 0.9f; t += Step) World.Tick(Step);
+            IReadOnlyList<BoonId> offer = Session.Boons.Offer;
+            BoonId id = wanted.HasValue && offer.Contains(wanted.Value) ? wanted.Value : offer.FirstOrDefault(b => BoonCatalog.Get(b).Rarity == BoonRarity.Secret);
+            if (!offer.Contains(id)) id = offer[random.Next(offer.Count)];
+            if (Counters.GetValueOrDefault("dones") < 3) shoot("dones_" + (Counters.GetValueOrDefault("dones") + 1));
+            string name = "Don " + BoonCatalog.Get(id).Name;
+            string hit = Fingers.Press(Right, Find(name).OnScreen.center);
+            if (hit != name) throw new InvalidOperationException("Al tocar " + name + " el dedo cae en " + (hit ?? "el mundo"));
+            World.Tick(Step);
+            Fingers.Lift(Right);
+            for (float t = 0f; t < 3f && ReferenceEquals(BoonPanel.Current, panel); t += Step) World.Tick(Step);
+            if (ReferenceEquals(BoonPanel.Current, panel)) throw new InvalidOperationException("Elegir " + name + " no cierra la pantalla");
+            Count("dones");
+            log("don: " + BoonCatalog.Get(id).Name + " " + Session.Boons.LevelOf(id));
+            return id;
+        }
 
         private static RectTransform Find(string name) => UnityEngine.Object.FindObjectsByType<Graphic>().Where(g => g.name == name && g.raycastTarget).Select(g => g.rectTransform).LastOrDefault();
         public static bool Shows(string name) => Find(name) is object;
@@ -60,7 +98,7 @@ namespace Berneox.Playtest
         {
             Vector2 at = Find(name).OnScreen.center;
             Fingers.Press(Right, at);
-            for (int i = 1; i <= 12; i++) { Fingers.Move(Right, at + new Vector2(pixels * i / 12f, 0f)); World.Tick(Step); }
+            for (int i = 1; i <= 12; i++) { Fingers.Move(Right, at + new Vector2(pixels * i / 12f, 0f)); Advance(); }
             Fingers.Lift(Right);
             Wait(0.1f);
         }
@@ -69,7 +107,7 @@ namespace Berneox.Playtest
         {
             Vector2 at = Find(name).OnScreen.center;
             Fingers.Press(Right, at);
-            for (int i = 1; i <= 12; i++) { Fingers.Move(Right, at + new Vector2(0f, pixels * i / 12f)); World.Tick(Step); }
+            for (int i = 1; i <= 12; i++) { Fingers.Move(Right, at + new Vector2(0f, pixels * i / 12f)); Advance(); }
             Fingers.Lift(Right);
             Wait(0.1f);
         }
@@ -135,7 +173,7 @@ namespace Berneox.Playtest
             {
                 if (Time.time < aroundUntil) Steer(Clear(around));
                 else if (Approach(target, range)) return true;
-                World.Tick(Step);
+                Advance();
                 // Pacing in front of a wall: walk along it for a while, each time to the other side.
                 if (Time.time - closerSince > 3f && Time.time > aroundUntil)
                 {
@@ -174,9 +212,9 @@ namespace Berneox.Playtest
                 goalSince = Time.time;
                 while (goal && goal.IsAvailable(Session) && Time.time - goalSince < 9f && !Session.Horde.HordeActive && Session.Player.IsAlive)
                 {
-                    if (!Shows("Interact")) { World.Tick(Step); Release(); if (Time.time - goalSince > 1.5f) break; continue; }
+                    if (!Shows("Interact")) { Advance(); Release(); if (Time.time - goalSince > 1.5f) break; continue; }
                     Hold("Interact");
-                    World.Tick(Step);
+                    Advance();
                     Defend();
                 }
                 Release();
@@ -240,7 +278,7 @@ namespace Berneox.Playtest
             Tap("Interact");
             Wait(0.8f);
             shoot("puerta_abierta");
-            for (float t = 0f; t < 3f && Vector3.Dot(Here - door, outward) < 1.2f; t += Step) { Steer(outward); World.Tick(Step); }
+            for (float t = 0f; t < 3f && Vector3.Dot(Here - door, outward) < 1.2f; t += Step) { Steer(outward); Advance(); }
             Halt();
             return Vector3.Dot(Here - door, outward) >= 1f;
         }
@@ -276,6 +314,16 @@ namespace Berneox.Playtest
             Vector3 gap = zombie.transform.position - Here;
             gap.y = 0f;
             float distance = gap.magnitude - zombie.BodyRadius - 0.38f, reach = Session.Combat.Stats.Reach;
+            if (Session.Skills.Fury.IsFull && Session.Horde.ActiveZombies.Count > 1 && Shows("Fury")) { Release(); Tap("Fury"); Count("furias"); return; }
+            // Nobody sees all of them coming.
+            if (Session.Horde.IsBlowNear(0.3f) && Session.Movement.CanDodge && random.NextDouble() < 0.12)
+            {
+                Release();
+                Steer(Clear(Quaternion.Euler(0f, 90f, 0f) * gap.normalized));
+                Tap("Dodge");
+                Count("esquivas a tiempo");
+                return;
+            }
             PrototypeZombieEnemy threat = Threat();
             if (threat is object)
             {
@@ -284,7 +332,7 @@ namespace Berneox.Playtest
                 Vector3 away = Here - threat.transform.position;
                 away.y = 0f;
                 Steer(Clear(away.normalized));
-                World.Tick(Step);
+                Advance();
                 if (Session.Movement.CanDodge) { Tap("Dodge"); Count("esquivas"); }
                 return;
             }
@@ -292,7 +340,7 @@ namespace Berneox.Playtest
             if (distance > reach * 0.85f) { Release(); Steer(Clear(gap.normalized)); }
             else if (Session.Combat.Readiness > 0.85f) { Steer(gap); Hold("Attack"); }
             else { Release(); Steer(Clear(-gap.normalized)); }
-            World.Tick(Step);
+            Advance();
         }
 
         /// <summary>Fights until the horde ends, the survivor falls or time runs out.</summary>
@@ -303,12 +351,12 @@ namespace Berneox.Playtest
             while (Session.Horde.HordeActive && Session.Player.IsAlive && Time.time - started < limit)
             {
                 PrototypeZombieEnemy zombie = Nearest();
-                if (zombie is null) { Release(); Halt(); World.Tick(Step); continue; }
+                if (zombie is null) { Release(); Halt(); Advance(); continue; }
                 Vector3 gap = zombie.transform.position - Here;
                 gap.y = 0f;
                 float distance = gap.magnitude - zombie.BodyRadius - 0.38f;
                 if (!careless && Session.Player.CurrentHealth < 55f && Session.Backpack.GetAmount(ItemId.Food) > 0 && Time.time > nextMeal && distance > 2f) { Release(); Eat(); nextMeal = Time.time + 1f; }
-                if (careless) { Halt(); World.Tick(Step); continue; }
+                if (careless) { Halt(); Advance(); continue; }
                 Duel(zombie);
                 if (!photographed && distance < 1.6f && Session.Horde.ActiveZombies.Count > 1) { photographed = true; shoot("horda_" + Session.Horde.Round); }
             }
@@ -324,9 +372,9 @@ namespace Berneox.Playtest
                 if (slot.GetComponentsInChildren<Image>().Any(i => i.name == "Picture" && i.enabled && i.sprite is object && i.sprite.name == "Item_Food"))
                 {
                     Fingers.Press(Right, slot.rectTransform.OnScreen.center);
-                    World.Tick(Step);
+                    Advance();
                     Fingers.Lift(Right);
-                    World.Tick(Step);
+                    Advance();
                     Count("comidas");
                     return;
                 }
@@ -342,9 +390,9 @@ namespace Berneox.Playtest
         {
             Vector2 at = new Vector2(Screen.width * 0.55f, Screen.height * 0.55f);
             Fingers.Press(Look, at);
-            for (int i = 1; i <= 12; i++) { Fingers.Move(Look, at + new Vector2(pixels * i / 12f, 0f)); World.Tick(Step); }
+            for (int i = 1; i <= 12; i++) { Fingers.Move(Look, at + new Vector2(pixels * i / 12f, 0f)); Advance(); }
             Fingers.Lift(Look);
-            World.Tick(Step);
+            Advance();
         }
     }
 }

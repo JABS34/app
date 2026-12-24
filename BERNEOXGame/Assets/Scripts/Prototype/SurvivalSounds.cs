@@ -125,7 +125,9 @@ public sealed class SurvivalSounds : MonoBehaviour
 
     private void OnAttacked()
     {
-        if (!session.Combat.Stats.IsRanged) BerneoxSound.Play(Sfx.Swing, 0.45f, 0.1f);
+        if (session.Combat.Stats.IsRanged) return;
+        bool special = session.Combat.Style != BlowStyle.Chain;
+        BerneoxSound.Play(special ? Sfx.Leap : Sfx.Swing, special ? 0.6f : 0.45f, 0.1f);
     }
 
     private static void OnHit(int hits) => BerneoxSound.Play(Sfx.Hit, 0.85f, 0.08f);

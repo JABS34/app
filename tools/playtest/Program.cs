@@ -417,7 +417,7 @@ namespace Berneox.Playtest
             Expect(Player.Shows("Jugar otra vez"), "aparece el resumen");
             // A burst can still take a zombie after the end, so the summary is what counts.
             int best = SurvivalSession.LoadRecords().bestScore;
-            Expect(best > 0 && Player.Reads(best + " puntos"), "el récord queda guardado: " + best + " puntos");
+            Expect(best > 0 && UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => t.text.StartsWith(best + " puntos")), "el récord queda guardado: " + best + " puntos");
             player.Tap("Jugar otra vez");
             player.Wait(1.4f);
             s = SurvivalSession.Current;
@@ -1317,10 +1317,14 @@ namespace Berneox.Playtest
             player.Wait(0.3f);
             Expect(Now() == "Eat", "come");
             Shoot("mov_come");
-            PrototypeResourcePickup.Spawn(stand + new Vector3(0f, 0f, 1f), ItemId.Wood, 1);
+            PrototypeResourcePickup.Spawn(stand + new Vector3(0f, 0f, 1.6f), ItemId.Wood, 1);
             player.Wait(0.8f);
             player.Tap("Interact");
             Expect(body.Played.Contains("PickUp"), "se agacha a recoger");
+            int wood = s.Backpack.GetAmount(ItemId.Wood);
+            PrototypeResourcePickup.Spawn(stand + new Vector3(0f, 0f, 0.8f), ItemId.Wood, 1);
+            player.Wait(0.8f);
+            Expect(s.Backpack.GetAmount(ItemId.Wood) == wood + 1, "lo que pisa se recoge solo");
             player.Wait(0.7f);
             player.Tap("Dodge");
             Expect(Now() == "Dodge", "rueda por el suelo");
@@ -1329,9 +1333,108 @@ namespace Berneox.Playtest
             player.Wait(0.3f);
             Expect(body.Main == "Struggle", "forcejea cuando lo agarran");
             player.Wait(1.2f);
+            Feats(s, body, target, stand, Now, Back);
             string[] all = BerneoxModels.GetClips("Survivor").Select(c => c.Title).ToArray();
             string[] never = all.Where(c => !body.Played.Contains(c)).ToArray();
             Log(body.Played.Count(c => !c.EndsWith("_Legs")) + " movimientos vistos de " + all.Length + "; no vistos aquí: " + string.Join(", ", never));
+        }
+
+        /// <summary>The blows that begin from a run and from a roll, the roll at the last moment and the fury.</summary>
+        private static void Feats(SurvivalSession s, Animation body, PrototypeZombieEnemy target, Vector3 stand, Func<string> now, Action back)
+        {
+            var active = (System.Collections.Generic.List<PrototypeZombieEnemy>)s.Horde.ActiveZombies;
+            void Stand(float away)
+            {
+                back();
+                target.Activate(s.Horde, s.Player, ZombieKind.Colossus, new RoundStrength(50f), stand + new Vector3(0f, PrototypeZombieEnemy.SizeOf(ZombieKind.Colossus) - 1f, away), false);
+                target.enabled = false;
+                if (!active.Contains(target)) active.Add(target);
+            }
+            foreach (ItemId weapon in new[] { ItemId.Knife, ItemId.Axe })
+            {
+                string heavy = weapon == ItemId.Axe ? "_Heavy" : "";
+                s.Combat.Equip(weapon);
+                player.Wait(6f);
+                Stand(6.5f);
+                player.HoldDown("Sprint");
+                for (int i = 0; i < 22; i++) { player.Push(Vector3.forward, 1f); player.Wait(1f / 30f); }
+                player.LetGo();
+                player.StopPushing();
+                float health = target.Health, from = s.Player.transform.position.z, strength = s.Movement.CurrentStamina;
+                player.HoldDown("Attack");
+                player.Wait(0.1f);
+                Expect(now() == "Charge" + heavy, weapon + ": embestida, " + now());
+                Shoot("mov_Charge_" + weapon + "_a");
+                player.Wait(0.16f);
+                Shoot("mov_Charge_" + weapon + "_b");
+                player.LetGo();
+                player.Wait(0.3f);
+                Expect(target.Health < health && s.Player.transform.position.z - from > 1f && s.Movement.CurrentStamina < strength, weapon + ": la embestida avanza " + (s.Player.transform.position.z - from).ToString("0.0") + " m, llega y cansa");
+
+                player.Wait(4f);
+                Stand(1.8f);
+                s.Movement.Teleport(stand + new Vector3(0f, 0f, -2.4f));
+                health = target.Health;
+                player.Push(Vector3.forward, 1f);
+                player.Tap("Dodge");
+                player.HoldDown("Attack");
+                player.StopPushing();
+                for (int i = 0; i < 30 && !now().StartsWith("Spin"); i++) player.Wait(1f / 30f);
+                Expect(now() == "Spin" + heavy, weapon + ": giro al salir de rodar, " + now());
+                player.Wait(0.07f);
+                Shoot("mov_Spin_" + weapon + "_a");
+                player.Wait(0.1f);
+                Shoot("mov_Spin_" + weapon + "_b");
+                player.LetGo();
+                player.Wait(0.4f);
+                Expect(target.Health < health, weapon + ": el giro llega");
+            }
+
+            // A real one that attacks: rolling when its blow is about to land.
+            player.Wait(4f);
+            Stand(1.7f);
+            target.enabled = true;
+            float strengthBefore;
+            bool perfect = false;
+            s.Skills.PerfectlyDodged += () => perfect = true;
+            for (int i = 0; i < 300 && !perfect; i++)
+            {
+                player.Wait(1f / 30f);
+                if (!s.Horde.IsBlowNear(0.25f) || !s.Movement.CanDodge) continue;
+                strengthBefore = s.Movement.CurrentStamina;
+                player.Push(Vector3.back, 1f);
+                float life = s.Player.CurrentHealth;
+                player.Tap("Dodge");
+                player.StopPushing();
+                Expect(perfect && s.Player.CurrentHealth == life && s.Movement.CurrentStamina >= strengthBefore - 0.01f && Time.timeScale < 1f, "esquiva perfecta: no cansa, no duele y el tiempo se frena a " + Time.timeScale.ToString("0.00"));
+                Shoot("mov_perfecta");
+                Expect(s.Skills.HasCounter, "el golpe siguiente es una respuesta");
+            }
+            Expect(perfect, "hay una esquiva perfecta");
+            target.enabled = false;
+            player.Wait(1.2f);
+            Expect(Time.timeScale == 1f, "el tiempo vuelve a su paso");
+
+            s.Skills.Fury.Add(FuryMeter.Full);
+            player.Wait(0.4f);
+            Shoot("mov_furia_lista");
+            player.Tap("Fury");
+            Expect(s.Skills.Fury.IsActive && now() == "Fury", "suelta la furia: " + now());
+            player.Wait(0.12f);
+            Shoot("mov_furia");
+            Stand(1.75f);
+            int before = 0;
+            void Count() => before++;
+            s.Combat.Attacked += Count;
+            player.HoldDown("Attack");
+            player.Wait(2.4f);
+            Shoot("mov_furia_golpes");
+            player.LetGo();
+            s.Combat.Attacked -= Count;
+            Log("golpes con furia en 2,4 s: " + before);
+            player.Wait(5f);
+            Expect(!s.Skills.Fury.IsActive && s.Skills.Fury.Charge < 100f, "la furia se acaba");
+            active.Remove(target);
         }
 
         /// <summary>The disabled zombie that the director copies.</summary>

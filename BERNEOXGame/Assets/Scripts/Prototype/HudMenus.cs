@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,6 +12,7 @@ public sealed class HudMenus
     private static readonly string[] CameraNames = { "lenta", "normal", "rápida" };
 
     private readonly RectTransform parent;
+    private readonly SurvivalSession session;
     private readonly Action restart;
     private readonly Action leave;
     private readonly GameObject pause;
@@ -31,6 +33,7 @@ public sealed class HudMenus
     public HudMenus(RectTransform parent, SurvivalSession session, Action resume, Action restart, Action leave)
     {
         this.parent = parent;
+        this.session = session;
         this.resume = resume;
         this.restart = restart;
         this.leave = leave;
@@ -84,7 +87,7 @@ public sealed class HudMenus
     /// <param name="prize">What has been won, or nothing.</param>
     public void ShowResults(RunResult run, RecordKind beaten, string goneOn, string prize)
     {
-        RectTransform card = BerneoxUi.CreateDialog(parent, "Results", 820f, 560f, out results);
+        RectTransform card = BerneoxUi.CreateDialog(parent, "Results", 820f, 624f, out results);
         resultsGroup = results.AddComponent<CanvasGroup>();
         resultsGroup.alpha = 0f;
         resultsGroup.interactable = false;
@@ -94,7 +97,7 @@ public sealed class HudMenus
         int survived = run.hordesCleared;
         string title = survived == 0 ? "La primera horda pudo contigo" : survived == 1 ? "Superaste 1 horda" : "Superaste " + survived + " hordas";
         BerneoxUi.CreateText(card, "Title", title, 50, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 60f, 40f, 170f);
-        BerneoxUi.CreateText(card, "Score", run.Score + " puntos", 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(84f, 40f, 40f, 40f);
+        BerneoxUi.CreateText(card, "Score", run.Score + (run.bestStreak >= KillStreak.First ? " puntos, con una racha de " + run.bestStreak : " puntos"), 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(84f, 40f, 40f, 40f);
 
         AddFigure(card, 0, "clock", HudFormat.Clock(run.secondsSurvived), "Tiempo", beaten.HasFlag(RecordKind.Time));
         AddFigure(card, 1, "moon", run.round.ToString(), "Última horda", beaten.HasFlag(RecordKind.Round));
@@ -103,7 +106,8 @@ public sealed class HudMenus
 
         string note = beaten.HasFlag(RecordKind.Score) ? "¡Nueva mejor puntuación en este dispositivo! " : string.Empty;
         BerneoxUi.CreateText(card, "Note", note + goneOn + (prize.Length > 0 ? prize : "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados."), 22, prize.Length > 0 ? BerneoxPalette.Lantern : BerneoxPalette.Dim, TextAnchor.UpperLeft)
-            .rectTransform.Row(344f, 64f, 40f, 40f);
+            .rectTransform.Row(408f, 64f, 40f, 40f);
+        ShowBoons(card);
         Button again = BerneoxUi.CreateButton(card, "Jugar otra vez", BerneoxPalette.Flame, BerneoxPalette.Night, restart, 28);
         ((RectTransform)again.transform).Place(0f, 0f, 40f, 36f, 360f, 88f);
         ButtonShine.Add(again);
@@ -119,6 +123,18 @@ public sealed class HudMenus
         if (resultsGroup.alpha < 1f) return;
         resultsGroup.interactable = true;
         Time.timeScale = 0f;
+    }
+
+    /// <summary>What was learned in this run: next time it can be something else.</summary>
+    private void ShowBoons(RectTransform card)
+    {
+        IReadOnlyList<BoonId> carried = session.Boons.Carried;
+        BerneoxUi.CreateText(card, "Boons", carried.Count == 0 ? "Llena la linterna de brasas para aprender dones." : "Tus dones", 23, BerneoxPalette.Dim, TextAnchor.MiddleLeft).rectTransform.Row(342f, 52f, 40f, 40f);
+        for (int i = 0; i < carried.Count; i++)
+        {
+            RectTransform icon = BerneoxUi.CreatePicture(card, BoonPanel.PictureOf(carried[i])).rectTransform.Place(0f, 1f, 168f + i * 58f, -342f, 52f, 52f);
+            UiMotion.Pop(icon, ResultsDelay + 0.5f + 0.06f * i);
+        }
     }
 
     private static void AddFigure(RectTransform card, int column, string icon, string value, string label, bool isRecord)

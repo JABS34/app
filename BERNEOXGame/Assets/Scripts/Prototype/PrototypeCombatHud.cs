@@ -19,6 +19,10 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     private const float OfferDelay = 1.6f;
     // The panel is drawn for the 1080 units of an upright page.
     private const float OfferScale = 0.66f;
+    // The forest is seen first, and the last blow is enjoyed before anything covers it.
+    private const float FirstChoiceDelay = 1.1f, ChoiceDelay = 0.35f;
+    /// <summary>Nobody is hurt just after choosing, before the eyes are back in the forest.</summary>
+    private const float ProtectionAfterChoice = 1f;
 
     private SurvivalSession session;
     private HudStatus status;
@@ -27,6 +31,10 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     private HudBuildBar buildBar;
     private HudBackpack backpack;
     private HudMenus menus;
+    private HudBoons boons;
+    private UiSparks sparks;
+    private BoonPanel choosing;
+    private float chooseAt;
     private RectTransform safe;
     private readonly SecondChance chance = new SecondChance();
     private GoOnPanel offered;
@@ -50,6 +58,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         world = new HudWorld(safe, session);
         status = new HudStatus(safe, session, vignette);
         controls = new HudControls(safe, session, OpenBackpack, ToggleBuilding);
+        boons = new HudBoons(safe, controls.Actions, session);
         buildBar = new HudBuildBar(safe, session, () => session.Shelter.End());
         backpack = new HudBackpack(safe, session, CloseOverlay);
         menus = new HudMenus(safe, session, CloseOverlay, Restart, ReturnToHub);
@@ -63,6 +72,8 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         session.Player.Defeated += OnDefeated;
         PrototypeCraftingStation.Opened += OnWorkbenchOpened;
         RefreshMode();
+        sparks = UiSparks.Create("Boon Sparks", new Vector2(1280f, 720f), 12);
+        chooseAt = Time.time + FirstChoiceDelay;
         RewardedAds.Prepare();
     }
 
@@ -72,6 +83,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (session != null && session.Shelter != null) session.Shelter.ModeChanged -= RefreshMode;
         if (session != null && session.Player != null) session.Player.Defeated -= OnDefeated;
         controls?.Dispose();
+        boons?.Dispose();
         status?.Dispose();
         world?.Dispose();
         backpack?.Dispose();
@@ -84,10 +96,12 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (SceneCurtain.IsBusy) return;
         status.Tick();
         world.Tick();
+        boons.Tick();
         menus.Tick();
         if (offerAt >= 0f && Time.unscaledTime >= offerAt) Offer();
         if (!IsPaused)
         {
+            ConsiderBoons();
             controls.Tick();
             buildBar.Tick();
         }
@@ -105,12 +119,13 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (paused && session != null && !SceneCurtain.IsBusy && !IsPaused && session.Player.IsAlive) OpenPause();
     }
 
-    private bool IsPaused => backpack.IsOpen || menus.IsOpen || offered != null;
+    private bool IsPaused => backpack.IsOpen || menus.IsOpen || offered != null || choosing != null;
 
     private void GoBack()
     {
         if (SceneCurtain.IsBusy) return;
         if (offered != null) offered.GiveUp();
+        else if (choosing != null) choosing.Pass();
         else if (menus.IsOpen) menus.GoBack();
         else if (backpack.IsOpen) CloseOverlay();
         else if (session.Shelter.IsBuilding) session.Shelter.End();
@@ -119,10 +134,35 @@ public sealed class PrototypeCombatHud : MonoBehaviour
 
     private void OpenBackpack()
     {
-        if (!session.Player.IsAlive) return;
+        if (!session.Player.IsAlive || choosing != null) return;
         session.Shelter.End();
         backpack.Open();
         Time.timeScale = 0f;
+    }
+
+    /// <summary>With the lantern full, everything stops for a choice.</summary>
+    private void ConsiderBoons()
+    {
+        if (session.Boons.Owed == 0)
+        {
+            if (Time.time > chooseAt) chooseAt = Time.time + ChoiceDelay;
+            return;
+        }
+        if (Time.time < chooseAt || !session.Player.IsAlive || SlowMotion.IsOn || session.Shelter.IsBuilding) return;
+        if (session.Boons.TryHealInstead())
+        {
+            session.Player.Heal(BoonSet.HealingWithoutBoons);
+            session.ShowMessage("La linterna te cura", ItemId.Food);
+            return;
+        }
+        Time.timeScale = 0f;
+        choosing = BoonPanel.Open(safe, session, sparks, boons.Row, () =>
+        {
+            choosing = null;
+            chooseAt = Time.time + ChoiceDelay;
+            session.Player.Protect(ProtectionAfterChoice);
+            Time.timeScale = 1f;
+        });
     }
 
     private void OnWorkbenchOpened(PrototypeCraftingStation station) => OpenBackpack();

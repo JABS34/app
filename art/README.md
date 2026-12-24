@@ -17,7 +17,7 @@ Las únicas piezas externas son tres tipografías con licencia SIL Open Font Lic
 | `blender/animals.py` | Ciervo, zorro, conejo, cuervo y búho |
 | `blender/props.py` | Objetos, refugio y banco |
 | `blender/characters.py` | Superviviente, zombis, jefe, esqueletos y animaciones de los zombis |
-| `blender/moves.py` | Las 50 animaciones del superviviente. Se dice dónde van manos, pies y cadera, y el programa dobla los brazos y las piernas |
+| `blender/moves.py` | Las 55 animaciones del superviviente. Se dice dónde van manos, pies y cadera, y el programa dobla los brazos y las piernas |
 | `blender/build.py` | Exportación a Unity |
 | `icons/build_icons.js` | Símbolos de la interfaz, con capas transparentes |
 | `icons/build_hud.js` | Botones, joystick y mapa de Zombie Survival (`hud_`) |

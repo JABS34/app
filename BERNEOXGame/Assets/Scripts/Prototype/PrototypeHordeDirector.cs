@@ -46,6 +46,8 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     public event Action<PrototypeZombieEnemy> BossArrived;
     /// <summary>A zombie was hit: how much, and whether it was a heavy blow.</summary>
     public event Action<PrototypeZombieEnemy, float, bool> ZombieHit;
+    /// <summary>A zombie has just fallen, before the round counts it.</summary>
+    public event Action<PrototypeZombieEnemy> ZombieFell;
 
     public void Initialize(PrototypePlayerHealth playerHealth, GameObject template)
     {
@@ -110,8 +112,17 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     {
         active.Remove(zombie);
         if (Boss == zombie) Boss = null;
+        ZombieFell?.Invoke(zombie);
         if (lurkers.Remove(zombie)) lurkersDefeated++;
         else Cycle.ReportDefeated();
+    }
+
+    /// <summary>True when a blow would reach the survivor within that time: whoever moves away now does it at the last moment.</summary>
+    public bool IsBlowNear(float seconds)
+    {
+        foreach (PrototypeZombieEnemy zombie in active)
+            if (zombie.IsAboutToHit(seconds)) return true;
+        return false;
     }
 
     public void ReportHit(PrototypeZombieEnemy zombie, float damage, bool heavy) => ZombieHit?.Invoke(zombie, damage, heavy);

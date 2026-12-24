@@ -28,12 +28,19 @@ public sealed class SurvivalSession : MonoBehaviour
     public PrototypeHordeDirector Horde { get; private set; }
     public PrototypeShelterBuilder Shelter { get; private set; }
 
+    /// <summary>What the lantern has taught in this run.</summary>
+    public BoonSet Boons { get; } = new BoonSet(new System.Random());
+    public SurvivorSkills Skills { get; private set; }
+
     public float ElapsedSeconds { get; private set; }
     public int ResourcesGathered { get; private set; }
     public SurvivalInventory Backpack => Inventory.Backpack;
 
     /// <summary>Short feedback for the player, with the item it refers to when there is one.</summary>
     public event Action<string, ItemId?> MessageShown;
+
+    /// <summary>A tree, a rock, a bush or a wreck has given what it had, in that place.</summary>
+    public event Action<Vector3> Harvested;
 
     /// <summary>The survivor ate something.</summary>
     public event Action Ate;
@@ -56,6 +63,10 @@ public sealed class SurvivalSession : MonoBehaviour
         Interactor = Player.GetComponent<PrototypePickupInteractor>();
         Inventory = Player.GetComponent<PrototypeResourceInventory>();
         Player.gameObject.AddComponent<SurvivorEffects>();
+        Skills = Player.gameObject.AddComponent<SurvivorSkills>();
+        Player.gameObject.AddComponent<SurvivorBoons>();
+        // Whoever has already played begins with a choice: every run is different from the first second.
+        if (LoadRecords().runsPlayed > 0) Boons.Grant();
         gameObject.AddComponent<SurvivalSounds>();
         FramePace.Begin(false, true);
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
@@ -105,6 +116,8 @@ public sealed class SurvivalSession : MonoBehaviour
             node.Respawn(this);
         }
     }
+
+    public void ReportHarvest(Vector3 place) => Harvested?.Invoke(place);
 
     public void ShowMessage(string message, ItemId? item = null) => MessageShown?.Invoke(message, item);
 
@@ -171,7 +184,9 @@ public sealed class SurvivalSession : MonoBehaviour
         hordesCleared = Horde.Cycle.CompletedRounds,
         zombiesDefeated = Horde.ZombiesDefeated,
         secondsSurvived = Mathf.FloorToInt(ElapsedSeconds),
-        resourcesGathered = ResourcesGathered
+        resourcesGathered = ResourcesGathered,
+        style = Skills.Streak.Style,
+        bestStreak = Skills.Streak.Best
     };
 
     /// <summary>Saves the run once, whether it ended in defeat or was abandoned.</summary>

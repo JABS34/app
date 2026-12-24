@@ -25,6 +25,7 @@ public sealed class SurvivorModelView : MonoBehaviour
     private PrototypeMeleeAttack combat;
     private PrototypePlayerController movement;
     private SurvivalSession session;
+    private SurvivorSkills skills;
     private readonly BodyFlash flash = new BodyFlash();
     private Animation body;
     private Transform pivot;
@@ -44,6 +45,9 @@ public sealed class SurvivorModelView : MonoBehaviour
     private float nextThreat, guardUntil;
     private float lastYaw, lastSpeed, bank, pitch;
     private float cheerAt;
+    // A whole turn is made by the body and not by the clip, so that the boots never cross.
+    private const float SpinSeconds = 0.34f;
+    private float spunSince = -10f;
 
     private void Awake()
     {
@@ -69,6 +73,12 @@ public sealed class SurvivorModelView : MonoBehaviour
         health.Defeated += OnDefeated;
         health.Revived += OnRevived;
         movement.Dodged += OnDodged;
+        skills = GetComponent<SurvivorSkills>();
+        if (skills != null)
+        {
+            skills.FuryStarted += OnFuryStarted;
+            skills.FuryEnded += flash.End;
+        }
         GetComponent<PrototypePickupInteractor>().Interacted += OnInteracted;
         if (session != null)
         {
@@ -114,6 +124,11 @@ public sealed class SurvivorModelView : MonoBehaviour
             combat.EquipmentChanged -= OnEquipmentChanged;
         }
         if (movement != null) movement.Dodged -= OnDodged;
+        if (skills != null)
+        {
+            skills.FuryStarted -= OnFuryStarted;
+            skills.FuryEnded -= flash.End;
+        }
         if (session == null) return;
         session.Ate -= OnAte;
         if (session.Shelter != null) session.Shelter.PiecePlaced -= OnPiecePlaced;
@@ -194,7 +209,8 @@ public sealed class SurvivorModelView : MonoBehaviour
         float ease = 1f - Mathf.Exp(-LeanSharpness * Time.deltaTime);
         bank = Mathf.Lerp(bank, free ? Mathf.Clamp(turn * speed * 0.006f, -MostBank, MostBank) : 0f, ease);
         pitch = Mathf.Lerp(pitch, free ? Mathf.Clamp(push * 0.35f, -MostPitch, MostPitch) : 0f, ease);
-        pivot.localRotation = Quaternion.Euler(pitch, 0f, -bank);
+        float spun = (Time.time - spunSince) / SpinSeconds;
+        pivot.localRotation = Quaternion.Euler(pitch, spun < 1f ? 360f * (1f - (1f - spun) * (1f - spun)) : 0f, -bank);
     }
 
     // ---- Gestures -----------------------------------------------------------------------------
@@ -259,7 +275,20 @@ public sealed class SurvivorModelView : MonoBehaviour
     private void OnAttacked()
     {
         guardUntil = Time.time + GuardSeconds;
-        Play(SurvivorMoves.Blow(combat.Equipped, combat.ComboStep));
+        if (combat.Style == BlowStyle.Chain)
+        {
+            Play(SurvivorMoves.Blow(combat.Equipped, combat.ComboStep));
+            return;
+        }
+        if (combat.Style == BlowStyle.Spin) spunSince = Time.time;
+        Play(SurvivorMoves.Special(combat.Style, combat.Equipped));
+    }
+
+    private void OnFuryStarted()
+    {
+        flash.Hold(BerneoxPalette.Flame, 0.28f);
+        guardUntil = Time.time + GuardSeconds;
+        Play("Fury");
     }
 
     /// <summary>The weapon meets something: it holds still for a moment and then goes through.</summary>
@@ -292,7 +321,8 @@ public sealed class SurvivorModelView : MonoBehaviour
 
     private void OnDamaged()
     {
-        flash.Begin(BerneoxPalette.Ember);
+        // The glow of the fury comes back by itself after a blow.
+        if (skills == null || !skills.Fury.IsActive) flash.Begin(BerneoxPalette.Ember);
         guardUntil = Time.time + GuardSeconds;
         // A blow that is on its way, or a roll, goes on.
         if (combat.IsStriking || movement.IsDodging) return;

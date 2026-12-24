@@ -29,4 +29,45 @@ namespace Berneox.Survival
             chainUntil = -1f;
         }
     }
+
+    /// <summary>Blows that begin from a movement.</summary>
+    public enum BlowStyle
+    {
+        /// <summary>Standing or walking: the chain of three.</summary>
+        Chain,
+        /// <summary>Running: a leap that ends in a heavy blow.</summary>
+        Charge,
+        /// <summary>Coming out of a roll: all the way round.</summary>
+        Spin
+    }
+
+    /// <summary>Figures of the blows that begin from a movement, compared with a plain one.</summary>
+    public readonly struct SpecialBlow
+    {
+        public readonly float Damage, Push, ExtraReach, WindUp;
+        /// <summary>Cosine of the widest angle that it covers. Minus one is all the way round.</summary>
+        public readonly float Arc;
+
+        private SpecialBlow(float damage, float push, float extraReach, float windUp, float arc)
+        {
+            Damage = damage;
+            Push = push;
+            ExtraReach = extraReach;
+            WindUp = windUp;
+            Arc = arc;
+        }
+
+        /// <summary>Strength that a charge takes. Without it the blow is a plain one.</summary>
+        public const float ChargeCost = 20f;
+        public const float ChargeSeconds = 0.3f, ChargeSpeed = 12.5f;
+        /// <summary>Seconds after a roll in which a blow still turns all the way round.</summary>
+        public const float SpinWindow = 0.35f;
+        /// <summary>Seconds to answer after dodging at the last moment, and how much stronger the answer is.</summary>
+        public const float CounterSeconds = 1.6f, CounterDamage = 2f;
+        /// <summary>A blow about to land in this time makes a dodge a perfect one.</summary>
+        public const float PerfectSeconds = 0.36f;
+
+        public static readonly SpecialBlow Charge = new SpecialBlow(1.5f, 2.6f, 0.55f, 0.28f, 0f);
+        public static readonly SpecialBlow Spin = new SpecialBlow(1.15f, 2f, 0.3f, 0.17f, -1f);
+    }
 }

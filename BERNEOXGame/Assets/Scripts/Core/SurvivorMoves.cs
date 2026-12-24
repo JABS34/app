@@ -51,6 +51,9 @@ namespace Berneox.Survival
             return family + "_" + (step < 1 ? 1 : step > StrikeCombo.Length ? StrikeCombo.Length : step);
         }
 
+        /// <summary>The blows that begin from a run or from a roll. Tools for two hands have their own.</summary>
+        public static string Special(BlowStyle style, ItemId? weapon) => style + CarryOf(weapon);
+
         /// <summary>One stroke of work on a tree, a rock, a wreck or a bush, with what is in the hand.</summary>
         public static string Work(ItemId resource, ItemId? tool)
         {

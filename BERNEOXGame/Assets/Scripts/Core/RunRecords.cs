@@ -14,22 +14,29 @@ namespace Berneox.Survival
         public int zombiesDefeated;
         public int secondsSurvived;
         public int resourcesGathered;
+        /// <summary>Points for bringing down several zombies in a row.</summary>
+        public int style;
+        /// <summary>The longest of those rows.</summary>
+        public int bestStreak;
 
-        /// <summary>10 per zombie, 100 per horde beaten, 1 per second.</summary>
-        public int Score => 10 * zombiesDefeated + 100 * hordesCleared + secondsSurvived;
+        /// <summary>10 per zombie, 100 per horde beaten, 1 per second and the style.</summary>
+        public int Score => 10 * zombiesDefeated + 100 * hordesCleared + secondsSurvived + style;
 
         /// <summary>The same run with every figure within what can be played.</summary>
         public RunResult Checked()
         {
             const int most = 500_000;
-            int last = Saved.Count(round, most);
+            int last = Saved.Count(round, most), fallen = Saved.Count(zombiesDefeated, most);
             return new RunResult
             {
                 round = last,
                 hordesCleared = Math.Min(last, Saved.Count(hordesCleared, most)),
-                zombiesDefeated = Saved.Count(zombiesDefeated, most),
+                zombiesDefeated = fallen,
                 secondsSurvived = Saved.Count(secondsSurvived, most),
-                resourcesGathered = Saved.Count(resourcesGathered, most)
+                resourcesGathered = Saved.Count(resourcesGathered, most),
+                // No zombie gives more style than what it is worth.
+                style = Math.Min(fallen * KillStreak.MostPerZombie, Saved.Count(style, most)),
+                bestStreak = Math.Min(fallen, Saved.Count(bestStreak, most))
             };
         }
     }

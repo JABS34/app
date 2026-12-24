@@ -1,3 +1,4 @@
+using Berneox.Survival;
 using UnityEngine;
 
 /// <summary>The lantern at the survivor's belt, the dust under the boots and the flight of the arrows.</summary>
@@ -32,13 +33,18 @@ public sealed class SurvivorEffects : MonoBehaviour
         arrow.gameObject.SetActive(false);
         combat = GetComponent<PrototypeMeleeAttack>();
         combat.ArrowShot += OnArrowShot;
+        combat.Attacked += OnAttacked;
         movement = GetComponent<PrototypePlayerController>();
         movement.Dodged += OnDodged;
     }
 
     private void OnDestroy()
     {
-        if (combat != null) combat.ArrowShot -= OnArrowShot;
+        if (combat != null)
+        {
+            combat.ArrowShot -= OnArrowShot;
+            combat.Attacked -= OnAttacked;
+        }
         if (movement != null) movement.Dodged -= OnDodged;
     }
 
@@ -54,6 +60,12 @@ public sealed class SurvivorEffects : MonoBehaviour
     }
 
     private void OnDodged() => Dust(4, 1.1f);
+
+    private void OnAttacked()
+    {
+        if (combat.Style == BlowStyle.Charge) Dust(6, 1.2f);
+        else if (combat.Style == BlowStyle.Spin) Dust(5, 0.9f);
+    }
 
     private void Dust(int count, float size)
     {

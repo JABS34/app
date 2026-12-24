@@ -29,7 +29,14 @@ public sealed class PrototypePlayerController : MonoBehaviour
     private CharacterController controller;
     private PrototypeMeleeAttack combat;
     private PrototypePlayerHealth health;
+    // A moment after letting the run go it still counts, because one thumb does both things.
+    private const float RunMemory = 0.45f;
+
     private float dodgeStarted = -100f;
+    private float chargeStarted = -100f;
+    private float chargeSpeed;
+    private float lastRun = -100f;
+    private bool rollSpent = true;
     private float grabbedUntil;
     private Vector3 dodgeWay;
     private float verticalSpeed;
@@ -47,12 +54,26 @@ public sealed class PrototypePlayerController : MonoBehaviour
     public float SprintBlend { get; private set; }
     public bool IsSprinting { get; private set; }
     public bool IsDodging => Time.time - dodgeStarted < DodgeSeconds;
-    public bool CanDodge => stamina >= DodgeCost && Time.time - dodgeStarted >= DodgeCooldown && controller.enabled && !combat.IsStriking;
+    public bool CanDodge => stamina >= DodgeStamina && Time.time - dodgeStarted >= DodgeCooldown && controller.enabled && !combat.IsStriking;
+    /// <summary>Strength that a roll takes now.</summary>
+    public float DodgeStamina => DodgeCost * Effort;
+    /// <summary>True during the leap of a blow that began running.</summary>
+    public bool IsCharging => Time.time - chargeStarted < SpecialBlow.ChargeSeconds;
+    /// <summary>There is speed and strength for a leap.</summary>
+    public bool CanCharge => Time.time - lastRun < RunMemory && stamina >= SpecialBlow.ChargeCost * Effort && controller.enabled && !IsDodging && !IsGrabbed;
+    /// <summary>It has just come out of a roll, and has not struck since.</summary>
+    public bool HasJustRolled => !rollSpent && !IsDodging && Time.time - dodgeStarted < DodgeSeconds + SpecialBlow.SpinWindow;
+
+    private static float Effort => SurvivalSession.Current != null ? SurvivalSession.Current.Boons.EffortShare : 1f;
+    private static float PaceShare => SurvivalSession.Current == null ? 1f
+        : SurvivalSession.Current.Boons.PaceShare * (SurvivalSession.Current.Skills.Fury.IsActive ? FuryMeter.Pace : 1f);
 
     /// <summary>True while somebody on the ground holds an ankle.</summary>
     public bool IsGrabbed => Time.time < grabbedUntil;
 
     public event Action Dodged;
+    /// <summary>The roll began when a blow was about to land.</summary>
+    public event Action PerfectlyDodged;
 
     private void Awake()
     {
@@ -76,16 +97,35 @@ public sealed class PrototypePlayerController : MonoBehaviour
     public bool TryDodge()
     {
         if (Time.timeScale <= 0f || !enabled || !CanDodge) return false;
+        bool perfect = SurvivalSession.Current != null && SurvivalSession.Current.Horde.IsBlowNear(SpecialBlow.PerfectSeconds);
         Vector3 way = CameraRelativeMove(ReadMovementInput());
         dodgeWay = way.sqrMagnitude > 0.04f ? way.normalized : transform.forward;
         dodgeStarted = Time.time;
         grabbedUntil = 0f;
         lastSprintTime = Time.time;
-        stamina -= DodgeCost;
+        rollSpent = false;
+        // A perfect one costs nothing: it is the prize for having waited.
+        if (!perfect) stamina -= DodgeStamina;
         transform.rotation = Quaternion.LookRotation(dodgeWay, Vector3.up);
         health.Protect(DodgeProtection);
         Dodged?.Invoke();
+        if (perfect) PerfectlyDodged?.Invoke();
         return true;
+    }
+
+    /// <summary>The roll has already given its blow.</summary>
+    public void SpendRoll() => rollSpent = true;
+
+    /// <summary>Leaps ahead with the weapon in the air.</summary>
+    /// <param name="length">Metres until the place of the blow.</param>
+    public void Charge(float length)
+    {
+        chargeStarted = Time.time;
+        lastRun = -100f;
+        lastSprintTime = Time.time;
+        // It begins fast and arrives with half of that, so the whole leap covers those metres.
+        chargeSpeed = Mathf.Min(SpecialBlow.ChargeSpeed, length / (SpecialBlow.ChargeSeconds * 0.75f));
+        stamina = Mathf.Max(0f, stamina - SpecialBlow.ChargeCost * Effort);
     }
 
     public void Teleport(Vector3 position)
@@ -107,20 +147,25 @@ public sealed class PrototypePlayerController : MonoBehaviour
             Roll();
             return;
         }
+        if (IsCharging)
+        {
+            Leap();
+            return;
+        }
         bool hasMoveInput = move.sqrMagnitude > 0.001f;
         bool keyboardSprint = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
         IsSprinting = (sprintHeld || keyboardSprint) && hasMoveInput && stamina > 0.1f && controller.isGrounded && !IsGrabbed;
 
         if (IsSprinting)
         {
-            stamina = Mathf.Max(0f, stamina - sprintDrainPerSecond * Time.deltaTime);
-            lastSprintTime = Time.time;
+            stamina = Mathf.Max(0f, stamina - sprintDrainPerSecond * Effort * Time.deltaTime);
+            lastSprintTime = lastRun = Time.time;
         }
         else if (Time.time - lastSprintTime >= staminaRecoveryDelay)
             stamina = Mathf.Min(maximumStamina, stamina + staminaRecoveryPerSecond * Time.deltaTime);
 
         bool striking = combat != null && combat.IsStriking;
-        float targetSpeed = hasMoveInput ? moveSpeed * (IsSprinting ? sprintMultiplier : 1f) * input.magnitude : 0f;
+        float targetSpeed = hasMoveInput ? moveSpeed * PaceShare * (IsSprinting ? sprintMultiplier : 1f) * input.magnitude : 0f;
         currentPlanarSpeed = Mathf.MoveTowards(currentPlanarSpeed, targetSpeed,
             (hasMoveInput ? acceleration : braking) * Time.deltaTime);
         if (hasMoveInput && !striking)
@@ -146,6 +191,16 @@ public sealed class PrototypePlayerController : MonoBehaviour
         float passed = (Time.time - dodgeStarted) / DodgeSeconds;
         verticalSpeed = controller.isGrounded ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
         controller.Move((dodgeWay * DodgeSpeed * (1f - passed * passed * passed) + Vector3.up * verticalSpeed) * Time.deltaTime);
+        currentPlanarSpeed = moveSpeed;
+        ReportStamina();
+    }
+
+    private void Leap()
+    {
+        IsSprinting = false;
+        float passed = (Time.time - chargeStarted) / SpecialBlow.ChargeSeconds;
+        verticalSpeed = controller.isGrounded ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
+        controller.Move((transform.forward * chargeSpeed * (1f - passed * 0.5f) + Vector3.up * verticalSpeed) * Time.deltaTime);
         currentPlanarSpeed = moveSpeed;
         ReportStamina();
     }

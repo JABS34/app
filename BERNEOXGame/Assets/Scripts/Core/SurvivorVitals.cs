@@ -16,6 +16,10 @@ namespace Berneox.Survival
         public const float RevivedShare = 0.6f;
         public const float RevivedProtection = 3f;
 
+        /// <summary>What the last breath leaves, and how long nothing hurts after it.</summary>
+        public const float LastBreathShare = 0.3f;
+        public const float LastBreathProtection = 2f;
+
         private float protectedFor;
         private float restTimer;
 
@@ -25,7 +29,9 @@ namespace Berneox.Survival
             Health = MaximumHealth;
         }
 
-        public float MaximumHealth { get; }
+        public float MaximumHealth { get; private set; }
+        /// <summary>Once, instead of falling, the survivor resists.</summary>
+        public bool HasLastBreath { get; private set; }
         public float Health { get; private set; }
         public bool IsAlive => Health > 0f;
         public bool IsHurt => IsAlive && Health < MaximumHealth;
@@ -36,7 +42,21 @@ namespace Berneox.Survival
             Health = Math.Max(0f, Health - damage);
             protectedFor = InvulnerabilitySeconds;
             restTimer = 0f;
+            if (Health > 0f || !HasLastBreath) return true;
+            HasLastBreath = false;
+            Health = MaximumHealth * LastBreathShare;
+            protectedFor = LastBreathProtection;
             return true;
+        }
+
+        public void KeepLastBreath() => HasLastBreath = true;
+
+        /// <summary>More health for the rest of the run, which arrives full and closes some wounds.</summary>
+        public void Grow(float amount)
+        {
+            if (amount <= 0f) return;
+            MaximumHealth += amount;
+            if (IsAlive) Health = Math.Min(MaximumHealth, Health + amount * 2f);
         }
 
         /// <summary>Nothing hurts for a moment, such as while the survivor rolls.</summary>

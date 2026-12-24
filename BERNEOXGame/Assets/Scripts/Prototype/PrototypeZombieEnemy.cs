@@ -74,6 +74,11 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     public float BodyRadius => controller.radius * transform.localScale.x;
     /// <summary>Metres per second that it really moved along the ground in its last turn.</summary>
     public float Pace { get; private set; }
+    /// <summary>True while the frost keeps it slow.</summary>
+    public bool IsChilled => Time.time < chillUntil;
+    /// <summary>Until when a firefly does not sting it again.</summary>
+    public float StungUntil { get; set; }
+    private float chillUntil, chillPace = 1f;
     /// <summary>True when some of it, or of its shadow, may be on the screen.</summary>
     public bool IsInSight => SceneryView.Sees(transform.position, SightRadius);
 
@@ -100,6 +105,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         RoundStrength round, Vector3 position, bool rises, bool lies = false)
     {
         director = owner;
+        chillUntil = StungUntil = 0f;
         target = player;
         targetBody = player.GetComponent<CharacterController>();
         Kind = kind;
@@ -208,7 +214,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(heading, Vector3.up), 8f * step);
 
         verticalSpeed = controller.isGrounded && verticalSpeed < 0f ? -2f : verticalSpeed + Physics.gravity.y * step;
-        float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.SpeedAt(strength.Pace, IsFurious) : 0f;
+        float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.SpeedAt(strength.Pace, IsFurious) * (IsChilled ? chillPace : 1f) : 0f;
         Vector3 velocity = heading * pace + hitImpulse + Vector3.up * verticalSpeed;
         Vector3 before = transform.position;
         controller.Move(velocity * step);
@@ -451,6 +457,30 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         BerneoxSound.PlayAt(Sfx.ZombieFall, transform.position, 0.8f);
         if (Kind == ZombieKind.Bloater) LightFuse(Burst.WarningAfterFall);
         director.ReportDefeated(this);
+    }
+
+    /// <summary>Walks slower for a while.</summary>
+    /// <param name="pace">Share of its speed that it keeps.</param>
+    public void Chill(float pace, float seconds)
+    {
+        chillPace = pace;
+        chillUntil = Time.time + seconds;
+    }
+
+    /// <summary>True when a blow, a slam, a leap or a burst of this one would reach the survivor within that time.</summary>
+    public bool IsAboutToHit(float seconds)
+    {
+        if (target == null) return false;
+        Vector3 offset = target.transform.position - transform.position;
+        offset.y = 0f;
+        float gap = offset.magnitude - BodyRadius - targetBody.radius;
+        if (burstAt >= 0f) return burstAt - Time.time <= seconds && offset.magnitude <= Burst.Radius;
+        if (IsDefeated) return false;
+        if (strikeAt >= 0f) return obstacle == null && strikeAt - Time.time <= seconds && gap <= Reach + 0.25f;
+        if (slamAt < 0f) return lungeFrom >= 0f && gap <= LungeNearest && Time.time - lungeFrom >= LungeWarning * 0.5f;
+        Vector3 fromSlam = target.transform.position - SlamPoint;
+        fromSlam.y = 0f;
+        return slamAt - Time.time <= seconds && fromSlam.magnitude <= stats.SlamRadius + targetBody.radius * 0.5f;
     }
 
     /// <summary>Goes back without being hurt and forgets the blow that it was preparing.</summary>

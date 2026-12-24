@@ -122,7 +122,8 @@ public sealed class ForestAnimals : MonoBehaviour
         animal.Heading = Quaternion.Euler(0f, Random.Range(-110f, 110f), 0f) * animal.Body.forward;
     }
 
-    private static Vector3 FindOpenWay(Vector3 from, Vector3 wanted, float ahead)
+    /// <summary>The wanted way, or the nearest one that is not blocked. Zero when all of them are.</summary>
+    public static Vector3 FindOpenWay(Vector3 from, Vector3 wanted, float ahead)
     {
         WayMap ways = SurvivalWorld.Current.Ways;
         for (int i = 0; i < 9; i++)

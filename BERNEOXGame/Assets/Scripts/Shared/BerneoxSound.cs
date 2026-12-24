@@ -13,7 +13,8 @@ public enum Sfx
     CardFlip, CardPair, CardMiss, LevelWon, TimeUp, Tick,
     IntroDraw, IntroBolt, Whoosh, Owl, Wings, Creak, Limb,
     Howl, Knock, MusicBox, Sting, Caw,
-    Ticket, GoOn, Gift, Streak1, Streak2, Streak3
+    Ticket, GoOn, Gift, Streak1, Streak2, Streak3,
+    Ember, Boon, BoonTaken, Fury, Perfect, Zap, Pop, Bite, Leap
 }
 
 /// <summary>

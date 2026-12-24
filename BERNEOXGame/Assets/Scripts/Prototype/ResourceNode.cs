@@ -77,6 +77,7 @@ public sealed class ResourceNode : SurvivalInteractable
         }
 
         enabled = false;
+        session.ReportHarvest(transform.position);
         SetCollidersEnabled(false);
         if (depletedVisuals != null) depletedVisuals.gameObject.SetActive(true);
         else if (remains != null && BerneoxModels.TrySpawn(remains, transform, out GameObject left)) depletedVisuals = left.transform;

@@ -9,8 +9,10 @@ namespace Berneox.Survival
     public readonly struct RoundStrength
     {
         private const float HealthStep = 0.04f, DamageStep = 0.03f, PaceStep = 0.012f, IntervalStep = 0.02f;
+        // The boons of the survivor multiply each other, so the forest also has to grow faster and faster.
+        private const float HealthRush = 0.007f, DamageRush = 0.0045f;
         // Blows that kill at once or zombies that cannot be outrun would not be a challenge.
-        private const float MostDamage = 2f, MostPace = 1.2f, ShortestInterval = 0.35f, FirstInterval = 0.7f;
+        private const float MostDamage = 2.6f, MostPace = 1.2f, ShortestInterval = 0.35f, FirstInterval = 0.7f;
 
         public readonly float Health;
         public readonly float Damage;
@@ -29,7 +31,7 @@ namespace Berneox.Survival
         public static RoundStrength For(int round)
         {
             int passed = Math.Max(0, round - 1);
-            return new RoundStrength(1f + passed * HealthStep, Math.Min(MostDamage, 1f + passed * DamageStep),
+            return new RoundStrength(1f + passed * (HealthStep + passed * HealthRush), Math.Min(MostDamage, 1f + passed * (DamageStep + passed * DamageRush)),
                 Math.Min(MostPace, 1f + passed * PaceStep), Math.Max(ShortestInterval, FirstInterval - passed * IntervalStep));
         }
     }

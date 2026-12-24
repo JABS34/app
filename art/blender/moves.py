@@ -17,7 +17,7 @@ SIDES = {"R": 1, "L": -1}
 # The game repeats both numbers: CharacterModelView and ItemCatalog.
 PACE = {"Walk": 1.6, "Jog": 4.4, "Run": 6.9}
 JOINTS = {"elbowR": (.55, -.35, -.75), "elbowL": (-.55, -.35, -.75), "kneeR": (.16, 1, .1), "kneeL": (-.16, 1, .1)}      # where they point unless a pose says otherwise
-CONTACT = {"Fist": .12, "Knife": .12, "Bat": .17, "Axe": .21, "Hammer": .28, "Bow": .16, "Work": .2}
+CONTACT = {"Fist": .12, "Knife": .12, "Bat": .17, "Axe": .21, "Hammer": .28, "Bow": .16, "Work": .2, "Charge": .28, "Spin": .17}
 
 
 # ---- Small tools ------------------------------------------------------------------------------
@@ -523,6 +523,32 @@ def works(puppet):
     puppet.play("Cheer", [(0, STAND), (.16, but(cheer, at=(0, 0, -.12), chest=(10, 0, 0), palmR=(.28, .22, -.1))), (.34, cheer), (.5, but(cheer, at=(0, .01, -.05), palmR=(.3, .14, .42))), (.66, cheer), (.86, but(cheer, palmR=(.3, .12, .5))), (1.15, STAND)])
 
 
+def feats(puppet):
+    """Blows that begin from a run or a roll, and the fury. The turn of the spin is made by the game, so the boots stay put."""
+    hit, wide = CONTACT["Charge"], dict(elbowR=(.9, .2, -.2), elbowL=(-.9, .2, -.2))
+    # A leap with the point ahead.
+    gathered = but(BLADE, at=(0, -.03, -.24), hips=(14, 0, 26), chest=(22, 0, 24), head=(-4, 0, 0), palmR=(.3, -.06, -.3), aimR=(-.05, .95, .2), palmL=(-.1, .42, -.1), footL=(-.05, .24, 0, 0, -4), footR=(.09, -.26, 0, -40, 20))
+    flying = but(BLADE, at=(0, .1, .1), hips=(20, 0, 14), chest=(16, 0, 12), head=(-14, 0, 0), palmR=(.3, .1, .02), aimR=(-.05, .9, .4), palmL=(-.2, .46, .02), footL=(-.06, .36, .3, 10, -4), footR=(.09, -.42, .24, -58, 8))
+    thrust = but(BLADE, at=(0, .16, -.24), hips=(10, 0, -20), chest=(26, 0, -34), head=(-8, 0, -2), palmR=(.06, .74, -.04), aimR=(-.02, 1, .02), palmL=(-.34, -.04, -.26), footL=(-.06, .46, 0, 0, -6), footR=(.1, -.3, 0, -46, 10))
+    puppet.play("Charge", [(0, gathered), (.13, flying), (hit, thrust, True), (hit + .13, but(thrust, palmR=(.06, .7, -.06), at=(0, .14, -.22))), (.66, BLADE)])
+    # The same with the weight of a tool that falls from above.
+    back = but(TWO_HANDS, at=(0, -.04, -.22), hips=(8, 0, 22), chest=(12, 0, 26), palmR=(.32, .06, -.1), aimR=(.4, -.7, .6), edgeR=(.3, .7, .4), footL=(-.05, .24, 0, 0, -4), footR=(.09, -.26, 0, -40, 20))
+    above = but(TWO_HANDS, at=(0, .08, .16), hips=(-4, 0, 4), chest=(-16, 0, 4), head=(-2, 0, 0), palmR=(.1, .1, .44), aimR=(.05, -.84, .34), edgeR=(0, .5, .85), footL=(-.07, .3, .34, 6, -6), footR=(.1, -.34, .28, -60, 14), **wide)
+    fallen = but(TWO_HANDS, at=(0, .16, -.36), hips=(20, 0, 0), chest=(36, 0, 0), head=(10, 0, 0), palmR=(.05, .54, -.42), aimR=(0, .9, -.42), edgeR=(0, -.3, -.95), footL=(-.1, .42, 0, 0, -8), footR=(.13, -.24, 0, -44, 20), **wide)
+    puppet.play("Charge_Heavy", [(0, back), (.14, above), (hit, fallen, True), (hit + .16, but(fallen, palmR=(.05, .52, -.44), at=(0, .15, -.34))), (.8, TWO_HANDS)])
+    # All the way round, low and with the arm as far as it goes.
+    low = dict(at=(0, 0, -.24), hips=(8, 0, 0), chest=(12, 0, 0), head=(4, 0, 0), footL=(-.16, .14, 0, 0, -16), footR=(.18, -.12, 0, -14, 30))
+    open_arm = but(BLADE, **low, palmR=(.66, .2, -.12), aimR=(.92, .3, .0), palmL=(-.46, .12, -.16), aimL=(-.8, .3, .2), elbowR=(.6, -.5, -.5), elbowL=(-.6, -.5, -.5))
+    puppet.play("Spin", [(0, but(BLADE, at=(0, 0, -.28), chest=(20, 0, 30), palmR=(.1, .26, -.24))), (.06, open_arm), (.3, open_arm), (.54, BLADE)])
+    open_tool = but(TWO_HANDS, **low, palmR=(.12, .52, -.16), aimR=(.12, 1, -.02), edgeR=(-.95, .1, 0))
+    open_tool.update(chest=(-4, 0, 0))
+    puppet.play("Spin_Heavy", [(0, but(TWO_HANDS, at=(0, 0, -.28), chest=(18, 0, 34), palmR=(.24, .22, -.24))), (.06, open_tool), (.3, open_tool), (.6, TWO_HANDS)])
+    # Everything that was kept inside comes out.
+    inside = but(STAND, at=(0, .04, -.22), hips=(14, 0, 0), chest=(34, 0, 0), head=(24, 0, 0), palmR=(.12, .3, -.28), aimR=(-.6, .5, .5), palmL=(-.12, .3, -.24), aimL=(.6, .5, .5), footL=(-.12, .1, 0, 0, -16), footR=(.14, -.08, 0, 0, 22), elbowR=(.8, -.1, -.5), elbowL=(-.8, -.1, -.5))
+    out = but(STAND, at=(0, .02, -.12), hips=(-6, 0, 0), chest=(-20, 0, 0), head=(-24, 0, 0), palmR=(.56, .06, -.24), aimR=(.3, .8, .4), palmL=(-.56, .06, -.24), aimL=(-.3, .8, .4), footL=(-.18, .12, 0, 0, -20), footR=(.2, -.08, 0, 0, 26), elbowR=(.8, -.3, -.2), elbowL=(-.8, -.3, -.2))
+    puppet.play("Fury", [(0, STAND), (.13, inside), (.27, out), (.36, but(out, chest=(-17, 3, 4), head=(-20, 0, 5))), (.45, but(out, chest=(-20, -3, -4), head=(-24, 0, -5))), (.56, out), (.86, STAND)])
+
+
 def hurts(puppet):
     puppet.play("Hit", [(0, STAND), (.07, but(STAND, at=(.02, -.09, -.05), hips=(-6, 0, 10), chest=(-14, 6, 26), head=(-10, 8, 22), palmR=(.4, .16, -.34), palmL=(-.36, .3, -.16), footR=(.05, -.2, 0, 0, 16))),
                         (.16, but(STAND, at=(.02, -.08, -.08), hips=(2, 0, 8), chest=(10, 4, 16), head=(6, 0, 8), palmR=(.32, .2, -.38), palmL=(-.2, .28, -.24), footR=(.05, -.2, 0, 0, 16))), (.38, STAND)])
@@ -532,5 +558,5 @@ def hurts(puppet):
 
 def survivor(rig):
     puppet = Puppet(rig)
-    for part in (standing, steps, fists, knives, bats, axes, hammers, bows, works, hurts):
+    for part in (standing, steps, fists, knives, bats, axes, hammers, bows, works, feats, hurts):
         part(puppet)
