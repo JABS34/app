@@ -471,8 +471,9 @@ namespace Berneox.Playtest
             if (random.Next(3) == 0 && Time.timeScale > 0f && s.Player.IsAlive)
             {
                 Note("cae en el bosque");
-                for (float t = 0f; t < 80f && s.ElapsedSeconds < 50f && s.Player.IsAlive; t += Step) Tick();
-                for (int i = 0; i < 60 && s && s.Player.IsAlive; i++) { s.Player.TakeDamage(1000f); Tick(); }
+                for (float t = 0f; t < 80f && s.ElapsedSeconds < 50f && s.Player.IsAlive; t += Step) if (!PickCard()) Tick();
+                // With the forest stopped nobody is hurt.
+                for (int i = 0; i < 90 && s && s.Player.IsAlive; i++) { if (PickCard()) continue; if (Time.timeScale > 0f) s.Player.TakeDamage(1000f); Tick(); }
                 Wait(2.5f);
                 return;
             }
@@ -482,6 +483,18 @@ namespace Berneox.Playtest
             Fingers.Press(1, at);
             for (int i = 0; i < 40; i++) { Fingers.Move(1, at + new Vector2(MathF.Cos(i * 0.1f), MathF.Sin(i * 0.1f)) * Screen.height * 0.1f); Tick(); }
             Fingers.Lift(1);
+        }
+
+        /// <summary>Touches any of the buttons of the choice of boons. False if there is none.</summary>
+        private bool PickCard()
+        {
+            if (BoonPanel.Current is null) return false;
+            var cards = Controls().Where(c => c.Name.StartsWith("Don ") || c.Name == "No, gracias" || c.Name == "Cambiar").ToArray();
+            if (cards.Length == 0) { Tick(); return true; }
+            var card = cards[random.Next(cards.Length)];
+            Note(card.Name);
+            TapAt(card.Name, card.At);
+            return true;
         }
 
         /// <summary>A horde with everything at once: choices owed, a full fury, and buttons touched without looking.</summary>
@@ -498,11 +511,7 @@ namespace Berneox.Playtest
                 {
                     // Sometimes it leaves the cards on the table, and does anything else with them there.
                     if (random.Next(4) == 0) return;
-                    var cards = Controls().Where(c => c.Name.StartsWith("Don ") || c.Name == "No, gracias" || c.Name == "Cambiar").ToArray();
-                    if (cards.Length == 0) { Tick(); continue; }
-                    var card = cards[random.Next(cards.Length)];
-                    Note(card.Name);
-                    TapAt(card.Name, card.At);
+                    PickCard();
                 }
                 else if (random.Next(12) == 0) TapNamed(new[] { "Fury", "Dodge", "Interact", "Backpack", "Close", "Pause", "Continuar" }[random.Next(7)]);
                 else if (random.Next(3) == 0 && s.Horde.ActiveZombies.Count > 0) s.Horde.ActiveZombies[random.Next(s.Horde.ActiveZombies.Count)].TakeDamage(30f, s.Player.transform.position, 2.4f, random.Next(3) == 0);
