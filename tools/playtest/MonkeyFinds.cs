@@ -213,19 +213,10 @@ namespace Berneox.Playtest
             Tell("aviso viejo en la tienda", still, $"antes de cerrar {during.Any(t => t.StartsWith("No se pudo comprobar"))}, al volver a abrir {still}; TicketStore.Note={TicketStore.Note ?? "nada"}");
         }
 
-        /// <summary>The records say that today's challenge has been done, as after playing.</summary>
-        private static void Done()
-        {
-            DailyChallenge today = BerneoxStorage.Load<DailyState>("berneox.daily").Current;
-            PlayerRecords records = PlayerProgress.Load();
-            if (today.Game == "piano") { for (int i = 0; i < 40; i++) records.Piano.Register(new PianoResult { song = PianoSongs.All.First().Id, keys = 200, score = 300, rounds = 3, bestStreak = 90, perfects = 150 }); BerneoxStorage.Save("berneox.piano.records", records.Piano); }
-            else if (today.Game == "memory") { for (int i = 1; i < 30; i++) records.Memory.Register(new MemoryResult { level = i, won = true, timed = true, milliseconds = 9000 }); BerneoxStorage.Save("berneox.memory.records", records.Memory); }
-            else if (today.Game == "zombie") { records.Survival.Register(new Berneox.Survival.RunResult { round = 5, hordesCleared = 4, zombiesDefeated = 86, secondsSurvived = 1012, resourcesGathered = 190 }); BerneoxStorage.Save("berneox.zombie.records", records.Survival); }
-            else if (today.Game == "choices") { records.Choices.rounds += 5; BerneoxStorage.Save("berneox.choices.records", records.Choices); }
-            else { for (int i = 0; i < records.Trivia.hits.Length; i++) { records.Trivia.asked[i] += 30; records.Trivia.hits[i] += 30; } BerneoxStorage.Save("berneox.trivia.records", records.Trivia); }
-        }
+        /// <summary>The records say that today's missions have been done, as after playing.</summary>
+        private static void Done() => Program.FinishMissions();
 
-        /// <summary>Deleting the records on the same day opens the same challenge again.</summary>
+        /// <summary>Deleting the records on the same day opens the same missions again.</summary>
         private void Farm()
         {
             Start();
@@ -237,7 +228,8 @@ namespace Berneox.Playtest
                 tickets[round] = BerneoxWallet.Current.Balance; points[round] = BerneoxPass.Current.points;
                 Delete(); player.Tap("Juegos"); player.Wait(1.5f); Gifts();
             }
-            Tell("el mismo reto pagado varias veces en un día", tickets[3] > tickets[1], BerneoxStorage.Load<DailyState>("berneox.daily").challenge + ", billetes " + string.Join(", ", tickets) + "; puntos " + string.Join(", ", points));
+            DailyState daily = PlayerProgress.LoadDaily();
+            Tell("las mismas misiones pagadas varias veces en un día", tickets[3] > tickets[1] || daily.missions > Missions.PerDay, daily.missions + " misiones, billetes " + string.Join(", ", tickets) + "; puntos " + string.Join(", ", points));
         }
 
         private void OnlySkipping()
@@ -259,13 +251,13 @@ namespace Berneox.Playtest
             Tell("puntos del pase solo por saltar decisiones", BerneoxPass.Current.points > 200, $"en un minuto {rounds} rondas saltadas enteras, {BerneoxPass.Current.points} puntos, nivel {BerneoxPass.Current.Level}");
         }
 
-        /// <summary>The records are deleted and the first challenge is done before the start screen has looked again.</summary>
+        /// <summary>The records are deleted and the first missions are done before the start screen has looked again.</summary>
         private void RecordsInHand()
         {
             foreach (bool hurry in new[] { false, true })
             {
                 Start();
-                for (int i = 0; i < 3; i++) { Done(); Open("Memory"); player.Tap("Volver"); player.Wait(2.5f); Gifts(); DailyState d = PlayerProgress.LoadDaily(); d.done = false; d.baseline = 100000; BerneoxStorage.Save("berneox.daily", d); PlayerProgress.RefreshDaily(PlayerProgress.Load(), out _); }
+                for (int i = 0; i < 3; i++) { Done(); Open("Memory"); player.Tap("Volver"); player.Wait(2.5f); Gifts(); DailyState d = PlayerProgress.LoadDaily(); d.paid = false; foreach (MissionMark m in d.marks) { m.done = false; m.from = 100000; } BerneoxStorage.Save("berneox.daily", d); PlayerProgress.RefreshDaily(PlayerProgress.Load(), out _); }
                 int paid = BerneoxWallet.Current.challenges;
                 Delete();
                 player.Tap("Juegos");
@@ -422,6 +414,7 @@ namespace Berneox.Playtest
             Press("Entrar como invitado"); player.Wait(1.5f);
             for (float t = 0f; t < 4f && !Player.Shows("Recoger"); t += 0.1f) player.Wait(0.1f);
             Snap("01_regalo"); Press("Recoger"); Snap("02_inicio", 3f);
+            Press("Misiones de hoy"); Snap("02_misiones"); Press("Cerrar misiones"); player.Wait(0.6f);
             Press("Pase"); Snap("03_pase"); Press("Estilos"); Snap("04_pase_estilos"); Press("Cómo subir"); Snap("05_pase_subir"); Press("Premios"); player.Wait(0.3f);
             Press("Golden Reward"); Snap("06_pase_oferta"); Press("No, gracias"); player.Wait(0.5f);
             foreach (Button b in UnityEngine.Object.FindObjectsByType<Button>().Where(b => b.name.StartsWith("Recoger mis")).ToArray()) b.onClick.Invoke();

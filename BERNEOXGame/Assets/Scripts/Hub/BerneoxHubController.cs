@@ -21,7 +21,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     private const float Margin = 56f;
     private const float TokenSize = 132f;
     private const float DailyTop = 140f;
-    private const float DailyHeight = 124f;
+    private const float DailyHeight = MissionRow.Height;
     // Share of the screen that a finger must cross to go to the next game.
     private const float SwipeShare = 0.16f;
     /// <summary>Seconds of each frame that building the clearing may take while the logo moves.</summary>
@@ -47,7 +47,6 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     private Page page = Page.Games;
     private PlayerRecords records;
     private DailyState daily;
-    private bool dailyJustDone;
     private bool leaving;
     /// <summary>The logo, while it covers everything.</summary>
     private LogoIntro intro;
@@ -66,6 +65,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     {
         openingShown = false;
         selected = BerneoxCatalog.Games[0];
+        visited = null;
+        passShown = -1f;
     }
 
     private void Awake()
@@ -75,8 +76,12 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         Time.timeScale = 1f;
         SurvivalSession.RecoverUnfinishedRun();
         records = PlayerProgress.Load();
-        daily = PlayerProgress.RefreshDaily(records, out dailyJustDone);
+        daily = PlayerProgress.RefreshDaily(records, out _);
         BerneoxPass.Refresh(records, daily);
+        // Before the clearing is dressed: what was being tried has gone back already.
+        returned = visited == null ? null : BerneoxPass.ComeBack(visited);
+        visited = null;
+        news = true;
         profile = selected.IsPlayable ? selected : BerneoxCatalog.Games[0];
 
         StepQueue work = new StepQueue();
@@ -116,6 +121,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         // Android sends its back gesture as Escape.
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) GoBack();
+        ClimbPass();
         if (words == null) return;
         MeasureClearing();
         wordsSide = BerneoxPreferences.ReducedMotion ? 0f : Mathf.MoveTowards(wordsSide, 0f, Mathf.Max(0.6f, Mathf.Abs(wordsSide) * 9f) * Time.unscaledDeltaTime);
@@ -129,21 +135,28 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     /// </summary>
     private void LateUpdate()
     {
-        bool covered = TicketShop.IsOpen || PassPage.IsOpen;
+        bool covered = IsCovered;
         stage.IsHidden = !warming && (intro != null || page != Page.Games || covered);
         if (content == null || content.gameObject.activeSelf != covered) return;
         content.gameObject.SetActive(!covered);
-        if (!covered) RefreshPassChip();
+        if (covered) return;
+        // The page that has just closed has already shown how much there is.
+        passShown = PassGoal;
+        RefreshPassChip();
+        RefreshMissions();
+        RefreshNote();
     }
+
+    private static bool IsCovered => TicketShop.IsOpen || PassPage.IsOpen || MissionPage.IsOpen;
 
     private void GoBack()
     {
-        if (TicketShop.Close() || PassPage.Close()) return;
+        if (TicketShop.Close() || PassPage.Close() || MissionPage.Close()) return;
         if (gift != null) gift.Take();
         else if (page != Page.Games) Open(Page.Games);
     }
 
-    /// <summary>The scene fits between today's challenge and the title, on any shape of screen.</summary>
+    /// <summary>The scene fits between today's missions and the title, on any shape of screen.</summary>
     private void MeasureClearing()
     {
         float tall = canvas.rect.height;
@@ -166,7 +179,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         content.SetSiblingIndex(0);
         contentGroup = content.gameObject.AddComponent<CanvasGroup>();
         words = tokens = games = null;
-        chip = passChip = null;
+        chip = passChip = passFill = passPicture = note = null;
+        missions = null;
         chipLabel = null;
 
         ShowBackdrop(page != Page.Games);
@@ -265,9 +279,10 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         BerneoxUi.CreateText(parent, "Wordmark", Wordmark, 76, theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(30f, 92f, Margin, 400f);
         BuildChip(parent);
         BuildPassChip(parent);
-        BuildDaily(parent);
-
         games = parent;
+        BuildMissions(parent);
+        BuildNote(parent);
+
         float bottom = NavigationHeight + 40f;
         tokensBottom = bottom;
         bottom += TokenSize + 40f;
@@ -331,33 +346,6 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         return token;
     }
 
-    /// <summary>Something to come back for. It leads to its game, and says how it is going.</summary>
-    private void BuildDaily(RectTransform parent)
-    {
-        DailyChallenge challenge = daily.Current;
-        if (challenge == null) return;
-        Image row = BerneoxUi.CreatePanel(parent, "Reto de hoy", theme.Raised.WithAlpha(0.86f), 32f);
-        row.rectTransform.Row(DailyTop, DailyHeight, Margin, Margin);
-        int progress = daily.Progress(records);
-        Image rim = BerneoxUi.CreateImage(row.transform, "Rim", BerneoxUi.Ring, theme.Selected);
-        rim.rectTransform.Place(0f, 0.5f, 18f, 0f, 92f, 92f);
-        Image done = BerneoxUi.CreateImage(row.transform, "Done", BerneoxUi.Ring, daily.done ? theme.Good : theme.Highlight);
-        done.rectTransform.Place(0f, 0.5f, 18f, 0f, 92f, 92f);
-        done.type = Image.Type.Filled;
-        done.fillMethod = Image.FillMethod.Radial360;
-        done.fillOrigin = (int)Image.Origin360.Top;
-        done.fillAmount = (float)progress / challenge.Target;
-        if (daily.done) BerneoxUi.CreateIcon(row.transform, "check", theme.Good).rectTransform.Place(0f, 0.5f, 40f, 0f, 48f, 48f);
-        else BerneoxUi.CreatePicture(row.transform, "flame", true).rectTransform.Place(0f, 0.5f, 32f, 0f, 64f, 64f);
-        BerneoxUi.CreateText(row.transform, "Name", daily.done ? dailyJustDone ? "¡Reto de hoy cumplido!" : "Reto de hoy cumplido" : "Reto de hoy", 36, theme.Dim)
-            .rectTransform.Row(16f, 44f, 132f, 210f);
-        BerneoxUi.CreateText(row.transform, "Text", daily.done ? "Mañana habrá otro" : challenge.Text, 42, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold)
-            .rectTransform.Row(58f, 52f, 132f, 170f);
-        BerneoxUi.CreateText(row.transform, "Count", daily.done ? Counted(daily.completed, "reto", "retos") : progress + " de " + challenge.Target, 38, theme.Dim, TextAnchor.MiddleRight, UiWeight.SemiBold)
-            .rectTransform.Row(0f, DailyHeight, 700f, 32f);
-        BerneoxUi.MakeButton(row, () => Select(BerneoxCatalog.Find(challenge.Game))).Reaching(10f);
-    }
-
     /// <summary>One line with the mark to beat.</summary>
     private string Hook(string game)
     {
@@ -419,6 +407,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     {
         if (leaving || !selected.IsPlayable) return;
         leaving = true;
+        visited = selected.Id;
         StartCoroutine(Leave(selected.Scene));
     }
 
@@ -478,7 +467,6 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         contentGroup.alpha = 1f;
         UiMotion.Arrive(words, 0f, -120f, 0.4f, 0.5f);
         yield return leavingIntro.Leave(level => stage.FireLevel = level, stage.FireOnScreen);
-        if (dailyJustDone && content != null) sparks.Burst(new Vector2(0f, canvas.rect.height * 0.5f - DailyTop - DailyHeight * 0.5f), theme.Highlight, 30, 900f);
         yield return OfferGifts(0.5f);
     }
 

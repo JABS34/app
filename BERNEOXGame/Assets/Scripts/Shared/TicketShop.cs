@@ -83,14 +83,14 @@ public sealed class TicketShop : MonoBehaviour
         if (TicketStore.IsOffered) AddPacks(top);
     }
 
-    /// <summary>The card of the challenges: one square for each day that one was completed, in the order in which it comes.</summary>
+    /// <summary>The card of the days: one square for each one with its three missions done, in the order in which it comes.</summary>
     private void AddCard(float top)
     {
         Image panel = BerneoxUi.CreatePanel(page, "Card", theme.Raised.WithAlpha(0.9f), 40f);
         panel.raycastTarget = false;
         panel.rectTransform.Row(top, 300f, Margin, Margin);
         int stamps = TicketGifts.Stamps(PlayerProgress.LoadDaily().completed);
-        BerneoxUi.CreateText(panel.transform, "Name", "Retos de hoy cumplidos", 44, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(26f, 56f, 36f, 36f);
+        BerneoxUi.CreateText(panel.transform, "Name", "Días con las tres misiones", 44, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(26f, 56f, 36f, 36f);
         for (int i = 0; i < TicketGifts.CardSize; i++)
         {
             int worth = TicketGifts.Worth(i + 1);

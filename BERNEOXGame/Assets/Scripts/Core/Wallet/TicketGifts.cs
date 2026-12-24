@@ -11,7 +11,7 @@ namespace Berneox.Wallet
         public readonly string Icon;
         public readonly string Title;
         public readonly int Tickets;
-        /// <summary>Which challenge of the day it pays, counted from the first one, or zero.</summary>
+        /// <summary>Which day with all its missions done it pays, counted from the first one, or zero.</summary>
         public readonly int Challenge;
 
         public TicketGift(string id, string icon, string title, int tickets, int challenge = 0)
@@ -32,7 +32,7 @@ namespace Berneox.Wallet
     {
         public const int Welcome = 3;
         public const int Daily = 1;
-        /// <summary>Every so many challenges the card is full and the last one is worth more.</summary>
+        /// <summary>Every so many days with their missions done the card is full and the last one is worth more.</summary>
         public const int CardSize = 5;
         public const int FullCard = 3;
         public const int ForMedal = 1;
@@ -53,7 +53,7 @@ namespace Berneox.Wallet
                 // Whoever deletes the records begins a new card.
                 wallet.challenges = Math.Min(wallet.challenges, daily.completed);
                 for (int i = wallet.challenges + 1; i <= daily.completed; i++)
-                    Add(new TicketGift("challenge", "pic_flame", i % CardSize == 0 ? "Cartón de " + CardSize + " retos completo" : "Reto de hoy cumplido", Worth(i), i));
+                    Add(new TicketGift("challenge", "pic_flame", i % CardSize == 0 ? "Cartón de " + CardSize + " días completo" : "Las tres misiones del día", Worth(i), i));
             }
             if (records != null)
                 foreach (Medal medal in Medals.All)

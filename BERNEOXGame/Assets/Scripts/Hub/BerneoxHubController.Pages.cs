@@ -49,7 +49,7 @@ public sealed partial class BerneoxHubController
         total.rectTransform.Place(0f, 0.5f, 40f, 0f, 170f, 180f);
         if (arriving) UiMotion.Count(total, won, "", 0.2f);
         BerneoxUi.CreateText(band.transform, "All", "de " + all + " medallas", 50, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(38f, 60f, 220f, 30f);
-        BerneoxUi.CreateText(band.transform, "Days", daily.completed == 0 ? "Aún sin retos cumplidos" : Counted(daily.completed, "reto cumplido", "retos cumplidos"), 38, theme.Dim)
+        BerneoxUi.CreateText(band.transform, "Days", daily.completed == 0 ? "Tu camino empieza hoy" : Counted(daily.completed, "día del camino", "días del camino"), 38, theme.Dim)
             .rectTransform.Row(96f, 50f, 220f, 30f);
         AddBar(band.transform, 164f, 220f, 40f, (float)won / all, theme.Highlight);
         top += 212f + 24f;
@@ -378,7 +378,7 @@ public sealed partial class BerneoxHubController
         {
             PlayerProgress.Delete();
             records = PlayerProgress.Load();
-            daily = PlayerProgress.RefreshDaily(records, out dailyJustDone);
+            daily = PlayerProgress.RefreshDaily(records, out _);
             // The pass begins to count from here. Otherwise the next game would only fill the hole.
             BerneoxPass.Refresh(records, daily);
         }

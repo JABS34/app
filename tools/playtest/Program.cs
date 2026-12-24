@@ -15,12 +15,14 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|boons|bones|tour|dread|piano|memory|trivia|choices|billetes|pase|soak|load|inspect|monkey|finds|look] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|boons|bones|tour|dread|piano|memory|trivia|choices|billetes|pase|misiones|soak|load|inspect|monkey|finds|look] [seed] [output folder]</summary>
     public static partial class Program
     {
         private static string folder;
         private static Stopwatch clock;
         private static Player player;
+        /// <summary>Height of the phone of this session, held upright.</summary>
+        private static int Tall = 2340;
 
         public static int Main(string[] args)
         {
@@ -35,8 +37,9 @@ namespace Berneox.Playtest
             try
             {
                 // Even seeds of the portrait sessions use a short phone and the light theme.
-                bool small = seed % 2 == 0 && (session == "catalog" || session == "billetes" || session == "pase" || session == "piano" || session == "memory" || session == "trivia" || session == "choices");
-                Screen.Resize(1080, small ? 1920 : 2340, small ? 0f : 90f);
+                bool small = seed % 2 == 0 && (session == "catalog" || session == "billetes" || session == "pase" || session == "misiones" || session == "piano" || session == "memory" || session == "trivia" || session == "choices");
+                Tall = small ? 1920 : 2340;
+                Screen.Resize(1080, Tall, small ? 0f : 90f);
                 BerneoxPreferences.DarkTheme = !small;
                 // The catalog is seen as in a release build, where Trivia and ¿Qué prefieres? only have reviewed content.
                 UnityEngine.Debug.isDebugBuild = session != "catalog";
@@ -49,6 +52,7 @@ namespace Berneox.Playtest
                 else if (session == "memory") Memory();
                 else if (session == "billetes") Billetes(seed);
                 else if (session == "pase") Pase(seed);
+                else if (session == "misiones") Misiones(seed);
                 else if (session == "trivia") Trivia();
                 else if (session == "choices") Choices();
                 else if (session == "zombies") Zombies();
@@ -133,9 +137,10 @@ namespace Berneox.Playtest
             Expect(Player.Shows("Jugar") == TriviaScreen.IsReady, "Trivia se ofrece solo con preguntas revisadas: " + (TriviaScreen.IsReady ? "sí" : "no"));
             player.Swipe("Clearing", -60f);
             Expect(Player.Reads("Trivia"), "un roce corto no cambia de juego");
-            player.Tap("Reto de hoy");
-            player.Wait(0.3f);
-            Expect(Player.Shows("Jugar"), "el reto lleva a un juego que se puede jugar");
+            player.Tap("Misiones de hoy");
+            player.Wait(0.8f); Shoot("cat_3_misiones");
+            Expect(MissionPage.IsOpen && PlayerProgress.LoadDaily().marks.Count == 3 && PlayerProgress.LoadDaily().marks.All(m => m.Mission.Game != "trivia" && m.Mission.Game != "choices"), "las tres misiones son de juegos que se pueden jugar");
+            player.Tap("Cerrar misiones"); player.Wait(0.3f);
             player.Tap("Zombie Survival");
 
             // A short phone and a tablet.
@@ -144,6 +149,7 @@ namespace Berneox.Playtest
                 Screen.Resize(width, height, 0f);
                 player.Tap("Piano"); player.Wait(2f); Shoot("cat_7_" + name + "_piano");
                 player.Tap("Zombie Survival"); player.Wait(2f); Shoot("cat_7_" + name + "_zombie");
+                player.Tap("Misiones de hoy"); player.Wait(0.8f); Shoot("cat_7_" + name + "_misiones"); player.Tap("Cerrar misiones"); player.Wait(0.3f);
                 player.Tap("Perfil"); Shoot("cat_7_" + name + "_perfil");
                 player.Tap("Ajustes"); Shoot("cat_7_" + name + "_ajustes");
                 player.Tap("Juegos");
@@ -1239,12 +1245,17 @@ namespace Berneox.Playtest
             Expect(PassPage.IsOpen && !Player.Shows("No, gracias"), "no, gracias cierra solo la oferta");
             player.Tap("Cómo subir"); player.Wait(0.3f); Shoot("pase_4_puntos");
             player.Tap("Estilos"); player.Wait(0.3f); Shoot("pase_5_estilos");
-            player.Tap("Teclas de lava"); player.Wait(0.2f);
-            Expect(Player.Reads("Teclas de lava: nivel 7, dorado") && wardrobe.Worn(LookKind.Keys).IsFirst, "un estilo cerrado dice dónde se gana y no se pone");
+            player.Tap("Teclas de lava"); player.Wait(0.6f); Shoot("pase_5b_probar");
+            Expect(Player.Reads("Nivel 7 del pase dorado") && wardrobe.Worn(LookKind.Keys).IsFirst, "un estilo cerrado dice dónde se gana y no se pone");
+            player.Tap("No, gracias"); player.Wait(0.3f);
+            Expect(PassPage.IsOpen && !Player.Shows("No, gracias"), "se puede decir que no");
+            Trials(wallet, wardrobe, seed);
+            player.Tap("Pase"); player.Wait(0.5f);
             Fingers.PressBack(); player.Wait(0.3f);
             Expect(!PassPage.IsOpen && Player.Shows("Jugar"), "atrás cierra el pase");
 
             // A game of Piano gives its points, and the results say so.
+            int played = PianoScreen.LoadRecords().totalKeys;
             player.Tap("Piano"); player.Wait(1f); player.Tap("Jugar"); player.Wait(3f); player.Tap("Tranquilo"); player.Tap("Empezar"); player.Wait(0.5f);
             PianoGame song = Rules<PianoScreen, PianoGame>();
             System.Random hand = new System.Random(seed);
@@ -1259,8 +1270,8 @@ namespace Berneox.Playtest
                 player.Wait(0.1f);
             }
             Decline(); player.Wait(1f); Shoot("pase_8_resultados");
-            int earned = song.Keys / 10 * 2;
-            Expect(earned >= 12 && pass.points == earned, "la partida ha dado " + pass.points + " puntos del pase");
+            int earned = (played + song.Keys) / 10 * 2 + PassSources.OfAMission.Points * pass.seen[PassSources.All.Count - 1];
+            Expect(song.Keys >= 60 && pass.points == earned, "la partida ha dado " + pass.points + " puntos del pase");
             Fingers.PressBack(); player.Wait(0.3f); player.Tap("Volver"); player.Wait(1.6f); CollectGifts(false);
             Expect(pass.points == earned, "volver al inicio no los cuenta otra vez");
 
@@ -1272,6 +1283,10 @@ namespace Berneox.Playtest
             player.Tap("Pase"); player.Wait(0.9f); Shoot("pase_10_premios");
             player.Tap("Recoger mis " + waiting + " premios"); player.Wait(0.3f); Shoot("pase_11_recogidos");
             Expect(BerneoxPass.Waiting == 0 && wallet.Balance > tickets && wardrobe.Worn(LookKind.Keys).Id == "teclas_menta", "están en la cartera y el estilo nuevo queda puesto");
+
+            // With a level, the offer says what would be collected at once.
+            player.Tap("Ver el pase dorado"); player.Wait(0.5f); Shoot("pase_11b_dorado");
+            player.Tap("No, gracias"); player.Wait(0.3f);
 
             // What the bridge of Android would say when the server confirms the purchase, on an account that played more elsewhere.
             TicketStore store = new GameObject("Simulated Store").AddComponent<TicketStore>();
@@ -1325,14 +1340,14 @@ namespace Berneox.Playtest
             string one = PlayerProgress.PrizeNote(out _);
             PlayedTrivia(1);
             string two = PlayerProgress.PrizeNote(out _);
-            Expect(one.Contains("billete") && !two.Contains("billete") && two.Contains("+8 puntos"), "cada partida dice solo lo que ha dado ella: «" + one + "» y «" + two + "»");
+            Expect(one.Contains("billete") && !two.Contains("billete") && (two.Contains("+8 puntos") || two.Contains("+38 puntos")), "cada partida dice solo lo que ha dado ella: «" + one + "» y «" + two + "»");
 
             // The records are deleted, and the next game gives its points as any other. The challenge of today is not paid again.
             int completed = PlayerProgress.LoadDaily().completed;
             player.Tap("Ajustes"); player.Wait(0.5f); player.Tap("Más opciones"); player.Wait(0.3f); player.Tap("Borrar mis récords"); player.Wait(0.3f); player.Tap("Toca otra vez para borrarlos"); player.Wait(0.3f);
             int kept = pass.points;
             PlayedTrivia(3); PlayerProgress.PrizeNote(out _);
-            Expect(pass.points == kept + 24 && PlayerProgress.LoadDaily().completed == completed, "borrar los récords no quita puntos ni deja la partida siguiente sin ellos");
+            Expect((pass.points - kept - 24) % PassSources.OfAMission.Points == 0 && pass.points >= kept + 24 && PlayerProgress.LoadDaily().completed == completed, "borrar los récords no quita puntos ni deja la partida siguiente sin ellos");
             player.Tap("Juegos"); player.Wait(0.5f);
 
             // The server hears of a billete that was paid for, while nobody waits.
@@ -1349,6 +1364,40 @@ namespace Berneox.Playtest
             player.Tap("Estilos"); player.Wait(0.3f);
             Expect(!Player.Shows("Teclas de oro") && Player.Shows("Teclas de lava"), "tampoco sus estilos, salvo los que ya son suyos");
             UnityEngine.Debug.isDebugBuild = true;
+        }
+
+        /// <summary>Looks that are not theirs yet, each one on the real thing: they go back by themselves and nothing is left written.</summary>
+        private static void Trials(TicketWallet wallet, Wardrobe wardrobe, int seed)
+        {
+            string saved = PlayerPrefs.GetString("berneox.wardrobe", string.Empty);
+            // From the golden way: a picture of the offer, and straight into Piano.
+            player.Tap("Premios"); player.Wait(0.2f); player.Tap("Ver el pase dorado"); player.Wait(0.5f);
+            player.Tap("Icon pic_look_keys"); player.Wait(0.6f); Shoot("pase_5c_probar_de_la_oferta");
+            Expect(Player.Shows("Probar en Piano") && Player.Shows("No, gracias") && Player.Shows("Ver el pase dorado"), "desde la oferta se prueba un estilo gratis");
+            Look tried = Looks.All.Last(l => l.Kind == LookKind.Keys && Player.Reads(l.Name));
+            player.Tap("Probar en Piano"); player.Wait(3.2f);
+            Expect(World.SceneName == "Piano" && BerneoxPass.Trial == tried, "Probar entra en Piano con " + tried.Name);
+            player.Tap("Empezar"); player.Wait(0.5f);
+            Perform(Rules<PianoScreen, PianoGame>(), new System.Random(seed), () => false, 12); Shoot("pase_5d_teclas_de_prueba");
+            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(2f); Shoot("pase_5e_fin_de_la_prueba");
+            Expect(BerneoxPass.Trial == null && Player.Reads("Fin de la prueba: " + tried.Name) && Player.Reads("Vuelves a llevar Teclas de marfil"), "al volver se quita solo, y se dice");
+            CollectGifts(false);
+
+            // The jacket, and then the fire, that is seen here.
+            player.Tap("Pase"); player.Wait(0.6f); player.Tap("Estilos"); player.Wait(0.3f); player.Tap("Chaqueta dorada"); player.Wait(0.5f);
+            player.Tap("Probar en Zombie Survival"); player.Wait(3.5f);
+            Screen.Resize(2400, 1080, 100f); player.Wait(2f); Shoot("pase_5f_chaqueta_de_prueba");
+            BackToHub(); CollectGifts(false);
+            Expect(BerneoxPass.Trial == null, "la chaqueta también vuelve");
+            player.Tap("Zombie Survival"); player.Wait(0.5f);
+            player.Tap("Pase"); player.Wait(0.6f); player.Tap("Estilos"); player.Wait(0.3f); player.Tap("Fuego violeta"); player.Wait(0.6f); Shoot("pase_5g_probar_fuego");
+            player.Tap("Probar en la hoguera"); player.Wait(1.5f); Shoot("pase_5h_fuego_de_prueba");
+            Expect(!PassPage.IsOpen && Player.Reads("Estás probando") && Player.Reads("Fuego violeta"), "el fuego se prueba en el inicio");
+            player.Tap("Quitar prueba"); player.Wait(0.8f); Shoot("pase_5i_fuego_de_siempre");
+            Expect(BerneoxPass.Trial == null && Player.Reads("Vuelves a llevar Fuego de siempre"), "y se quita con un toque");
+            player.Wait(7f);
+            Expect(!Player.Reads("Vuelves a llevar Fuego de siempre"), "el aviso se va solo");
+            Expect(wardrobe.owned.Count == 0 && PlayerPrefs.GetString("berneox.wardrobe", string.Empty) == saved && !wallet.OwnsPass, "probar no da ni guarda nada");
         }
 
         /// <summary>
