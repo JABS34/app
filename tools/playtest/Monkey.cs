@@ -123,6 +123,7 @@ namespace Berneox.Playtest
             if (Has<TestAd>()) over += "+anuncio";
             if (TicketShop.IsOpen) over += "+tienda";
             if (PassPage.IsOpen) over += "+pase";
+            if (MissionPage.IsOpen) over += "+misiones";
             if (UnityEngine.Object.FindAnyObjectByType<GoOnPanel>() is object) over += "+seguir";
             if (World.SceneName == "BERNEOXHub")
             {
@@ -519,7 +520,7 @@ namespace Berneox.Playtest
             if (hub is null) return;
             PlayerRecords records = PlayerProgress.Load();
             DailyState daily = BerneoxStorage.Load<DailyState>("berneox.daily");
-            int[] now = PassSources.All.Select(s => s.Total(records, daily.completed)).ToArray();
+            int[] now = PassSources.All.Select(s => s.Total(records, daily)).ToArray();
             if (totals == null) { totals = now; for (int i = 0; i < now.Length; i++) played[i] = now[i]; }
             bool less = false;
             for (int i = 0; i < now.Length; i++)

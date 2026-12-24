@@ -52,12 +52,14 @@ namespace Berneox.Pass
             new Look("teclas_lava", LookKind.Keys, "Teclas de lava", 0xFFD98A, 0xF0643A, 0x8C2A1E, 0x5A1210),
             new Look("teclas_aurora", LookKind.Keys, "Teclas de aurora", 0xB8FFE6, 0x9A7BFF, 0x4A3AA0, 0x2B1D73),
             new Look("teclas_oro", LookKind.Keys, "Teclas de oro", 0xFFF3C0, 0xE8B23A, 0x94681A, 0x6B4408),
+            new Look("teclas_luciernaga", LookKind.Keys, "Teclas de luciérnaga", 0xFAFFC9, 0xC4DE4A, 0x6F8A24, 0x43580E),
 
             new Look("dorso_violeta", LookKind.Cards, "Cartas violetas"),
             new Look("dorso_bosque", LookKind.Cards, "Cartas del bosque", 0x2F7A55),
             new Look("dorso_ascua", LookKind.Cards, "Cartas de ascua", 0xB2452F),
             new Look("dorso_luna", LookKind.Cards, "Cartas de luna", 0x3A5FA8),
             new Look("dorso_oro", LookKind.Cards, "Cartas de oro", 0xB98524),
+            new Look("dorso_mora", LookKind.Cards, "Cartas de mora", 0x8E2F6B),
 
             new Look("chaqueta_violeta", LookKind.Jacket, "Chaqueta violeta"),
             new Look("chaqueta_roja", LookKind.Jacket, "Chaqueta roja", 0xC8412F),
@@ -65,11 +67,13 @@ namespace Berneox.Pass
             new Look("chaqueta_bosque", LookKind.Jacket, "Chaqueta del bosque", 0x4E8F3C),
             new Look("chaqueta_noche", LookKind.Jacket, "Chaqueta de noche", 0x3A4152),
             new Look("chaqueta_dorada", LookKind.Jacket, "Chaqueta dorada", 0xE0A62A),
+            new Look("chaqueta_nieve", LookKind.Jacket, "Chaqueta de nieve", 0xD5DEE6),
 
             new Look("fuego_brasa", LookKind.Fire, "Fuego de siempre"),
             new Look("fuego_verde", LookKind.Fire, "Fuego verde", 0x58E08A, 0x6CF09A),
             new Look("fuego_azul", LookKind.Fire, "Fuego azul", 0x4CA8FF, 0x6FB8FF),
-            new Look("fuego_violeta", LookKind.Fire, "Fuego violeta", 0xB27CFF, 0xB98CFF)
+            new Look("fuego_violeta", LookKind.Fire, "Fuego violeta", 0xB27CFF, 0xB98CFF),
+            new Look("fuego_nieve", LookKind.Fire, "Fuego de nieve", 0xDDF4FF, 0xC9E6FF)
         };
 
         public static readonly int Kinds = Enum.GetValues(typeof(LookKind)).Length;

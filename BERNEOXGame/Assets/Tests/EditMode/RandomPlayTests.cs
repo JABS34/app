@@ -40,7 +40,8 @@ namespace Berneox.Survival.Tests
                 Random random = new Random(seed);
                 PassState pass = new PassState();
                 PlayerRecords records = new PlayerRecords();
-                int challenges = 0, deserved = 0;
+                DailyState daily = new DailyState();
+                int deserved = 0;
                 int[] counted = new int[PassSources.All.Count];
                 for (int step = 0; step < 40; step++)
                 {
@@ -49,22 +50,25 @@ namespace Berneox.Survival.Tests
                         // The records are deleted in Ajustes, and the pass looks at them at once.
                         records = new PlayerRecords();
                         counted = new int[counted.Length];
-                        counted[0] = challenges;
+                        // The days and the missions done are not deleted with them.
+                        counted[0] = daily.completed;
+                        counted[counted.Length - 1] = daily.missions;
                     }
                     else
                     {
                         Play(records, random);
-                        if (random.Next(5) == 0) challenges++;
+                        if (random.Next(5) == 0) daily.completed++;
+                        if (random.Next(2) == 0) daily.missions++;
                     }
                     for (int i = 0; i < counted.Length; i++)
                     {
                         PassSource source = PassSources.All[i];
-                        int times = (source.Total(records, challenges) - counted[i]) / source.Every;
+                        int times = (source.Total(records, daily) - counted[i]) / source.Every;
                         counted[i] += times * source.Every;
                         deserved += times * source.Points;
                     }
-                    pass.Gain(records, challenges);
-                    Assert.That(pass.Gain(records, challenges), Is.Zero, "nothing is counted twice");
+                    pass.Gain(records, daily);
+                    Assert.That(pass.Gain(records, daily), Is.Zero, "nothing is counted twice");
                 }
                 Assert.That(pass.points, Is.EqualTo(deserved), "player " + seed);
             }
@@ -98,7 +102,7 @@ namespace Berneox.Survival.Tests
                     Assert.That(wallet.gifts, Is.EqualTo(tickets), "player " + seed);
                 }
                 Assert.That(given.Count, Is.EqualTo(SeasonPass.Rewards(false).Concat(SeasonPass.Rewards(true)).Count()));
-                Assert.That(Looks.All.All(wardrobe.Has));
+                Assert.That(Looks.All.Where(l => DayTrail.StepOf(l) == 0).All(wardrobe.Has));
             }
         }
 

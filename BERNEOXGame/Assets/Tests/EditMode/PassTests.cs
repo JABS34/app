@@ -17,6 +17,7 @@ namespace Berneox.Survival.Tests
             return wallet;
         }
 
+        private static DailyState Days(int completed) => new DailyState { completed = completed };
         private static PassState At(int level) => new PassState { points = SeasonPass.PointsFor(level) };
 
         // ---- The levels and what they give
@@ -60,7 +61,8 @@ namespace Berneox.Survival.Tests
                 }
             }
             List<string> given = SeasonPass.Rewards(false).Concat(SeasonPass.Rewards(true)).Where(r => r.Look != null).Select(r => r.Look.Id).ToList();
-            Assert.That(given, Is.Unique);
+            given.AddRange(Looks.All.Where(l => DayTrail.StepOf(l) > 0).Select(l => l.Id));
+            Assert.That(given, Is.Unique, "those of the way of the days are not in the pass");
             Assert.That(given, Is.EquivalentTo(Looks.All.Where(l => !l.IsFirst).Select(l => l.Id)));
             Assert.That(SeasonPass.RewardOf(0, false), Is.Null);
             Assert.That(SeasonPass.RewardOf(SeasonPass.Levels + 1, true), Is.Null);
@@ -93,13 +95,13 @@ namespace Berneox.Survival.Tests
         {
             PassState pass = new PassState();
             PlayerRecords records = new PlayerRecords();
-            Assert.That(pass.Gain(records, 0), Is.Zero);
+            Assert.That(pass.Gain(records, Days(0)), Is.Zero);
             records.Piano.totalKeys = 95;
             records.Survival.totalZombies = 3;
-            Assert.That(pass.Gain(records, 1), Is.EqualTo(9 * 2 + 3 * 4 + 120));
-            Assert.That(pass.Gain(records, 1), Is.Zero, "the same again");
+            Assert.That(pass.Gain(records, Days(1)), Is.EqualTo(9 * 2 + 3 * 4 + 120));
+            Assert.That(pass.Gain(records, Days(1)), Is.Zero, "the same again");
             records.Piano.totalKeys = 100;
-            Assert.That(pass.Gain(records, 1), Is.EqualTo(2), "what was left over counts later");
+            Assert.That(pass.Gain(records, Days(1)), Is.EqualTo(2), "what was left over counts later");
         }
 
         [Test]
@@ -116,7 +118,7 @@ namespace Berneox.Survival.Tests
                 records.Trivia.hits[2] = i == 5 ? 1 : 0;
                 records.Choices.rounds = i == 6 ? 1 : 0;
                 int expected = i == 4 ? 3 * source.Points : source.Points;
-                Assert.That(new PassState().Gain(records, i == 0 ? 1 : 0), Is.EqualTo(expected), source.Text);
+                Assert.That(new PassState().Gain(records, new DailyState { completed = i == 0 ? 1 : 0, missions = i == 7 ? 1 : 0 }), Is.EqualTo(expected), source.Text);
             }
         }
 
@@ -126,16 +128,16 @@ namespace Berneox.Survival.Tests
             PassState pass = new PassState();
             PlayerRecords records = new PlayerRecords();
             records.Trivia.hits[0] = 50;
-            pass.Gain(records, 0);
+            pass.Gain(records, Days(0));
             int points = pass.points;
-            Assert.That(pass.Gain(new PlayerRecords(), 0, out bool changed), Is.Zero);
+            Assert.That(pass.Gain(new PlayerRecords(), Days(0), out bool changed), Is.Zero);
             Assert.That(changed, "it has to be saved, although it gives nothing");
-            Assert.That(pass.Gain(new PlayerRecords(), 0, out changed), Is.Zero);
+            Assert.That(pass.Gain(new PlayerRecords(), Days(0), out changed), Is.Zero);
             Assert.That(changed, Is.False);
             Assert.That(pass.points, Is.EqualTo(points));
             PlayerRecords again = new PlayerRecords();
             again.Trivia.hits[0] = 2;
-            Assert.That(pass.Gain(again, 0), Is.EqualTo(16), "from there it counts as for anybody");
+            Assert.That(pass.Gain(again, Days(0)), Is.EqualTo(16), "from there it counts as for anybody");
         }
 
         [Test]
@@ -146,9 +148,85 @@ namespace Berneox.Survival.Tests
             records.Survival.totalZombies = Berneox.Device.Saved.Most;
             records.Survival.totalSeconds = Berneox.Device.Saved.Most;
             foreach (var size in records.Memory.timed.sizes) size.timesSolved = Berneox.Device.Saved.Most;
-            for (int i = 0; i < 3; i++) pass.Gain(records, Berneox.Device.Saved.Most);
+            for (int i = 0; i < 3; i++) pass.Gain(records, new DailyState { completed = Berneox.Device.Saved.Most, missions = Berneox.Device.Saved.Most });
             Assert.That(pass.points, Is.InRange(1, Berneox.Device.Saved.Most));
             Assert.That(pass.Level, Is.EqualTo(SeasonPass.Levels));
+        }
+
+        [Test]
+        public void EachMissionAndEachDayGivePointsOnceAndNothingForThePast()
+        {
+            PassState old = new PassState { seen = new[] { 9, 0, 0, 0, 0, 0, 0 } };
+            old.Check();
+            Assert.That(old.Gain(new PlayerRecords(), new DailyState { completed = 9 }), Is.Zero, "somebody who had already completed nine days");
+            Assert.That(old.Gain(new PlayerRecords(), new DailyState { completed = 9, missions = 2 }), Is.EqualTo(60));
+            DailyState whole = new DailyState { completed = 10, missions = 3 };
+            Assert.That(old.Gain(new PlayerRecords(), whole), Is.EqualTo(150), "the third one and the day");
+            Assert.That(old.Gain(new PlayerRecords(), whole), Is.Zero);
+        }
+
+        // ---- The way of the days
+
+        [Test]
+        public void EveryFifthDayOfTheFirstMonthGivesALookOfAnotherKind()
+        {
+            List<Look> prizes = Enumerable.Range(0, 400).Select(DayTrail.LookAt).Where(l => l != null).ToList();
+            Assert.That(prizes.Count, Is.EqualTo(Looks.Kinds));
+            Assert.That(prizes.Select(l => l.Kind), Is.Unique);
+            foreach (Look look in prizes)
+            {
+                Assert.That(DayTrail.LookAt(DayTrail.StepOf(look)), Is.SameAs(look));
+                Assert.That(DayTrail.StepOf(look) % TicketGifts.CardSize, Is.Zero, "at the end of a card");
+            }
+            Assert.That(new[] { DayTrail.StepOf(null), DayTrail.StepOf(Looks.Find("teclas_oro")) }, Is.All.Zero);
+        }
+
+        [Test]
+        public void TheLooksOfTheWayAreGivenOnceAndNeverLost()
+        {
+            Wardrobe wardrobe = new Wardrobe();
+            Assert.That(DayTrail.Pending(4, wardrobe), Is.Empty);
+            foreach (int days in new[] { 5, 6, 5, 0, 10 })
+                foreach (Look look in DayTrail.Pending(days, wardrobe)) wardrobe.Add(look);
+            Assert.That(wardrobe.owned.Count, Is.EqualTo(2));
+            Assert.That(DayTrail.Pending(10, wardrobe), Is.Empty);
+            Assert.That(DayTrail.Pending(10_000, wardrobe).Count, Is.EqualTo(2), "whoever had walked it before this version finds them all");
+        }
+
+        // ---- Trying a look
+
+        [Test]
+        public void ALookThatIsTriedIsNeitherWonNorSaved()
+        {
+            Wardrobe wardrobe = new Wardrobe();
+            wardrobe.Add(Looks.Find("teclas_menta"));
+            LookTrial trial = new LookTrial();
+            Look lava = Looks.Find("teclas_lava"), mint = wardrobe.Worn(LookKind.Keys);
+            Assert.That(trial.Begin(lava, wardrobe), Is.True);
+            Assert.That(trial.Over(mint), Is.SameAs(lava));
+            Assert.That(trial.Over(wardrobe.Worn(LookKind.Fire)).IsFirst, "the rest goes on as it was");
+            Assert.That(wardrobe.Has(lava) || wardrobe.Worn(LookKind.Keys) != mint, Is.False);
+            Assert.That(trial.ComeBack("memory"), Is.Null, "the keys have not been seen yet");
+            Assert.That(trial.ComeBack("piano"), Is.SameAs(lava));
+            Assert.That(trial.Over(mint), Is.SameAs(mint), "what was worn is back");
+            Assert.That(trial.ComeBack("piano"), Is.Null);
+        }
+
+        [Test]
+        public void OnlyOneLookIsTriedAtATimeAndEveryKindGoesBack()
+        {
+            Wardrobe wardrobe = new Wardrobe();
+            LookTrial trial = new LookTrial();
+            Assert.That(trial.Begin(null, wardrobe), Is.False);
+            Assert.That(trial.Begin(Looks.First(LookKind.Keys), wardrobe), Is.False, "that one is already theirs");
+            foreach (Look look in Looks.All.Where(l => !l.IsFirst))
+            {
+                Assert.That(trial.Begin(look, wardrobe), Is.True);
+                Assert.That(Looks.All.Where(l => l.IsFirst).Count(l => trial.Over(l) != l), Is.EqualTo(1));
+                string game = LookTrial.GameOf(look.Kind);
+                Assert.That(trial.ComeBack(game.Length == 0 ? "trivia" : game), Is.SameAs(look));
+                Assert.That(trial.Look, Is.Null);
+            }
         }
 
         // ---- Collecting
@@ -194,7 +272,7 @@ namespace Berneox.Survival.Tests
             pass.Check();
             wardrobe.Check();
             Assert.That(pass.Pending(true), Is.Empty);
-            Assert.That(Looks.All.All(wardrobe.Has));
+            Assert.That(Looks.All.Where(l => DayTrail.StepOf(l) == 0).All(wardrobe.Has));
             Assert.That(wallet.Balance, Is.EqualTo(SeasonPass.Rewards(false).Concat(SeasonPass.Rewards(true)).Sum(r => r.Tickets)));
         }
 
@@ -237,7 +315,7 @@ namespace Berneox.Survival.Tests
             PassState pass = new PassState { points = -4, seen = new[] { 7, -2 }, collected = null };
             pass.Check();
             Assert.That(pass.points, Is.Zero);
-            Assert.That(pass.seen, Is.EqualTo(new[] { 7, 0, 0, 0, 0, 0, 0 }));
+            Assert.That(pass.seen, Is.EqualTo(new[] { 7, 0, 0, 0, 0, 0, 0, 0 }));
             Assert.That(pass.collected, Is.Empty);
 
             Wardrobe wardrobe = new Wardrobe { owned = new List<string> { "teclas_oro", "no_existe", "teclas_oro", null }, worn = new[] { "teclas_oro", "teclas_oro", "chaqueta_roja" } };

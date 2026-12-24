@@ -18,6 +18,7 @@ public sealed class PassPage : MonoBehaviour
     private const float RowHeight = 186f, TileHeight = 164f;
     private const float ActionHeight = 146f;
     private const float Cell = 138f;
+    private const int PerLine = 7;
 
     private enum Tab { Rewards, Looks, Points }
 
@@ -25,12 +26,13 @@ public sealed class PassPage : MonoBehaviour
 
     private static PassPage open;
 
-    private readonly Look[] asked = new Look[Looks.Kinds];
     private BerneoxTheme theme;
     private UiSparks sparks;
     private RectTransform canvas, safe, page, bar, body;
     private RecycledList list;
-    private GameObject offer;
+    /// <summary>The two cards that open over the page, never both at once: the golden way, and a look that is not theirs yet.</summary>
+    private GameObject offer, fitting;
+    private Action<string> play;
     private Tab tab = Tab.Rewards;
     private float shown = -1f, scrolled = float.NaN;
     private bool askingGoogle, drawing;
@@ -41,7 +43,9 @@ public sealed class PassPage : MonoBehaviour
 
     public static bool IsOpen => open != null;
 
-    public static void Open(BerneoxTheme theme, UiSparks sparks)
+    /// <param name="play">Goes straight into a game, to see there a look that is being tried.</param>
+    /// <param name="atLooks">It opens where the looks are chosen.</param>
+    public static void Open(BerneoxTheme theme, UiSparks sparks, Action<string> play, bool atLooks = false)
     {
         if (open != null) return;
         RectTransform canvas = BerneoxUi.CreateCanvas("Pass Page", new Vector2(1080f, 1920f), 15);
@@ -49,6 +53,8 @@ public sealed class PassPage : MonoBehaviour
         open.canvas = canvas;
         open.theme = theme;
         open.sparks = sparks;
+        open.play = play;
+        if (atLooks) open.tab = Tab.Looks;
         Image cover = BerneoxUi.CreateImage(canvas, "Cover", null, theme.Background);
         cover.raycastTarget = true;
         cover.rectTransform.Fill();
@@ -62,20 +68,26 @@ public sealed class PassPage : MonoBehaviour
         TicketStore.Open();
     }
 
-    /// <summary>One step back: first the offer, and then the page.</summary>
+    /// <summary>One step back: first the card that is over the page, and then the page.</summary>
     /// <returns>False when it was not open.</returns>
     public static bool Close()
     {
         if (open == null) return false;
-        if (open.offer != null)
+        if (open.offer != null || open.fitting != null)
         {
-            Destroy(open.offer);
-            open.offer = null;
+            open.CloseCards();
             return true;
         }
         Destroy(open.gameObject);
         open = null;
         return true;
+    }
+
+    private void CloseCards()
+    {
+        if (offer != null) Destroy(offer);
+        if (fitting != null) Destroy(fitting);
+        offer = fitting = null;
     }
 
     private void OnDestroy()
@@ -177,7 +189,6 @@ public sealed class PassPage : MonoBehaviour
             {
                 if (each == tab) return;
                 tab = each;
-                Array.Clear(asked, 0, asked.Length);
                 Draw();
             }).Reaching(8f);
         }
@@ -343,6 +354,7 @@ public sealed class PassPage : MonoBehaviour
         {
             if (reward == null) return;
             if (BerneoxPass.Current.CanCollect(reward, BerneoxPass.OwnsGold)) page.Collect(reward, Rect);
+            else if (reward.Look != null && !BerneoxPass.Wardrobe.Has(reward.Look)) page.ShowFitting(reward.Look);
             else if (reward.IsGold && !BerneoxPass.OwnsGold) page.ShowOffer();
             else UiMotion.Beat(picture.rectTransform, 0.12f, 0.3f);
         }
@@ -389,9 +401,12 @@ public sealed class PassPage : MonoBehaviour
     private void ShowOffer()
     {
         if (offer != null || BerneoxPass.OwnsGold) return;
+        CloseCards();
         DrawOffer();
-        UiMotion.Pop((RectTransform)offer.transform.GetChild(offer.transform.childCount - 1), 0f, 0.3f);
+        PopCard(offer);
     }
+
+    private static void PopCard(GameObject cover) => UiMotion.Pop((RectTransform)cover.transform.GetChild(cover.transform.childCount - 1), 0f, 0.3f);
 
     private void DrawOffer()
     {
@@ -399,7 +414,7 @@ public sealed class PassPage : MonoBehaviour
         offer = null;
         if (BerneoxPass.OwnsGold) return;
         bool guest = BerneoxAccount.PurchaseGate == PurchaseGate.NeedsAccount && BerneoxAccount.OffersGoogle;
-        RectTransform card = BerneoxUi.CreateDialog(canvas, "Offer", 940f, 1164f, out offer, theme.Raised);
+        RectTransform card = BerneoxUi.CreateDialog(canvas, "Offer", 940f, 1216f, out offer, theme.Raised);
         PassReward[] rewards = SeasonPass.Rewards(true).ToArray();
         Look[] looks = rewards.Where(r => r.Look != null).Select(r => r.Look).ToArray();
         BerneoxUi.CreateText(card, "Title", "Pase dorado", 96, theme.Text, TextAnchor.MiddleCenter, UiWeight.Display).rectTransform.Row(44f, 116f, 30f, 30f);
@@ -408,13 +423,16 @@ public sealed class PassPage : MonoBehaviour
         for (int i = 0; i < looks.Length; i++)
         {
             int row = i / perRow, inRow = Mathf.Min(perRow, looks.Length - row * perRow);
-            Image picture = BerneoxUi.CreatePicture(card, BerneoxPass.PictureOf(looks[i].Kind));
-            picture.color = BerneoxPass.Sample(looks[i]);
+            Look look = looks[i];
+            Image picture = BerneoxUi.CreatePicture(card, BerneoxPass.PictureOf(look.Kind));
+            picture.color = BerneoxPass.Sample(look);
+            BerneoxUi.MakeButton(picture, () => ShowFitting(look)).Reaching(6f);
             picture.rectTransform.Place(0.5f, 1f, (i % perRow - (inRow - 1) * 0.5f) * (size + 14f), -186f - row * (size + 14f), size, size);
         }
-        BerneoxUi.CreateText(card, "What", looks.Length + " estilos y " + rewards.Sum(r => r.Tickets) + " billetes más, uno en cada nivel. Recoges al momento los de los niveles que ya tienes.", 42, theme.Text, TextAnchor.UpperCenter)
-            .rectTransform.Row(486f, 160f, 50f, 50f);
-        BerneoxUi.CreateText(card, "Once", "Se paga una vez y no caduca. Los estilos solo cambian los colores: no ayudan a ganar.", 40, theme.Dim, TextAnchor.UpperCenter).rectTransform.Row(650f, 106f, 50f, 50f);
+        BerneoxUi.CreateText(card, "What", looks.Length + " estilos y " + rewards.Sum(r => r.Tickets) + " billetes más, uno en cada nivel. " + AtMyLevel(rewards), 42, theme.Text, TextAnchor.UpperCenter)
+            .rectTransform.Row(478f, 156f, 40f, 40f);
+        BerneoxUi.CreateText(card, "Try", "Toca un estilo para probarlo gratis.", 42, theme.Highlight, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(638f, 56f, 40f, 40f);
+        BerneoxUi.CreateText(card, "Once", "Se paga una vez y no caduca. Los estilos solo cambian los colores: no ayudan a ganar.", 40, theme.Dim, TextAnchor.UpperCenter).rectTransform.Row(706f, 106f, 50f, 50f);
         Button buy;
         if (guest)
         {
@@ -426,11 +444,70 @@ public sealed class PassPage : MonoBehaviour
             buy = BerneoxUi.CreateButton(card, TicketStore.IsBusy ? "Esperando a Google Play…" : "Comprar por " + TicketStore.LabelOf(TicketPacks.Pass), theme.Accent, theme.OnAccent, () => TicketStore.Buy(TicketPacks.Pass), 50, 36f);
             buy.interactable = !TicketStore.IsBusy;
         }
-        ((RectTransform)buy.transform).Row(776f, 140f, 56f, 56f);
+        ((RectTransform)buy.transform).Row(828f, 140f, 56f, 56f);
         BerneoxUi.CreateText(card, "Note", accountNote ?? TicketStore.Note ?? (guest ? "Para comprar hace falta tu cuenta de Google." : "El precio y el pago son de Google Play. Si eres menor de edad, pide permiso a quien paga."), 36, theme.Dim, TextAnchor.UpperCenter)
-            .rectTransform.Row(926f, 92f, 50f, 50f);
+            .rectTransform.Row(978f, 92f, 50f, 50f);
         Button no = BerneoxUi.CreateButton(card, "No, gracias", theme.Selected, theme.Text, () => Close(), 44, 32f);
-        ((RectTransform)no.transform).Row(1012f, 126f, 56f, 56f);
+        ((RectTransform)no.transform).Row(1064f, 126f, 56f, 56f);
+    }
+
+    /// <summary>What would be collected at once, so that nobody expects anything else.</summary>
+    private static string AtMyLevel(PassReward[] rewards)
+    {
+        int level = BerneoxPass.Current.Level, looks = rewards.Count(r => r.Level <= level && r.Look != null), tickets = rewards.Where(r => r.Level <= level).Sum(r => r.Tickets);
+        if (looks + tickets == 0) return "Los irás recogiendo al subir de nivel, jugando.";
+        string many = (looks == 1 ? "1 estilo" : looks + " estilos") + (tickets == 0 ? string.Empty : " y " + BerneoxWallet.Count(tickets));
+        return "Con tu nivel recogerías ahora " + many + (level == SeasonPass.Levels ? "." : "; el resto, al subir jugando.");
+    }
+
+    // ---- Trying a look -------------------------------------------------------------------
+
+    /// <summary>A look that is not theirs yet: what it changes, where it is won, and a way to see it on the real thing for nothing.</summary>
+    private void ShowFitting(Look look)
+    {
+        CloseCards();
+        string game = LookTrial.GameOf(look.Kind);
+        bool golden = SeasonPass.Rewards(true).Any(r => r.Look == look), offers = golden && BerneoxPass.ShowsGold && !BerneoxPass.OwnsGold;
+        RectTransform card = BerneoxUi.CreateDialog(canvas, "Fitting", 900f, offers ? 1096f : 950f, out fitting, theme.Raised);
+        BerneoxUi.CreateImage(card, "Halo", BerneoxUi.Soft, BerneoxPass.Sample(look).WithAlpha(0.5f)).rectTransform.Place(0.5f, 1f, 0f, 200f, 640f, 640f);
+        Image picture = BerneoxUi.CreatePicture(card, BerneoxPass.PictureOf(look.Kind), true);
+        picture.color = BerneoxPass.Sample(look);
+        picture.rectTransform.Place(0.5f, 1f, 0f, 110f, 340f, 340f);
+        BerneoxUi.CreateText(card, "Title", look.Name, 84, theme.Text, TextAnchor.MiddleCenter, UiWeight.Display).rectTransform.Row(238f, 104f, 30f, 30f);
+        BerneoxUi.CreateText(card, "Where", WhereToWin(look), 42, theme.Highlight, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(342f, 56f, 40f, 40f);
+        BerneoxUi.CreateText(card, "What", "Solo cambia el color: no ayuda a ganar.", 40, theme.Dim, TextAnchor.MiddleCenter).rectTransform.Row(400f, 52f, 40f, 40f);
+        Button wear = BerneoxUi.CreateButton(card, game.Length == 0 ? "Probar en la hoguera" : "Probar en " + BerneoxCatalog.Find(game).Title, theme.Accent, theme.OnAccent, () => Try(look, game), 52, 36f);
+        ((RectTransform)wear.transform).Row(490f, 146f, 56f, 56f);
+        ButtonShine.Add(wear);
+        BerneoxUi.CreateText(card, "Note", game.Length == 0 ? "Gratis. Se quita cuando tú quieras." : "Gratis. Al volver al inicio se quita solo.", 38, theme.Dim, TextAnchor.MiddleCenter).rectTransform.Row(650f, 96f, 50f, 50f);
+        float top = 770f;
+        if (offers)
+        {
+            ((RectTransform)BerneoxUi.CreateButton(card, "Ver el pase dorado", theme.Selected, theme.Text, ShowOffer, 44, 32f).transform).Row(top, 126f, 56f, 56f);
+            top += 146f;
+        }
+        ((RectTransform)BerneoxUi.CreateButton(card, "No, gracias", offers ? Color.clear : theme.Selected, theme.Text, () => Close(), 44, 32f).transform).Row(top, 126f, 56f, 56f);
+        PopCard(fitting);
+        UiMotion.Pop(picture.rectTransform, 0.1f, 0.45f);
+    }
+
+    private static string WhereToWin(Look look)
+    {
+        int step = DayTrail.StepOf(look);
+        if (step > 0) return "Día " + step + " del camino de misiones";
+        PassReward from = SeasonPass.Rewards(false).Concat(SeasonPass.Rewards(true)).First(r => r.Look == look);
+        return "Nivel " + from.Level + (from.IsGold ? " del pase dorado" : ", para todos");
+    }
+
+    /// <summary>The look is put on and the page closes: what it dresses is somewhere else.</summary>
+    private void Try(Look look, string game)
+    {
+        if (!BerneoxPass.TryOn(look)) return;
+        BerneoxSound.Play(Sfx.Whoosh, 0.5f, 0.05f);
+        Action<string> go = play;
+        CloseCards();
+        Close();
+        if (game.Length > 0) go(game);
     }
 
     private void EnterWithGoogle()
@@ -452,8 +529,7 @@ public sealed class PassPage : MonoBehaviour
 
     private void CelebrateGold()
     {
-        if (offer != null) Destroy(offer);
-        offer = null;
+        CloseCards();
         scrolled = float.NaN;
         tab = Tab.Rewards;
         list = null;
@@ -468,24 +544,22 @@ public sealed class PassPage : MonoBehaviour
     {
         float top = 0f;
         for (int kind = 0; kind < Looks.Kinds; kind++) AddKind((LookKind)kind, ref top);
+        BerneoxUi.CreateText(body, "Hint", "Los que tienen candado se pueden probar gratis. Tócalos.", 38, theme.Dim, TextAnchor.MiddleCenter).rectTransform.Row(top, 56f, Margin, Margin);
     }
 
     private void AddKind(LookKind kind, ref float top)
     {
         Wardrobe wardrobe = BerneoxPass.Wardrobe;
-        Look worn = wardrobe.Worn(kind), told = asked[(int)kind] ?? worn;
+        Look worn = wardrobe.Worn(kind), tried = BerneoxPass.Trial?.Kind == kind ? BerneoxPass.Trial : null;
         BerneoxUi.CreateText(body, "Kind", KindNames[(int)kind], 50, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(top, 62f, Margin, 400f);
-        bool has = wardrobe.Has(told);
-        PassReward from = SeasonPass.Rewards(false).Concat(SeasonPass.Rewards(true)).FirstOrDefault(r => r.Look == told);
-        BerneoxUi.CreateText(body, "Told", has ? told.Name : told.Name + ": nivel " + from.Level + (from.IsGold ? ", dorado" : string.Empty), 38, has ? theme.Highlight : theme.Dim)
-            .rectTransform.Row(top + 60f, 50f, Margin, Margin);
+        BerneoxUi.CreateText(body, "Told", tried == null ? worn.Name : "Probando: " + tried.Name, 38, theme.Highlight).rectTransform.Row(top + 60f, 50f, Margin, Margin);
         int at = 0;
         foreach (Look look in Looks.Of(kind))
         {
             bool owned = wardrobe.Has(look);
             // What cannot be won in this version is not shown.
             if (!owned && !BerneoxPass.ShowsGold && SeasonPass.Rewards(true).Any(r => r.Look == look)) continue;
-            RectTransform cell = BerneoxUi.CreateRect(body, "Look").Place(0f, 1f, Margin - 4f + at * Cell, -top - 118f, Cell - 6f, Cell - 6f);
+            RectTransform cell = BerneoxUi.CreateRect(body, "Look").Place(0f, 1f, Margin - 4f + at % PerLine * Cell, -top - 118f - at / PerLine * Cell, Cell - 6f, Cell - 6f);
             Image disc = BerneoxUi.CreateImage(cell, look.Name, BerneoxUi.Circle, look == worn ? theme.Selected : theme.Raised.WithAlpha(owned ? 0.85f : 0.45f));
             disc.raycastTarget = true;
             disc.rectTransform.Fill();
@@ -494,17 +568,18 @@ public sealed class PassPage : MonoBehaviour
             picture.color = BerneoxPass.Sample(look).WithAlpha(owned ? 1f : 0.55f);
             picture.rectTransform.Fill(22f, 22f, 22f, 22f);
             if (!owned) BerneoxUi.CreateIcon(disc.transform, "lock", theme.Text).rectTransform.Place(1f, 0f, -4f, 2f, 42f, 42f);
-            BerneoxUi.MakeButton(disc, () => Choose(look)).Reaching(3f);
+            BerneoxUi.MakeButton(disc, () => Choose(look, cell)).Reaching(3f);
             at++;
         }
-        top += 118f + Cell + 26f;
+        top += 118f + (at + PerLine - 1) / PerLine * Cell + 18f;
     }
 
-    private void Choose(Look look)
+    private void Choose(Look look, RectTransform from)
     {
-        asked[(int)look.Kind] = look;
-        if (!BerneoxPass.Wear(look)) BerneoxSound.Play(Sfx.Denied, 0.5f);
-        DrawBody();
+        PassReward waits = BerneoxPass.Current.Pending(BerneoxPass.OwnsGold).FirstOrDefault(r => r.Look == look);
+        if (waits != null) Collect(waits, from);
+        else if (BerneoxPass.Wear(look)) DrawBody();
+        else ShowFitting(look);
     }
 
     // ---- How to go up --------------------------------------------------------------------
@@ -514,7 +589,8 @@ public sealed class PassPage : MonoBehaviour
         float top = 0f;
         BerneoxUi.CreateText(body, "How", "Los puntos se suman solos al terminar cada partida, en cualquier juego.", 42, theme.Dim, TextAnchor.UpperLeft).rectTransform.Row(top, 110f, Margin, Margin);
         top += 122f;
-        foreach (PassSource source in PassSources.All)
+        // The missions first: they are the shortest way.
+        foreach (PassSource source in PassSources.All.OrderBy(s => s == PassSources.OfAMission ? 0 : s == PassSources.OfADay ? 1 : 2))
         {
             if (source.Game.Length > 0 && !BerneoxCatalog.IsPlayable(source.Game)) continue;
             Image row = BerneoxUi.CreatePanel(body, "Source", theme.Raised.WithAlpha(0.88f), 32f);

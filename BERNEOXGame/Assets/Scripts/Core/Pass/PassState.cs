@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Berneox.Device;
-using Berneox.Memory;
 using Berneox.Progress;
 using Berneox.Wallet;
 
@@ -11,7 +10,7 @@ namespace Berneox.Pass
     /// <summary>Something that gives points for the pass each time that it is done so many times.</summary>
     public sealed class PassSource
     {
-        private readonly Func<PlayerRecords, int, int> total;
+        private readonly Func<PlayerRecords, DailyState, int> total;
 
         /// <summary>The game, or an empty text for what is not of any of them.</summary>
         public readonly string Game;
@@ -19,7 +18,7 @@ namespace Berneox.Pass
         public readonly int Every;
         public readonly int Points;
 
-        internal PassSource(string game, string text, int every, int points, Func<PlayerRecords, int, int> total)
+        internal PassSource(string game, string text, int every, int points, Func<PlayerRecords, DailyState, int> total)
         {
             Game = game;
             Text = text;
@@ -29,24 +28,27 @@ namespace Berneox.Pass
         }
 
         /// <summary>A total that only grows while playing.</summary>
-        public int Total(PlayerRecords records, int challenges) => total(records, challenges);
+        public int Total(PlayerRecords records, DailyState daily) => total(records, daily);
     }
 
     public static class PassSources
     {
+        public static readonly PassSource
+            OfADay = new PassSource(string.Empty, "Cumplir las tres misiones de hoy", 1, 120, (_, daily) => daily.completed),
+            OfAMission = new PassSource(string.Empty, "Cumplir una misión de hoy", 1, 30, (_, daily) => daily.missions);
+
         /// <summary>Their order is saved on the phone: new ones go at the end. A minute of any game gives more or less the same.</summary>
         public static readonly IReadOnlyList<PassSource> All = new[]
         {
-            new PassSource(string.Empty, "Cumplir el reto de hoy", 1, 120, (r, challenges) => challenges),
+            OfADay,
             new PassSource("zombie", "Aguantar un minuto en el bosque", 60, 14, (r, _) => r.Survival.totalSeconds),
             new PassSource("zombie", "Derrotar a un zombi", 1, 4, (r, _) => r.Survival.totalZombies),
             new PassSource("piano", "Tocar 10 teclas", 10, 2, (r, _) => r.Piano.totalKeys),
-            new PassSource("memory", "Cada pareja de un tablero resuelto", 1, 3, (r, _) => Pairs(r.Memory.timed) + Pairs(r.Memory.relaxed)),
+            new PassSource("memory", "Cada pareja de un tablero resuelto", 1, 3, (r, _) => r.PairsSolved),
             new PassSource("trivia", "Acertar una pregunta", 1, 8, (r, _) => r.RightAnswers),
-            new PassSource("choices", "Terminar una ronda de decisiones", 1, 40, (r, _) => r.Choices.rounds)
+            new PassSource("choices", "Terminar una ronda de decisiones", 1, 40, (r, _) => r.Choices.rounds),
+            OfAMission
         };
-
-        private static int Pairs(MemoryModeRecords records) => (int)Math.Min(Saved.Most, records.sizes.Select((size, i) => (long)size.timesSolved * MemoryLevels.Sizes[i].Pairs).Sum());
     }
 
     /// <summary>How the pass of this player is going. Whether the golden way is theirs is not here: it is with what was paid for.</summary>
@@ -69,17 +71,17 @@ namespace Berneox.Pass
 
         /// <summary>Turns what has been played since the last time into points. Calling it twice gives nothing twice.</summary>
         /// <returns>How many more there are.</returns>
-        public int Gain(PlayerRecords records, int challenges) => Gain(records, challenges, out _);
+        public int Gain(PlayerRecords records, DailyState daily) => Gain(records, daily, out _);
 
         /// <param name="changed">There is something to save, although it may give no points.</param>
-        public int Gain(PlayerRecords records, int challenges, out bool changed)
+        public int Gain(PlayerRecords records, DailyState daily, out bool changed)
         {
             int before = points;
             changed = false;
             for (int i = 0; i < PassSources.All.Count; i++)
             {
                 PassSource source = PassSources.All[i];
-                int total = source.Total(records, challenges);
+                int total = source.Total(records, daily);
                 // The records were deleted: it counts from there, and nothing is taken away.
                 if (total < seen[i])
                 {
