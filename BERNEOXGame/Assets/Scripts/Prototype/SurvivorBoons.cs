@@ -134,9 +134,10 @@ public sealed class SurvivorBoons : MonoBehaviour
             air.Halo(ember.Place, 0.09f, BerneoxPalette.Mist, 1.6f);
             air.Halo(ember.Place, 0.27f, BerneoxPalette.Flame, 0.9f);
         }
-        if (arrived == 0 || !session.Player.IsAlive) return;
-        BerneoxSound.Play(Sfx.Ember, 0.35f, 0.1f);
+        if (arrived == 0) return;
+        // Also after falling: whoever gets up again has not lost them.
         boons.AddEmbers(arrived);
+        if (session.Player.IsAlive) BerneoxSound.Play(Sfx.Ember, 0.35f, 0.1f);
     }
 
     // ---- Learned --------------------------------------------------------------------------------
@@ -427,6 +428,8 @@ public sealed class SurvivorBoons : MonoBehaviour
             pulled.RemoveAt(i);
             find.IsPulled = false;
             if (session.Backpack.CanAdd(find.Item, find.Amount)) find.Interact(session);
+            // Something else has taken its place on the way.
+            else find.Rest();
         }
     }
 

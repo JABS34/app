@@ -26,7 +26,7 @@ public sealed class BoonPanel : MonoBehaviour
     private CanvasGroup touches;
     private Image cover;
     private Text title;
-    private GameObject change;
+    private GameObject change, pass;
     private Action done;
     private float dealt, chosenAt = -1f;
     private int chosen = -1;
@@ -76,7 +76,7 @@ public sealed class BoonPanel : MonoBehaviour
         title.rectTransform.Row(38f, 60f);
         Deal();
         bool hurt = session.Player.CurrentHealth < session.Player.MaximumHealth;
-        AddFoot("No, gracias", hurt ? "No, gracias: curarme " + BoonSet.HealingWithoutBoons : "No, gracias", session.Boons.CanChange ? 178f : 0f, Pass);
+        pass = AddFoot("No, gracias", hurt ? "No, gracias: curarme " + BoonSet.HealingWithoutBoons : "No, gracias", session.Boons.CanChange ? 178f : 0f, Pass);
         change = AddFoot("Cambiar", "Cambiar las tres", -178f, Change);
         change.SetActive(session.Boons.CanChange);
         BerneoxSound.Play(Sfx.Boon, 0.7f, 0f);
@@ -111,8 +111,12 @@ public sealed class BoonPanel : MonoBehaviour
             MoveCards();
             return;
         }
+        if (BerneoxPreferences.ReducedMotion)
+        {
+            Leave();
+            return;
+        }
         float passed = now - chosenAt;
-        if (BerneoxPreferences.ReducedMotion) passed = ChosenSeconds + FlySeconds;
         // The chosen one comes forward while the others leave, and then it goes to join the rest of the boons.
         float forward = Mathf.Clamp01(passed / ChosenSeconds), away = Mathf.Clamp01((passed - ChosenSeconds) / FlySeconds);
         for (int i = 0; i < cards.Count; i++)
@@ -174,6 +178,7 @@ public sealed class BoonPanel : MonoBehaviour
     {
         if (chosen >= 0 || !session.Boons.Change()) return;
         change.SetActive(false);
+        ((RectTransform)pass.transform).anchoredPosition = new Vector2(0f, -FootTop);
         Deal();
     }
 
@@ -195,6 +200,8 @@ public sealed class BoonPanel : MonoBehaviour
     private void Close()
     {
         if (Current == this) Current = null;
+        // It is still there until the frame ends, and a second finger must not choose again.
+        touches.interactable = false;
         Destroy(gameObject);
         done();
     }
@@ -231,7 +238,7 @@ public sealed class BoonPanel : MonoBehaviour
             BerneoxUi.CreateText(Rect, "Name", Info.Name, 32, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display).rectTransform.Row(200f, 42f, 10f, 10f);
             string rank = Info.Rarity == BoonRarity.Secret ? "Don secreto" : level == 1 ? "Nuevo" : "Nivel " + level;
             BerneoxUi.CreateText(Rect, "Rank", rank, 22, tone, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(240f, 30f, 10f, 10f);
-            BerneoxUi.CreateText(Rect, "Text", Info.Text(level), 24, BerneoxPalette.Mist, TextAnchor.UpperCenter).rectTransform.Row(276f, 62f, 18f, 18f);
+            BerneoxUi.CreateText(Rect, "Text", Info.Text(level).Replace(" %", "\u00A0%"), 24, BerneoxPalette.Mist, TextAnchor.UpperCenter).rectTransform.Row(276f, 62f, 18f, 18f);
             BoonInfo secret = boons.PartnerOf(id);
             if (secret != null)
             {

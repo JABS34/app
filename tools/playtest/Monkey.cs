@@ -8,6 +8,7 @@ using Berneox.Memory;
 using Berneox.Pass;
 using Berneox.Piano;
 using Berneox.Progress;
+using Berneox.Survival;
 using Berneox.Trivia;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -133,6 +134,15 @@ namespace Berneox.Playtest
                 return Field(hub, "page") + over;
             }
             if (Game is CasualGameScreen game) return World.SceneName + "." + Stage + (((GameObject)Field(game, "pause")).activeSelf ? "+pausa" : "") + (((GameObject)Field(game, "confirm")).activeSelf ? "+pregunta" : "") + over;
+            if (UnityEngine.Object.FindAnyObjectByType<PrototypeCombatHud>() is PrototypeCombatHud hud && Field(hud, "menus") is HudMenus menus)
+            {
+                if (BoonPanel.Current is object) over += "+dones";
+                if (((HudBackpack)Field(hud, "backpack")).IsOpen) over += "+mochila";
+                if (((GameObject)Field(menus, "pause")).activeSelf) over += "+pausa";
+                if (((GameObject)Field(menus, "confirm")).activeSelf) over += "+pregunta";
+                if (Field(menus, "results") is GameObject end && end) over += "+resultados";
+                if (SurvivalSession.Current is SurvivalSession run && run && run.Shelter.IsBuilding) over += "+construir";
+            }
             return World.SceneName + over;
         }
 
@@ -461,6 +471,7 @@ namespace Berneox.Playtest
                 Wait(2.5f);
                 return;
             }
+            if (random.Next(2) == 0 && Time.timeScale > 0f && s.Player.IsAlive) { Fight(s); return; }
             Note("camina");
             Vector2 at = new Vector2(Screen.width * 0.16f, Screen.height * 0.25f);
             Fingers.Press(1, at);
@@ -468,7 +479,61 @@ namespace Berneox.Playtest
             Fingers.Lift(1);
         }
 
+        /// <summary>A horde with everything at once: choices owed, a full fury, and buttons touched without looking.</summary>
+        private void Fight(SurvivalSession s)
+        {
+            Note("pelea");
+            for (int owed = random.Next(3); owed > 0; owed--) s.Boons.AddEmbers(s.Boons.Needed);
+            if (random.Next(2) == 0) s.Skills.Fury.Add(FuryMeter.Full);
+            TapNamed("Start Horde");
+            int most = random.Next(60, 420);
+            for (int i = 0; i < most && s && s.Player.IsAlive && World.SceneName == "ZombiePrototype"; i++)
+            {
+                if (BoonPanel.Current is object)
+                {
+                    // Sometimes it leaves the cards on the table, and does anything else with them there.
+                    if (random.Next(4) == 0) return;
+                    var cards = Controls().Where(c => c.Name.StartsWith("Don ") || c.Name == "No, gracias" || c.Name == "Cambiar").ToArray();
+                    if (cards.Length == 0) { Tick(); continue; }
+                    var card = cards[random.Next(cards.Length)];
+                    Note(card.Name);
+                    TapAt(card.Name, card.At);
+                }
+                else if (random.Next(12) == 0) TapNamed(new[] { "Fury", "Dodge", "Interact", "Backpack", "Close", "Pause", "Continuar" }[random.Next(7)]);
+                else if (random.Next(3) == 0 && s.Horde.ActiveZombies.Count > 0) s.Horde.ActiveZombies[random.Next(s.Horde.ActiveZombies.Count)].TakeDamage(30f, s.Player.transform.position, 2.4f, random.Next(3) == 0);
+                else Tick();
+                if (i % 5 == 0 && World.SceneName == "ZombiePrototype" && !SceneCurtain.IsBusy) CheckForest();
+            }
+        }
+
         // ---- What must always be true ------------------------------------------------------------
+
+        /// <summary>In the forest the time only stops behind a screen, only bends for an instant, and what has been learned adds up.</summary>
+        private void CheckForest()
+        {
+            SurvivalSession s = SurvivalSession.Current;
+            PrototypeCombatHud hud = UnityEngine.Object.FindAnyObjectByType<PrototypeCombatHud>();
+            if (s is null || !s || hud is null || !(Field(hud, "menus") is HudMenus menus) || !SurvivalWorld.Current || !SurvivalWorld.Current.IsReady) return;
+            bool cards = Field(hud, "choosing") is BoonPanel panel && panel, offer = Field(hud, "offered") is GoOnPanel asked && asked, bag = ((HudBackpack)Field(hud, "backpack")).IsOpen;
+            bool ends = Field(menus, "results") is GameObject end && end, ended = ends && ((CanvasGroup)Field(menus, "resultsGroup")).interactable;
+            int open = (cards ? 1 : 0) + (offer ? 1 : 0) + (bag ? 1 : 0) + (menus.IsOpen ? 1 : 0);
+            if (open > 1) Broken("dos pantallas a la vez en el bosque: " + Where());
+            if (open == 0 && Time.timeScale == 0f) Broken("el bosque está parado y no hay nada abierto");
+            if (open > 0 && Time.timeScale > 0f && (!ends || ended)) Broken("el bosque corre detrás de " + Where());
+            if (Time.timeScale > 0f && Time.timeScale < 1f && !SlowMotion.IsOn) Broken("el tiempo se queda lento: " + Time.timeScale);
+            if (cards != (BoonPanel.Current is object) || UnityEngine.Object.FindObjectsByType<BoonPanel>().Length > 1) Broken("la elección de dones no es una sola");
+
+            BoonSet boons = s.Boons;
+            if (boons.Owed < 0 || boons.Embers < 0 || boons.Embers >= boons.Needed) Broken($"la linterna tiene {boons.Embers} brasas de {boons.Needed} y debe {boons.Owed}");
+            if (boons.Carried.Count(b => BoonCatalog.Get(b).Rarity != BoonRarity.Secret) > BoonSet.Places || boons.Carried.Any(b => boons.LevelOf(b) < 1 || boons.LevelOf(b) > BoonCatalog.Get(b).Levels)) Broken("dones de más: " + string.Join(", ", boons.Carried));
+            PrototypePlayerHealth body = s.Player;
+            if (body.CurrentHealth < 0f || body.CurrentHealth > body.MaximumHealth + 0.01f || Math.Abs(body.MaximumHealth - 100f - boons.ExtraHealth) > 0.01f) Broken($"vida {body.CurrentHealth} de {body.MaximumHealth}, con {boons.ExtraHealth} de más");
+            if (!body.IsAlive && s.Skills.Fury.IsActive) Broken("la furia sigue después de caer");
+            foreach (PrototypeZombieEnemy zombie in s.Horde.ActiveZombies) if (!zombie || zombie.IsDefeated || !zombie.gameObject.activeSelf) Broken("un zombi que ya no está sigue contando");
+            foreach (PrototypeResourcePickup find in UnityEngine.Object.FindObjectsByType<PrototypeResourcePickup>()) if (!find.IsPulled && find.transform.position.y > 0.32f) Broken("algo flota sin que nadie se lo lleve");
+            RunResult run = s.CurrentResult(), sane = run.Checked();
+            if (run.style != sane.style || run.bestStreak != sane.bestStreak || run.hordesCleared != sane.hordesCleared) Broken($"cuentas imposibles: estilo {run.style}, racha {run.bestStreak} y {run.zombiesDefeated} zombis");
+        }
 
         private int problems;
         private void Check()
@@ -501,6 +566,7 @@ namespace Berneox.Playtest
             Same("berneox.wardrobe", BerneoxPass.Wardrobe);
 
             if (World.SceneName != "ZombiePrototype" && Time.timeScale != 1f) Broken("el tiempo va a " + Time.timeScale + " en " + where);
+            if (World.SceneName == "ZombiePrototype" && !SceneCurtain.IsBusy) CheckForest();
             if (AudioListener.pause && !Has<TestAd>()) Broken("el sonido se queda parado en " + where);
             if (World.SceneName == "BERNEOXHub" && !SceneCurtain.IsBusy) CheckGains();
             if (Game is MemoryScreen && !SceneCurtain.IsBusy) CheckCards();

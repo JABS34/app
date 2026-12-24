@@ -212,13 +212,15 @@ namespace Berneox.Survival
             return true;
         }
 
-        /// <summary>What it would become with one more level, or null.</summary>
+        /// <summary>The secret one that it can still be a half of, or null.</summary>
         public BoonInfo PartnerOf(BoonId id)
         {
             for (int i = 0; i < BoonCatalog.Count; i++)
             {
                 BoonInfo secret = BoonCatalog.Get((BoonId)i);
-                if (secret.Rarity == BoonRarity.Secret && !Has(secret.Id) && (secret.First == id || secret.Second == id)) return secret;
+                if (secret.Rarity != BoonRarity.Secret || Has(secret.Id) || secret.First != id && secret.Second != id) continue;
+                // Without a place left for the half that is missing it would be a promise that cannot be kept.
+                if (PlacesTaken + (Has(secret.First) ? 0 : 1) + (Has(secret.Second) ? 0 : 1) <= Places) return secret;
             }
             return null;
         }

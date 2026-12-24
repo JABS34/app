@@ -15,7 +15,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|bones|tour|dread|piano|memory|trivia|choices|billetes|pase|soak|load|inspect|monkey|finds|look] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|boons|bones|tour|dread|piano|memory|trivia|choices|billetes|pase|soak|load|inspect|monkey|finds|look] [seed] [output folder]</summary>
     public static partial class Program
     {
         private static string folder;
@@ -54,6 +54,7 @@ namespace Berneox.Playtest
                 else if (session == "zombies") Zombies();
                 else if (session == "limbs") Limbs();
                 else if (session == "moves") Moves();
+                else if (session == "boons") Boons();
                 else if (session == "damage") Damage();
                 else if (session == "tour") Tour();
                 else if (session == "dread") Dread();
