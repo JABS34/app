@@ -47,14 +47,14 @@ namespace Berneox.Choices
             if (topics.Count < 2) return null;
             var (quick, slow) = (topics[0], topics[topics.Count - 1]);
             return slow.Average - quick.Average < Apart || slow.Average < quick.Average * TopicTimes ? null
-                : "En «" + quick.Name + "» fuiste al grano; en «" + slow.Name + "» te lo pensaste más.";
+                : "Al grano en «" + quick.Name + "», con calma en «" + slow.Name + "».";
         }
 
         private static string AboutDoors(List<ChoicesTurn> chosen)
         {
             int upper = chosen.Count(t => t.Choice == Choice.Upper), most = System.Math.Max(upper, chosen.Count - upper);
             return most < chosen.Count * SameDoor ? null
-                : "Abriste la puerta de " + (upper == most ? "arriba " : "abajo ") + most + " de " + chosen.Count + " veces, y su sitio se sortea.";
+                : "Abriste la puerta de " + (upper == most ? "arriba " : "abajo ") + most + " de " + chosen.Count + " veces, ¡y se sortean!";
         }
     }
 }

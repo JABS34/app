@@ -59,6 +59,8 @@ public abstract class CasualGameScreen : MonoBehaviour
     protected virtual void Resumed() { }
     /// <summary>The player leaves or starts again before the end.</summary>
     protected abstract void Abandon();
+    /// <summary>The way back of Android first closes whatever a game has open over its page. False if there is nothing.</summary>
+    protected virtual bool CloseInside() => false;
 
     private bool IsPaused => pause.activeSelf || confirm.activeSelf;
 
@@ -120,7 +122,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     private void GoBack()
     {
         // Behind the curtain the game has already been left.
-        if (SceneCurtain.IsBusy || TicketShop.Close()) return;
+        if (SceneCurtain.IsBusy || TicketShop.Close() || CloseInside()) return;
         if (confirm.activeSelf) confirm.SetActive(false);
         else if (pause.activeSelf) Resume();
         else if (stage == Stage.Offer) offered.GiveUp();

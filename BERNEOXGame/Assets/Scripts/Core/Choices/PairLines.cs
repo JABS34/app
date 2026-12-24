@@ -97,10 +97,11 @@ namespace Berneox.Choices
             : percent >= 30 ? "Quedan muchas sorpresas por contar."
             : "Está casi todo por descubrir: menuda suerte.";
 
-        /// <summary>What happened in the decision where they differed most, only with what they did.</summary>
-        public static string Tale(PairResult surprise, string guessing, string answering) =>
-            (surprise.Vowed ? guessing + " puso la mano en el fuego por «" : "En " + Spell(surprise.Seconds) + ", " + guessing + " dijo «")
-            + surprise.Guess + "». " + answering + " eligió «" + surprise.Answer + "».";
+        /// <summary>What happened in a decision, only with what they did.</summary>
+        public static string Tale(PairResult result, string guessing, string answering) =>
+            result.IsHit ? answering + " eligió «" + result.Answer + "». " + guessing + " dio con ello en " + Spell(result.Seconds) + "."
+            : (result.Vowed ? guessing + " puso la mano en el fuego por «" : "En " + Spell(result.Seconds) + ", " + guessing + " dijo «")
+            + result.Guess + "». " + answering + " eligió «" + result.Answer + "».";
 
         /// <summary>Something to begin to talk about it.</summary>
         internal string Invite(string guessing, string answering) => string.Format(Deal(Invitations), guessing, answering);

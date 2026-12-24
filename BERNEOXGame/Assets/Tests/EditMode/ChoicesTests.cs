@@ -359,6 +359,7 @@ namespace Berneox.Choices.Tests
             game = Pair(9);
             for (int i = 0; i < 10; i++, game.Next()) Turn(game, true, false, times[i]);
             Assert.That(game.Surprise, Is.Null);
+            Assert.That(PairLines.Tale(game.Hardest, "Leo", "Ana"), Is.EqualTo("Ana eligió «" + game.Hardest.Answer + "». Leo dio con ello en 9 segundos."));
             Assert.That(game.Invitation, Is.Not.Empty);
         }
 
@@ -500,14 +501,14 @@ namespace Berneox.Choices.Tests
         {
             // Three of food at once and three journeys with calm.
             IEnumerable<Dilemma> mixed = Bank().Where(d => d.category == "comida").Take(3).Concat(Bank().Where(d => d.category == "viajes").Take(3)).ToList();
-            Assert.That(new ChoicesPortrait(Round(mixed, 1, 2, 1, 6, 7, 6).Turns).Detail, Is.EqualTo("En «Comida» fuiste al grano; en «Viajes» te lo pensaste más."));
+            Assert.That(new ChoicesPortrait(Round(mixed, 1, 2, 1, 6, 7, 6).Turns).Detail, Is.EqualTo("Al grano en «Comida», con calma en «Viajes»."));
             Assert.That(new ChoicesPortrait(Round(mixed, 3, 3, 3, 4, 4, 4).Turns).Detail, Is.Null);
 
             ChoicesGame game = new ChoicesGame(Bank().Take(10), 1);
             for (int i = 0; !game.IsFinished; i++, game.Next()) game.Choose(i < 2 ? Choice.Upper : Choice.Lower, 2.0);
             ChoicesPortrait portrait = new ChoicesPortrait(game.Turns);
             Assert.That(portrait.Quickest, Is.Null);
-            Assert.That(portrait.Detail, Is.EqualTo("Abriste la puerta de abajo 8 de 10 veces, y su sitio se sortea."));
+            Assert.That(portrait.Detail, Is.EqualTo("Abriste la puerta de abajo 8 de 10 veces, ¡y se sortean!"));
         }
     }
 }
