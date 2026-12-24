@@ -107,7 +107,7 @@ public sealed class TriviaOwl
     private int LinesOf(string text)
     {
         // The narrowest screen is the reference: on a wider one the text only has room left over.
-        float width = (1080f - 2f * 56f - BubbleLeft - Padding * 1.6f) / body.fontSize * 0.97f, line = 0f, word = 0f;
+        float width = (1080f - 2f * 56f - BubbleLeft - Padding * 1.6f) / body.fontSize * 0.99f, line = 0f, word = 0f;
         int lines = 1;
         foreach (char each in text)
         {
@@ -136,9 +136,9 @@ public sealed class TriviaOwl
     /// <summary>Width of a letter of this typeface when its height is 1.</summary>
     private static float WidthOf(char letter)
     {
-        if ("ijlI .,;:¡!()í\n".IndexOf(letter) >= 0) return 0.29f;
-        if ("frtyz17¿?-".IndexOf(letter) >= 0) return 0.41f;
-        if ("mwMW".IndexOf(letter) >= 0) return 0.78f;
-        return char.IsUpper(letter) || "«»".IndexOf(letter) >= 0 ? 0.6f : 0.5f;
+        if ("ijlI .,;:¡!()í\n".IndexOf(letter) >= 0) return 0.26f;
+        if ("frtyz17¿?-".IndexOf(letter) >= 0) return 0.38f;
+        if ("mwMW".IndexOf(letter) >= 0) return 0.73f;
+        return char.IsUpper(letter) || "«»".IndexOf(letter) >= 0 ? 0.55f : 0.47f;
     }
 }
