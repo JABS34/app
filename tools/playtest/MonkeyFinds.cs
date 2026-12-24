@@ -283,7 +283,7 @@ namespace Berneox.Playtest
         {
             Open("Piano"); player.Tap(Player.Shows("Empezar") ? "Empezar" : "Tocar"); player.Wait(0.8f);
             Keys(40);
-            for (float t = 0f; t < 12f && !Player.Shows("No, gracias"); t += 0.1f) player.Wait(0.1f);
+            LetGo();
             player.Wait(0.9f);
         }
 
@@ -452,7 +452,7 @@ namespace Berneox.Playtest
             Press("Volver al catálogo"); player.Wait(4f); if (Player.Shows("Recoger")) { Snap("17_regalo_memory", 0.5f); Press("Recoger"); player.Wait(2.5f); }
 
             Press("Piano"); player.Wait(0.5f); Press("Jugar"); player.Wait(3f); shoot(tag + "18_piano_portada");
-            Press("Empezar"); player.Wait(0.8f); Keys(40); shoot(tag + "19_piano"); player.Wait(4.5f); shoot(tag + "20_piano_seguir"); Press("No, gracias"); Snap("21_piano_resultado", 2.5f);
+            Press("Empezar"); player.Wait(0.8f); Keys(40); shoot(tag + "19_piano"); LetGo(); player.Wait(1.5f); shoot(tag + "20_piano_seguir"); Press("No, gracias"); Snap("21_piano_resultado", 2.5f);
             Fingers.PressBack(); player.Wait(0.3f); Fingers.PressBack(); player.Wait(4f); if (Player.Shows("Recoger")) { Press("Recoger"); player.Wait(2.5f); }
 
             Press("Trivia"); player.Wait(0.5f); Press("Jugar"); player.Wait(3f); shoot(tag + "22_trivia_portada"); Press("Empezar"); Snap("23_trivia_pregunta");
@@ -471,6 +471,16 @@ namespace Berneox.Playtest
             Press("¿Qué prefieres?"); player.Wait(0.5f); Press("Jugar"); player.Wait(3f); shoot(tag + "27_decisiones_portada"); Press("Empezar"); Snap("28_decision");
             for (int i = 0; i < 10; i++) { Press(i % 3 == 0 ? "Saltar" : "Upper"); player.Wait(1f); }
             Snap("29_decisiones_resultado", 2f);
+        }
+
+        /// <summary>Lets the keys of the piano go by until the piece ends. A fever forgives the first one, and then one more is touched.</summary>
+        private void LetGo()
+        {
+            for (float t = 0f; t < 16f && !Player.Shows("No, gracias"); t += 0.1f)
+            {
+                if (Rules<PianoGame>().Phase == PianoPhase.Waiting) Keys(1);
+                player.Wait(0.1f);
+            }
         }
 
         /// <summary>So many keys of the piano, each at its time.</summary>

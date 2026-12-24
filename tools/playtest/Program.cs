@@ -1113,9 +1113,10 @@ namespace Berneox.Playtest
             Expect(game.Place == 0 && Strings() == before && game.Lives == 1, "nada empieza hasta el primer toque");
             Shoot("piano_3_espera");
             System.Random hand = new System.Random(seed);
-            Perform(game, hand, () => game.Keys >= 24);
+            SeeGold(game, hand);
+            Perform(game, hand, () => game.Keys >= 17);
             Shoot("piano_4_partida");
-            Expect(Strings() > before + 24, "suenan la melodía y la mano izquierda: " + (Strings() - before) + " notas");
+            Expect(Strings() > before + 17, "suenan la melodía y la mano izquierda: " + (Strings() - before) + " notas");
             player.Tap("Pause"); before = Strings(); double place = game.Place;
             Shoot("piano_5_pausa");
             player.Wait(4f);
@@ -1123,6 +1124,7 @@ namespace Berneox.Playtest
             Fingers.PressBack(); player.Wait(0.4f);
             Expect(!Player.Shows("Continuar") && game.Phase == PianoPhase.Waiting, "atrás reanuda, y la música espera a la tecla");
             Shoot("piano_6_reanudar");
+            KeepFever(game, hand);
 
             bool held = false, pair = false;
             Perform(game, hand, () =>
@@ -1134,18 +1136,19 @@ namespace Berneox.Playtest
             Expect(held && pair, "hay teclas largas y teclas a la vez");
             Expect(game.Rounds == 3 && game.Perfects > game.Keys * 0.6f, $"tres vueltas dan tres estrellas: {game.Keys} teclas, {game.Perfects} perfectas, racha {game.BestStreak}");
             Shoot("piano_9_coronas");
+            SpendFever(game, hand);
+            Perform(game, hand, () => false, 3);
             // The same finger on a lane with nothing: it ends.
-            FallingKey next = game.Next();
             // The mistake is a touch where there is nothing, and that is not so at every moment.
-            bool Empty(int lane) => game.Falling.All(k => k.Lane != lane || k.Start > game.Place + 2.2 || k.End < game.Place - 0.8);
-            Perform(game, hand, () => Enumerable.Range(0, PianoGame.Lanes).Any(Empty));
-            int empty = Enumerable.Range(0, PianoGame.Lanes).First(Empty);
-            Finger(empty, 0.9);
-            Expect(game.Phase == PianoPhase.Finished, "en Normal, tocar donde no hay tecla acaba la partida");
+            Perform(game, hand, () => Free(game) >= 0);
+            Finger(Free(game), 0.9);
+            Expect(game.Phase == PianoPhase.Finished, "en Normal, y sin fiebre, tocar donde no hay tecla acaba la partida");
             Shoot("piano_10_fallo");
             Decline();
             Shoot("piano_11_resultados");
+            player.Wait(1.1f); Shoot("piano_11b_resultados");
             PianoRecords saved = PianoScreen.LoadRecords();
+            Expect(saved.Of("elisa").bestFevers == game.Fever.Count && saved.Of("elisa").bestGolden == game.Golden, $"las fiebres y las doradas quedan guardadas: {game.Fever.Count} y {game.Golden} de {game.GoldenSeen}");
             Expect(saved.Of("elisa").BestScore(PianoMode.Normal) == game.Score && saved.Stars == 3, "el récord y las estrellas quedan guardados: " + game.Score + " puntos");
 
             Fingers.PressBack(); player.Wait(0.4f);
@@ -1168,7 +1171,10 @@ namespace Berneox.Playtest
             Shoot("piano_14_sin_vidas");
             player.Tap("Jugar otra vez"); player.Wait(0.4f);
             game = Rules<PianoScreen, PianoGame>();
-            Perform(game, hand, () => game.Keys >= 4);
+            BerneoxPreferences.ReducedMotion = true;
+            Perform(game, hand, () => game.Fever.IsOn);
+            PlayFor(game, hand, 0.8f, "piano_f10_sin_movimiento");
+            BerneoxPreferences.ReducedMotion = false;
             player.Tap("Pause"); player.Tap("Salir al catálogo"); Shoot("piano_15_confirmar"); player.Tap("Aceptar"); player.Wait(1.8f);
             Expect(PianoScreen.LoadRecords().Of("alegria").plays == 2, "la partida abandonada también cuenta");
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Piano elegido");
@@ -1377,7 +1383,12 @@ namespace Berneox.Playtest
             void Lose(int keys)
             {
                 Perform(song, hand, () => song.Keys >= keys);
-                for (float t = 0f; t < 20f && song.Phase != PianoPhase.Finished; t += 0.05f) player.Wait(0.05f);
+                for (float t = 0f; t < 20f && song.Phase != PianoPhase.Finished; t += 0.05f)
+                {
+                    // A fever forgives the first key that gets away.
+                    if (song.Phase == PianoPhase.Waiting) Perform(song, hand, () => false, 1);
+                    player.Wait(0.05f);
+                }
                 player.Wait(1.7f);
             }
             Lose(5);

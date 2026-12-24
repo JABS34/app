@@ -18,6 +18,12 @@ namespace Berneox.Piano
         /// <summary>Times that the piece was played to the end.</summary>
         public int rounds;
         public int keysOfRound;
+        /// <summary>Fevers lit, and those kept to the end.</summary>
+        public int fevers, wholeFevers;
+        /// <summary>Golden keys touched right on the line, and all those that came.</summary>
+        public int golden, goldenSeen;
+        /// <summary>How near to a fever the line got, from 0 to 100.</summary>
+        public int nearest;
 
         /// <summary>Three stars, and after them three crowns that only the normal pace gives.</summary>
         public int Stars => Math.Min(mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars, rounds);
@@ -31,7 +37,9 @@ namespace Berneox.Piano
         None = 0,
         Score = 1,
         Stars = 2,
-        Streak = 4
+        Streak = 4,
+        Fever = 8,
+        Golden = 16
     }
 
     [Serializable]
@@ -43,16 +51,25 @@ namespace Berneox.Piano
         public int bestCalmScore;
         /// <summary>From 0 to 6: three stars and three crowns.</summary>
         public int stars;
+        /// <summary>Most fevers, and most golden keys, in a single game.</summary>
+        public int bestFevers, bestGolden;
 
         public int BestScore(PianoMode mode) => mode == PianoMode.Calm ? bestCalmScore : bestScore;
         public int PlainStars => Math.Min(PianoGame.StarRounds, stars);
         public int Crowns => Math.Max(0, stars - PianoGame.StarRounds);
     }
 
-    /// <summary>Personal bests on this device, for each song.</summary>
+    /// <summary>
+    /// Personal bests on this device, for each song. What is saved is the score that was seen, with what the fevers doubled:
+    /// they and the golden keys follow the same rules in every game, so any two scores of a song can be compared.
+    /// Stars and crowns only count times round, and no fever brings one nearer.
+    /// </summary>
     [Serializable]
     public sealed class PianoRecords : ISaved
     {
+        /// <summary>More than anybody can light or catch in a game: a fever takes some ten seconds of clean playing.</summary>
+        public const int MostFevers = 999, MostGolden = 9999;
+
         public int gamesPlayed;
         public int totalKeys;
         public int bestStreak;
@@ -78,6 +95,8 @@ namespace Berneox.Piano
             PianoRecordKind beaten = PianoRecordKind.None;
             if (Improve(ref (game.mode == PianoMode.Calm ? ref song.bestCalmScore : ref song.bestScore), game.score)) beaten |= PianoRecordKind.Score;
             if (Improve(ref bestStreak, game.bestStreak)) beaten |= PianoRecordKind.Streak;
+            if (Improve(ref song.bestFevers, game.fevers)) beaten |= PianoRecordKind.Fever;
+            if (Improve(ref song.bestGolden, game.golden)) beaten |= PianoRecordKind.Golden;
             if (game.Stars > song.stars)
             {
                 song.stars = game.Stars;
@@ -101,6 +120,8 @@ namespace Berneox.Piano
                 song.bestScore = Saved.Count(song.bestScore);
                 song.bestCalmScore = Saved.Count(song.bestCalmScore);
                 song.stars = Saved.Count(song.stars, PianoGame.MaximumStars);
+                song.bestFevers = Saved.Count(song.bestFevers, MostFevers);
+                song.bestGolden = Saved.Count(song.bestGolden, MostGolden);
             }
         }
 

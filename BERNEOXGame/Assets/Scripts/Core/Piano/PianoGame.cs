@@ -38,9 +38,15 @@ namespace Berneox.Piano
         /// <summary>Which time round the piece it belongs to.</summary>
         public readonly int Round;
         public readonly PianoNote[] Notes;
+        /// <summary>It gives its gold to whoever touches it right on the line. The song says which ones are.</summary>
+        public readonly bool IsGolden;
+        /// <summary>It falls on the first beat of a bar.</summary>
+        public readonly bool IsStrong;
 
-        public FallingKey(int lane, double start, double length, int round, PianoNote[] notes)
+        public FallingKey(int lane, double start, double length, int round, PianoNote[] notes, bool golden = false, bool strong = false)
         {
+            IsGolden = golden;
+            IsStrong = strong;
             Lane = lane;
             Start = start;
             Length = length;
@@ -57,6 +63,12 @@ namespace Berneox.Piano
         /// <summary>How far a finger that stays on it has got, in the places of the music.</summary>
         public double HeldTo { get; internal set; }
         public bool IsHeld { get; internal set; }
+        /// <summary>The line is full and this one will set the board on fire.</summary>
+        public bool IsSpark { get; internal set; }
+        /// <summary>It was touched during a fever, and all that it gives counts twice.</summary>
+        public bool IsHot { get; internal set; }
+        /// <summary>It was golden and it was touched right on the line.</summary>
+        public bool IsCaught => IsGolden && Touch == PianoTouch.Perfect;
         /// <summary>It is the one that ended the piece or cost a life.</summary>
         public bool IsMissed { get; internal set; }
         /// <summary>Where the finger was, counted from the line.</summary>
@@ -98,10 +110,13 @@ namespace Berneox.Piano
         /// <summary>The end of a long key forgives whoever lifts a little early.</summary>
         private const double Release = 0.35;
         private const double Tiny = 0.0001;
+        /// <summary>The key that begins a fever is chosen at least this far, so that everybody sees it come.</summary>
+        private const double SparkAhead = 2;
 
         private readonly List<FallingKey> keys = new List<FallingKey>();
         private readonly List<PianoNote> ringing = new List<PianoNote>();
         private readonly Random random;
+        private readonly bool[] golden;
         private int nextStep, nextRound;
         private int lastLane = -1, lastPitch, taken;
         private int backing, backingRound;
@@ -115,12 +130,18 @@ namespace Berneox.Piano
         public event Action<FallingKey, int> Slipped;
         /// <summary>The piece has been played once more, and now it goes faster.</summary>
         public event Action<int> RoundEnded;
+        /// <summary>The key that set the board on fire has just been touched.</summary>
+        public event Action<FallingKey> FeverStarted;
+        /// <summary>The fever has gone out: whether by itself, or because of a slip that it has forgiven.</summary>
+        public event Action<bool> FeverEnded;
 
         public PianoGame(PianoSong song, PianoMode mode, int seed)
         {
             Song = song;
             Mode = mode;
             random = new Random(seed);
+            golden = PianoGold.Of(song);
+            Fever = new PianoFever(song.Bar);
             Lives = mode == PianoMode.Calm ? CalmLives : 1;
             Extend();
         }
@@ -141,6 +162,10 @@ namespace Berneox.Piano
         /// <summary>Keys of the melody touched since the current time round began.</summary>
         public int KeysOfRound { get; private set; }
         public IReadOnlyList<FallingKey> Falling => keys;
+        public PianoFever Fever { get; }
+        /// <summary>Golden keys touched right on the line, and all those that have been touched.</summary>
+        public int Golden { get; private set; }
+        public int GoldenSeen { get; private set; }
 
         /// <summary>Part of the current time round already played, from 0 to 1.</summary>
         public double Progress => (double)KeysOfRound / Song.Melody.Count;
@@ -162,7 +187,8 @@ namespace Berneox.Piano
 
         public PianoResult Result => new PianoResult
         {
-            song = Song.Id, mode = Mode, score = Score, keys = Keys, perfects = Perfects, bestStreak = BestStreak, rounds = Rounds, keysOfRound = KeysOfRound
+            song = Song.Id, mode = Mode, score = Score, keys = Keys, perfects = Perfects, bestStreak = BestStreak, rounds = Rounds, keysOfRound = KeysOfRound,
+            fevers = Fever.Count, wholeFevers = Fever.Whole, golden = Golden, goldenSeen = GoldenSeen, nearest = (int)(Fever.Nearest * 100)
         };
 
         /// <summary>The first keys that nobody has touched yet: one, or two that come together.</summary>
@@ -219,11 +245,15 @@ namespace Berneox.Piano
                 if (Math.Max(key.HeldTo, Place) < key.End - Release) continue;
                 key.HeldTo = key.End;
                 EndHold(key);
+                Fever.Add(PianoFever.PerHold);
+                ChooseSpark();
                 Held?.Invoke(key);
             }
-            keys.RemoveAll(k => k.IsTouched && k.End < Place - Below - 1);
+            for (int i = keys.Count - 1; i >= 0; i--) if (keys[i].IsTouched && keys[i].End < Place - Below - 1) keys.RemoveAt(i);
             Extend();
             FallingKey next = Next();
+            // The last key of the fever is still of the fever while it can be touched.
+            if (Fever.IsOn && Place >= Fever.End && next.Start >= Fever.End - Tiny) EndFever(true);
             if (Place > next.Start + LastChance) Slip(next, next.Lane);
         }
 
@@ -255,16 +285,31 @@ namespace Berneox.Piano
             bool perfect = Math.Abs(Place - key.Start) <= PerfectSeconds * Speed;
             key.Touch = perfect ? PianoTouch.Perfect : PianoTouch.Good;
             key.TouchedAt = Place;
+            // The first key beyond the fever is played without it, however early the finger comes.
+            if (Fever.IsOn && key.Start >= Fever.End - Tiny) EndFever(true);
             Keys++;
-            Score += KeyPoints;
+            bool begins = key.IsSpark && Fever.IsFull;
+            if (begins) Fever.Begin(key.Start);
+            key.IsHot = Fever.IsOn;
+            int points = KeyPoints;
             if (perfect)
             {
                 Perfects++;
                 Streak++;
                 BestStreak = Math.Max(BestStreak, Streak);
-                Score += PerfectPoints + Math.Min(MaximumStreakPoints, Streak / 2);
+                points += PerfectPoints + Math.Min(MaximumStreakPoints, Streak / 2);
             }
             else Streak = 0;
+            if (key.IsGolden) GoldenSeen++;
+            if (key.IsCaught)
+            {
+                Golden++;
+                points += PianoGold.Points;
+                Fever.Feed(key.Start);
+            }
+            Score += key.IsHot ? points * PianoFever.Times : points;
+            Fever.Add(key.IsCaught ? PianoFever.PerGolden : perfect ? PianoFever.PerPerfect : PianoFever.PerKey);
+            ChooseSpark();
             if (key.IsLong)
             {
                 key.IsHeld = true;
@@ -277,6 +322,7 @@ namespace Berneox.Piano
                 else ringing.Add(new PianoNote(Place + key.Notes[i].At, key.Notes[i].Pitch));
             }
             Touched?.Invoke(key);
+            if (begins) FeverStarted?.Invoke(key);
 
             FallingKey next = Next();
             if (next.Start <= key.Start + Tiny) return key.Touch;
@@ -293,14 +339,52 @@ namespace Berneox.Piano
         private void EndHold(FallingKey key)
         {
             key.IsHeld = false;
-            Score += (int)(HoldPoints * Math.Max(0, key.HeldTo - key.Start));
+            int points = (int)(HoldPoints * Math.Max(0, key.HeldTo - key.Start));
+            Score += key.IsHot ? points * PianoFever.Times : points;
+        }
+
+        /// <summary>
+        /// With the line full, the first strong beat that is still far enough begins the fever. The hands go on playing as
+        /// they were: there is no button to look for, and the fire comes in with the music.
+        /// </summary>
+        private void ChooseSpark()
+        {
+            if (!Fever.IsFull) return;
+            FallingKey any = null;
+            foreach (FallingKey key in keys)
+            {
+                if (key.IsSpark && !key.IsTouched) return;
+                if (key.IsTouched || key.IsGolden || key.Start < Place + SparkAhead) continue;
+                any ??= key;
+                if (!key.IsStrong) continue;
+                key.IsSpark = true;
+                return;
+            }
+            // Some bars begin in silence. Nobody waits for another one.
+            if (any != null) any.IsSpark = true;
+        }
+
+        private void EndFever(bool whole)
+        {
+            Fever.Finish(whole);
+            if (whole) Score += PianoFever.WholePoints;
+            FeverEnded?.Invoke(whole);
         }
 
         private void Slip(FallingKey key, int lane)
         {
-            Lives--;
             Streak = 0;
             if (key != null) key.IsMissed = true;
+            if (Fever.IsOn)
+            {
+                // The fire takes the blow, and the music waits for the finger as after losing a life.
+                Suspend();
+                EndFever(false);
+                return;
+            }
+            Lives--;
+            Fever.Empty();
+            foreach (FallingKey each in keys) if (!each.IsTouched) each.IsSpark = false;
             if (Lives > 0) Suspend();
             else
             {
@@ -353,7 +437,7 @@ namespace Berneox.Piano
                 PianoStep step = Song.Melody[nextStep];
                 double start = nextRound * Song.Length + step.Start;
                 int pitch = step.Notes[0].Pitch, before = taken, lane = Lane(pitch, before);
-                keys.Add(new FallingKey(lane, start, step.Length, nextRound, step.Notes));
+                keys.Add(new FallingKey(lane, start, step.Length, nextRound, step.Notes, golden[nextStep], IsStrong(step)));
                 taken = 1 << lane;
                 if (ComesInPairs(step))
                 {
@@ -370,12 +454,16 @@ namespace Berneox.Piano
             }
         }
 
+        private bool IsStrong(PianoStep step)
+        {
+            double beat = step.Start - Song.Pickup;
+            return beat >= 0 && beat % Song.Bar <= Tiny;
+        }
+
         /// <summary>From the second time round, some strong beats need two fingers, and more each time.</summary>
         private bool ComesInPairs(PianoStep step)
         {
-            if (Mode == PianoMode.Calm || nextRound == 0) return false;
-            double beat = step.Start - Song.Pickup;
-            if (beat < 0 || beat % Song.Bar > Tiny) return false;
+            if (Mode == PianoMode.Calm || nextRound == 0 || !IsStrong(step)) return false;
             return random.NextDouble() < Math.Min(0.6, 0.15 + 0.15 * nextRound);
         }
 

@@ -8,8 +8,8 @@ public sealed class PianoVoices : MonoBehaviour
 {
     private const string Folder = "BERNEOX/Audio/Piano_";
     private const int Lowest = 36, Highest = 87, Gap = 3;
-    // A chord, the melody and what is still ringing from the notes before.
-    private const int Voices = 16;
+    // A chord, the melody, the octaves of the fever and what is still ringing from the notes before.
+    private const int Voices = 20;
 
     private readonly AudioClip[] strings = new AudioClip[(Highest - Lowest) / Gap + 1];
     private readonly AudioSource[] voices = new AudioSource[Voices];

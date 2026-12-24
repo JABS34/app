@@ -133,6 +133,30 @@ namespace Berneox.Piano
             Backing = Accompany(harmony, starts, hand);
         }
 
+        /// <summary>
+        /// A run up the chord that the left hand has at a place of the piece, from the middle of the piano: whatever happens
+        /// in the game can sound with it without going out of tune.
+        /// </summary>
+        /// <param name="run">The notes are left here, and what is returned is how many there are.</param>
+        public int Run(double place, int[] run)
+        {
+            place %= Length;
+            int chord = 0, kinds = 0;
+            foreach (PianoNote note in Backing)
+            {
+                if (note.At < place - 0.001) continue;
+                if (note.At > place + (kinds < 2 ? Bar : Bar * 0.5) - 0.001) break;
+                int kind = 1 << note.Pitch % 12;
+                if ((chord & kind) == 0) kinds++;
+                chord |= kind;
+            }
+            // Where the left hand is silent, the melody lends its own note.
+            for (int i = 0; chord == 0; i++) if (i == Melody.Count - 1 || Melody[i].Start >= place - 0.001) chord = 1 << Melody[i].Notes[0].Pitch % 12;
+            int count = 0;
+            for (int pitch = 60; pitch <= 88 && count < run.Length; pitch++) if ((chord >> pitch % 12 & 1) != 0) run[count++] = pitch;
+            return count;
+        }
+
         public static string[] Bars(string text) => text.Split('|').Select(b => b.Trim()).Where(b => b.Length > 0).ToArray();
         public static string[] Words(string bar) => bar.Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries);
 
