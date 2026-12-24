@@ -121,6 +121,22 @@ const pictures = {
   umbrella: { parts: [stroke('M64 60v44c0 16 24 16 24 0', INK, 14), stroke('M64 60v44c0 16 24 16 24 0', '#c98a3c', 7), part('M6 68C8 34 34 12 64 12s56 22 58 56c-6-9-17-9-23 0-7-11-27-11-35 0-8-11-28-11-35 0-6-9-17-9-23 0z', '#ff6f8e', '#b01e58'), mark('M64 13C48 24 38 42 29 68c8-11 28-11 35 0 8-11 28-11 35 0C90 42 80 24 64 13z', '#fff', 0.3), part(circle(64, 11, 6), '#ffd257', '#d98218', { thin: true })] },
   bell: { parts: [part(circle(64, 108, 14), '#e08a24', '#8a4310'), part('M64 8c5 0 9 3 9 8 21 4 31 20 31 42 0 20 4 28 13 36 4 5 2 10-4 10H15c-6 0-8-5-4-10 9-8 13-16 13-36 0-22 10-38 31-42 0-5 4-8 9-8z', '#ffe07a', '#e0861a'), stroke('M20 92h88', '#a35513', 5, 0.6), mark('M46 30c-8 8-10 18-10 32 0 9-1 16-4 22h10c2-20-2-38 4-54z', '#fff', 0.45)] },
   bolt: { parts: [glow(64, 64, 58, '#7ad0ff', 0.35), part(bolt, '#fff07a', '#f59a14'), mark('M70 20L36 62h20l12-1 4-14z', '#fff', 0.4)] },
+  // The joker of Memory joins any card with its partner. A cap of three horns, with bells, and a smile under it.
+  joker: { parts: [
+    part('M30 88h68c1 20-14 34-34 34S29 108 30 88z', '#fff0d6', '#e8bf90'), mark(circle(50, 97, 4.500), '#3b2113'), mark(circle(78, 97, 4.500), '#3b2113'), stroke('M52 107c6 8 18 8 24 0', '#3b2113', 4), mark(circle(40, 105, 5), '#ff6f6f', 0.55), mark(circle(88, 105, 5), '#ff6f6f', 0.55),
+    part('M20 78C6 62 2 42 10 22c18 2 32 14 38 30C50 34 56 20 64 10c8 10 14 24 16 42 6-16 20-28 38-30 8 20 4 40-10 56z', '#a884ff', '#5b34ad'),
+    mark('M20 78C6 62 2 42 10 22c18 2 32 14 38 30 1 10 0 18-4 26z', '#ff6f8e', 0.95), mark('M108 78c14-16 18-36 10-56-18 2-32 14-38 30-1 10 0 18 4 26z', '#3fc9b4', 0.95),
+    part(box(14, 74, 100, 17, 8), '#ffe27a', '#e0861a', { thin: true }),
+    part(circle(11, 21, 9), '#ffe890', '#f09a22', { thin: true }), part(circle(64, 11, 9), '#ffe890', '#f09a22', { thin: true }), part(circle(117, 21, 9), '#ffe890', '#f09a22', { thin: true })
+  ] },
+  // The power that gives more time.
+  power_clock: { parts: [
+    part('M30 104l-10 16h16l8-10zM98 104l10 16H92l-8-10z', '#e08a24', '#8a4310', { thin: true }), part(circle(30, 27, 18), '#ffe27a', '#e0861a'), part(circle(98, 27, 18), '#ffe27a', '#e0861a'), part(box(57, 4, 14, 20, 5), '#ffcf52', '#c96a12', { thin: true }),
+    part(circle(64, 70, 49), '#ffd257', '#d9781a'), part(circle(64, 70, 36), '#fffaf0', '#ead9ba', { thin: true }),
+    mark(circle(64, 41, 3.200), '#8a4310'), mark(circle(64, 99, 3.200), '#8a4310'), mark(circle(35, 70, 3.200), '#8a4310'),
+    stroke('M64 50v21l14 9', '#3b2113', 7), mark(circle(64, 71, 5.500), '#e0401c'),
+    part(circle(101, 100, 21), '#a6dc5e', '#3a8a3a'), mark('M97 88h8v8h8v8h-8v8h-8v-8h-8v-8h8z', '#fff')
+  ] },
   ticket: { parts: [ticket(4, 30, 120, 68, -14)] },
   tickets: { parts: [ticket(12, 15, 100, 56, 10, '#c59bff', '#5b34ad'), ticket(10, 47, 108, 60, -12)] },
   ticket_pile: { parts: [ticket(20, 10, 88, 48, 16, '#ffb18f', '#b8452c'), ticket(13, 29, 100, 54, -4, '#c59bff', '#5b34ad'), ticket(12, 54, 104, 56, -14)] },
@@ -222,7 +238,7 @@ function svg(picture) {
   for (const [name, picture] of Object.entries(pictures)) {
     if (wanted.length && !wanted.includes(name)) continue;
     // The boons are many and are seen small.
-    const size = /^(boon_|fury|ember)/.test(name) ? SIZE / 2 : SIZE;
+    const size = /^(boon_|power_|fury|ember)/.test(name) ? SIZE / 2 : SIZE;
     await page.setViewportSize({ width: size, height: size });
     await page.setContent(`<body style="margin:0;background:transparent">${svg(picture).replace(`width="${SIZE}" height="${SIZE}"`, `width="${size}" height="${size}"`)}</body>`);
     await page.screenshot({ path: path.join(out, 'pic_' + name + '.png'), omitBackground: true });

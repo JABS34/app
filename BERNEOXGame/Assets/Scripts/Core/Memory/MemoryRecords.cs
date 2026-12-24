@@ -12,6 +12,15 @@ namespace Berneox.Memory
         public bool won;
         public int milliseconds;
         public int mistakes;
+        /// <summary>Powers used in the level.</summary>
+        public int powers;
+
+        /// <summary>
+        /// What is compared with the bests. Each power has its price in time and mistakes, so a board solved with help
+        /// can be a record, but only by being better than one without it.
+        /// </summary>
+        public int RecordMilliseconds => milliseconds + powers * MemoryPowers.RecordMilliseconds;
+        public int RecordMistakes => mistakes + powers * MemoryPowers.RecordMistakes;
     }
 
     [Flags]
@@ -50,14 +59,14 @@ namespace Berneox.Memory
             MemoryRecordKind beaten = MemoryRecordKind.None;
             MemorySizeRecord best = sizes[MemoryLevels.SizeIndex(game.level, game.timed)];
             bool first = best.timesSolved == 0;
-            if (first || game.milliseconds < best.bestMilliseconds)
+            if (first || game.RecordMilliseconds < best.bestMilliseconds)
             {
-                best.bestMilliseconds = game.milliseconds;
+                best.bestMilliseconds = game.RecordMilliseconds;
                 if (!first) beaten |= MemoryRecordKind.Time;
             }
-            if (first || game.mistakes < best.fewestMistakes)
+            if (first || game.RecordMistakes < best.fewestMistakes)
             {
-                best.fewestMistakes = game.mistakes;
+                best.fewestMistakes = game.RecordMistakes;
                 if (!first) beaten |= MemoryRecordKind.Mistakes;
             }
             best.timesSolved++;
@@ -97,6 +106,8 @@ namespace Berneox.Memory
     {
         public MemoryModeRecords timed = new MemoryModeRecords();
         public MemoryModeRecords relaxed = new MemoryModeRecords();
+        /// <summary>The powers in hand. Whoever comes from an older version simply has none yet.</summary>
+        public MemoryPouch pouch = new MemoryPouch();
 
         public MemoryModeRecords For(bool withLimit) => withLimit ? timed : relaxed;
         public MemoryRecordKind Register(MemoryResult game) => For(game.timed).Register(game);
@@ -105,8 +116,10 @@ namespace Berneox.Memory
         {
             timed = timed ?? new MemoryModeRecords();
             relaxed = relaxed ?? new MemoryModeRecords();
+            pouch = pouch ?? new MemoryPouch();
             timed.Check();
             relaxed.Check();
+            pouch.Check();
         }
     }
 }
