@@ -17,6 +17,8 @@ public sealed partial class ChoicesScreen : CasualGameScreen
     private const float WithButton = 240f, WithoutButton = 70f;
     // Time to see what was chosen before the next decision comes.
     private const float SettleSeconds = 0.72f;
+    // The second tap of a finger in a hurry falls on whatever has just come: it does not choose without having seen it.
+    private const float SeeSeconds = 0.35f;
 
     private static List<Dilemma> available;
 
@@ -158,7 +160,7 @@ public sealed partial class ChoicesScreen : CasualGameScreen
         game = new ChoicesGame(Draw(0), System.Environment.TickCount);
         BuildHeader(game.Count, 0f);
         question.text = "¿Qué prefieres?";
-        PlaceBelow(BerneoxUi.CreateButton(page, "Saltar", Theme.Raised, Theme.Text, () => Choose(Choice.Skipped), 46, 36f));
+        PlaceBelow(BerneoxUi.CreateButton(page, "Saltar", Theme.Raised, Theme.Text, () => { if (IsSeen) Choose(Choice.Skipped); }, 46, 36f));
         ShowDilemma();
     }
 
@@ -218,7 +220,8 @@ public sealed partial class ChoicesScreen : CasualGameScreen
     private void NewDoors(float bottom, string upper, string lower, Dilemma dilemma, System.Action<Choice> choose)
     {
         OpenDoor();
-        doors = ChoiceDoors.Create(page, Theme, bottom, upper, lower, PictureOf(DilemmaCategories.IndexOf(dilemma.category)), choose);
+        doors = ChoiceDoors.Create(page, Theme, bottom, upper, lower, PictureOf(DilemmaCategories.IndexOf(dilemma.category)),
+            choice => { if (IsSeen) choose(choice); });
         changedAt = cameAt = Time.unscaledTime;
     }
 
@@ -232,6 +235,8 @@ public sealed partial class ChoicesScreen : CasualGameScreen
 
     /// <summary>How long the current decision has been in sight, without the pauses.</summary>
     private double Thought => Time.unscaledTime - cameAt;
+    /// <summary>Whether somebody can already mean what they touch. A finger that lifts during a pause does not.</summary>
+    private bool IsSeen => !stoppedAt.HasValue && Thought >= SeeSeconds;
 
     private void RefreshSteps()
     {

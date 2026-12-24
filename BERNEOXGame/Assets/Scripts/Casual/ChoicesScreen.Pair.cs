@@ -119,7 +119,7 @@ public sealed partial class ChoicesScreen
 
     private void SwapDecision()
     {
-        if (pair.Swap()) ShowSecret();
+        if (IsSeen && pair.Swap()) ShowSecret();
     }
 
     /// <summary>The choice goes straight behind the door. Nothing on the page tells which one it was.</summary>

@@ -980,7 +980,9 @@ namespace Berneox.Playtest
             Expect(!Says(upper) && !Says(lower) && !Player.Shows("Upper"), "mientras el móvil cambia de manos no se ve ninguna opción");
             Expect(UnityEngine.EventSystems.Ui.Hit(new Vector2(Screen.width * 0.5f, Screen.height * 0.12f)).name.EndsWith("Leaf"), "la puerta cerrada recibe los toques de lo que tapa");
             player.Tap("Pause"); player.Wait(0.5f); player.Tap("Continuar"); player.Wait(0.2f);
-            player.Tap("Tomar el móvil"); player.Wait(0.15f); Shoot("choices_g_se_abre"); player.Wait(0.6f);
+            player.Tap("Tomar el móvil"); player.Wait(0.05f); player.Tap("Lower");
+            Expect(game.Stage == PairStage.Guess, "el segundo toque de un dedo con prisa no adivina sin haber visto nada");
+            player.Wait(0.1f); Shoot("choices_g_se_abre"); player.Wait(0.6f);
             Expect(game.Stage == PairStage.Guess && Says(upper) && Says(lower), "la otra persona ve las dos opciones");
             Expect(game.Results.Count == 0 && UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Image>().Count(i => i.name == "Icon check" && i.rectTransform.localScale.x > 0f) == 0, "y nada marcado");
             Shoot("choices_h_adivina");
@@ -997,7 +999,9 @@ namespace Berneox.Playtest
             Shoot("choices_k_acierto");
 
             // A miss, by pulling instead of touching, and the rest as it comes.
-            player.Tap("Seguir"); player.Wait(0.7f);
+            player.Tap("Seguir"); player.Tap("Otra decisión");
+            Expect(game.SparesLeft == 2, "ni gasta una decisión de repuesto");
+            player.Wait(0.7f);
             Expect(game.Answering == 1 && game.Stage == PairStage.Answer && Player.Reads("Pez, ¿qué prefieres?"), "ahora elige quien adivinaba, sin pasar el móvil otra vez");
             upper = game.Upper;
             player.Swipe("Lower", -340f); player.Wait(1f);
@@ -1031,7 +1035,7 @@ namespace Berneox.Playtest
             game = Two();
             upper = game.Upper;
             player.Tap("Upper"); Expect(Player.Shows("Tomar el móvil") && !Says(upper), "con movimiento reducido la puerta tapa la elección al momento");
-            player.Wait(0.5f); player.Tap("Tomar el móvil"); Shoot("choices_p_quieto_adivina");
+            player.Wait(0.5f); player.Tap("Tomar el móvil"); player.Wait(0.4f); Shoot("choices_p_quieto_adivina");
             player.Tap("Lower"); player.Wait(0.5f); Shoot("choices_p_quieto_resultado");
             Expect(Player.Reads(game.Last.Word) && Player.Shows("Seguir"), "y el resultado no se hace esperar");
             BerneoxPreferences.ReducedMotion = false;
