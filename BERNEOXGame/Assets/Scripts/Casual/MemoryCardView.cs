@@ -98,9 +98,13 @@ public sealed class MemoryCardView
         Show();
         other.Show();
         (drawing, other.drawing) = (other.drawing, drawing);
-        // They go round each other, so that they can be told apart all the way.
-        Go(new Way { From = other.home, To = home, Bend = 0.22f, Lift = 0.16f, SizeFrom = 1f, SizeTo = 1f, Seconds = seconds }, 0f);
-        other.Go(new Way { From = home, To = other.home, Bend = 0.22f, Lift = 0.16f, SizeFrom = 1f, SizeTo = 1f, Seconds = seconds }, 0f);
+        // They go round each other, so that they can be told apart all the way, but never as far as the edge of the screen.
+        float bend = Mathf.Min(0.22f, 0.42f * Place.sizeDelta.x / Mathf.Max(1f, (other.home - home).magnitude));
+        Way way = new Way { From = other.home, To = home, Bend = bend, Lift = 0.16f, SizeFrom = 1f, SizeTo = 1f, Seconds = seconds };
+        Go(way, 0f);
+        way.From = home;
+        way.To = other.home;
+        other.Go(way, 0f);
     }
 
     /// <summary>A light around it that dies little by little.</summary>

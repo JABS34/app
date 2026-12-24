@@ -138,7 +138,7 @@ public sealed class MemoryPowerBar : MonoBehaviour
             slot.IsHeld = game.Has(power);
             Paint(slot);
             if (!slot.IsHeld) return;
-            UiMotion.Pop(slot.Panel.rectTransform, 0f, 0.4f);
+            UiMotion.Beat(slot.Place, 0.16f, 0.4f);
             sparks.BurstOver(slot.Picture.rectTransform, Colors[(int)power], 20, 640f);
             BerneoxSound.Play(Sfx.Ember, 0.7f, 0f);
             if (isNew) Tell(Lines[(int)power]);
@@ -151,7 +151,7 @@ public sealed class MemoryPowerBar : MonoBehaviour
         Slot slot = slots[(int)power];
         slot.IsHeld = false;
         Paint(slot);
-        UiMotion.Beat(slot.Panel.rectTransform, 0.08f);
+        UiMotion.Beat(slot.Place, 0.08f);
     }
 
     public RectTransform PlaceOf(MemoryPower power) => slots[(int)power].Picture.rectTransform;

@@ -474,6 +474,7 @@ namespace Berneox.Memory.Tests
         public void APowerThatWaitedForTheEndIsNotSpent()
         {
             MemoryPouch pouch = Full();
+            pouch.Take(MemoryPower.Clock);
             MemoryGame game = new MemoryGame(Timed, true, 9, pouch);
             Match(game);
             game.Tick(game.Limit.Value - 0.1);
@@ -508,6 +509,26 @@ namespace Berneox.Memory.Tests
             Assert.That(game.IsOver, Is.False);
             game.Tick(9);
             Assert.That(game.Phase, Is.EqualTo(MemoryPhase.TimeUp));
+        }
+
+        [Test]
+        public void NobodyRunsOutOfTimeWithTheClockInHand()
+        {
+            MemoryPouch pouch = Full();
+            MemoryGame game = new MemoryGame(Timed, true, 14, pouch);
+            double limit = game.Limit.Value;
+            game.Touch(0);
+            game.Tick(limit - 0.5);
+            game.Tick(1);
+            Assert.That((game.Phase, game.Limit.Value, game.Elapsed), Is.EqualTo((MemoryPhase.Playing, limit + 10, limit + 0.5)), "it goes off by itself");
+            Assert.That((pouch.Has(MemoryPower.Clock), game.PowersUsed), Is.EqualTo((false, 1)));
+            game.Tick(10);
+            Assert.That(game.Phase, Is.EqualTo(MemoryPhase.TimeUp));
+
+            game = new MemoryGame(Timed, true, 14, Full());
+            game.Touch(0);
+            game.Tick(limit + 60);
+            Assert.That((game.Phase, game.Elapsed), Is.EqualTo((MemoryPhase.TimeUp, limit + 10)), "but ten seconds are ten seconds");
         }
 
         [Test]

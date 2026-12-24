@@ -116,7 +116,8 @@ namespace Berneox.Memory
                 return;
             }
             Elapsed += seconds;
-            if (Limit.HasValue && Elapsed >= Limit.Value)
+            // Nobody loses a level, nor is asked for anything to go on, with more time still in hand.
+            if (Limit.HasValue && Elapsed >= Limit.Value && !(Use(MemoryPower.Clock) && Elapsed < Limit.Value))
             {
                 Elapsed = Limit.Value;
                 Phase = MemoryPhase.TimeUp;

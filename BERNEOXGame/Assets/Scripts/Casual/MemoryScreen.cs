@@ -218,7 +218,7 @@ public sealed class MemoryScreen : CasualGameScreen
         }
         BerneoxSound.Play(Sfx.Whoosh, 0.35f);
         powers = MemoryPowerBar.Create(page, game, effects, Sparks, Theme);
-        cheer = StreakCheer.Create(page, Sparks, 272f);
+        cheer = StreakCheer.Create(page, Sparks, 240f);
         if (records.pouch.told[(int)MemoryPower.Eye] == 0) powers.Tell("Encuentra 2 parejas seguidas y gana el Ojo.");
         else if (MemoryLevels.HasJokers(level)) powers.Tell("El comodín une cualquier carta con su pareja.");
         else if (MemoryLevels.MovesEvery(level) > 0) powers.Tell("Cada " + MemoryLevels.MovesEvery(level) + " fallos, dos cartas cambian de sitio.");
@@ -301,6 +301,7 @@ public sealed class MemoryScreen : CasualGameScreen
         else if (power == MemoryPower.Clock)
         {
             BerneoxSound.Play(Sfx.GoOn, 0.6f);
+            if (game.Elapsed >= game.Limit.Value) powers.Tell("El Reloj ha saltado justo a tiempo.");
             // The clock shows them when they arrive.
             onTheirWay += MemoryPowers.MoreSeconds;
             effects.Fly(MemoryPowerBar.PictureOf(power), powers.PlaceOf(power), clock.rectTransform, 128f, 150f, () =>
