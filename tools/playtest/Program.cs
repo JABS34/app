@@ -16,7 +16,7 @@ using UnityEngine.InputSystem;
 namespace Berneox.Playtest
 {
     /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|bones|tour|dread|piano|memory|trivia|choices|billetes|pase|soak|load|inspect|monkey|finds|look] [seed] [output folder]</summary>
-    public static class Program
+    public static partial class Program
     {
         private static string folder;
         private static Stopwatch clock;
