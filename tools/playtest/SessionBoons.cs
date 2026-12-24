@@ -556,14 +556,22 @@ namespace Berneox.Playtest
                 Fresh();
                 Learn(BoonId.Magnet, 3);
                 ItemStack[] kept = Enumerable.Range(0, SurvivalInventory.SlotCount).Select(i => s.Backpack.TakeSlot(i)).ToArray();
-                for (int i = 0; i < SurvivalInventory.SlotCount; i++) s.Backpack.TryAdd(ItemId.Fiber, 30);
-                s.Backpack.TrySpend(ItemId.Fiber, 3);
+                int most = ItemCatalog.Get(ItemId.Fiber).StackLimit;
+                for (int i = 1; i < SurvivalInventory.SlotCount; i++) s.Backpack.TryAdd(ItemId.Stone, ItemCatalog.Get(ItemId.Stone).StackLimit);
+                s.Backpack.TryAdd(ItemId.Fiber, most - 3);
                 PrototypeResourcePickup[] two = { PrototypeResourcePickup.Spawn(stand + new Vector3(3f, 0f, 0f), ItemId.Fiber, 3), PrototypeResourcePickup.Spawn(stand + new Vector3(-3f, 0f, 0f), ItemId.Fiber, 3) };
                 player.Wait(1.5f);
                 PrototypeResourcePickup rest = two.SingleOrDefault(p => p);
                 Check(rest is object && Near(rest.transform.position.y, 0.30f) && !rest.IsPulled, "lo que ya no cabe vuelve al suelo: altura " + (rest is object ? rest.transform.position.y.ToString("0.00") : "ninguna"));
                 Shoot("no_cabe");
                 for (int i = 0; i < SurvivalInventory.SlotCount; i++) s.Backpack.TakeSlot(i);
+                // Nor does the magnet fill the backpack: beyond one place of each thing, it is the player who takes it.
+                s.Backpack.TryAdd(ItemId.Fiber, most - 1);
+                PrototypeResourcePickup more = PrototypeResourcePickup.Spawn(stand + new Vector3(3f, 0f, 0f), ItemId.Fiber, 3);
+                player.Wait(1.5f);
+                Check(more != null && !more.IsPulled && s.Backpack.GetAmount(ItemId.Fiber) == most - 1, "el imán no llena la mochila de lo mismo");
+                UnityEngine.Object.Destroy(more.gameObject);
+                s.Backpack.TrySpend(ItemId.Fiber, most - 1);
                 foreach (ItemStack stack in kept) if (!stack.IsEmpty) s.Backpack.TryPutBack(stack);
                 s.Combat.RefreshEquipped();
                 Hold(ItemId.Knife);
