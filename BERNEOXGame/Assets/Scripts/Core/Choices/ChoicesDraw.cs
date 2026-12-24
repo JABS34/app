@@ -10,8 +10,8 @@ namespace Berneox.Choices
         public const int DilemmasPerRound = 10;
         /// <summary>Dilemmas that a version needs to offer the game.</summary>
         public const int Enough = 150;
-        // One round of a category, the next one and some more, so that two rounds in a row are never alike.
-        private const int EnoughInCategory = DilemmasPerRound * 2;
+        // One round of a category with all of its spares and the next one, so that two rounds in a row are never alike.
+        private const int EnoughInCategory = DilemmasPerRound * 2 + PairGame.Spares;
 
         public static bool IsEnough(IReadOnlyCollection<Dilemma> available)
         {
@@ -21,7 +21,8 @@ namespace Berneox.Choices
         }
 
         /// <param name="category">Position of the category, or <see cref="DilemmaCategories.All"/>.</param>
-        public static List<Dilemma> Draw(IReadOnlyCollection<Dilemma> available, int category, ChoicesRecords records, Random random)
+        /// <param name="spares">How many more are wanted, if there are, for those that get swapped.</param>
+        public static List<Dilemma> Draw(IReadOnlyCollection<Dilemma> available, int category, ChoicesRecords records, Random random, int spares = 0)
         {
             // The last round stays out even when its category has just started again.
             List<Dilemma> pool = available
@@ -30,7 +31,7 @@ namespace Berneox.Choices
             // The seen ones only complete a round in which their category runs out.
             return Shuffled(pool.Where(d => !records.seen.Contains(d.id)), random)
                 .Concat(Shuffled(pool.Where(d => records.seen.Contains(d.id)), random))
-                .Take(DilemmasPerRound).ToList();
+                .Take(DilemmasPerRound + spares).ToList();
         }
 
         private static List<Dilemma> Shuffled(IEnumerable<Dilemma> dilemmas, Random random)
