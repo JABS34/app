@@ -433,10 +433,15 @@ namespace Berneox.Playtest
             int most = random.Next(1, 16);
             for (int i = 0; i < most && Stage == "Playing"; i++)
             {
+                if (game.Phase == TriviaPhase.Choosing) TapNamed("Libro " + random.Next(1, 3));
+                Wait(0.2f);
+                for (int help = 0; help < TriviaHelpBar.Names.Length; help++) if (random.Next(5) == 0) { TapNamed("Comodín " + TriviaHelpBar.Names[help]); CheckTrivia(); }
                 int option = random.Next(3) == 0 ? random.Next(4) : game.RightAnswer;
                 TapNamed("Answer " + (option + 1));
+                CheckTrivia();
                 if (random.Next(5) == 0) Wait(0.5f);
                 if (!TapNamed("Siguiente")) TapNamed("Ver resultados");
+                CheckTrivia();
             }
         }
 
@@ -502,6 +507,7 @@ namespace Berneox.Playtest
             if (AudioListener.pause && !Has<TestAd>()) Broken("el sonido se queda parado en " + where);
             if (World.SceneName == "BERNEOXHub" && !SceneCurtain.IsBusy) CheckGains();
             if (Game is MemoryScreen && !SceneCurtain.IsBusy) CheckCards();
+            if (Game is TriviaScreen && !SceneCurtain.IsBusy) CheckTrivia();
             Look(where);
         }
 
@@ -553,6 +559,36 @@ namespace Berneox.Playtest
                 Vector2 corner = new Vector2(place.anchoredPosition.x - side * place.pivot.x, place.anchoredPosition.y + side * (1f - place.pivot.y));
                 if (Math.Abs(corner.x - i % game.Size.Columns * pitch) > 2f || Math.Abs(corner.y + i / game.Size.Columns * pitch) > 2f) Broken("una carta de Memory está fuera de su sitio");
             }
+        }
+
+        private TriviaGame quiz;
+        private int quizScore;
+        private readonly TriviaHelpState[] quizHelps = new TriviaHelpState[TriviaGame.HelpCount];
+
+        /// <summary>The points of a game only go up, each help is spent once, and on the table there is what the rules say: always with the right answer among what can be touched.</summary>
+        private void CheckTrivia()
+        {
+            TriviaGame game = Rules<TriviaGame>();
+            if (game == null || Stage != "Playing") return;
+            bool same = ReferenceEquals(game, quiz);
+            if (same && game.Score < quizScore) Broken($"Trivia quita puntos: de {quizScore} a {game.Score}");
+            quizScore = game.Score;
+            quiz = game;
+            for (int i = 0; i < quizHelps.Length; i++)
+            {
+                TriviaHelpState now = game.StateOf((TriviaHelp)i);
+                if (same && now < quizHelps[i]) Broken($"el comodín {TriviaHelpBar.Names[i]} pasa de {quizHelps[i]} a {now}");
+                quizHelps[i] = now;
+            }
+            if (game.Questions.Select(q => q.id).Distinct().Count() != game.Count) Broken("Trivia repite una pregunta en la misma partida");
+            if (((GameObject)Field(Game, "pause")).activeSelf) return;
+            for (int i = 0; i < 4; i++)
+            {
+                bool should = game.Phase == TriviaPhase.Asking && !game.IsRemoved(i);
+                if (Player.Shows("Answer " + (i + 1)) != should) Broken($"la respuesta {i + 1} de Trivia {(should ? "no se puede tocar" : "se puede tocar")} en {game.Phase}");
+            }
+            if (game.Phase == TriviaPhase.Asking && game.IsRemoved(game.RightAnswer)) Broken("un comodín quita la respuesta buena");
+            if (Player.Shows("Libro 1") != (game.Phase == TriviaPhase.Choosing)) Broken("los libros de Trivia no están cuando toca");
         }
 
         // ---- What is seen ------------------------------------------------------------------------

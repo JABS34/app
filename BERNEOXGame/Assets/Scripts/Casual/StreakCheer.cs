@@ -55,6 +55,9 @@ public sealed class StreakCheer : MonoBehaviour
         BerneoxSound.Play(level >= 3 ? Sfx.Streak3 : level == 2 ? Sfx.Streak2 : Sfx.Streak1, 0.6f, 0f);
     }
 
+    /// <summary>The word goes away before its time, because what it was over is no longer there. The light stays.</summary>
+    public void Hush() => until = 0f;
+
     private void Update()
     {
         float step = Time.unscaledDeltaTime;
