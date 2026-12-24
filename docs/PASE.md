@@ -14,7 +14,8 @@ El primero se llama **Noches de hoguera** (`pase_1`). Se abre desde la insignia 
 
 | Qué se hace | Puntos |
 | --- | --- |
-| Cumplir el reto de hoy | 120 |
+| Cumplir una misión de hoy | 30 |
+| Cumplir las tres | 120 más |
 | Terminar una ronda de ¿Qué prefieres? | 40 |
 | Aguantar un minuto en el bosque | 14 |
 | Acertar una pregunta | 8 |
@@ -29,7 +30,7 @@ El primero se llama **Noches de hoguera** (`pase_1`). Se abre desde la insignia 
 | Para todos | 8 | 6 |
 | Dorado | 15 | 12 |
 
-Los estilos cambian colores que se ven al jugar: las teclas del piano, el dorso de las cartas de Memory, la chaqueta del superviviente y el fuego del inicio. Los de siempre están desde el principio, y se cambian en la pestaña **Estilos**. Un estilo nuevo se pone solo al recogerlo.
+Los estilos cambian colores que se ven al jugar: las teclas del piano, el dorso de las cartas de Memory, la chaqueta del superviviente y el fuego del inicio. **Cualquier estilo se puede probar gratis** antes de decidir nada: se ve puesto en su juego y al volver se quita solo. Cuatro estilos no se venden ni están en el pase: se ganan con el [camino de los días](INTERFAZ.md#motivos-para-volver). Los de siempre están desde el principio, y se cambian en la pestaña **Estilos**. Un estilo nuevo se pone solo al recogerlo.
 
 ## Lo que no tiene, a propósito
 

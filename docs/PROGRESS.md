@@ -13,7 +13,7 @@ Actualizado: 2026-12-24
 | Parte | Estado |
 | --- | --- |
 | Inicio en 3D: un claro con una hoguera y un rincón para cada juego, que se recorre deslizando el dedo. Apertura, tema oscuro (noche) y claro (amanecer), movimiento reducido | Simulado; **los sombreadores no se han compilado en Unity** |
-| Reto diario, cinco medallas por juego y perfil con récords | Simulado y con pruebas |
+| Tres misiones al día, camino de los días con estilos propios que nunca castiga por faltar, cinco medallas por juego y perfil con récords | Simulado (sesión `misiones`) y con pruebas |
 | Apertura con el logo del propietario, que se arma desde los bordes, y entrada como invitado | Simulado |
 | Entrada con Google | Código completo; **falta conectarla**: pasos en [CUENTA.md](CUENTA.md). Nunca se ha probado con Google |
 | Rincones del inicio modelados de nuevo, transición propia al entrar en cada juego y otra al abrirse, iconos que se mueven al tocarlos y dibujos a color | Simulado |
@@ -41,7 +41,7 @@ Actualizado: 2026-12-24
 | 3 minutos entre el final de una y el inicio de la siguiente | Simulado y con pruebas |
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
 | Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
-| Pase «Noches de hoguera»: 20 niveles, camino para todos y camino dorado, estilos para el piano, las cartas, la chaqueta y la hoguera. Detalles en [PASE.md](PASE.md) | Simulado y con pruebas |
+| Pase «Noches de hoguera»: 20 niveles, camino para todos y camino dorado, estilos para el piano, las cartas, la chaqueta y la hoguera, que se pueden probar gratis en su juego. Detalles en [PASE.md](PASE.md) | Simulado y con pruebas |
 | Dificultad que sube poco a poco: Piano empieza lento y acelera con cada tecla, Memory da menos tiempo y mueve cartas, Trivia da menos segundos | Simulado y con pruebas |
 | Seguir una partida perdida con un anuncio, con un billete o no seguir, en Piano, Memory y Zombie Survival | Simulado y con pruebas |
 | Billetes: regalo de bienvenida, reto de hoy, medallas, cartera y tienda; rachas celebradas en Piano, Memory y Trivia | Simulado y con pruebas |
@@ -49,7 +49,7 @@ Actualizado: 2026-12-24
 | Servidor que confirma los pagos y el pase, con cola de trabajo, repaso cada 6 horas y aviso de peticiones lentas | Con pruebas, también en los emuladores de Firebase, y [prueba de carga](RENDIMIENTO.md#prueba-de-carga); **sin desplegar** |
 | COINS | No implementadas |
 | 66 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
-| Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords | Simulado y con pruebas; **nadie lo ha oído todavía** |
+| Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords. La Fiebre: tocar bien enciende el teclado y todo vale el doble; teclas doradas en la nota más alta de cada trozo | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
 | Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande. Cuatro comodines (50 y 50, Otra pregunta, Segunda oportunidad y Vale doble), dos libros para elegir el tema de la siguiente y un búho que dice qué repasar | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
 | ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen. «¿Cuánto me conoces?»: dos personas con un solo móvil, una elige en secreto y la otra adivina. Ni los nombres ni lo elegido se guardan | Simulado y con pruebas; decisiones **sin revisar por una persona** |

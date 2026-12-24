@@ -91,12 +91,14 @@ El permiso de internet vuelve solo al conectar los anuncios o la tienda. Los ré
 
 ## Motivos para volver
 
-- **Reto de hoy**: uno al día, el mismo para todos, y solo de juegos que se pueden jugar. Mide lo que se hace desde que empieza el día. No hay castigo por faltar un día ni cuenta atrás.
+- **Misiones de hoy**: tres al día, de tres juegos distintos y las mismas para todos. Caben en un cuarto de hora y se cumplen jugando como siempre. Si una no apetece se cambia por otra, una vez al día.
+- **El camino de los días**: cada día con las tres misiones es un paso y da un billete; el quinto da tres. Los pasos 5, 10, 15 y 20 regalan un estilo que no se vende ni está en el pase. **No tiene fechas**: quien falta un día, o un mes, sigue donde estaba. No hay rachas de días que perder ni cuenta atrás.
 - **Medallas**: cinco por juego. Se calculan con los récords guardados, así que no se pueden perder.
 - **Tu récord** aparece en el inicio, junto al siguiente objetivo.
 - **Rachas**: en Piano, Memory y Trivia, varios aciertos seguidos traen una palabra grande, un sonido y luz en los bordes. Con movimiento reducido solo queda la palabra.
+- **Jugar bien da algo especial en cada juego**: la furia y los dones en el bosque, la Fiebre en Piano, los poderes en Memory, «Vale doble» en Trivia. Todo se gana jugando y nada se vende.
 
-El reto y las medallas dan billetes, que se recogen en el inicio y sirven para [seguir una partida perdida](MONETIZACION.md). No dan COINS. Las reglas están en `Scripts/Core/Progress/` y tienen pruebas.
+Las misiones y las medallas dan billetes, que se recogen en el inicio y sirven para [seguir una partida perdida](MONETIZACION.md). No dan COINS. Las reglas están en `Scripts/Core/Progress/` y tienen pruebas.
 
 ## Accesibilidad
 

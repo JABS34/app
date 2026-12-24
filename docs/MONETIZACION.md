@@ -22,7 +22,7 @@ Trivia y ¿Qué prefieres? no se pierden, así que no preguntan. **Empezar otra 
 
 ### Billetes
 
-Se ganan jugando: 3 de bienvenida, 1 por cada reto de hoy cumplido (3 en el quinto) y 1 por cada medalla. Se recogen en el inicio. También se compran:
+Se ganan jugando: 3 de bienvenida, 1 por cada día con las tres misiones cumplidas (3 en el quinto) y 1 por cada medalla. Se recogen en el inicio. También se compran:
 
 | Producto en Google Play | Billetes | Precio de partida |
 | --- | --- | --- |

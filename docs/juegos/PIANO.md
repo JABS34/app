@@ -20,12 +20,21 @@
 
 Puntos: 10 por tecla, 10 más si se toca justo en la línea (a menos de 0,11 s) y hasta 10 por racha de teclas justas.
 
+### La Fiebre
+
+- La línea se llena de luz al tocar bien. Cuando está llena, la siguiente tecla fuerte de la música **enciende el teclado**: durante unos compases todo vale el doble y cada nota suena también más aguda.
+- Un fallo durante la Fiebre la apaga, pero **no acaba la canción**. Aguantarla entera da 100 puntos más.
+- Cada Fiebre pide un poco más de luz que la anterior, hasta el doble.
+- No hay ningún botón que buscar: las manos siguen en las teclas y el fuego entra con la música.
+- **Teclas doradas**: una en cada trozo de la melodía, siempre en su nota más alta. Tocada justo en la línea da 30 puntos, mucha luz, y alarga la Fiebre un compás. Nunca salen por suerte: quien aprende una canción aprende dónde está su oro.
+- Las estrellas y las coronas solo cuentan vueltas: la Fiebre da puntos, no las acerca.
+
 ## Progresión
 
 - Cada vuelta da una estrella. A partir de la tercera, en Normal, cada vuelta cambia una estrella por una corona, hasta tres.
 - Las canciones están en siete álbumes. Se elige el álbum en una fila que se desliza y se abren con estrellas de cualquiera de las anteriores. Hay diez abiertas desde el principio y al menos una en cada álbum.
 - Al terminar se dice cuánto faltó para lo siguiente y, si se abrió una canción, el botón principal lleva a ella.
-- Cinco medallas propias y un reto diario. Todo se guarda en el dispositivo y no da COINS.
+- Cinco medallas propias y misiones de hoy. Todo se guarda en el dispositivo y no da COINS.
 
 ## Canciones
 
