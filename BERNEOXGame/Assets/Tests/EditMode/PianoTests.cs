@@ -358,7 +358,421 @@ namespace Berneox.Piano.Tests
             Assert.That(let.Score - before, Is.EqualTo(2 * PianoGame.HoldPoints).Within(2));
         }
 
+        // ---- The fever
+
+        private static void PlayUntil(PianoGame game, Func<bool> until, double late = 0)
+        {
+            for (int guard = 0; !until(); guard++)
+            {
+                Assert.That(guard < 200000 && game.Phase != PianoPhase.Finished, "it never came");
+                PlayFrame(game, late);
+            }
+        }
+
+        [Test]
+        public void TheLineFillsWithEveryKeyAndMoreWithThoseOnTheLine()
+        {
+            PianoGame exact = Start(), late = Start();
+            PlayUntil(exact, () => exact.Keys == 3);
+            PlayUntil(late, () => late.Keys == 1);
+            late.Tick(0.2);
+            PlayUntil(late, () => late.Keys == 3, 0.2);
+            Assert.That(exact.Fever.Charge, Is.EqualTo(3 * PianoFever.PerPerfect).Within(0.001));
+            Assert.That(late.Fever.Charge, Is.EqualTo(PianoFever.PerPerfect + 2 * PianoFever.PerKey).Within(0.001), "the first one is always on the line");
+            Assert.That(exact.Fever.Level(exact.Place), Is.EqualTo(3 * PianoFever.PerPerfect / PianoFever.First).Within(0.001));
+        }
+
+        [Test]
+        public void ALongKeyHeldToItsEndFillsTheLineAsWell()
+        {
+            PianoGame held = Start(PianoMode.Normal, 2, "cancan"), let = Start(PianoMode.Normal, 2, "cancan");
+            held.Touch(held.Next().Lane, 0);
+            let.Touch(let.Next().Lane, 0);
+            for (int lane = 0; lane < PianoGame.Lanes; lane++) let.Lift(lane);
+            while (held.Place < 3.8) { held.Tick(Frame); let.Tick(Frame); }
+            Assert.That(held.Fever.Charge - let.Fever.Charge, Is.EqualTo(PianoFever.PerHold).Within(0.001));
+        }
+
+        [Test]
+        public void WithTheLineFullTheNextStrongBeatBringsTheFever()
+        {
+            foreach (PianoSong song in PianoSongs.All)
+                for (int seed = 0; seed < 4; seed++)
+                {
+                    PianoGame game = new PianoGame(song, PianoMode.Normal, seed);
+                    FallingKey begun = null;
+                    game.FeverStarted += key => begun = key;
+                    PlayUntil(game, () => game.Fever.IsFull);
+                    FallingKey spark = game.Falling.Single(k => k.IsSpark);
+                    Assert.That(spark.IsTouched || spark.IsGolden, Is.False, song.Id);
+                    Assert.That(spark.Start - game.Place, Is.GreaterThan(1.5), song.Id + ": it is seen in time");
+                    PlayUntil(game, () => game.Fever.IsOn);
+                    Assert.That(begun, Is.SameAs(spark), song.Id + ": it begins with that key and no other");
+                    Assert.That(begun.IsHot, Is.True, "and it already counts twice");
+                    Assert.That(game.Fever.Count, Is.EqualTo(1));
+                    Assert.That(game.Fever.Charge, Is.Zero);
+                    Assert.That(game.Fever.End, Is.EqualTo(spark.Start + game.Fever.Length).Within(0.001));
+                }
+        }
+
+        [Test]
+        public void TheFeverComesInTheFirstTimeRoundAndNeverStays()
+        {
+            foreach (PianoSong song in PianoSongs.All)
+            {
+                PianoGame game = new PianoGame(song, PianoMode.Normal, 3);
+                double seconds = 0, first = 0, hot = 0, since = 0, longest = 0;
+                game.FeverStarted += _ => { since = seconds; if (first == 0) first = seconds; };
+                game.FeverEnded += _ => longest = Math.Max(longest, seconds - since);
+                while (game.Rounds < 6)
+                {
+                    PlayFrame(game);
+                    seconds += Frame;
+                    if (game.Fever.IsOn) hot += Frame;
+                }
+                Assert.That(first, Is.InRange(7, 23), song.Id);
+                Assert.That(longest, Is.LessThan(14), song.Id + ": the gold makes it longer, but not for ever");
+                Assert.That(hot / seconds, Is.LessThan(0.5), song.Id);
+                Assert.That(game.Fever.Count, Is.GreaterThanOrEqualTo(5), song.Id);
+                Assert.That(game.Fever.Whole, Is.GreaterThanOrEqualTo(game.Fever.Count - 1), song.Id);
+            }
+        }
+
+        [Test]
+        public void EachFeverAsksForALittleMoreUpToALimit()
+        {
+            PianoGame game = Start(PianoMode.Normal, 4, "elisa");
+            Assert.That(game.Fever.Need, Is.EqualTo(PianoFever.First));
+            for (int fevers = 1; fevers <= 7; fevers++)
+            {
+                PlayUntil(game, () => game.Fever.Count == fevers);
+                Assert.That(game.Fever.Need, Is.EqualTo(Math.Min(PianoFever.Most, PianoFever.First + fevers * PianoFever.More)));
+            }
+        }
+
+        [Test]
+        public void EverythingCountsTwiceDuringTheFeverAndOnlyThen()
+        {
+            PianoGame game = Start(PianoMode.Normal, 5, "elisa");
+            int hot = 0, cold = 0, before = 0;
+            // What a key gives is added before it is told.
+            game.Touched += key =>
+            {
+                int streak = Math.Min(PianoGame.MaximumStreakPoints, game.Streak / 2), plain = PianoGame.KeyPoints + PianoGame.PerfectPoints + streak + (key.IsGolden ? PianoGold.Points : 0);
+                if (key.Touch != PianoTouch.Perfect) return;
+                Assert.That(game.Score - before, Is.EqualTo(key.IsHot ? plain * PianoFever.Times : plain), "key " + game.Keys);
+                Assert.That(key.IsHot, Is.EqualTo(game.Fever.IsOn));
+                if (key.IsHot) hot++; else cold++;
+            };
+            while (game.Rounds < 3)
+            {
+                game.Tick(Frame);
+                for (FallingKey key; (key = game.Next()) != null && (game.Phase == PianoPhase.Waiting || game.Place >= key.Start);)
+                {
+                    // The last of the fever may be paid with the first key beyond it.
+                    if (game.Fever.IsOn && key.Start >= game.Fever.End - 0.001) game.Tick(0);
+                    before = game.Score;
+                    game.Touch(key.Lane, 0);
+                }
+            }
+            Assert.That(hot, Is.GreaterThan(30));
+            Assert.That(cold, Is.GreaterThan(hot));
+        }
+
+        [Test]
+        public void ALongKeyIsWorthWhatItWasWhenItWasTouched()
+        {
+            for (int seed = 0; seed < 6; seed++)
+            {
+                PianoGame game = Start(PianoMode.Normal, seed, "cancan");
+                PlayUntil(game, () => game.Falling.Any(k => k.IsHeld && k.IsHot));
+                FallingKey key = game.Falling.First(k => k.IsHeld && k.IsHot);
+                int before = game.Score, whole = game.Fever.Whole;
+                for (int lane = 0; lane < PianoGame.Lanes; lane++) game.Lift(lane);
+                Assert.That(game.Score - before, Is.EqualTo(PianoFever.Times * (int)(PianoGame.HoldPoints * Math.Max(0, key.HeldTo - key.Start))));
+                Assert.That(game.Fever.Whole, Is.EqualTo(whole));
+            }
+        }
+
+        [TestCase(PianoMode.Normal, true)]
+        [TestCase(PianoMode.Normal, false)]
+        [TestCase(PianoMode.Calm, true)]
+        [TestCase(PianoMode.Calm, false)]
+        public void ASlipPutsOutTheFeverAndNotThePiece(PianoMode mode, bool escaped)
+        {
+            PianoGame game = Start(mode, 6);
+            int lives = game.Lives, lost = 0, slips = 0;
+            game.FeverEnded += whole => { if (!whole) lost++; };
+            game.Slipped += (key, lane) => slips++;
+            PlayUntil(game, () => game.Fever.IsOn && game.Next().Start > game.Place + 0.5);
+            FallingKey next = game.Next();
+            int keys = game.Keys, score = game.Score;
+            if (escaped) for (int i = 0; i < 300; i++) game.Tick(Frame);
+            else Assert.That(game.Touch(EmptyLane(game), 0), Is.EqualTo(PianoTouch.Wrong));
+
+            Assert.That((game.Phase, game.Lives, game.Keys), Is.EqualTo((PianoPhase.Waiting, lives, keys)), "nothing is lost but the fever");
+            Assert.That((lost, slips), Is.EqualTo((1, 0)));
+            Assert.That((game.Fever.IsOn, game.Fever.Charge, game.Fever.Whole, game.Streak), Is.EqualTo((false, 0.0, 0, 0)));
+            Assert.That(game.Score, Is.InRange(score, score + 40), "what was held is paid, and nothing is taken away");
+            Assert.That(game.Next(), Is.SameAs(next), "the same key waits for the finger");
+            Assert.That(game.Place, Is.EqualTo(next.Start));
+
+            // The next one is no longer forgiven.
+            game.Touch(next.Lane, 0);
+            Assert.That(next.IsHot, Is.False);
+            game.Tick(Frame);
+            game.Touch(EmptyLane(game), 0);
+            Assert.That(slips, Is.EqualTo(1));
+            Assert.That(game.Lives, Is.EqualTo(lives - 1));
+        }
+
+        [Test]
+        public void TheLastKeyOfTheFeverIsStillForgiven()
+        {
+            for (int seed = 0; seed < 10; seed++)
+            {
+                PianoGame game = Start(PianoMode.Normal, seed, "elisa");
+                PlayUntil(game, () => game.Fever.IsOn);
+                PlayUntil(game, () => game.Falling.Where(k => !k.IsTouched).Skip(1).First().Start >= game.Fever.End - 0.001);
+                bool? whole = null;
+                game.FeverEnded += w => whole = w;
+                double end = game.Fever.End;
+                while (whole == null) game.Tick(Frame);
+                Assert.That(whole, Is.False);
+                Assert.That(game.Phase, Is.EqualTo(PianoPhase.Waiting));
+                Assert.That(game.Next().Start, Is.LessThan(end));
+            }
+        }
+
+        [Test]
+        public void AFeverKeptToTheEndPaysAndGoesOutOnTheBeat()
+        {
+            foreach (string id in new[] { "alegria", "elisa", "danubio", "claro", "valquirias" })
+            {
+                PianoGame game = Start(PianoMode.Normal, 2, id);
+                Assert.That(game.Fever.Length, Is.InRange(16, 24));
+                Assert.That(game.Fever.Length % game.Song.Bar, Is.Zero, "whole bars");
+                PlayUntil(game, () => game.Fever.IsOn);
+                Assert.That((game.Fever.End - game.Song.Pickup) % game.Song.Bar, Is.EqualTo(0).Within(0.001), id);
+                int before = 0, paid = 0;
+                game.FeverEnded += whole => { Assert.That(whole, Is.True); paid = game.Score - before; };
+                while (game.Fever.IsOn)
+                {
+                    before = game.Score;
+                    game.Tick(Frame);
+                    if (!game.Fever.IsOn) break;
+                    before = game.Score;
+                    PlayFrame(game);
+                }
+                Assert.That(game.Fever.Whole, Is.EqualTo(1));
+                Assert.That(paid, Is.InRange(PianoFever.WholePoints, PianoFever.WholePoints + 140), id);
+            }
+        }
+
+        [Test]
+        public void APauseNeitherSpendsNorStretchesTheFever()
+        {
+            PianoGame game = Start(PianoMode.Normal, 6);
+            PlayUntil(game, () => game.Fever.IsOn);
+            for (int i = 0; i < 40; i++) PlayFrame(game);
+            double end = game.Fever.End;
+            game.Suspend();
+            for (int i = 0; i < 600; i++) game.Tick(Frame);
+            Assert.That((game.Fever.IsOn, game.Fever.End), Is.EqualTo((true, end)));
+            PlayUntil(game, () => !game.Fever.IsOn);
+            Assert.That(game.Fever.Whole, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ASlipLeavesTheLineDarkAndGoingOnDoesNotGiveItBack()
+        {
+            PianoGame game = Start(PianoMode.Calm, 1);
+            PlayUntil(game, () => game.Fever.IsFull);
+            Assert.That(game.Falling.Count(k => k.IsSpark), Is.EqualTo(1));
+            game.Touch(EmptyLane(game), 0);
+            Assert.That(game.Lives, Is.EqualTo(2), "waiting for the fever is not having it");
+            Assert.That(game.Fever.Charge, Is.Zero);
+            Assert.That(game.Falling.Any(k => k.IsSpark && !k.IsTouched), Is.False);
+            Assert.That(game.Fever.Nearest, Is.EqualTo(1));
+
+            PianoGame hard = Start();
+            PlayUntil(hard, () => hard.Keys == 14);
+            for (int i = 0; i < 600; i++) hard.Tick(Frame);
+            Assert.That(hard.GoOn(), Is.True);
+            Assert.That(hard.Fever.Charge, Is.Zero, "a fever cannot be bought");
+            Assert.That(hard.Result.nearest, Is.InRange(30, 80), "but it is known how near it was");
+        }
+
+        // ---- The gold
+
+        [Test]
+        public void EverySongHasItsGoldAndAlwaysInTheSamePlaces()
+        {
+            foreach (PianoSong song in PianoSongs.All)
+            {
+                bool[] golden = PianoGold.Of(song);
+                Assert.That(golden, Is.EqualTo(PianoGold.Of(song)), song.Id);
+                double[] places = song.Melody.Where((s, i) => golden[i]).Select(s => s.Start).ToArray();
+                Assert.That(places.Length, Is.InRange(3, 8), song.Id);
+                Assert.That(places[0], Is.GreaterThanOrEqualTo(PianoGold.Quiet), song.Id);
+                for (int i = 1; i < places.Length; i++) Assert.That(places[i] - places[i - 1], Is.GreaterThanOrEqualTo(PianoGold.Apart).And.GreaterThan(song.Bar), song.Id + ": more often would keep a fever for ever");
+            }
+        }
+
+        [Test]
+        public void TheGoldDoesNotDependOnLuckNorOnThePaceNorOnTheTimeRound()
+        {
+            foreach (string id in new[] { "elisa", "cancan", "nocturno" })
+            {
+                PianoSong song = PianoSongs.Find(id);
+                double[] wanted = song.Melody.Where((s, i) => PianoGold.Of(song)[i]).Select(s => s.Start).ToArray();
+                foreach (PianoMode mode in new[] { PianoMode.Normal, PianoMode.Calm })
+                    for (int seed = 0; seed < 5; seed++)
+                    {
+                        PianoGame game = new PianoGame(song, mode, seed);
+                        var gold = new List<FallingKey>();
+                        game.Touched += key => { if (key.IsGolden) gold.Add(key); };
+                        Play(game, 3);
+                        for (int round = 0; round < 3; round++)
+                            Assert.That(gold.Where(k => k.Round == round).Select(k => k.Start - round * song.Length).ToArray(), Is.EqualTo(wanted).Within(0.001), id);
+                        Assert.That((game.Golden, game.GoldenSeen), Is.EqualTo((gold.Count, gold.Count)));
+                    }
+            }
+        }
+
+        [Test]
+        public void TheGoldIsOnTheHighestNoteOfItsStretch()
+        {
+            // Read by hand in the first song: the second A of the first line is the first one that is not too early.
+            PianoSong song = PianoSongs.Find("alegria");
+            int first = Array.IndexOf(PianoGold.Of(song), true);
+            Assert.That(song.Melody[first].Start, Is.EqualTo(4));
+            Assert.That(song.Melody[first].Notes[0].Pitch, Is.EqualTo(PianoSong.PitchOf("A4")));
+        }
+
+        [Test]
+        public void AGoldenKeyOnlyGivesItsGoldRightOnTheLine()
+        {
+            foreach (bool exact in new[] { true, false })
+            {
+                PianoGame game = Start();
+                PlayUntil(game, () => game.Next().IsGolden);
+                FallingKey key = game.Next();
+                while (game.Place < key.Start + (exact ? 0 : 0.2 * game.Speed)) game.Tick(Frame);
+                double charge = game.Fever.Charge;
+                int score = game.Score;
+                game.Touch(key.Lane, 0);
+                Assert.That(key.IsCaught, Is.EqualTo(exact));
+                Assert.That((game.Golden, game.GoldenSeen), Is.EqualTo((exact ? 1 : 0, 1)));
+                Assert.That(game.Fever.Charge - charge, Is.EqualTo(exact ? PianoFever.PerGolden : PianoFever.PerKey).Within(0.001));
+                Assert.That(game.Score - score, exact ? Is.GreaterThan(PianoGold.Points + PianoGame.KeyPoints) : Is.EqualTo(PianoGame.KeyPoints));
+            }
+        }
+
+        [Test]
+        public void GoldKeepsTheFeverBurningButNeverForLongerThanANewOne()
+        {
+            int fed = 0;
+            foreach (PianoSong song in PianoSongs.All)
+            {
+                PianoGame game = new PianoGame(song, PianoMode.Normal, 8);
+                double end = 0;
+                game.FeverStarted += _ => end = game.Fever.End;
+                game.Touched += key =>
+                {
+                    if (!game.Fever.IsOn || game.Fever.End == end || !key.IsHot || end == 0) return;
+                    if (key.IsSpark) return;
+                    Assert.That(key.IsCaught, Is.True);
+                    Assert.That(game.Fever.End - end, Is.EqualTo(song.Bar).Within(0.001), song.Id);
+                    end = game.Fever.End;
+                    fed++;
+                };
+                while (game.Rounds < 3)
+                {
+                    PlayFrame(game);
+                    Assert.That(game.Fever.Level(game.Place), Is.InRange(0, 1));
+                    if (game.Fever.IsOn) Assert.That(game.Fever.End - game.Place, Is.LessThanOrEqualTo(game.Fever.Length + 0.2), song.Id);
+                }
+            }
+            Assert.That(fed, Is.GreaterThan(PianoSongs.All.Count));
+        }
+
+        [Test]
+        public void TheRunOfTheFeverIsInTuneWithTheSong()
+        {
+            var run = new int[10];
+            foreach (PianoSong song in PianoSongs.All)
+                foreach (double start in song.BarStarts)
+                {
+                    int count = song.Run(start + song.Length, run);
+                    Assert.That(count, Is.GreaterThan(1), song.Id);
+                    for (int i = 0; i < count; i++)
+                    {
+                        Assert.That(run[i], Is.InRange(60, 88));
+                        if (i > 0) Assert.That(run[i], Is.GreaterThan(run[i - 1]));
+                    }
+                    int[] kinds = run.Take(count).Select(p => p % 12).Distinct().ToArray(), near = song.Backing.Where(n => n.At >= start % song.Length - 0.01 && n.At < start % song.Length + song.Bar).Select(n => n.Pitch % 12).ToArray();
+                    if (near.Length > 0) Assert.That(kinds, Is.SubsetOf(near), song.Id + ": at " + start);
+                }
+        }
+
+        [Test]
+        public void NothingIsLeftForTheCollectorBetweenOneKeyAndTheNext()
+        {
+            PianoGame game = Start(PianoMode.Normal, 6);
+            PlayUntil(game, () => game.Fever.IsOn);
+            for (int i = 0; i < 10; i++) game.Tick(0.00001);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 500; i++) { game.Tick(0.00001); game.Fever.Level(game.Place); game.Next(); }
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
+        }
+
         // ---- Records
+
+        [Test]
+        public void TheRecordIsTheScoreThatWasSeenAndStarsNeverComeFromAFever()
+        {
+            PianoGame game = Start(PianoMode.Normal, 2, "turca");
+            Play(game, 1);
+            PianoResult result = game.Result;
+            Assert.That((result.fevers, result.wholeFevers, result.golden, result.goldenSeen), Is.EqualTo((game.Fever.Count, game.Fever.Whole, game.Golden, game.GoldenSeen)));
+            Assert.That(result.fevers, Is.GreaterThan(0));
+            Assert.That(result.Stars, Is.EqualTo(1), "one for each time round, whatever the points");
+            var records = new PianoRecords();
+            records.Register(result);
+            Assert.That(records.Of("turca").bestScore, Is.EqualTo(game.Score));
+            Assert.That((records.Of("turca").bestFevers, records.Of("turca").bestGolden), Is.EqualTo((result.fevers, result.golden)));
+            result.fevers++;
+            result.golden++;
+            Assert.That(records.Register(result), Is.EqualTo(PianoRecordKind.Fever | PianoRecordKind.Golden));
+            result.fevers = result.golden = 0;
+            records.Register(result);
+            Assert.That(records.Of("turca").bestFevers, Is.EqualTo(game.Fever.Count + 1));
+        }
+
+        [Test]
+        public void ARecordFromBeforeTheFeverStillCounts()
+        {
+            // As it was written by the version without fevers: what is new is simply not there.
+            var records = new PianoRecords { gamesPlayed = 4, totalKeys = 900, bestStreak = 80 };
+            records.songs.Add(new PianoSongRecord { id = "elisa", plays = 4, bestScore = 8025, bestCalmScore = 900, stars = 4 });
+            records.Check();
+            Assert.That((records.Of("elisa").bestScore, records.Of("elisa").stars, records.Of("elisa").bestFevers, records.Of("elisa").bestGolden), Is.EqualTo((8025, 4, 0, 0)));
+            Assert.That(records.Register(new PianoResult { song = "elisa", score = 9000, rounds = 3, fevers = 3, golden = 9, goldenSeen = 10 }), Is.EqualTo(PianoRecordKind.Score), "the first fever has nothing to beat");
+            Assert.That(records.Of("elisa").stars, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void WhatMakesNoSenseInTheSavedFeversIsPutRight()
+        {
+            var records = new PianoRecords();
+            records.songs.Add(new PianoSongRecord { id = "elisa", bestFevers = int.MaxValue, bestGolden = int.MaxValue, bestScore = int.MaxValue });
+            records.songs.Add(new PianoSongRecord { id = "canon", bestFevers = -5, bestGolden = -1 });
+            records.Check();
+            Assert.That((records.Of("elisa").bestFevers, records.Of("elisa").bestGolden), Is.EqualTo((PianoRecords.MostFevers, PianoRecords.MostGolden)));
+            Assert.That(records.Of("elisa").bestScore, Is.LessThan(int.MaxValue));
+            Assert.That((records.Of("canon").bestFevers, records.Of("canon").bestGolden), Is.EqualTo((0, 0)));
+        }
 
         [Test]
         public void StarsOpenSongsAndCrownsAreOnlyForTheNormalPace()

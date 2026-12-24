@@ -20,10 +20,15 @@ public sealed class PianoScreen : CasualGameScreen
     private const float EndingSeconds = 1.5f;
     /// <summary>With fewer keys it is quicker to start again than to decide anything.</summary>
     private const int WorthGoingOn = 12;
+    /// <summary>Flames that fit beside their number in the results.</summary>
+    private const int MostFlames = 4;
     // The melody stands out over the left hand.
     private const float OwnVolume = 0.95f, LeftVolume = 0.4f;
+    /// <summary>The octaves that shine over a key: on every one during a fever, and higher over the golden ones.</summary>
+    private const float ShineVolume = 0.26f, GoldVolume = 0.34f;
 
     private readonly Image[] stars = new Image[PianoGame.StarRounds];
+    private readonly int[] chord = new int[MostFlames];
     private readonly Image[] hearts = new Image[PianoGame.CalmLives];
     private PianoGame game;
     private PianoMode mode;
@@ -42,13 +47,14 @@ public sealed class PianoScreen : CasualGameScreen
     private Text pace;
     private RectTransform bolt;
     private StreakCheer cheer;
+    private PianoFeverShow fever;
     private GameObject hint;
     private Text hintText;
     private string ending;
     /// <summary>The records before the game that has just ended, in case it goes on.</summary>
     private string before;
     private float scrolled, albumsScrolled = float.NaN;
-    private int shownScore = -1, shownStreak = -1, shownPace = -1;
+    private int shownScore = -1, shownStreak = -1, shownPace = -1, cheered = -1;
 
     protected override string Title => "Piano";
     protected override string Picture => "piano";
@@ -89,9 +95,9 @@ public sealed class PianoScreen : CasualGameScreen
         Text won = BerneoxUi.CreateText(page, "Stars", records.Stars.ToString(), 54, Theme.Highlight, TextAnchor.MiddleRight, UiWeight.SemiBold);
         won.rectTransform.Row(38f, 96f, 700f, Margin + 76f);
         BerneoxUi.CreateIcon(page, "memory_star", Theme.Highlight).rectTransform.Place(1f, 1f, -Margin, -54f, 62f, 62f);
-        AddParagraph(page, 184f, 110f, "Toca cada tecla cuando su marca llegue a la línea, y no toques donde no hay ninguna.");
+        AddParagraph(page, 178f, 144f, "Toca cada tecla cuando su marca llegue a la línea, y nunca donde no hay ninguna. Las doradas, justo a tiempo, acercan la fiebre: puntos dobles y un fallo perdonado.");
 
-        RectTransform modes = BerneoxUi.CreateRect(page, "Modes").Row(316f, 200f, Margin, Margin);
+        RectTransform modes = BerneoxUi.CreateRect(page, "Modes").Row(338f, 178f, Margin, Margin);
         AddChoice(modes, 0, Name(PianoMode.Normal), "Un fallo y se acaba", mode == PianoMode.Normal, () => Choose(PianoMode.Normal));
         AddChoice(modes, 1, Name(PianoMode.Calm), "Más lento, con 3 vidas", mode == PianoMode.Calm, () => Choose(PianoMode.Calm));
 
@@ -250,7 +256,9 @@ public sealed class PianoScreen : CasualGameScreen
         game.Held += OnHeld;
         game.Slipped += OnSlipped;
         game.RoundEnded += OnRoundEnded;
-        shownScore = shownStreak = shownPace = -1;
+        game.FeverStarted += OnFeverStarted;
+        game.FeverEnded += OnFeverEnded;
+        shownScore = shownStreak = shownPace = cheered = -1;
 
         board = PianoBoard.Create(page, game, Theme, Shade);
         board.rectTransform.SetAsFirstSibling();
@@ -292,6 +300,7 @@ public sealed class PianoScreen : CasualGameScreen
         hintText.rectTransform.Fill(20f, 0f, 20f, 0f);
         hint = pill.gameObject;
         cheer = StreakCheer.Create(page, Sparks, 330f);
+        fever = PianoFeverShow.Create(page, voices, Sparks, 330f);
         Ask("Toca la tecla para empezar");
         RefreshFigures();
     }
@@ -305,8 +314,11 @@ public sealed class PianoScreen : CasualGameScreen
 
     protected override void Advance()
     {
+        double place = game.Place;
         // A frame that takes too long must not cost a key.
         game.Tick(Mathf.Min(0.1f, Time.unscaledDeltaTime));
+        // The key that got away comes back to the line in sight of everybody.
+        if (game.Phase == PianoPhase.Waiting) board.Jump(place - game.Place);
         RefreshFigures();
     }
 
@@ -324,10 +336,44 @@ public sealed class PianoScreen : CasualGameScreen
     {
         bool perfect = key.Touch == PianoTouch.Perfect;
         board.Strike(key, perfect);
+        int pitch = key.Notes[0].Pitch;
+        if (key.IsCaught)
+        {
+            board.Shine(key.Lane);
+            voices.Play(pitch + 12, GoldVolume, true);
+            voices.Play(pitch + 24, GoldVolume * 0.6f, true);
+            Sparks.Burst(board.Target(key.Lane), BerneoxPalette.Lantern, 20, 640f);
+        }
+        if (key.IsHot)
+        {
+            board.Rise(key.Lane, perfect ? 7 : 4);
+            if (!key.IsCaught) voices.Play(pitch + 12, ShineVolume, true);
+            if (perfect) Sparks.Burst(board.Target(key.Lane), BerneoxPalette.Lantern, 7, 520f);
+            return;
+        }
         if (perfect) Sparks.Burst(board.Target(key.Lane), Theme.Highlight, game.Streak >= 10 ? 12 : 7, 420f);
     }
 
     private void OnHeld(FallingKey key) => Sparks.Burst(board.Target(key.Lane), BerneoxPalette.Flame, 14, 560f);
+
+    private void OnFeverStarted(FallingKey key)
+    {
+        board.Ignite(key.Lane);
+        fever.Begin(song, key.Start);
+        Sparks.Burst(board.Target(key.Lane), BerneoxPalette.Lantern, 34, 1200f);
+        UiMotion.Beat(score.rectTransform, 0.22f, 0.4f);
+    }
+
+    /// <param name="whole">False when a slip has put it out, and the piece goes on thanks to it.</param>
+    private void OnFeverEnded(bool whole)
+    {
+        board.Cool(whole);
+        fever.End(song, game.Place, whole);
+        if (whole) return;
+        BerneoxSound.Play(Sfx.PianoWrong, 0.45f, 0f);
+        if (!BerneoxPreferences.ReducedMotion) UiMotion.Shake(board.rectTransform, 12f);
+        Ask("La fiebre te ha salvado: toca y sigue");
+    }
 
     private void OnRoundEnded(int round)
     {
@@ -421,9 +467,14 @@ public sealed class PianoScreen : CasualGameScreen
             shownPace = tenths;
             pace.text = "×" + tenths / 10 + "," + tenths % 10;
         }
+        // One word at a time: while the fever has its own, that of the streak is left for the next mark.
+        if (game.Streak != cheered && !fever.IsTalking)
+        {
+            cheered = game.Streak;
+            cheer.Follow(cheered, Streaks.Piano);
+        }
         if (game.Streak == shownStreak) return;
         shownStreak = game.Streak;
-        cheer.Follow(shownStreak, Streaks.Piano);
         streak.text = shownStreak >= 5 ? shownStreak + " perfectas seguidas" : string.Empty;
     }
 
@@ -445,25 +496,28 @@ public sealed class PianoScreen : CasualGameScreen
         BerneoxUi.CreateText(page, "Song", song.Title, 48, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
         BerneoxUi.CreateText(page, "Ending", GoneOn + (beaten.HasFlag(PianoRecordKind.Score) ? "Es tu mejor puntuación con esta canción." : ending), 38, Theme.Text).rectTransform.Row(272f, 56f, Margin, Margin);
 
-        RectTransform row = BerneoxUi.CreateRect(page, "Won").Row(362f, 220f, Margin, Margin);
+        RectTransform row = BerneoxUi.CreateRect(page, "Won").Row(338f, 206f, Margin, Margin);
         int crowns = Mathf.Max(0, result.Stars - PianoGame.StarRounds);
         for (int i = 0; i < PianoGame.StarRounds; i++)
         {
             bool won = i < result.Stars;
             Image star = i < crowns ? BerneoxUi.CreatePicture(row, "crown", true) : BerneoxUi.CreateIcon(row, "memory_star", won ? Theme.Highlight : Theme.Raised);
-            star.rectTransform.Place(0.5f, 0.5f, (i - 1) * 250f, i == 1 ? 14f : -6f, i == 1 ? 216f : 180f, i == 1 ? 216f : 180f);
+            star.rectTransform.Place(0.5f, 0.5f, (i - 1) * 250f, i == 1 ? 10f : -6f, i == 1 ? 200f : 168f, i == 1 ? 200f : 168f);
             if (won) UiMotion.Pop(star.rectTransform, 0.35f + 0.22f * i, 0.4f);
         }
-        StartCoroutine(Celebrate(row, Mathf.Min(PianoGame.StarRounds, result.Stars)));
 
-        BerneoxUi.CreateText(page, "Next", WhatIsLeft(result, true), 42, Theme.Highlight, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(600f, 110f, Margin, Margin);
-        RectTransform upper = BerneoxUi.CreateRect(page, "Upper").Row(730f, 230f, Margin, Margin);
-        RectTransform lower = BerneoxUi.CreateRect(page, "Lower").Row(984f, 230f, Margin, Margin);
+        int best = LoadRecords().Of(song.Id).BestScore(mode);
+        BerneoxUi.CreateText(page, "Next", WhatIsLeft(result, true) + (opened.Length == 0 ? WhatOfTheRecord(best - result.score) : string.Empty), 40, Theme.Highlight, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(552f, 104f, Margin, Margin);
+        RectTransform fire = BerneoxUi.CreateRect(page, "Fire").Row(670f, 192f, Margin, Margin);
+        RectTransform upper = BerneoxUi.CreateRect(page, "Upper").Row(880f, 192f, Margin, Margin);
+        RectTransform lower = BerneoxUi.CreateRect(page, "Lower").Row(1090f, 192f, Margin, Margin);
+        Image[] flames = AddFever(fire, result);
         AddFigure(upper, 0, result.keys.ToString(), "Teclas", false);
         AddFigure(upper, 1, result.Precision + " %", "Justo en la línea", false);
         AddFigure(lower, 0, result.bestStreak.ToString(), "Perfectas seguidas", beaten.HasFlag(PianoRecordKind.Streak));
-        AddFigure(lower, 1, LoadRecords().Of(song.Id).BestScore(mode).ToString(), "Récord de la canción", beaten.HasFlag(PianoRecordKind.Score));
-        AddPrizeNote(page, 1240f);
+        AddFigure(lower, 1, best.ToString(), "Récord de la canción", beaten.HasFlag(PianoRecordKind.Score));
+        AddPrizeNote(page, 1310f);
+        StartCoroutine(Celebrate(row, Mathf.Min(PianoGame.StarRounds, result.Stars), flames));
 
         PianoSong gift = opened.FirstOrDefault();
         if (gift == null) AddActions(page, "Jugar otra vez", Begin, "Elegir canción", Refresh);
@@ -473,6 +527,32 @@ public sealed class PianoScreen : CasualGameScreen
             Begin();
         }, "Jugar otra vez", Begin);
         opened = new PianoSong[0];
+    }
+
+    /// <summary>The fevers, each one with its flame, and the gold of the song: how much was taken of what there was.</summary>
+    private Image[] AddFever(RectTransform row, PianoResult result)
+    {
+        bool most = beaten.HasFlag(PianoRecordKind.Fever), richest = beaten.HasFlag(PianoRecordKind.Golden);
+        string label = result.fevers == 0 ? result.nearest > 0 ? "Fiebres. La línea, al " + result.nearest + " %" : "Fiebres"
+            : (result.fevers == 1 ? "Fiebre" : "Fiebres") + (result.wholeFevers == 0 ? string.Empty : result.wholeFevers == 1 ? ", 1 completa" : ", " + result.wholeFevers + " completas");
+        AddFigure(row, 0, result.fevers.ToString(), label, most);
+        Transform tile = row.GetChild(0);
+        var flames = new Image[Mathf.Min(MostFlames, result.fevers)];
+        for (int i = 0; i < flames.Length; i++)
+        {
+            flames[i] = BerneoxUi.CreatePicture(tile, "flame");
+            flames[i].rectTransform.Place(0f, 1f, (result.fevers > 9 ? 124f : 84f) + i * 60f, -32f, 76f, 76f);
+        }
+
+        AddFigure(row, 1, result.goldenSeen == 0 ? "0" : result.golden + " de " + result.goldenSeen, "Doradas, justo a tiempo", richest);
+        Image key = BerneoxUi.CreatePanel(row.GetChild(1), "Golden Key", PianoBoard.GoldLip, 14f);
+        key.raycastTarget = false;
+        key.rectTransform.Place(1f, 1f, richest ? -148f : -34f, -28f, 66f, 96f);
+        Image face = BerneoxUi.CreatePanel(key.transform, "Face", PianoBoard.GoldFace, 14f);
+        face.raycastTarget = false;
+        face.rectTransform.Fill(0f, 0f, 0f, 10f);
+        BerneoxUi.CreateIcon(face.transform, "memory_star", PianoBoard.GoldMark).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 50f, 50f);
+        return flames;
     }
 
     private void Take(PianoSong gift)
@@ -485,20 +565,23 @@ public sealed class PianoScreen : CasualGameScreen
         PlayerPrefs.Save();
     }
 
+    /// <summary>The other thing that is near: the best score of the song, when this one has not got to it.</summary>
+    private static string WhatOfTheRecord(int missing) => missing <= 0 ? string.Empty : missing == 1 ? "\nTe quedaste a 1 punto de tu récord" : "\nTe quedaste a " + missing + " puntos de tu récord";
+
     /// <summary>What was missing for the next star: the reason to try once more.</summary>
     private string WhatIsLeft(PianoResult result, bool withGifts)
     {
         if (withGifts && opened.Length == 1) return "Canción nueva: " + opened[0].Title;
         if (withGifts && opened.Length > 1) return opened.Length + " canciones nuevas: " + string.Join(" y ", opened.Take(2).Select(s => s.Title)) + (opened.Length > 2 ? "…" : string.Empty);
         int most = result.mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars;
-        if (result.rounds >= most) return result.mode == PianoMode.Calm ? "Las tres estrellas. Con el ritmo normal hay coronas." : "Las tres coronas. No queda nada por ganar aquí.";
+        if (result.rounds >= most) return result.mode == PianoMode.Calm ? "Las tres estrellas. Con el ritmo normal hay coronas." : "Las tres coronas. Ahora, a por tu propio récord.";
         int left = song.Melody.Count - result.keysOfRound;
         string prize = result.rounds >= PianoGame.StarRounds ? new[] { "la primera corona", "la segunda corona", "la tercera corona" }[result.rounds - PianoGame.StarRounds]
             : new[] { "la primera estrella", "la segunda estrella", "la tercera estrella" }[result.rounds];
         return left == 1 ? "Te faltó 1 tecla para " + prize : "Te faltaron " + left + " teclas para " + prize;
     }
 
-    private IEnumerator Celebrate(RectTransform row, int won)
+    private IEnumerator Celebrate(RectTransform row, int won, Image[] flames)
     {
         for (int i = 0; i < won; i++)
         {
@@ -506,6 +589,16 @@ public sealed class PianoScreen : CasualGameScreen
             if (row == null) yield break;
             BerneoxSound.Play(Sfx.PianoStar, 0.4f, 0.02f);
             Sparks.BurstOver((RectTransform)row.GetChild(i), Theme.Highlight, 22, 720f);
+        }
+        // Then the flames light one after another, each one a step higher in the chord of the song.
+        int notes = song.Run(0, chord);
+        for (int i = 0; i < flames.Length; i++)
+        {
+            yield return new WaitForSecondsRealtime(i == 0 ? 0.4f : 0.18f);
+            if (flames[i] == null) yield break;
+            voices.Play(chord[i % notes], 0.4f, true);
+            UiMotion.Beat(flames[i].rectTransform, 0.7f, 0.36f);
+            Sparks.BurstOver(flames[i].rectTransform, BerneoxPalette.Lantern, 12, 460f);
         }
     }
 }

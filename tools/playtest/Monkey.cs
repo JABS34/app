@@ -502,6 +502,7 @@ namespace Berneox.Playtest
             if (AudioListener.pause && !Has<TestAd>()) Broken("el sonido se queda parado en " + where);
             if (World.SceneName == "BERNEOXHub" && !SceneCurtain.IsBusy) CheckGains();
             if (Game is MemoryScreen && !SceneCurtain.IsBusy) CheckCards();
+            if (Game is PianoScreen && Stage == "Playing" && !SceneCurtain.IsBusy) CheckFever();
             Look(where);
         }
 
@@ -533,6 +534,26 @@ namespace Berneox.Playtest
             long due = 0;
             for (int i = 0; i < now.Length; i++) due += Math.Max(0, played[i] / PassSources.All[i].Every - deletions) * PassSources.All[i].Points;
             if (BerneoxPass.Current.points - basePoints < due) { Broken("faltan puntos del pase por lo jugado" + (deletions > 0 ? " tras borrar los récords" : "")); basePoints = BerneoxPass.Current.points - (int)due; }
+        }
+
+        private PianoGame heard;
+        private int heardScore, heardFevers;
+
+        /// <summary>The board says what the rules do: when there is a fever, how full the line is, and points that only go up.</summary>
+        private void CheckFever()
+        {
+            if (!(Rules<PianoGame>() is PianoGame game)) return;
+            if (!ReferenceEquals(heard, game)) { heard = game; heardScore = heardFevers = 0; }
+            if (game.Score < heardScore) Broken("bajan los puntos de Piano: de " + heardScore + " a " + game.Score);
+            if (game.Fever.Count < heardFevers || game.Fever.Count > heardFevers + 6) Broken("las fiebres pasan de " + heardFevers + " a " + game.Fever.Count + " en un paso");
+            heardScore = game.Score;
+            heardFevers = game.Fever.Count;
+            if (game.Fever.IsOn != UnityEngine.Object.FindObjectsByType<Graphic>().Any(g => g.name == "Double")) Broken("hay fiebre " + game.Fever.IsOn + " y el ×2 dice lo contrario");
+            if (game.Fever.IsOn && game.Phase == PianoPhase.Finished) Broken("una canción acaba con la fiebre encendida");
+            if (game.Fever.IsOn && game.Fever.Charge > 0 || game.Fever.Charge > game.Fever.Need) Broken("la línea se llena de más");
+            if (game.Golden > game.GoldenSeen || game.Fever.Whole > game.Fever.Count) Broken("se cuentan más doradas o fiebres de las que hubo");
+            if (game.Falling.Count(k => k.IsSpark && !k.IsTouched) > 1) Broken("dos teclas encienden la misma fiebre");
+            if (game.Falling.Count > 40) Broken("se quedan teclas ya tocadas: " + game.Falling.Count);
         }
 
         /// <summary>Once still, each card is in its place, with the face that the rules say.</summary>
