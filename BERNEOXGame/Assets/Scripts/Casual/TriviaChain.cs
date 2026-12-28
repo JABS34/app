@@ -40,6 +40,7 @@ public sealed class TriviaChain : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             chain.lanterns[i].Halo = BerneoxUi.CreateImage(layer, "Halo", BerneoxUi.Soft, Color.clear);
+            chain.lanterns[i].Halo.enabled = false;
             chain.lanterns[i].Halo.rectTransform.Place(0f, 0.5f, i * (Size + Gap) - 48f, 0f, Size + 96f, Size + 96f);
         }
         for (int i = 1; i < count; i++)
@@ -48,7 +49,8 @@ public sealed class TriviaChain : MonoBehaviour
             chain.lanterns[i].String.rectTransform.Place(0f, 0.5f, i * (Size + Gap) - Gap - 4f, 0f, Gap + 8f, 8f);
         }
         Image ring = BerneoxUi.CreateImage(layer, "Ring", BerneoxUi.Ring, theme.Highlight);
-        chain.ring = ring.rectTransform.Place(0f, 0.5f, 0f, 0f, Size + 18f, Size + 18f);
+        // It beats in every frame: on its own, so that the lanterns are not joined again each time.
+        chain.ring = ring.rectTransform.Place(0f, 0.5f, 0f, 0f, Size + 18f, Size + 18f).Apart();
         // It is placed by its middle and grows from it.
         chain.ring.pivot = new Vector2(0.5f, 0.5f);
         for (int i = 0; i < count; i++)
@@ -94,7 +96,8 @@ public sealed class TriviaChain : MonoBehaviour
             bool isLit = mark == TriviaMark.Right || mark == TriviaMark.RightAtSecond;
             Color heat = HeatOf(streak);
             each.Disc.color = mark == TriviaMark.Right ? heat : isLit ? Color.Lerp(heat, theme.Raised, 0.45f) : isCurrent ? theme.Selected : theme.Raised;
-            each.Halo.color = mark == TriviaMark.Right ? heat.WithAlpha(Mathf.Min(0.75f, 0.2f + 0.07f * streak)) : Color.clear;
+            each.Halo.enabled = mark == TriviaMark.Right;
+            each.Halo.color = heat.WithAlpha(Mathf.Min(0.75f, 0.2f + 0.07f * streak));
             // The second chance keeps the streak, so the string goes on through it.
             if (each.String != null) each.String.color = isLit && game.MarkOf(i - 1) != TriviaMark.Wrong ? heat : theme.Raised;
             each.Number.enabled = mark == TriviaMark.None;

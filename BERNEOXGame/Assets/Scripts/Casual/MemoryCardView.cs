@@ -25,7 +25,9 @@ public sealed class MemoryCardView
     private readonly Image surface;
     private readonly Image picture;
     private readonly LiveIcon life;
-    private readonly Image halo;
+    private readonly float side;
+    /// <summary>Behind the card. Few of them ever need it, so it is made the first time that something happens to one.</summary>
+    private Image halo;
     private readonly BerneoxTheme theme;
     private readonly Color back;
     private readonly Vector2 home;
@@ -46,6 +48,7 @@ public sealed class MemoryCardView
     public MemoryCardView(RectTransform place, int index, float side, string drawing, BerneoxTheme theme)
     {
         Place = place;
+        this.side = side;
         // Everything here turns and grows around the middle.
         place.TurnFromMiddle();
         home = place.anchoredPosition;
@@ -58,10 +61,6 @@ public sealed class MemoryCardView
         area.raycastTarget = true;
         area.rectTransform.Fill();
         area.gameObject.AddComponent<HoldButton>().Changed += down => { if (down) Touched?.Invoke(); };
-        // Behind the card, and only seen for a moment when something happens to it.
-        halo = BerneoxUi.CreatePanel(area.transform, "Halo", Color.clear, side * 0.18f);
-        halo.raycastTarget = false;
-        halo.rectTransform.Fill(-10f, -10f, -10f, -10f);
         surface = BerneoxUi.CreatePanel(area.transform, "Body", theme.Selected, side * 0.14f);
         surface.raycastTarget = false;
         body = surface.rectTransform.Fill();
@@ -111,6 +110,13 @@ public sealed class MemoryCardView
     public void Mark(Color light)
     {
         marked = 1f;
+        if (halo == null)
+        {
+            halo = BerneoxUi.CreatePanel(body.parent, "Halo", light, side * 0.18f);
+            halo.raycastTarget = false;
+            halo.rectTransform.Fill(-10f, -10f, -10f, -10f).SetSiblingIndex(0);
+        }
+        halo.enabled = true;
         halo.color = light;
     }
 
@@ -158,6 +164,7 @@ public sealed class MemoryCardView
         {
             marked = Mathf.Max(0f, marked - seconds / MarkSeconds);
             halo.color = halo.color.WithAlpha(marked);
+            halo.enabled = marked > 0f;
         }
         if (travel < 1f)
         {
@@ -188,7 +195,7 @@ public sealed class MemoryCardView
         picture.SetIcon(down ? "pic_back" : drawing);
         float inset = Place.sizeDelta.x * (down ? 0.1f : 0.13f);
         picture.rectTransform.Fill(inset, inset, inset, inset);
-        // The pairs already found keep breathing on the table.
-        life.IsAlive = shown == MemoryCard.Solved;
+        // A pair just found moves once and rests: if it never stopped, the whole table would be joined again in every frame.
+        if (shown == MemoryCard.Solved) life.Play();
     }
 }
