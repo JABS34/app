@@ -13,6 +13,8 @@ public sealed class MissionPage : MonoBehaviour
 {
     private const float Margin = 56f;
     private const float RowsTop = 184f, RowHeight = 188f, RowGap = 16f;
+    /// <summary>The mission that the main button opens takes this from each one of the others.</summary>
+    private const float Taken = 24f;
     private const float TrailHeight = 462f, LooksHeight = 262f;
     /// <summary>What everything takes on the shortest phone. A longer one gives more room to the missions.</summary>
     private const float Whole = 1880f;
@@ -86,10 +88,13 @@ public sealed class MissionPage : MonoBehaviour
         float tall = Screen.safeArea.height / Mathf.Min(Screen.width / 1080f, Screen.height / 1920f), spare = tall - Whole;
         float top = RowsTop, extra = Mathf.Clamp(spare / 8f, 0f, MostExtra);
         bool canChange = false;
+        MissionMark next = daily.Next(records);
         for (int i = 0; i < daily.marks.Count; i++)
         {
-            canChange |= AddMission(i, daily.marks[i], top, RowHeight + extra);
-            top += RowHeight + extra + RowGap;
+            bool isNext = daily.marks[i] == next;
+            float height = RowHeight + extra + (next == null ? 0f : isNext ? Taken * (daily.marks.Count - 1) : -Taken);
+            canChange |= AddMission(i, daily.marks[i], top, height, isNext);
+            top += height + RowGap;
         }
         string line = daily.IsDone ? "Hecho por hoy. Mañana habrá otras tres." : canChange ? "¿Una no te apetece? Cámbiala con su flecha. Una al día."
             : daily.changed ? "Ya has cambiado una. Mañana podrás cambiar otra." : "Cuentan solas mientras juegas.";
@@ -102,21 +107,21 @@ public sealed class MissionPage : MonoBehaviour
 
     /// <summary>A mission, how it is going and, while it is not done, a way to change it.</summary>
     /// <returns>Whether it can be changed.</returns>
-    private bool AddMission(int index, MissionMark mark, float top, float height)
+    private bool AddMission(int index, MissionMark mark, float top, float height, bool isNext)
     {
         Mission mission = mark.Mission;
         bool changes = daily.CanChange(mark, BerneoxCatalog.IsPlayable);
         Image row = BerneoxUi.CreatePanel(page, mission.Text, theme.Raised.WithAlpha(mark.done ? 0.6f : 0.9f), 40f);
         rows[index] = row.rectTransform.Row(top, height, Margin, Margin);
         float inside = (height - RowHeight) * 0.5f;
-        BerneoxUi.CreatePicture(row.transform, BerneoxCatalog.Find(mission.Game).Picture, !mark.done, mark.done ? 0.45f : 1f).rectTransform.Place(0f, 0.5f, 22f, 0f, 132f, 132f);
+        BerneoxUi.CreatePicture(row.transform, BerneoxCatalog.Find(mission.Game).Picture, !mark.done, mark.done ? 0.45f : 1f).rectTransform.Place(0f, 0.5f, isNext ? 14f : 22f, 0f, isNext ? 156f : 132f, isNext ? 156f : 132f);
         if (mark.done) BerneoxUi.CreateIcon(row.transform, "check", theme.Good).rectTransform.Place(0f, 0.5f, 48f, 0f, 80f, 80f);
         const float left = 180f;
         float right = changes ? 162f : 36f;
         BerneoxUi.CreateText(row.transform, "Text", mission.Text, 44, mark.done ? theme.Dim : theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(inside + 24f, 56f, left, right);
         Image track = BerneoxUi.CreatePanel(row.transform, "Track", theme.Selected, 8f);
         track.raycastTarget = false;
-        track.rectTransform.Row(inside + 94f, 16f, left, right);
+        track.rectTransform.Row(inside + (isNext ? 91f : 94f), isNext ? 22f : 16f, left, right);
         Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", mark.done ? theme.Good : theme.Gold, 8f);
         fill.raycastTarget = false;
         fill.rectTransform.Fill().anchorMax = new Vector2(Mathf.Clamp(mark.Share(records), 0.025f, 1f), 1f);
