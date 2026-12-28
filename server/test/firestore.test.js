@@ -1,5 +1,6 @@
 // The accounts in the emulator of Firestore. It runs only while that is on: see README.md.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import { createJobs } from '../src/jobs.js';
 import { createTickets, ownerOf } from '../src/tickets.js';
@@ -33,6 +34,26 @@ after(async () => {
   if (skip) return;
   const { deleteApp } = await import('firebase-admin/app');
   await deleteApp(app);
+});
+
+test('nobody but the server can read or write the data base, not even whoever has signed in and asks for their own account', { skip }, async () => {
+  const root = 'http://' + process.env.FIRESTORE_EMULATOR_HOST, project = 'demo-rules-' + run, documents = `/v1/projects/${project}/databases/(default)/documents/`;
+  const send = async (method, path, token, body) =>
+    (await fetch(root + path, { method, headers: token ? { Authorization: 'Bearer ' + token } : {}, body: body && JSON.stringify(body) })).status;
+  const content = await readFile(new URL('../firestore.rules', import.meta.url), 'utf8');
+  assert.equal(await send('PUT', `/emulator/v1/projects/${project}:securityRules`, null, { rules: { files: [{ name: 'firestore.rules', content }] } }), 200);
+  const part = data => Buffer.from(JSON.stringify(data)).toString('base64url'), seconds = Math.floor(Date.now() / 1000);
+  const signedIn = [part({ alg: 'none', typ: 'JWT' }), part({
+    iss: 'https://securetoken.google.com/' + project, aud: project, sub: one, user_id: one, iat: seconds, auth_time: seconds, exp: seconds + 3600, firebase: { sign_in_provider: 'google.com', identities: {} }
+  }), ''].join('.');
+  const mine = { fields: { bought: { integerValue: '9' } } };
+  // This is how the server enters: without going through the rules.
+  assert.equal(await send('PATCH', documents + 'accounts/' + one, 'owner', mine), 200);
+  for (const token of [null, signedIn]) {
+    for (const path of ['accounts/' + one, 'accounts', 'purchases']) assert.equal(await send('GET', documents + path, token), 403, path);
+    assert.equal(await send('PATCH', documents + 'accounts/' + one, token, mine), 403);
+    assert.equal(await send('DELETE', documents + 'accounts/' + one, token), 403);
+  }
 });
 
 test('the same payment sent many times at once is added once', { skip }, async () => {

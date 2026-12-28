@@ -1,6 +1,6 @@
 # Velocidad, caché y pruebas de carga
 
-Actualizado: 2026-12-23. Las reglas que el propietario pidió tener siempre presentes, y cómo queda cada una en BERNEOX. **Nada se ha medido todavía en un teléfono ni en la nube.**
+Actualizado: 2026-12-28. Las reglas que el propietario pidió tener siempre presentes, y cómo queda cada una en BERNEOX. **Nada se ha medido todavía en un teléfono ni en la nube.**
 
 Al dictarlas, algunas palabras se entendieron así: «Bradley» es Brotli, «AFIP» es AVIF, «Opus Telemetry» es OpenTelemetry y «load code» es prueba de carga.
 
@@ -19,7 +19,9 @@ Para las **apps nuevas**, React Native con Expo es la opción de partida. Está 
 | Esqueleto de carga | Hecho | Cada juego y el inicio tienen el suyo: `UiSkeleton.cs` |
 | Imágenes WebP o AVIF | No encaja | Son formatos para la web y el procesador tendría que descomprimirlos. En un juego se usa ASTC, que la tarjeta gráfica lee comprimido. Ya está puesto |
 | Listas largas virtualizadas | Hecho | De los 20 niveles del pase solo existen las filas que caben: `RecycledList.cs` |
-| Sin renderizados innecesarios | Hecho | Lienzos separados, las páginas quietas se dibujan la mitad de veces y el claro en 3D se apaga cuando algo lo tapa. Detalles en [PROGRESS.md](PROGRESS.md#rendimiento) |
+| Sin renderizados innecesarios | Hecho | Lienzos separados, las páginas quietas se dibujan la mitad de veces y el claro en 3D se apaga cuando algo lo tapa. Detalles en [PROGRESS.md](PROGRESS.md#rendimiento) y, lo último, [abajo](#lo-nuevo-no-pesa) |
+| Responder al instante y corregir si falla | Hecho donde es seguro | Lo gratis (estilos, récords, premios de los días, billetes que se usan) se guarda en el teléfono y se ve al momento, sin esperar a nadie: no hay nada que corregir. Comprar **siempre** espera al servidor |
+| Nada que sobre dentro de la app | A medias | No hay dibujos ni sonidos sin usar. Sobran cuatro paquetes de Unity (navegación, control de versiones, línea de tiempo y programación visual) y el tutorial de la plantilla: se quitan con Unity abierto, para ver que todo sigue igual |
 | Código dividido por página | Hecho a la manera de Unity | Cada juego es una escena que se carga al entrar y se suelta al salir |
 | Scripts de terceros después | Hecho | Los anuncios de Google se preparan cuando el inicio ya se ve y no hay premios que recoger, nunca al abrir la app |
 | Render en servidor o compilación | No encaja | No es una web. Lo parecido, dejar preparados modelos y texturas al compilar, ya se hace |
@@ -109,6 +111,40 @@ Lo que rompió, y ya está arreglado:
 | El mismo pago enviado dos veces a la vez tardaba de 2 a 3 segundos, porque cada envío bloqueaba la cuenta | Se suma sin bloquear nada: menos de 0,3 segundos |
 
 Cómo repetirla: [server/README.md](../server/README.md).
+
+El 28 de diciembre se repitió. Solo el servidor aguanta lo mismo: 6400 bien y se rompe a 12 800, con 13 995 pagos y **0 cuentas mal**. Con la base de datos simulada tampoco hubo cuentas mal, pero se rompió mucho antes, entre 200 y 800: el ordenador estaba ocupado con otros trabajos y esa cifra no vale para comparar. Hay que repetirla con el ordenador libre. El programa del servidor no ha cambiado.
+
+## Lo nuevo no pesa
+
+Cuando algo se mueve, Unity vuelve a montar todo lo que comparte lienzo con ello. Los poderes de Memory y los farolillos de Trivia hacían montar de nuevo páginas enteras que estaban quietas. Ahora lo que se mueve tiene su propio lienzo.
+
+| Piezas de pantalla rehechas en cada imagen | Antes de lo nuevo | Con lo nuevo | Arreglado |
+| --- | --- | --- | --- |
+| Trivia | 19 | 61 | 27 |
+| Memory | 45 | 73 | 38 |
+| Inicio, con el pase | 28 | 35 | 22 |
+| Inicio, con las misiones | | 27 | 17 |
+| Piano y ¿Qué prefieres? | 12 y 26 | 12 y 23 | 12 y 22 |
+
+En Memory, además, las parejas ya encontradas se quedan quietas en lugar de moverse sin parar. El bosque no ha cambiado: de día se revisan los mismos 402 objetos y se dibujan los mismos 128 000 triángulos. **Son cuentas del simulador**: dicen cuánto trabajo hay, no cuánto tarda un teléfono.
+
+## Seguridad
+
+Los cinco fallos más comunes de las apps hechas con IA, y la prueba de cada uno:
+
+| Fallo | Aquí | Prueba |
+| --- | --- | --- |
+| Claves secretas en la app o en Git | No hay | Se buscó en todo el historial: solo claves de ejemplo. Si se cuela un secreto de Google, la compilación se detiene |
+| Quien entra ve los datos de otros | No puede | Con la base de datos simulada, ni quien ha entrado puede leer o escribir, ni siquiera su propia cuenta: `firestore.test.js` |
+| El precio o lo comprado lo decide el teléfono | No | Pagar 5 billetes y pedir 9999, el pase o la cuenta de otro da 5 billetes: `tickets.test.js` |
+| Datos sin comprobar | Se comprueban | 960 mensajes raros: ninguno rompe nada ni da nada |
+| Sin límite de llamadas | Hay | 30 por minuto y cuenta. A quien no tiene cuenta se le contesta que no sin tocar la base de datos ni Google Play |
+
+Los estilos del camino de los días no se venden ni salen en el pase, y el servidor no sabe darlos. Los nombres de «¿Cuánto me conoces?» no se guardan en ningún sitio: el simulador los busca en todo lo guardado.
+
+**Lo que queda, y por qué:** cambiar la fecha del teléfono trae misiones nuevas, aunque hay que jugarlas igual; sin cuenta obligatoria no se puede evitar, y nada de eso se paga. Quien llama sin cuenta no tiene un límite propio, solo el tope de 20 instancias: limitar por dirección dejaría fuera a gente que comparte la misma red del móvil.
+
+Las copias de seguridad de la base de datos están escritas paso a paso en [server/README.md](../server/README.md#copias-de-seguridad). Todavía no hay ninguna, porque el servidor no está en marcha.
 
 ## Agentes que buscan errores
 

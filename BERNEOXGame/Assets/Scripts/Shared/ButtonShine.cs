@@ -15,7 +15,8 @@ public sealed class ButtonShine : MonoBehaviour
     {
         if (BerneoxPreferences.ReducedMotion || !button.interactable) return;
         // Inside the round corners, so that the light never leaves the button.
-        RectTransform window = BerneoxUi.CreateRect(button.transform, "Shine").Fill(10f, 6f, 10f, 6f);
+        // On its own: while it crosses, only the light is joined again and not the whole page.
+        RectTransform window = BerneoxUi.CreateRect(button.transform, "Shine").Fill(10f, 6f, 10f, 6f).Apart();
         window.gameObject.AddComponent<RectMask2D>();
         window.SetSiblingIndex(0);
         ButtonShine shine = window.gameObject.AddComponent<ButtonShine>();

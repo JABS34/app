@@ -64,6 +64,37 @@ npx firebase-tools emulators:exec --only firestore --project demo-berneox "npm r
 
 Los últimos resultados están en [docs/RENDIMIENTO.md](../docs/RENDIMIENTO.md#prueba-de-carga).
 
+## Copias de seguridad
+
+**Todavía no hay ninguna: se activan al poner el servidor en marcha, y estos pasos no se han ensayado.** Se escriben en Cloud Shell, la terminal que se abre desde la web de Google Cloud, con el proyecto ya elegido. Google cobra el espacio que ocupan.
+
+Una sola vez, al crear la base de datos:
+
+```bash
+# Impide borrarla por error y guarda cada cambio de los últimos 7 días, minuto a minuto
+gcloud firestore databases update --database='(default)' --delete-protection --enable-pitr
+# Una copia entera cada día, que se guarda 14 días y se borra sola
+gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=14d
+```
+
+Cada mes, mira que sigan haciéndose: `gcloud firestore backups list --location=europe-west1`.
+
+Para recuperar los datos, siempre en una base de datos nueva, sin tocar la que hay:
+
+1. Si el error fue hace menos de 7 días, copia el minuto anterior a que pasara, en hora UTC:
+   ```bash
+   gcloud firestore databases clone --source-database='projects/PROYECTO/databases/(default)' --snapshot-time=2027-01-31T10:20:00.00Z --destination-database=recuperada
+   ```
+   Si fue antes, usa una copia diaria, con el nombre que da la lista:
+   ```bash
+   gcloud firestore databases restore --source-backup=projects/PROYECTO/locations/europe-west1/backups/COPIA --destination-database=recuperada
+   ```
+2. Ábrela en la consola de Firebase y comprueba que las cuentas y los pagos están.
+3. Cambia `(default)` por `recuperada` en `firebase.json`, para que tenga **las mismas reglas que la cierran a todo el mundo**, y `getFirestore()` por `getFirestore('recuperada')` en `src/index.js`. Despliega.
+4. Actívale las copias con los dos primeros comandos, cambiando el nombre.
+
+Al volver atrás también vuelven las cuentas que alguien borró después de esa copia, y se pierden los pagos posteriores, que hay que buscar en los pedidos de Play Console. Por eso se empieza siempre por la copia más reciente que esté bien, y las copias duran solo 14 días.
+
 ## Ver las peticiones lentas
 
 En Google Cloud, en *Logging*, con este filtro. Cada línea dice qué paso tardó:

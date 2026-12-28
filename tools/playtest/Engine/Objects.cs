@@ -58,14 +58,17 @@ namespace UnityEngine
         internal bool persistent;
 
         public GameObject() : this("New Game Object") { }
+        /// <summary>How many have been made since the start.</summary>
+        internal static int Made { get; private set; }
         public GameObject(string name, params Type[] types)
         {
+            Made++;
             this.name = name;
             World.Objects.Add(this);
             if (types.Contains(typeof(RectTransform))) Attach(new RectTransform()); else Attach(new Transform());
             foreach (Type type in types) if (type != typeof(RectTransform)) AddComponent(type);
         }
-        internal GameObject(bool raw) { World.Objects.Add(this); }
+        internal GameObject(bool raw) { Made++; World.Objects.Add(this); }
 
         public Transform transform { get; internal set; }
         public string tag { get; set; } = "Untagged";
@@ -360,6 +363,8 @@ namespace UnityEngine
 
         public static readonly List<string> Problems = new List<string>();
         public static readonly Dictionary<string, long> Cost = new Dictionary<string, long>();
+        /// <summary>The longest that each one has taken in a frame, as <see cref="Cost"/>.</summary>
+        public static readonly Dictionary<string, long> Worst = new Dictionary<string, long>();
         /// <summary>Bytes that each script leaves for the garbage collector. Those of the substitute engine are in here too.</summary>
         public static readonly Dictionary<string, long> Garbage = new Dictionary<string, long>();
         public static string SceneName { get; private set; }
@@ -393,7 +398,9 @@ namespace UnityEngine
             catch (TargetInvocationException e) { Report(type.Name + "." + message, e.InnerException); }
             string key = type.Name + "." + message;
             Garbage[key] = Garbage.GetValueOrDefault(key) + GC.GetAllocatedBytesForCurrentThread() - memory;
-            Cost[key] = Cost.GetValueOrDefault(key) + System.Diagnostics.Stopwatch.GetTimestamp() - start;
+            long took = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+            Cost[key] = Cost.GetValueOrDefault(key) + took;
+            if (took > Worst.GetValueOrDefault(key)) Worst[key] = took;
         }
         internal static void Report(string where, Exception e)
         {
@@ -517,7 +524,10 @@ namespace UnityEngine
             foreach ((Object target, float when) in Doomed.ToArray()) if (Time.time >= when) Kill(target);
             Doomed.RemoveAll(d => d.Item1.destroyed);
             InputSystem.Fingers.EndFrame();
+            if (Watches) UnityEngine.Load.Watch();
         }
+        /// <summary>Also counts what the interface joins again in each frame, which makes a session slower.</summary>
+        public static bool Watches;
 
         public static void Broadcast(string message, params object[] args) { foreach (Behaviour b in Running.ToArray()) Send(b, message, args); }
     }

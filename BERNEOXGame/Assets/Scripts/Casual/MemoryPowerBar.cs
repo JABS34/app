@@ -85,7 +85,8 @@ public sealed class MemoryPowerBar : MonoBehaviour
         Slot slot = new Slot { Place = BerneoxUi.CreateRect(row, "Slot").Column(index, count, Gap) };
         slot.Edge = BerneoxUi.CreatePanel(slot.Place, "Edge", Color.clear, 44f);
         slot.Edge.raycastTarget = false;
-        slot.Edge.rectTransform.Fill(-8f, -8f, -8f, -8f);
+        // It breathes in every frame while the power waits in hand, and the words of the others stay still.
+        slot.Edge.rectTransform.Fill(-8f, -8f, -8f, -8f).Apart();
         slot.Panel = BerneoxUi.CreatePanel(slot.Place, "Poder " + Names[index], theme.Raised, 36f);
         slot.Panel.rectTransform.Fill();
         slot.Picture = BerneoxUi.CreatePicture(slot.Panel.transform, Pictures[index]);
@@ -183,7 +184,7 @@ public sealed class MemoryPowerBar : MonoBehaviour
         slot.Picture.color = Color.white.WithAlpha(held ? 1f : 0.3f);
         slot.Ready.enabled = held;
         slot.Life.IsAlive = held;
-        if (!held) slot.Edge.color = Color.clear;
+        slot.Edge.enabled = held;
         for (int i = 0; i < slot.Dots.Length; i++)
         {
             slot.Dots[i].enabled = !held && !slot.IsComing;

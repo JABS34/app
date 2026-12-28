@@ -57,4 +57,4 @@ El número es la semilla. En `catalog`, `billetes`, `pase`, `piano`, `memory`, `
 VIEW_SCALE=0.4 VIEW_SAMPLES=8 python tools/playtest/view.py carpeta tour_jefe_avisa
 ```
 
-Con `PLAYTEST_GARBAGE=1` se añade cuánta memoria pide cada script por fotograma. Incluye la del motor simulado, así que sirve para comparar y no como medida.
+Con `PLAYTEST_GARBAGE=1` se añade cuánta memoria pide cada script por fotograma. Incluye la del motor simulado, así que sirve para comparar y no como medida. También se añade, de cada escena, cuántas piezas de la interfaz se rehacen por fotograma, qué lienzos las rehacen y cuántos objetos llega a hacer un solo fotograma.

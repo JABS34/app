@@ -32,6 +32,7 @@ namespace Berneox.Playtest
             SceneFile.Project = FindProject();
             UnityEngine.Random.InitState(seed);
             player = new Player(seed, Shoot, Log);
+            World.Watches = Environment.GetEnvironmentVariable("PLAYTEST_GARBAGE") != null;
             clock = Stopwatch.StartNew();
             string failure = null;
             try
@@ -90,10 +91,16 @@ namespace Berneox.Playtest
             Console.WriteLine("  sonidos: " + string.Join(", ", AudioSource.Played.OrderByDescending(p => p.Value).Select(p => p.Key + " " + p.Value)));
             if (session != "catalog")
                 foreach (var cost in World.Cost.OrderByDescending(c => c.Value).Take(6))
-                    Console.WriteLine($"  {cost.Key}: {cost.Value * 1e6 / Stopwatch.Frequency / World.Frame:0.0} us por fotograma");
+                    Console.WriteLine($"  {cost.Key}: {cost.Value * 1e6 / Stopwatch.Frequency / World.Frame:0.0} us por fotograma, como mucho {World.Worst[cost.Key] * 1e3 / Stopwatch.Frequency:0.0} ms");
             if (Environment.GetEnvironmentVariable("PLAYTEST_GARBAGE") != null)
                 foreach (var left in World.Garbage.Where(g => g.Key.EndsWith("Update")).OrderByDescending(g => g.Value).Take(14))
                     Console.WriteLine($"  {left.Key}: {left.Value / (double)World.Frame:0} bytes por fotograma");
+            foreach (var one in Load.Scenes)
+            {
+                var canvases = Load.Joins.Where(j => j.Key.StartsWith(one.Key + " ")).OrderByDescending(j => j.Value.Pieces).ToArray();
+                Console.WriteLine($"  {one.Key}: {one.Value.Frames} fotogramas, {canvases.Sum(j => j.Value.Pieces) / (double)one.Value.Frames:0.0} piezas de interfaz rehechas por fotograma, como mucho {one.Value.MostMade} objetos hechos en uno; "
+                    + string.Join(", ", canvases.Take(6).Select(j => $"{j.Key.Substring(one.Key.Length + 1)} {j.Value.Pieces / (double)one.Value.Frames:0.0} (en {100 * j.Value.Frames / one.Value.Frames} %)")));
+            }
             return failure == null && World.Problems.Count == 0 ? 0 : 1;
         }
 
@@ -1038,8 +1045,10 @@ namespace Berneox.Playtest
             Expect(Says("«" + game.Surprise.Guess + "»") && Player.Reads(game.Invitation), "y la decisión de la que hablar: " + game.Invitation);
             Shoot("choices_n_resultado");
             Expect(ChoicesScreen.LoadRecords().rounds == rounds + 1, "cuenta como una ronda");
-            string kept = string.Join("\n", PlayerPrefs.GetString("berneox.choices.records", ""));
-            Expect(!kept.Contains("Inés") && !kept.Contains("Ines") && !kept.Contains(game.Surprise.Answer), "ni el nombre ni lo elegido se guardan");
+            PlayerPrefs.SetString("prueba", JsonUtility.ToJson(new ChoicesRecords { last = { "Inés" } }));
+            Expect(PlayerPrefs.Keeps("Inés"), "si un nombre se guardara en cualquier sitio, aquí se vería");
+            PlayerPrefs.DeleteKey("prueba");
+            Expect(!PlayerPrefs.Keeps("Inés") && !PlayerPrefs.Keeps("Ines") && !PlayerPrefs.Keeps("Pez") && !PlayerPrefs.Keeps(game.Surprise.Answer), "ni el nombre ni lo elegido se guardan");
 
             played = ChoicesScreen.LoadRecords().last.ToArray();
             player.Tap("La revancha"); player.Wait(0.6f);

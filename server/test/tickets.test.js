@@ -106,6 +106,15 @@ test('without a token of Google there is no answer', async () => {
   for (const player of [null, 'somebody', 'player-1; drop']) assert.deepEqual(await status(here.ask(player, { action: 'balance' })), [401, 'account']);
 });
 
+test('whoever has no account costs nothing: neither the data base nor Google Play hear about it', async () => {
+  const never = new Proxy({}, { get: (_, name) => () => assert.fail(String(name)) });
+  const closed = await pretendServer({ store: never, play: never });
+  try {
+    for (const player of [null, 'somebody'])
+      for (const action of ['balance', 'buy', 'forget']) assert.deepEqual(await status(closed.ask(player, { action, purchase: paid })), [401, 'account']);
+  } finally { await closed.close(); }
+});
+
 test('what does not make sense is refused before asking anybody', async () => {
   const send = body => status(here.ask('player-1', body));
   assert.deepEqual(await send('{'), [400, 'json']);
@@ -116,6 +125,31 @@ test('what does not make sense is refused before asking anybody', async () => {
   assert.deepEqual(await send({ action: 'balance', more: 'a'.repeat(9000) }), [413, 'size']);
   assert.deepEqual(await status(here.ask('player-1', undefined, { method: 'GET', body: undefined })), [405, 'method']);
   assert.deepEqual(await status(here.ask('player-1', 'spent=3', { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })), [415, 'json']);
+});
+
+test('neither the price nor what is given is decided by the phone', async () => {
+  here.play.pay(paid, one, 'billetes_5');
+  const wishes = { product: 'billetes_40', productId: 'pase_1', tickets: 9999, bought: 9999, price: 0, passes: { [SEASON]: 1 }, owner: two, quantity: 50, look: 'chaqueta_nieve' };
+  const { account, ...given } = (await here.ask('player-1', { action: 'buy', purchase: paid, ...wishes })).body;
+  assert.deepEqual(given, { owner: one, bought: 5, spent: 0, passes: {} });
+  assert.deepEqual((await here.ask('player-1', { action: 'balance', account, ...wishes })).body, { owner: one, account, bought: 5, spent: 0, passes: {} });
+  assert.equal(here.store.accounts.has(two), false);
+});
+
+test('however strange a message is, it is answered, it breaks nothing and it gives nothing', async t => {
+  t.mock.method(console, 'error', (...said) => assert.fail(said.join(' ')));
+  const strange = [undefined, null, true, -1, 0, 1.5, 1e308, 2 ** 53, '', '1', '__proto__', 'constructor', '../../accounts', '\u0000', 'ñ'.repeat(400), [], [1], {}, { $gt: 0 }, { toString: 1 }];
+  const fields = ['account', 'spent', 'points', 'purchase', '__proto__', 'constructor'];
+  let calls = 0;
+  for (const action of ['balance', 'buy', 'forget', '__proto__', 'toString', null, 7, ['buy']])
+    for (const field of fields)
+      for (const value of strange) {
+        // Each one from another account, so that the limit of calls does not hide anything.
+        const { status, body } = await here.ask('player-' + ++calls, `{"action":${JSON.stringify(action)},${JSON.stringify(field)}:${JSON.stringify(value) ?? 'null'}}`);
+        assert.ok([200, 400, 404].includes(status), `${status} with ${action} ${field} ${JSON.stringify(value)}`);
+        if (status === 200) assert.deepEqual([body.bought, body.spent, body.passes], [0, 0, {}]);
+      }
+  assert.equal(here.store.accounts.size + here.store.purchases.size, 0);
 });
 
 test('too many calls in a minute are refused', async () => {
