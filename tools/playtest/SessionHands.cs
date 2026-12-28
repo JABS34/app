@@ -46,7 +46,7 @@ namespace Berneox.Playtest
             var text = new StringBuilder();
             text.Append("{\"grip\":\"").Append(grip).Append("\",\"name\":\"").Append(name).Append("\",\"arrow\":").Append((int)pose.Arrow)
                 .Append(",\"open\":[").Append(pose.RightOpen ? 1 : 0).Append(',').Append(pose.LeftOpen ? 1 : 0).Append("],\"free\":").Append(pose.LeftFree >= 0.5f ? 1 : 0).Append(",\"parts\":[");
-            text.Append(string.Join(",", new[] { layout.Item, layout.RightHand, layout.LeftHand, layout.RightSleeve, layout.LeftSleeve }.Select(Part)));
+            text.Append(string.Join(",", new[] { layout.Item, layout.RightHand, layout.LeftHand, layout.RightSleeve, layout.LeftSleeve, layout.Arrow, new HandPart(layout.Notch, layout.Item.Turn) }.Select(Part)));
             return text.Append("]}").ToString();
         }
 

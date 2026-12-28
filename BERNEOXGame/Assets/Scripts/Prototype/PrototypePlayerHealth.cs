@@ -55,8 +55,13 @@ public sealed class PrototypePlayerHealth : MonoBehaviour
 
     public void KeepLastBreath() => Vitals.KeepLastBreath();
 
-    public void TakeDamage(float damage)
+    /// <summary>Where the last blow came from, when whoever gave it said so.</summary>
+    public Vector3? LastBlowFrom { get; private set; }
+
+    /// <param name="from">Place of whoever gives the blow, to show on which side it was.</param>
+    public void TakeDamage(float damage, Vector3? from = null)
     {
+        LastBlowFrom = from;
         bool resists = Vitals.HasLastBreath;
         SurvivalSession session = SurvivalSession.Current;
         if (!Vitals.TakeDamage(session != null ? damage * session.Boons.DamageTaken : damage)) return;

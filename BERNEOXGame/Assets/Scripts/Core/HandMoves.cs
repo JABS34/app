@@ -57,7 +57,7 @@ namespace Berneox.Survival
                     {
                         case Way.Smooth: share = FirstPerson.Ease(share); break;
                         case Way.Leaving: share = 1f - (1f - share) * (1f - share); break;
-                        case Way.Arriving: share *= share; break;
+                        case Way.Arriving: share *= (float)Math.Sqrt(share); break;
                     }
                     return HandPose.Lerp(last, next, share);
                 }
@@ -140,11 +140,11 @@ namespace Berneox.Survival
                 case HandGrip.Knife:
                     switch (mood)
                     {
-                        case HandMood.Ready: return Hold(.17f, -.18f, .50f, -.32f, .74f, .60f, 0f, -.6f, .8f).Fist(-.17f, -.215f, .47f, .55f, .8f, .2f);
-                        case HandMood.Running: return Hold(.25f, -.27f, .46f, .10f, .93f, .22f, 0f, -.3f, 1f).Fist(-.27f, -.33f, .44f, .4f, .9f, .1f);
+                        case HandMood.Ready: return Hold(.17f, -.18f, .50f, -.32f, .78f, .54f, -.8f, -.4f, .35f).Fist(-.17f, -.215f, .47f, .55f, .8f, .2f);
+                        case HandMood.Running: return Hold(.25f, -.27f, .46f, .10f, .93f, .22f, -.8f, -.2f, .5f).Fist(-.27f, -.33f, .44f, .4f, .9f, .1f);
                         case HandMood.Struggling: return Hold(.15f, -.25f, .50f, -.45f, .72f, .52f, 0f, -.6f, .8f).Fist(-.13f, -.26f, .50f, .5f, .8f, .2f);
                         case HandMood.Rolling: return Hold(.16f, -.27f, .42f, -.70f, .62f, .34f, 0f, -.6f, .8f).Fist(-.15f, -.28f, .42f, .7f, .7f, .1f);
-                        default: return Hold(.215f, -.215f, .52f, -.18f, .82f, .54f, 0f, -.6f, .8f).Fist(-.25f, -.29f, .48f, .5f, .85f, .2f);
+                        default: return Hold(.215f, -.215f, .52f, -.18f, .86f, .47f, -.8f, -.3f, .4f).Fist(-.25f, -.29f, .48f, .5f, .85f, .2f);
                     }
                 case HandGrip.Bat:
                     switch (mood)
@@ -168,7 +168,7 @@ namespace Berneox.Survival
                 case HandGrip.Bow:
                     switch (mood)
                     {
-                        case HandMood.Ready: return arrows ? Bow(-.045f, -.19f, .68f, .46f, .12f) : Slack(-.12f, -.20f, .64f, .30f);
+                        case HandMood.Ready: return arrows ? Bow(-.01f, -.20f, .72f, .50f, .10f) : Slack(-.12f, -.20f, .64f, .30f);
                         case HandMood.Running: return Slack(-.21f, -.25f, .58f, -.62f);
                         case HandMood.Struggling: return Slack(-.16f, -.26f, .54f, -.40f);
                         case HandMood.Rolling: return Slack(-.18f, -.28f, .48f, -.55f);
@@ -237,16 +237,19 @@ namespace Berneox.Survival
         // ---- The bow --------------------------------------------------------------------------------
 
         /// <summary>Metres behind the grip where the string rests, and above it where the arrow does.</summary>
-        public const float StringBack = 0.11f, ArrowUp = 0.045f;
-        private const float FullDraw = 0.30f;
+        public const float StringBack = 0.11f, ArrowUp = 0.062f;
+        /// <summary>Metres from the grip to each end of the string.</summary>
+        public const float BowHalf = 0.56f;
+        /// <summary>The fingers hold the string under the arrow, or they would cover it.</summary>
+        public const float UnderArrow = 0.047f;
+        private const float FullDraw = 0.25f;
 
         /// <summary>The bow in the left hand and the right one on the string.</summary>
         /// <param name="lean">How much its upper end goes to the right, so that it never covers the middle.</param>
         private static HandPose Bow(float x, float y, float z, float lean, float draw)
         {
             HandPose pose = Slack(x, y, z, lean);
-            Vector3 notch = pose.Left + Vector3.Transform(new Vector3(-.012f, ArrowUp, -StringBack - draw), pose.LeftTurn);
-            pose.Right = notch;
+            pose.Right = pose.Left + Vector3.Transform(new Vector3(-.012f, ArrowUp - UnderArrow, -StringBack - draw), pose.LeftTurn);
             pose.RightTurn = HandPose.Aim(Vector3.Transform(Vector3.UnitY, pose.LeftTurn), Vector3.UnitZ);
             pose.RightElbow = new Vector3(.02f, .10f * draw / FullDraw, -.06f);
             pose.Arrow = HandArrow.Nocked;
@@ -275,7 +278,7 @@ namespace Berneox.Survival
 
         private static HandTrack Shot(float windUp)
         {
-            HandPose drawn = Bow(.055f, -.185f, .70f, .55f, FullDraw), loose = drawn;
+            HandPose drawn = Bow(.05f, -.19f, .76f, .55f, FullDraw), loose = drawn;
             loose.Right += new Vector3(.05f, -.01f, -.05f);
             loose.Left += new Vector3(-.012f, .012f, .02f);
             loose.Arrow = HandArrow.None;
@@ -408,8 +411,8 @@ namespace Berneox.Survival
                 return charge
                     ? Swing(windUp, Hold(.25f, -.17f, .36f, -.06f, .70f, .70f, 0f, -.7f, .7f).Fist(-.12f, -.15f, .54f, .55f, .8f, .2f), Hold(.04f, -.115f, .76f, -.10f, .40f, .92f, 0f, -.8f, .4f).Raise(-.02f, -.04f, 0f).Fist(-.28f, -.30f, .40f, .5f, .85f, .1f),
                         Hold(.05f, -.135f, .70f, -.10f, .42f, .90f, 0f, -.8f, .4f).Raise(-.02f, -.04f, 0f).Fist(-.27f, -.30f, .40f, .5f, .85f, .1f), .34f, .13f)
-                    : Swing(windUp, Hold(.42f, -.11f, .46f, .74f, .64f, .20f, -.3f, 0f, .9f).Fist(-.20f, -.22f, .44f, .55f, .8f, .2f), Centred(.08f, -.13f, .25f, -.95f, 0f, .3f).Fist(-.25f, -.25f, .42f, .55f, .8f, .2f),
-                        Hold(-.27f, -.16f, .50f, -.90f, .42f, .10f, -.2f, -.3f, -.9f).Raise(-.08f, 0f, 0f).Fist(-.32f, -.31f, .40f, .55f, .8f, .2f), .3f, .12f);
+                    : Swing(windUp, Hold(.42f, -.11f, .46f, .74f, .64f, .20f, -.3f, 0f, .9f).Fist(-.20f, -.22f, .44f, .55f, .8f, .2f), Centred(.05f, -.17f, .25f, -.95f, 0f, .3f).Fist(-.25f, -.25f, .42f, .55f, .8f, .2f),
+                        Hold(-.25f, -.16f, .52f, -.80f, .40f, .10f, -.3f, -.5f, -.6f).Fist(-.32f, -.31f, .40f, .55f, .8f, .2f), .3f, .12f);
             if (!charge)
                 return Swing(windUp, Hold(.40f, -.12f, .46f, .86f, .48f, .10f, -.2f, 0f, .95f), Centred(.12f, -.18f, length, -.95f, 0f, .3f), Hold(-.24f, -.17f, .50f, -.90f, .36f, .16f, -.2f, -.3f, -.9f).Raise(-.06f, 0f, 0f), .32f, .13f);
             HandPose above = Hold(.12f, .05f, .40f, .10f, .72f, -.68f, 0f, .68f, .72f).Raise(.06f, .06f, 0f).RaiseLeft(-.04f, .04f, 0f);
@@ -431,8 +434,8 @@ namespace Berneox.Survival
             if (HandLayout.NeedsBoth(grip))
             {
                 float length = HandLayout.LengthOf(grip) + .03f;
-                HandPose bite = Centred(.13f, -.18f, length, -.9f, -.25f, .3f), pull = bite;
-                pull.Right += new Vector3(.02f, .015f, -.03f);
+                HandPose bite = Centred(.12f, -.20f, length, -.9f, -.25f, .3f), pull = bite;
+                pull.Right += new Vector3(.02f, .015f, -.01f);
                 all["Chop"] = Swing(hit, Hold(.33f, -.10f, .44f, .52f, .80f, -.28f, -.5f, .2f, .85f).Raise(.04f, .10f, 0f), bite, pull, .24f, .09f);
                 HandPose down = Centred(.06f, -.23f, length, 0f, -.95f, .3f), bounce = down;
                 bounce.Right += new Vector3(.01f, .05f, -.03f);
@@ -465,7 +468,7 @@ namespace Berneox.Survival
             all["PickUp"] = Track(.17f, .52f, To(.17f, Other(.10f, -.31f, .62f, -.7f, .6f, .2f, -.1f, -.55f, 1f)), To(.24f, Other(.09f, -.33f, .60f, -.7f, .6f, .2f, -.1f, -.55f, 1f)), To(.38f, Other(.14f, -.29f, .42f, -.7f, .7f, 0f, -.2f, .1f, 1f)));
             all["Push"] = Track(.2f, .5f, To(.09f, Other(.14f, -.18f, .46f, -.95f, .1f, 0f, -.05f, .85f, .5f)), To(.2f, Other(.05f, -.09f, .72f, -.95f, .1f, 0f, -.05f, .95f, .3f), HandTrack.Way.Arriving), To(.28f, Other(.05f, -.10f, .70f, -.95f, .1f, 0f, -.05f, .95f, .3f)));
             all["Repair"] = Knocks(grip, low);
-            HandPose bite1 = Other(.055f, -.135f, .30f, -.95f, .25f, .1f, -.30f, .75f, -.35f), bite2 = Other(.06f, -.165f, .33f, -.95f, .25f, .1f, -.30f, .75f, -.30f);
+            HandPose bite1 = Other(.055f, -.135f, .30f, -.85f, .45f, .1f, -.45f, .80f, .15f), bite2 = Other(.06f, -.165f, .33f, -.85f, .45f, .1f, -.45f, .80f, .20f);
             all["Eat"] = Track(.28f, .84f, To(.26f, bite1), To(.36f, bite2), To(.48f, bite1), To(.60f, bite2));
             // Out of sight, and back with another thing in the hand.
             HandPose under = rest;
@@ -511,7 +514,7 @@ namespace Berneox.Survival
             return Three(Holding(lifted), Holding(nail));
         }
 
-        private static HandTrack Three(HandPose away, HandPose near) => Track(.11f, .78f, To(.05f, away, HandTrack.Way.Leaving), To(.11f, near, HandTrack.Way.Arriving), To(.23f, away), To(.34f, near, HandTrack.Way.Arriving),
+        private static HandTrack Three(HandPose away, HandPose near) => Track(.11f, .78f, To(.06f, away), To(.11f, near), To(.23f, away), To(.34f, near, HandTrack.Way.Arriving),
             To(.46f, away), To(.57f, near, HandTrack.Way.Arriving));
     }
 

@@ -16,6 +16,7 @@ public sealed class HudMenus
     private readonly Action restart;
     private readonly Action leave;
     private readonly GameObject pause;
+    private readonly Text viewLabel;
     private readonly Text cameraLabel;
     private readonly Text motionLabel;
     private readonly Text soundLabel;
@@ -38,15 +39,17 @@ public sealed class HudMenus
         this.restart = restart;
         this.leave = leave;
 
-        RectTransform card = BerneoxUi.CreateDialog(parent, "Pause", 520f, 676f, out pause);
-        BerneoxUi.CreateText(card, "Title", "Partida en pausa", 46, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(19f, 58f, 34f, 34f);
-        AddButton(card, 92f, "Continuar", BerneoxPalette.Flame, resume);
-        AddButton(card, 184f, "Empezar de nuevo", BerneoxPalette.Raised, () => Ask("¿Empezar de nuevo?", "Empezar de nuevo", restart));
-        AddButton(card, 276f, "Salir al inicio", BerneoxPalette.Raised, () => Ask("¿Salir de la partida?", "Salir al inicio", leave));
-        BerneoxUi.CreateText(card, "Options", "Ajustes", 24, BerneoxPalette.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(372f, 34f, 34f, 34f);
-        cameraLabel = AddButton(card, 410f, string.Empty, BerneoxPalette.Raised, CycleCamera).GetComponentInChildren<Text>();
-        motionLabel = AddButton(card, 494f, string.Empty, BerneoxPalette.Raised, ToggleMotion).GetComponentInChildren<Text>();
-        soundLabel = AddButton(card, 578f, string.Empty, BerneoxPalette.Raised, CycleSound).GetComponentInChildren<Text>();
+        // Two columns, because a phone lying down has no height for them all: what to do and how to play.
+        RectTransform card = BerneoxUi.CreateDialog(parent, "Pause", 860f, 500f, out pause);
+        BerneoxUi.CreateText(card, "Title", "Partida en pausa", 46, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(19f, 58f, 34f, 440f);
+        AddButton(card, 0, 130f, "Continuar", BerneoxPalette.Flame, resume);
+        AddButton(card, 0, 214f, "Empezar de nuevo", BerneoxPalette.Raised, () => Ask("¿Empezar de nuevo?", "Empezar de nuevo", restart));
+        AddButton(card, 0, 298f, "Salir al inicio", BerneoxPalette.Raised, () => Ask("¿Salir de la partida?", "Salir al inicio", leave));
+        BerneoxUi.CreateText(card, "Options", "Ajustes", 24, BerneoxPalette.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(90f, 34f, 442f, 34f);
+        viewLabel = AddButton(card, 1, 130f, string.Empty, BerneoxPalette.Raised, ToggleView).GetComponentInChildren<Text>();
+        cameraLabel = AddButton(card, 1, 214f, string.Empty, BerneoxPalette.Raised, CycleCamera).GetComponentInChildren<Text>();
+        motionLabel = AddButton(card, 1, 298f, string.Empty, BerneoxPalette.Raised, ToggleMotion).GetComponentInChildren<Text>();
+        soundLabel = AddButton(card, 1, 382f, string.Empty, BerneoxPalette.Raised, CycleSound).GetComponentInChildren<Text>();
 
         RectTransform question = BerneoxUi.CreateDialog(parent, "Confirm", 560f, 300f, out confirm);
         confirmTitle = BerneoxUi.CreateText(question, "Title", string.Empty, 34, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
@@ -66,6 +69,8 @@ public sealed class HudMenus
 
     public void OpenPause()
     {
+        // The button of the run and the V key change it too.
+        RefreshOptions();
         pause.SetActive(true);
         UiMotion.Pop((RectTransform)pause.transform.GetChild(0), 0f, 0.24f);
     }
@@ -152,10 +157,10 @@ public sealed class HudMenus
         BerneoxUi.CreateText(tile.transform, "Label", label, 23, BerneoxPalette.Dim).rectTransform.Row(134f, 32f, 16f, 8f);
     }
 
-    private static Button AddButton(RectTransform card, float top, string label, Color color, Action action)
+    private static Button AddButton(RectTransform card, int column, float top, string label, Color color, Action action)
     {
         Button button = BerneoxUi.CreateButton(card, label, color, color == BerneoxPalette.Flame ? BerneoxPalette.Night : BerneoxPalette.Mist, action, color == BerneoxPalette.Flame ? 34 : 26);
-        ((RectTransform)button.transform).Row(top, 76f, 34f, 34f);
+        ((RectTransform)button.transform).Row(top, 76f, column == 0 ? 34f : 442f, column == 0 ? 442f : 34f);
         return button;
     }
 
@@ -171,6 +176,12 @@ public sealed class HudMenus
     {
         int next = (CurrentCamera() + 1) % CameraSpeeds.Length;
         BerneoxPreferences.CameraSensitivity = CameraSpeeds[next];
+        RefreshOptions();
+    }
+
+    private void ToggleView()
+    {
+        PrototypeFollowCamera.Swap();
         RefreshOptions();
     }
 
@@ -199,6 +210,7 @@ public sealed class HudMenus
 
     private void RefreshOptions()
     {
+        viewLabel.text = BerneoxPreferences.FirstPerson ? "Vista: primera persona" : "Vista: desde atrás";
         cameraLabel.text = "Cámara " + CameraNames[CurrentCamera()];
         motionLabel.text = BerneoxPreferences.ReducedMotion ? "Movimiento reducido: sí" : "Movimiento reducido: no";
         soundLabel.text = BerneoxPreferences.Effects

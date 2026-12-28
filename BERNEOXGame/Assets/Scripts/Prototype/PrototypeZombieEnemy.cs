@@ -247,7 +247,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
             {
                 // The bark of the survivor may bring it down, or take its leg, with this same blow.
                 bool grabs = IsLow;
-                target.TakeDamage(stats.Damage * Strength);
+                target.TakeDamage(stats.Damage * Strength, transform.position);
                 if (grabs && !IsDefeated && target.IsAlive) GrabAnkle();
             }
             return;
@@ -286,7 +286,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         Vector3 point = SlamPoint;
         Vector3 offset = target.transform.position - point;
         offset.y = 0f;
-        if (offset.magnitude <= stats.SlamRadius + targetBody.radius * 0.5f && obstacle == null) target.TakeDamage(stats.SlamDamage * Strength);
+        if (offset.magnitude <= stats.SlamRadius + targetBody.radius * 0.5f && obstacle == null) target.TakeDamage(stats.SlamDamage * Strength, transform.position);
         DamageShelter(point, stats.SlamRadius, stats.SlamDamage * stats.StructureDamageMultiplier * SlamOnShelter * Strength);
         if (SurvivalParticles.Current != null) SurvivalParticles.Current.Shock(point, stats.SlamRadius);
         BerneoxSound.PlayAt(Sfx.Slam, point, Kind == ZombieKind.Colossus ? 1f : 0.75f);

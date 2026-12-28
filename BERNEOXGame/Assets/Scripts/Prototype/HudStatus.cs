@@ -176,7 +176,7 @@ public sealed class HudStatus : IDisposable
         bool building = session.Shelter.IsBuilding;
         // During a horde the clock already says how many are left.
         SetText(goalTitle, building ? "Modo construcción" : horde ? string.Empty : step.Title);
-        SetText(goalDetail, building ? "Camina o toca el suelo para elegir el lugar" : horde ? string.Empty : step.Detail);
+        SetText(goalDetail, building ? PrototypeFollowCamera.IsFirstPerson ? "Mira al suelo donde la quieres" : "Camina o toca el suelo para elegir el lugar" : horde ? string.Empty : step.Detail);
     }
 
     private void RefreshResources()
@@ -248,15 +248,22 @@ public sealed class HudStatus : IDisposable
         }
 
         Vector2 half = markerArea.rect.size * 0.5f - new Vector2(70f, 150f);
+        // Looking at the ground or at the sky does not change on which side they are.
+        Quaternion ahead = view != null ? Quaternion.Inverse(Quaternion.Euler(0f, view.transform.eulerAngles.y, 0f)) : Quaternion.identity;
+        bool inside = PrototypeFollowCamera.IsFirstPerson;
+        float beat = BerneoxPreferences.ReducedMotion ? 1f : 1f + 0.12f * Mathf.Sin(Time.unscaledTime * 11f);
         for (int i = 0; i < MarkerCount; i++)
         {
             bool used = i < found;
             if (markers[i].gameObject.activeSelf != used) markers[i].gameObject.SetActive(used);
             if (!used) continue;
-            Vector3 local = view.transform.InverseTransformDirection(unseen[i].transform.position - origin);
+            Vector3 local = ahead * (unseen[i].transform.position - origin);
             Vector2 direction = new Vector2(local.x, local.z).normalized;
             markers[i].anchoredPosition = new Vector2(direction.x * half.x, direction.y * half.y);
             markers[i].localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg - 90f);
+            // From inside nobody sees their own back, so whoever comes near it is shown larger and larger.
+            float alarm = inside ? FirstPerson.Alarm(Mathf.Sqrt(unseenAt[i])) : 0f;
+            markers[i].localScale = Vector3.one * (1f + alarm * 0.75f * (alarm >= 1f ? beat : 1f));
         }
     }
 

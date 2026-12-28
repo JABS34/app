@@ -399,6 +399,22 @@ namespace Berneox.Playtest
             while (Session.Player.CurrentHealth < until && !Session.Horde.HordeActive && Session.Horde.Cycle.TimeToNextHorde > 12f) Wait(0.5f);
             Count("descansos");
         }
+        /// <summary>Turns the look with the finger, as many times as it takes, in degrees to the right and down.</summary>
+        public void Turn(float right, float down)
+        {
+            const float DegreesOfHeight = 170f;
+            int times = Math.Max(1, (int)Math.Ceiling(Math.Max(Math.Abs(right), Math.Abs(down)) / 45f));
+            Vector2 at = new Vector2(Screen.width * 0.6f, Screen.height * 0.5f), way = new Vector2(right, -down) * (Screen.height / DegreesOfHeight / times / BerneoxPreferences.CameraSensitivity);
+            for (int n = 0; n < times; n++)
+            {
+                Fingers.Press(Look, at);
+                Advance();
+                for (int i = 1; i <= 6; i++) { Fingers.Move(Look, at + way * (i / 6f)); Advance(); }
+                Fingers.Lift(Look);
+                Advance();
+            }
+            Wait(0.3f);
+        }
         public void DragCamera(float pixels)
         {
             Vector2 at = new Vector2(Screen.width * 0.55f, Screen.height * 0.55f);

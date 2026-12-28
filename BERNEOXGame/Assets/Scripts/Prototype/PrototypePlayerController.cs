@@ -68,6 +68,12 @@ public sealed class PrototypePlayerController : MonoBehaviour
     private static float PaceShare => SurvivalSession.Current == null ? 1f
         : SurvivalSession.Current.Boons.PaceShare * (SurvivalSession.Current.Skills.Fury.IsActive ? FuryMeter.Pace : 1f);
 
+    /// <summary>Metres per second over the ground, as the steps are asked for.</summary>
+    public float Speed => currentPlanarSpeed * (combat != null && combat.IsStriking ? StrikingPace : 1f) * (IsGrabbed ? Grab.Pace : 1f);
+    /// <summary>How much of a roll has passed, from 0 to 1, and where it goes.</summary>
+    public float RollShare => Mathf.Clamp01((Time.time - dodgeStarted) / DodgeSeconds);
+    public Vector3 RollWay => dodgeWay;
+
     /// <summary>True while somebody on the ground holds an ankle.</summary>
     public bool IsGrabbed => Time.time < grabbedUntil;
 
@@ -106,7 +112,8 @@ public sealed class PrototypePlayerController : MonoBehaviour
         rollSpent = false;
         // A perfect one costs nothing: it is the prize for having waited.
         if (!perfect) stamina -= DodgeStamina;
-        transform.rotation = Quaternion.LookRotation(dodgeWay, Vector3.up);
+        // Through its eyes the survivor rolls to any side without taking them off what it was looking at.
+        if (!PrototypeFollowCamera.IsFirstPerson) transform.rotation = Quaternion.LookRotation(dodgeWay, Vector3.up);
         health.Protect(DodgeProtection);
         Dodged?.Invoke();
         if (perfect) PerfectlyDodged?.Invoke();
@@ -168,7 +175,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
         float targetSpeed = hasMoveInput ? moveSpeed * PaceShare * (IsSprinting ? sprintMultiplier : 1f) * input.magnitude : 0f;
         currentPlanarSpeed = Mathf.MoveTowards(currentPlanarSpeed, targetSpeed,
             (hasMoveInput ? acceleration : braking) * Time.deltaTime);
-        if (hasMoveInput && !striking)
+        if (hasMoveInput && !striking && !PrototypeFollowCamera.IsFirstPerson)
         {
             Quaternion facing = Quaternion.LookRotation(move, Vector3.up);
             transform.rotation = Quaternion.Slerp(transform.rotation, facing, turnSpeed * Time.deltaTime);

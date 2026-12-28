@@ -1,8 +1,12 @@
+using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
-/// <summary>Third-person orbit camera with touch look, smoothing, and obstacle clearance.</summary>
+/// <summary>
+/// The camera of the run: from behind the survivor, with smoothing and clear of obstacles, or through its eyes.
+/// The same finger turns both.
+/// </summary>
 public sealed class PrototypeFollowCamera : MonoBehaviour
 {
     [SerializeField] private Transform target;
@@ -25,13 +29,45 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     private const float ShakeSeconds = 0.32f;
     private static float shake;
 
+    // Whoever stands almost against the face makes the head go back a little, so nobody is ever seen from inside.
+    private const float CrowdGap = 0.7f, CrowdStep = 0.24f;
+    private const float EyeSmooth = 30f, DodgePitch = 9f, EyeShake = 0.6f;
+
+    private Camera lens;
+    private PrototypePlayerController movement;
+    private PrototypePlayerHealth health;
+    private SurvivorModelView body;
     private float yaw;
     private float targetYaw;
-    private float targetPitch;
+    // Degrees under the horizon of the look, the same in both views, so that changing between them never makes it jump.
+    private float gaze;
+    private float targetGaze;
     private Vector3 followVelocity;
+    private Vector3 behind;
     private int activeFinger = -1;
     private Vector2 previousMousePosition;
     private bool mouseDragging;
+    private float share, farField, farNear, runField, stepsShare, crowd;
+    private float upAt = -1f;
+
+    /// <summary>The camera of the run, or null outside it.</summary>
+    public static PrototypeFollowCamera Current { get; private set; }
+    /// <summary>The forest is being seen through the eyes of the survivor, or is about to be: the look decides where the body faces.</summary>
+    public static bool IsFirstPerson => Current != null && Current.IsInside;
+    /// <summary>The hands are on the screen, and the body is not.</summary>
+    public static bool ShowsHands => Current != null && Current.share >= FirstPerson.HandsFrom;
+
+    public bool IsInside { get; private set; }
+    /// <summary>The way between both views, from 0 behind the survivor to 1 in its eyes.</summary>
+    public float Share => share;
+    /// <summary>Degrees that the eyes look down. Up is negative.</summary>
+    public float Gaze => gaze;
+    /// <summary>Where the middle of the screen points, without the shaking.</summary>
+    public Vector3 Look => Quaternion.Euler(gaze, yaw, 0f) * Vector3.forward;
+    /// <summary>Strides walked, for whatever moves with them.</summary>
+    public float Strides { get; private set; }
+    /// <summary>How much the steps are noticed now, from 0 standing to 1 at a run.</summary>
+    public float StepsShare => stepsShare;
 
     /// <summary>A short knock, in metres. It does nothing for whoever asked for less motion.</summary>
     public static void Shake(float strength)
@@ -39,53 +75,153 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
         if (!BerneoxPreferences.ReducedMotion) shake = Mathf.Max(shake, strength);
     }
 
+    /// <summary>From one view to the other. It is remembered for the next run.</summary>
+    public static void Swap() => BerneoxPreferences.FirstPerson = !BerneoxPreferences.FirstPerson;
+
     public void SetTarget(Transform newTarget)
     {
         target = newTarget;
-        if (target != null)
-        {
-            targetYaw = target.eulerAngles.y;
-            yaw = targetYaw;
-        }
+        if (target == null) return;
+        targetYaw = target.eulerAngles.y;
+        yaw = targetYaw;
+        movement = target.GetComponent<PrototypePlayerController>();
+        health = target.GetComponent<PrototypePlayerHealth>();
+        body = target.GetComponent<SurvivorModelView>();
     }
 
     private void Awake()
     {
+        Current = this;
         shake = 0f;
+        lens = GetComponent<Camera>();
+        if (GetComponent<FirstPersonHands>() == null) gameObject.AddComponent<FirstPersonHands>();
+        farField = lens.fieldOfView;
+        farNear = lens.nearClipPlane;
         if (target == null)
         {
             PrototypePlayerController player = FindAnyObjectByType<PrototypePlayerController>();
             if (player != null) SetTarget(player.transform);
         }
         else SetTarget(target);
-        targetPitch = Mathf.Clamp(pitch, minimumPitch, maximumPitch);
+        targetGaze = gaze = Mathf.Clamp(pitch, minimumPitch, maximumPitch) - FirstPerson.LookFromBehind;
         if (target == null) return;
-        Vector3 focus = target.position + Vector3.up * focusHeight;
-        transform.position = focus + Quaternion.Euler(targetPitch, yaw, 0f) * Vector3.back * distance;
-        transform.rotation = Quaternion.LookRotation(focus - transform.position, Vector3.up);
+        // Whoever left the last run in first person begins this one in it, without the way between both views.
+        IsInside = BerneoxPreferences.FirstPerson;
+        share = IsInside ? 1f : 0f;
+        StandBehind();
+        Show();
+    }
+
+    private void OnDestroy()
+    {
+        if (Current == this) Current = null;
     }
 
     private void LateUpdate()
     {
         if (target == null || Time.timeScale <= 0f) return;
+        bool wasInside = IsInside;
+        IsInside = BerneoxPreferences.FirstPerson && IsStanding();
+        if (!wasInside && share <= 0f || share >= 1f && !IsInside) StandBehind();
+        share = FirstPerson.Glide(share, IsInside, Time.deltaTime, BerneoxPreferences.ReducedMotion);
+        targetGaze = FirstPerson.ClampLook(targetGaze, IsInside, minimumPitch, maximumPitch);
         ReadLookInput();
-        yaw = Mathf.LerpAngle(yaw, targetYaw, 1f - Mathf.Exp(-lookSmooth * Time.deltaTime));
-        pitch = Mathf.Lerp(pitch, targetPitch, 1f - Mathf.Exp(-lookSmooth * Time.deltaTime));
-
-        Vector3 focus = target.position + Vector3.up * focusHeight;
-        Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);
-        Vector3 direction = orbit * Vector3.back;
-        float safeDistance = FindClearDistance(focus, direction);
-        Vector3 desired = focus + direction * safeDistance;
-        transform.position = Vector3.SmoothDamp(transform.position, desired, ref followVelocity,
-            1f / Mathf.Max(0.1f, followSmooth));
-        Vector3 aim = focus - transform.position;
-        if (aim.sqrMagnitude > 0.001f) transform.rotation = Quaternion.LookRotation(aim, Vector3.up);
+        float ease = 1f - Mathf.Exp(-(IsInside ? EyeSmooth : lookSmooth) * Time.deltaTime);
+        yaw = Mathf.LerpAngle(yaw, targetYaw, ease);
+        gaze = Mathf.Lerp(gaze, targetGaze, ease);
+        // The body always faces where the eyes look: it walks sideways and backwards, and strikes ahead.
+        if (IsInside) target.rotation = Quaternion.Euler(0f, yaw, 0f);
+        CountSteps();
+        if (share < 1f) Follow();
+        Show();
         if (shake <= 0.001f) return;
         // Only the look is moved: the position keeps following the survivor.
-        float time = Time.time * 31f;
-        transform.rotation *= Quaternion.Euler((Mathf.PerlinNoise(time, 0.2f) - 0.5f) * shake * 16f, (Mathf.PerlinNoise(0.7f, time) - 0.5f) * shake * 16f, 0f);
+        float time = Time.time * 31f, knock = shake * 16f * Mathf.Lerp(1f, EyeShake, share);
+        transform.rotation *= Quaternion.Euler((Mathf.PerlinNoise(time, 0.2f) - 0.5f) * knock, (Mathf.PerlinNoise(0.7f, time) - 0.5f) * knock, 0f);
         shake = Mathf.MoveTowards(shake, 0f, shake * Time.deltaTime / ShakeSeconds * 3f);
+    }
+
+    /// <summary>A fall and getting up again are seen from outside.</summary>
+    private bool IsStanding()
+    {
+        if (health == null) return true;
+        if (!health.IsAlive) upAt = Time.time + PrototypePlayerHealth.GettingUpSeconds;
+        return Time.time >= upAt;
+    }
+
+    // ---- From behind ----------------------------------------------------------------------------
+
+    private Quaternion Orbit => Quaternion.Euler(Mathf.Clamp(gaze + FirstPerson.LookFromBehind, minimumPitch, maximumPitch), yaw, 0f);
+    private Vector3 Focus => target.position + Vector3.up * focusHeight;
+
+    private Vector3 PlaceBehind()
+    {
+        Vector3 focus = Focus, direction = Orbit * Vector3.back;
+        return focus + direction * FindClearDistance(focus, direction);
+    }
+
+    private void StandBehind()
+    {
+        behind = PlaceBehind();
+        followVelocity = Vector3.zero;
+    }
+
+    private void Follow() => behind = Vector3.SmoothDamp(behind, PlaceBehind(), ref followVelocity, 1f / Mathf.Max(0.1f, followSmooth));
+
+    // ---- From inside ----------------------------------------------------------------------------
+
+    private void CountSteps()
+    {
+        float speed = movement != null && movement.enabled && !movement.IsDodging && !movement.IsCharging ? movement.Speed : 0f;
+        Strides += speed * Time.deltaTime / FirstPerson.Stride;
+        if (Strides > 1000f) Strides -= 1000f;
+        stepsShare = Mathf.MoveTowards(stepsShare, BerneoxPreferences.ReducedMotion ? 0f : Mathf.Clamp01(speed / 6.5f), Time.deltaTime * 5f);
+        bool wide = movement != null && movement.IsSprinting && !BerneoxPreferences.ReducedMotion;
+        runField = Mathf.MoveTowards(runField, wide ? FirstPerson.RunField : 0f, Time.deltaTime * 22f);
+    }
+
+    /// <summary>Puts the camera where it goes between both views, and leaves on the screen the body or the hands.</summary>
+    private void Show()
+    {
+        float eased = FirstPerson.Ease(share);
+        Vector3 aim = Focus - behind;
+        Vector3 place = behind;
+        Quaternion turn = aim.sqrMagnitude > 0.001f ? Quaternion.LookRotation(aim, Vector3.up) : Orbit;
+        if (share > 0f)
+        {
+            bool calm = BerneoxPreferences.ReducedMotion;
+            float dip = calm || movement == null ? 0f : FirstPerson.Dip(movement.RollShare);
+            Quaternion ahead = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 way = movement != null ? Quaternion.Inverse(ahead) * movement.RollWay : Vector3.zero;
+            crowd = Mathf.MoveTowards(crowd, Crowd(), Time.deltaTime * 4f);
+            Vector3 eyes = target.position + Vector3.up * (FirstPerson.EyeHeight - dip * FirstPerson.RollDepth + FirstPerson.StepUp(Strides) * FirstPerson.StepHeight * stepsShare)
+                + ahead * new Vector3(FirstPerson.StepAside(Strides) * FirstPerson.StepSide * stepsShare, 0f, FirstPerson.EyeAhead - crowd * CrowdStep);
+            Quaternion look = Quaternion.Euler(gaze + way.z * dip * DodgePitch, yaw, -way.x * dip * FirstPerson.RollLean);
+            place = Vector3.Lerp(behind, eyes, eased);
+            turn = Quaternion.Slerp(turn, look, eased);
+        }
+        transform.SetPositionAndRotation(place, turn);
+        lens.fieldOfView = Mathf.Lerp(farField, FirstPerson.Field + runField, eased);
+        lens.nearClipPlane = Mathf.Lerp(farNear, FirstPerson.NearPlane, eased);
+        if (body != null) body.SetSeen(share < FirstPerson.HandsFrom);
+    }
+
+    /// <summary>How close somebody is to the face, from 0 to 1.</summary>
+    private float Crowd()
+    {
+        SurvivalSession session = SurvivalSession.Current;
+        if (session == null) return 0f;
+        float nearest = CrowdGap;
+        Vector3 ahead = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+        for (int i = 0; i < session.Horde.ActiveZombies.Count; i++)
+        {
+            PrototypeZombieEnemy zombie = session.Horde.ActiveZombies[i];
+            Vector3 offset = zombie.transform.position - target.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude > 9f || zombie.IsLying || Vector3.Dot(offset, ahead) < 0f) continue;
+            nearest = Mathf.Min(nearest, offset.magnitude - zombie.BodyRadius - 0.38f);
+        }
+        return 1f - Mathf.Clamp01(nearest / CrowdGap);
     }
 
     private float FindClearDistance(Vector3 origin, Vector3 direction)
@@ -152,6 +288,6 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     private void ApplyLookDelta(Vector2 delta, float sensitivity)
     {
         targetYaw += delta.x * sensitivity;
-        targetPitch = Mathf.Clamp(targetPitch - delta.y * sensitivity, minimumPitch, maximumPitch);
+        targetGaze = FirstPerson.ClampLook(targetGaze - delta.y * sensitivity, IsInside, minimumPitch, maximumPitch);
     }
 }

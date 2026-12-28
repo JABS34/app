@@ -152,7 +152,7 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         }
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard.rKey.wasPressedThisFrame) Rotate();
-        ReadWorldTap();
+        if (!PrototypeFollowCamera.IsFirstPerson) ReadWorldTap();
         RefreshState(session);
         RefreshGhost();
     }
@@ -161,12 +161,17 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
     {
         Transform player = session.Player.transform;
         if (pinnedPoint.HasValue && (player.position - pinnedFrom).sqrMagnitude > PinRelease * PinRelease) pinnedPoint = null;
-        Vector3 aim = pinnedPoint ?? player.position + player.forward * GhostDistance;
+        bool looks = PrototypeFollowCamera.IsFirstPerson;
+        // The finger that looks around would choose a place at every touch, so there the look chooses it.
+        if (looks) pinnedPoint = null;
+        float gaze = looks ? PrototypeFollowCamera.Current.Gaze : 0f;
+        float ahead = looks ? FirstPerson.PlaceAhead(player.position.y + FirstPerson.EyeHeight, gaze) : GhostDistance;
+        Vector3 aim = pinnedPoint ?? player.position + player.forward * ahead;
         // Pieces cross the way the survivor looks; the margin keeps them from flickering on diagonals.
         float along = Mathf.Abs(player.forward.x), across = Mathf.Abs(player.forward.z);
         if (facesAlongX ? across > along * TurnMargin : along > across * TurnMargin) facesAlongX = !facesAlongX;
         slot = grid.Snap(Selected, aim.x, aim.z, quarterTurns + (facesAlongX ? 1 : 0));
-        if (Selected == ShelterPieceType.Roof && !pinnedPoint.HasValue && grid.Check(Selected, slot) != PlacementCheck.Valid)
+        if (Selected == ShelterPieceType.Roof && !pinnedPoint.HasValue && (looks && gaze < FirstPerson.RoofLook || grid.Check(Selected, slot) != PlacementCheck.Valid))
         {
             // Inside a finished room the roof goes overhead, not over the next cell.
             ShelterSlot overhead = grid.Snap(Selected, player.position.x, player.position.z, 0);
@@ -259,10 +264,12 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         Vector3 player = session.Player.transform.position;
         Vector3 path = player - view.transform.position;
         Ray sight = new Ray(view.transform.position, path);
+        // From inside there is nobody to cover: the walls and the roof are what is seen of the shelter.
+        bool outside = !PrototypeFollowCamera.ShowsHands;
         foreach (PrototypeShelterPiece piece in structures.Values)
-            piece.SetSeeThrough(piece.Covers(sight, path.magnitude, player));
+            piece.SetSeeThrough(outside && piece.Covers(sight, path.magnitude, player));
         foreach (PrototypeShelterPiece piece in doors.Values)
-            piece.SetSeeThrough(piece.Covers(sight, path.magnitude, player));
+            piece.SetSeeThrough(outside && piece.Covers(sight, path.magnitude, player));
     }
 
 

@@ -111,8 +111,13 @@ namespace Berneox.Survival
 
         // Degrees that a handle may cross the palm, and how much the knuckles look for the natural place.
         private const float MostLean = 26f, Habit = 0.6f;
+        /// <summary>Degrees that a wrist bends. From there on it is the elbow that moves.</summary>
+        public const float MostBend = 70f;
 
         public HandPart Item, RightHand, LeftHand, RightSleeve, LeftSleeve;
+        /// <summary>With the bow: the arrow, that begins in the string, and the middle of the string itself.</summary>
+        public HandPart Arrow;
+        public Vector3 Notch;
 
         /// <summary>Metres along the handle from its origin to the right hand, and from there down to the left one.</summary>
         public static float SlideOf(HandGrip grip) => grip == HandGrip.Axe ? 0.13f : grip == HandGrip.Hammer ? 0.12f : grip == HandGrip.Bat ? 0.08f : 0f;
@@ -143,6 +148,10 @@ namespace Berneox.Survival
             layout.LeftHand = Hand(left, leftTurn, LeftElbow + pose.LeftElbow, -1f, bow || pose.LeftFree < 0.5f, pose.LeftOpen);
             layout.RightSleeve = Sleeve(layout.RightHand, RightElbow + pose.RightElbow, 1f);
             layout.LeftSleeve = Sleeve(layout.LeftHand, LeftElbow + pose.LeftElbow, -1f);
+            if (!bow) return layout;
+            Vector3 fingers = pose.Right + Vector3.Transform(new Vector3(0f, HandMoves.UnderArrow, 0f), pose.RightTurn);
+            layout.Arrow = new HandPart(fingers, LookAlong(layout.Item.Point(-.012f, HandMoves.ArrowUp, 0f) - fingers, layout.Item.Way(0f, 1f, 0f)));
+            layout.Notch = pose.Arrow == HandArrow.Nocked ? fingers : layout.Item.Point(0f, 0f, -HandMoves.StringBack);
             return layout;
         }
 
@@ -169,7 +178,16 @@ namespace Berneox.Survival
         {
             Vector3 wrist = hand.Point(Wrist.X * side, Wrist.Y, Wrist.Z);
             Vector3 up = hand.Way(0f, 1f, 0f);
-            return new HandPart(wrist, LookAlong(wrist - elbow, up));
+            Vector3 way = Vector3.Normalize(wrist - elbow), ahead = hand.Way(0f, 0f, 1f);
+            float share = Vector3.Dot(way, ahead);
+            double most = MostBend * Math.PI / 180.0;
+            if (share < Math.Cos(most))
+            {
+                Vector3 aside = way - ahead * share;
+                if (aside.LengthSquared() < 1e-6f) aside = -up;
+                way = ahead * (float)Math.Cos(most) + Vector3.Normalize(aside) * (float)Math.Sin(most);
+            }
+            return new HandPart(wrist, LookAlong(way, up));
         }
 
         /// <summary>A turn whose Z goes along the way and whose Y stays as near as it can to the one given.</summary>

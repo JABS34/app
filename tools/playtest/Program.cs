@@ -63,6 +63,7 @@ namespace Berneox.Playtest
                 else if (session == "moves") Moves();
                 else if (session == "boons") Boons();
                 else if (session == "manos") Hands();
+                else if (session == "primera") ThroughItsEyes(seed);
                 else if (session == "damage") Damage();
                 else if (session == "tour") Tour();
                 else if (session == "dia") WholeDay();

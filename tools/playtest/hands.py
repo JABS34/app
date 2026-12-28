@@ -55,21 +55,20 @@ for i, p in enumerate(poses):
     for item in shown:
         bpy.data.objects.remove(item)
     shown.clear()
-    item, right, left, sleeve_r, sleeve_l = (place(part) for part in p["parts"])
+    item, right, left, sleeve_r, sleeve_l, arrow, string = (place(part) for part in p["parts"])
     put("Hands_%sR" % ("Open" if p["open"][0] else "Bare" if p["grip"] == "Fists" else "Fist"), right)
     put("Hands_%sL" % ("Open" if p["open"][1] else "Bare" if p["free"] and p["grip"] != "Bow" else "Fist"), left)
     put("Hands_SleeveR", sleeve_r)
     put("Hands_SleeveL", sleeve_l)
     if p["grip"] == "Bow":
         put("Hands_Bow", item)
-        notch = right.translation if p["arrow"] == 2 else item @ Vector((0, .11, 0))
+        notch = string.translation
         for end in (.56, -.56):
             tip = item @ Vector((0, .11, end))
             way = tip - notch
             put("Hands_String", Matrix.Translation(notch) @ Vector((0, 0, 1)).rotation_difference(way).to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, way.length, 1)))
         if p["arrow"]:
-            rest = item @ Vector((.012, 0, .045))
-            put("Hands_Arrow", Matrix.Translation(right.translation) @ Vector((0, -1, 0)).rotation_difference(rest - right.translation).to_matrix().to_4x4())
+            put("Hands_Arrow", arrow)
     elif p["grip"] != "Fists":
         put("Item_" + p["grip"], item)
     scene.render.filepath = os.path.abspath(sys.argv[2]) + ".one.png"

@@ -49,6 +49,7 @@ namespace UnityEngine.InputSystem
         public static Keyboard current { get; } = new Keyboard();
         private readonly KeyControl idle = new KeyControl();
         public KeyControl escapeKey { get; } = new KeyControl();
+        public KeyControl vKey { get; } = new KeyControl();
         public KeyControl aKey => idle; public KeyControl bKey => idle; public KeyControl cKey => idle; public KeyControl dKey => idle; public KeyControl eKey => idle;
         public KeyControl fKey => idle; public KeyControl iKey => idle; public KeyControl qKey => idle; public KeyControl rKey => idle; public KeyControl sKey => idle;
         public KeyControl wKey => idle; public KeyControl spaceKey => idle; public KeyControl enterKey => idle; public KeyControl leftShiftKey => idle;
@@ -111,11 +112,14 @@ namespace UnityEngine.InputSystem
             if (f.Data.eligibleForClick && button is object && button.IsInteractable() && now is object && ReferenceEquals(Ui.Handler<UnityEngine.UI.Button>(now.transform), button)) button.onClick.Invoke();
         }
         public static bool IsDown(int id) => Down.ContainsKey(id);
+        /// <summary>The view of Zombie Survival, on a computer.</summary>
+        public static void PressView() { Keyboard.current.vKey.wasPressedThisFrame = true; }
         public static void PressBack() { Keyboard.current.escapeKey.wasPressedThisFrame = true; }
         internal static void EndFrame()
         {
             Lifted.Clear();
             Keyboard.current.escapeKey.wasPressedThisFrame = false;
+            Keyboard.current.vKey.wasPressedThisFrame = false;
             foreach (Finger f in Down.Values) { f.Control.press.wasPressedThisFrame = false; f.Control.delta.value = Vector2.zero; }
         }
     }
