@@ -440,7 +440,8 @@ namespace Berneox.Playtest
             Prepare(s);
             player.Fight(240f);
             Log("fin de la horda 2");
-            if (s.Player.IsAlive) { player.Wait(1f); player.Tap("Start Horde"); player.Fight(300f, true); }
+            // With good boons somebody who stands still may outlive a horde, but not many.
+            for (int more = 0; more < 8 && s.Player.IsAlive; more++) { player.Wait(1f); if (!s.Horde.HordeActive) player.Tap("Start Horde"); player.Fight(300f, true); }
             for (float t = 0f; t < 120f && s.Player.IsAlive; t += 1f) player.Wait(1f);
             Expect(!s.Player.IsAlive, "la partida termina al caer");
             Decline();
