@@ -33,6 +33,8 @@ ATLAS = os.path.join(OUT, "Materials", "Props_Atlas.png")
 GLOW = os.path.join(OUT, "Materials", "Props_Glow.png")
 ROAD_ATLAS = os.path.join(OUT, "Materials", "Road_Atlas.png")
 ROAD_GLOW = os.path.join(OUT, "Materials", "Road_Glow.png")
+SURFACE = os.path.join(OUT, "Materials", "Props_Surface.png")
+ROAD_SURFACE = os.path.join(OUT, "Materials", "Road_Surface.png")
 FACTS = os.path.join(OUT, "World", "Places.json")
 FLOOR = os.path.join(OUT, "Materials", "ForestFloor.png")
 GRAIN = os.path.join(OUT, "Materials", "Ground_Grain.png")
@@ -42,11 +44,11 @@ FLOOR_NORMAL = os.path.join(OUT, "Materials", "ForestFloor_Normal.png")
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = characters.FPS
-    return paint("Props", ATLAS, GLOW)
+    return paint("Props", ATLAS, GLOW, SURFACE)
 
 
-def paint(name, atlas_path, glow_path):
-    """The material of everything that is painted with a sheet."""
+def paint(name, atlas_path, glow_path, surface_path, relief=1.0):
+    """The material of everything that is painted with a sheet. With no relief it is as the plainest phones draw it."""
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     nodes, links = material.node_tree.nodes, material.node_tree.links
@@ -61,15 +63,40 @@ def paint(name, atlas_path, glow_path):
     links.new(data.outputs["Color"], split.inputs["Color"])
     links.new(color.outputs["Color"], shade.inputs[6])
     links.new(split.outputs["Green"], shade.inputs[7])
-    links.new(shade.outputs[2], shader.inputs["Base Color"])
+    where, painted = nodes.new("ShaderNodeNewGeometry"), shade.outputs[2]
+    straight = where.outputs["Normal"]
+    if relief:
+        # Red and green are the slope, blue is the shine and alpha the bottom of the cracks: see atlas.surface.
+        detail, parts, slope = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeSeparateColor"), nodes.new("ShaderNodeCombineColor")
+        detail.image = bpy.data.images.load(surface_path)
+        detail.image.colorspace_settings.name, detail.image.alpha_mode = "Non-Color", "CHANNEL_PACKED"
+        links.new(detail.outputs["Color"], parts.inputs[0])
+        links.new(parts.outputs[0], slope.inputs[0])
+        links.new(parts.outputs[1], slope.inputs[1])
+        slope.inputs[2].default_value = 1
+        bend = nodes.new("ShaderNodeNormalMap")
+        bend.inputs["Strength"].default_value = relief
+        links.new(slope.outputs[0], bend.inputs["Color"])
+        straight = bend.outputs[0]
+        crack, plain = nodes.new("ShaderNodeMix"), nodes.new("ShaderNodeMapRange")
+        crack.data_type, crack.blend_type = "RGBA", "MULTIPLY"
+        crack.inputs[0].default_value = relief
+        links.new(painted, crack.inputs[6])
+        links.new(detail.outputs["Alpha"], crack.inputs[7])
+        painted = crack.outputs[2]
+        plain.name = "Shine"
+        plain.inputs[3].default_value, plain.inputs[4].default_value = .9, .12
+        links.new(parts.outputs[2], plain.inputs[0])
+        links.new(plain.outputs[0], shader.inputs["Roughness"])
+    links.new(painted, shader.inputs["Base Color"])
     # Leaves are lit the same from both sides, as in the game; Cycles would turn the normal around.
-    where, flip, keep = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeVectorMath"), nodes.new("ShaderNodeMix")
+    flip, keep = nodes.new("ShaderNodeVectorMath"), nodes.new("ShaderNodeMix")
     flip.operation = "SCALE"
     flip.inputs["Scale"].default_value = -1
     keep.data_type = "VECTOR"
-    links.new(where.outputs["Normal"], flip.inputs[0])
+    links.new(straight, flip.inputs[0])
     links.new(where.outputs["Backfacing"], keep.inputs[0])
-    links.new(where.outputs["Normal"], keep.inputs[4])
+    links.new(straight, keep.inputs[4])
     links.new(flip.outputs[0], keep.inputs[5])
     links.new(keep.outputs[1], shader.inputs["Normal"])
     links.new(glow.outputs["Color"], shader.inputs["Emission Color"])
@@ -262,6 +289,8 @@ if __name__ == "__main__":
     if task in ("all", "textures"):
         atlas.build(ATLAS, GLOW)
         atlas.build(ROAD_ATLAS, ROAD_GLOW, atlas.ROAD)
+        atlas.surface(SURFACE)
+        atlas.surface(ROAD_SURFACE, atlas.ROAD)
         atlas.forest_floor(FLOOR, FLOOR_NORMAL)
         atlas.ground_grain(GRAIN)
     everything = jobs()

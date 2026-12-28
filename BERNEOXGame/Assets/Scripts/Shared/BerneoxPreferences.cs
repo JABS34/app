@@ -1,3 +1,4 @@
+using Berneox.Device;
 using UnityEngine;
 
 /// <summary>Settings shared by every BERNEOX screen. They are stored only on this device.</summary>
@@ -5,7 +6,7 @@ public static class BerneoxPreferences
 {
     public const float SlowestCamera = 0.3f, FastestCamera = 3f;
 
-    private const string CameraSensitivityKey = "berneox.camera.sensitivity";
+    private const string CameraSensitivityKey = "berneox.camera.sensitivity", PictureKey = "berneox.picture.chosen", LearnedKey = "berneox.picture.learned";
 
     // Read once: some of them are looked at every frame.
     private static readonly Switch Dark = new Switch("berneox.theme.dark", true);
@@ -36,6 +37,19 @@ public static class BerneoxPreferences
     public static bool FirstPerson { get => Eyes.Value; set => Eyes.Value = value; }
     /// <summary>The player already knows that there are two ways of seeing the forest: it is said only once.</summary>
     public static bool KnowsViews { get => Views.Value; set => Views.Value = value; }
+
+    /// <summary>How much detail the player wants, or null to let the phone decide.</summary>
+    public static PictureDetail? Picture { get => ReadDetail(PictureKey); set => KeepDetail(PictureKey, value); }
+    /// <summary>The most that this phone was able to draw without falling behind, or null when it has always kept up.</summary>
+    public static PictureDetail? PictureLearned { get => ReadDetail(LearnedKey); set => KeepDetail(LearnedKey, value); }
+
+    private static PictureDetail? ReadDetail(string key) => PictureLevel.Read(PlayerPrefs.GetInt(key, -1));
+
+    private static void KeepDetail(string key, PictureDetail? value)
+    {
+        PlayerPrefs.SetInt(key, value.HasValue ? (int)value.Value : -1);
+        PlayerPrefs.Save();
+    }
 
     /// <summary>1 is the default speed; the settings offer 0.6, 1 and 1.5.</summary>
     public static float CameraSensitivity

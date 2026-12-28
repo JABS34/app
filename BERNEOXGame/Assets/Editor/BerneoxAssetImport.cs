@@ -18,7 +18,7 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
     // The same for a zombie, some nine metres away. It never disappears: it has to be seen coming.
     private const float SimpleBodyHeight = 0.16f;
 
-    public override uint GetVersion() => 7;
+    public override uint GetVersion() => 8;
 
     private bool IsRigged
     {
@@ -114,8 +114,8 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         TextureImporter importer = (TextureImporter)assetImporter;
         bool logo = assetPath.StartsWith(Root + "Logo/"), icon = logo || assetPath.StartsWith(Root + "Icons/");
         importer.wrapMode = (assetPath.Contains("ForestFloor") || assetPath.Contains("Ground_Grain")) ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-        // The grain holds amounts and not colours, so it must arrive as it was painted.
-        if (assetPath.EndsWith("_Grain.png")) importer.sRGBTexture = false;
+        // The grain and the relief hold amounts and not colours, so they must arrive as they were painted.
+        if (assetPath.EndsWith("_Grain.png") || assetPath.EndsWith("_Surface.png")) importer.sRGBTexture = false;
         if (assetPath.EndsWith("_Normal.png")) importer.textureType = TextureImporterType.NormalMap;
         // The logo is drawn at about its own size, so smaller copies of it would only take memory.
         importer.mipmapEnabled = !logo;

@@ -18,7 +18,7 @@ public sealed class FramePace : MonoBehaviour
 
     private static FramePace instance;
     private readonly FrameTiming[] timings = new FrameTiming[1];
-    private readonly PictureScale scale = new PictureScale();
+    private PictureScale scale = new PictureScale();
     private bool rests, hasScenery;
     private Camera lens;
     private float touchedAt, nextHeat;
@@ -30,6 +30,16 @@ public sealed class FramePace : MonoBehaviour
     {
         instance = null;
         toldReady = false;
+    }
+
+    /// <summary>The player has chosen another detail for the picture.</summary>
+    public static void Refit()
+    {
+        if (instance == null || instance.lens == null) return;
+        instance.scale = new PictureScale();
+        PictureLook.Begin();
+        PictureLook.Dress(instance.lens);
+        ScalableBufferManager.ResizeBuffers(1f, 1f);
     }
 
     /// <summary>Call when a scene begins, once its camera exists.</summary>
@@ -48,6 +58,7 @@ public sealed class FramePace : MonoBehaviour
         instance.lens = null;
         Application.targetFrameRate = PicturesPerSecond;
         OnDemandRendering.renderFrameInterval = 1;
+        PictureLook.Begin();
     }
 
     /// <summary>
@@ -96,12 +107,17 @@ public sealed class FramePace : MonoBehaviour
             lens = Camera.main;
             if (lens == null) return;
             lens.allowDynamicResolution = true;
+            PictureLook.Dress(lens);
             ScalableBufferManager.ResizeBuffers(scale.Value, scale.Value);
         }
         FrameTimingManager.CaptureFrameTimings();
         float drawing = FrameTimingManager.GetLatestTimings(1, timings) > 0 ? (float)(timings[0].gpuFrameTime * 0.001) : 0f;
-        if (scale.Measure(Time.unscaledDeltaTime, drawing, 1f / PicturesPerSecond, heat >= Warm ? WarmCeiling : 1f))
-            ScalableBufferManager.ResizeBuffers(scale.Value, scale.Value);
+        float before = scale.Value;
+        if (!scale.Measure(Time.unscaledDeltaTime, drawing, 1f / PicturesPerSecond, heat >= Warm ? WarmCeiling : 1f)) return;
+        // Being fluid comes first. One slow moment only makes the picture a little smaller; if it goes on, what is only
+        // pretty is taken away, and the picture is whole again.
+        if (scale.Value < before && before < 1f && heat < Warm && PictureLook.StepDown(lens)) scale = new PictureScale();
+        ScalableBufferManager.ResizeBuffers(scale.Value, scale.Value);
     }
 
     private static bool IsTouched()

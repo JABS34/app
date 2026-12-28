@@ -13,6 +13,7 @@
 #define UNITY_REVERSED_Z 1
 #define UNITY_NEAR_CLIP_VALUE 1.0
 #define UNITY_LOOP [loop]
+#define UNITY_BRANCH [branch]
 #define MAX_VISIBLE_LIGHTS 32
 #define URP_FP_DIRECTIONAL_LIGHTS_COUNT 2u
 
@@ -21,6 +22,7 @@ cbuffer Stub { float4x4 stubObject; float4x4 stubCamera; float3 _WorldSpaceCamer
 struct Light { half3 direction; half3 color; float distanceAttenuation; half shadowAttenuation; uint layerMask; };
 struct InputData { float3 positionWS; float4 positionCS; half3 normalWS; half3 viewDirectionWS; float4 shadowCoord; half fogCoord; float2 normalizedScreenSpaceUV; };
 
+float3 SafeNormalize(float3 way) { return way * rsqrt(max(1.175494351e-38, dot(way, way))); }
 float3 TransformObjectToWorld(float3 positionOS) { return mul(stubObject, float4(positionOS, 1)).xyz; }
 float3 TransformObjectToWorldNormal(float3 normalOS) { return normalize(mul((float3x3)stubObject, normalOS)); }
 float4 TransformWorldToHClip(float3 positionWS) { return mul(stubCamera, float4(positionWS, 1)); }

@@ -67,6 +67,7 @@ namespace Berneox.Playtest
                 else if (session == "damage") Damage();
                 else if (session == "tour") Tour();
                 else if (session == "dia") WholeDay();
+                else if (session == "imagen") Pictures();
                 else if (session == "dread") Dread();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else if (session == "soak") Soak();
@@ -399,6 +400,12 @@ namespace Berneox.Playtest
         private static void Enter()
         {
             Arrive();
+            Begin();
+        }
+
+        /// <summary>From the catalog to the forest, with the phone lying down.</summary>
+        private static void Begin()
+        {
             player.Tap("Jugar");
             player.Wait(3.5f);
             Expect(World.SceneName == "ZombiePrototype", "Jugar abre Zombie Survival");

@@ -276,6 +276,87 @@ def ground_grain(path, size=512):
     Image.fromarray((picture * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(.6)).save(path)
 
 
+# How much each kind of surface shines, from 0 (cloth, earth) to 1 (glass), and how deep its relief is.
+SHINE = {"plank": .16, "bark": .08, "rings": .14, "needles": .22, "leaves": .34, "stone": .18, "brushed": .74, "cloth": .05, "weave": .06, "birch": .16, "blade": .32, "dots": .42,
+         "brick": .12, "cobble": .30, "plaster": .10, "ribs": .62, "shingle": .18, "plaid": .05, "bands": .16, "fur": .12, "feather": .30, "glass": .96, "window": .80, "label": .40, "soft": .26,
+         "fire": 0, "facade": .55}
+DEPTH = {"plank": 1.0, "bark": 2.2, "rings": .5, "needles": .8, "leaves": .8, "stone": 1.9, "brushed": .16, "cloth": .8, "weave": 1.4, "birch": .7, "blade": .6, "dots": .5, "brick": 1.5, "cobble": 1.7,
+         "plaster": .7, "ribs": 1.7, "shingle": 1.6, "plaid": .5, "bands": .8, "fur": .9, "feather": .8, "glass": .05, "window": .4, "label": .3, "soft": .22, "fire": 0, "facade": .9}
+# What does not shine like the rest of its kind: wet asphalt, polished ice, wax, slime.
+SHINE_OF = {"asphalt": .66, "pavement": .5, "snow": .46, "snow_shade": .4, "ice": .95, "crystal": .97, "metal_light": .85, "rust": .22, "tin_rust": .3, "leather": .42, "leather_dark": .42, "rubber": .36, "eye": .92,
+            "apple": .74, "apple_green": .74, "sac": .8, "wound": .5, "flesh": .3, "flesh_dark": .3, "flesh_blue": .34, "flesh_pale": .3, "bridge": .55, "white": .45, "paint": .6, "paint_teal": .6, "paint_yellow": .6,
+            "ebony": .9, "ivory": .7, "sand": .12, "sand_light": .14, "dirt": .1, "seabed": .3, "kelp": .5, "coral_pink": .4, "coral_orange": .4, "coral_violet": .4, "cloud": 0, "cloud_light": 0, "wood_burnt": .3, "skin": .3, "skin_shade": .3}
+# Rock that has cracked, and how much of it. Soft sand and flesh have none.
+CRACKED = {"stone_dark": 1, "stone_mid": 1, "stone_light": .9, "rock_red": 1, "rock_orange": 1, "rock_cream": .9, "concrete": .8, "plaster": .7, "asphalt": .5, "isle": 1, "wood_burnt": .8, "paint_burnt": .6, "dirt": .5, "roof": .5}
+SOFTER = {"sand": .7, "sand_light": .6, "seabed": .8, "flesh": .6, "flesh_dark": .7, "flesh_blue": .6, "flesh_pale": .6, "asphalt": .5, "paint": .4, "paint_teal": .35, "paint_yellow": .35, "ember": .6}
+
+
+def cracks(rng, cells=3):
+    """The network that opens in dry rock: the lines between the nearest and the second nearest of some points. 1 is the bottom of a crack."""
+    y, x = np.mgrid[0:TILE, 0:TILE] / TILE
+    x, y = x + noise(rng, (7, 7)) * .16 + noise(rng, (26, 26)) * .035, y + noise(rng, (7, 7)) * .16 + noise(rng, (26, 26)) * .035
+    points = (np.stack(np.meshgrid(np.arange(-1, cells + 1), np.arange(-1, cells + 1)), -1).reshape(-1, 2) + rng.random(((cells + 2) ** 2, 2))) / cells
+    apart = np.sort(np.hypot(x[..., None] - points[:, 0], y[..., None] - points[:, 1]), axis=2)
+    edge = (apart[..., 1] - apart[..., 0]) * cells
+    # Not all of them are open: some places are whole.
+    open_ = np.clip(noise(rng, (4, 4)) * 2.2 + .75, 0, 1)
+    return np.clip(1 - edge / .10, 0, 1) ** .8 * open_
+
+
+def dunes(rng):
+    """Ripples that the wind, or the sea, leaves in sand."""
+    y, x = np.mgrid[0:TILE, 0:TILE] / TILE
+    return np.sin((y + noise(rng, (4, 3)) * .22 + noise(rng, (9, 6)) * .05) * 2 * np.pi * 7) * .55 + noise(rng, (60, 60)) * .35
+
+
+def blurred(field):
+    for axis in (0, 1, 0, 1):
+        wide = np.pad(field, [(1, 1) if a == axis else (0, 0) for a in (0, 1)], mode="edge")
+        field = np.take(wide, range(0, TILE), axis) * .25 + np.take(wide, range(1, TILE + 1), axis) * .5 + np.take(wide, range(2, TILE + 2), axis) * .25
+    return field
+
+
+def surface(path, sheet=PROPS):
+    """
+    What the light needs to know about each material, painted by formula like its colour: red and green are the slope
+    of its relief, blue how much it shines, and alpha how open it is (dark at the bottom of cracks and joints).
+    """
+    picture = np.zeros((sheet.rows * TILE, sheet.columns * TILE, 4))
+    picture[...] = (.5, .5, .2, 1)
+    for i, (name, _base, kind, _contrast) in enumerate(sheet.tiles):
+        rng = np.random.default_rng(1000 + i)
+        if kind == "facade":
+            y, x = np.mgrid[0:TILE, 0:TILE] / TILE
+            height = -((np.abs((x * 5) % 1 - .5) < .29) & (np.abs((y * 5) % 1 - .5) < .33)).astype(float) * .8
+        elif name in ("sand", "sand_light", "seabed", "snow", "snow_shade"):
+            height = dunes(rng) * (.45 if name.startswith("snow") else 1)
+        else:
+            # The same numbers that painted the colour, so relief and drawing always match.
+            height = np.clip(pattern(kind, rng), -1.6, 1.6)
+            if kind == "dots":
+                height = height * .4
+            if kind == "brick":     # the mortar is painted lighter, but it is deeper
+                height = np.where(height == .55, -1, height)
+        crack = cracks(np.random.default_rng(5000 + i)) * CRACKED.get(name, 0)
+        smooth = blurred(height)
+        height = smooth * DEPTH[kind] * SOFTER.get(name, 1) - crack * 3.6
+        slope_x, slope_y = (np.gradient(height, axis=a) for a in (1, 0))
+        # v goes up and rows go down.
+        slope = np.stack((-slope_x, slope_y), -1) * 1.5
+        slope /= np.sqrt(1 + (slope ** 2).sum(-1, keepdims=True))
+        shine = np.full((TILE, TILE), SHINE_OF.get(name, SHINE[kind]))
+        if name in ("asphalt", "pavement"):
+            # It has rained: some of the street is a puddle, and there the relief is gone.
+            wet = np.clip(noise(np.random.default_rng(9000 + i), (4, 4)) * 3.4 + .35, 0, 1)
+            shine = shine * .45 + wet * .5
+            slope = slope * (1 - wet * .85)[..., None]
+        shine = np.clip(shine * (1 + noise(rng, (12, 12)) * .5) * (1 - crack * .8), 0, 1)
+        joint = np.clip(1 + np.minimum(smooth * DEPTH[kind], 0) * .28, .62, 1) * (1 - crack * .72)
+        row, column = divmod(i, sheet.columns)
+        picture[row * TILE:(row + 1) * TILE, column * TILE:(column + 1) * TILE] = np.dstack((slope[..., 0] * .5 + .5, slope[..., 1] * .5 + .5, shine, joint))
+    Image.fromarray((np.clip(picture, 0, 1) * 255).round().astype("uint8")).save(path)
+
+
 def tile_rect(name, sheet=PROPS, inset=.06):
     """UV corner and size of a tile of a sheet, inset so that mipmaps do not bleed from its neighbours."""
     row, column = divmod(sheet.index[name], sheet.columns)

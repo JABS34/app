@@ -28,6 +28,7 @@ Shader "BERNEOX/Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "BerneoxCommon.hlsl"
+            #include "BerneoxLighting.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Deep;
@@ -72,8 +73,16 @@ Shader "BERNEOX/Water"
                 half3 light = SampleSH(normalWS) + sun.color * saturate(dot(normalWS, sun.direction)) * sun.shadowAttenuation;
                 half3 color = lerp(_Deep.rgb, _Shallow.rgb, input.shore * input.shore) * light;
 
+                // Where it is shallow the bottom is seen, with the net of light that the waves throw on it.
+                color += _Shallow.rgb * sun.color * (BerneoxCaustics(spot + (float2)view.xz * 0.6, phase) * input.shore * (half)_BerneoxFine.y * sun.shadowAttenuation * 0.8h);
+
                 half grazing = 1.0h - saturate(dot(normalWS, view));
-                color = lerp(color, _BerneoxFogColor.rgb, grazing * grazing * _Mirror);
+                half3 above = _BerneoxFogColor.rgb;
+                UNITY_BRANCH
+                if (_BerneoxFine.z > 0.0) above = lerp(above, BerneoxMirrored(input.positionCS, (half2)slope * 0.5h), (half)_BerneoxFine.z);
+                // From above water lets one see through it, and from the side it is a mirror.
+                half seen = lerp(grazing * grazing * _Mirror, 0.06h + 0.86h * grazing * grazing * grazing, (half)saturate(_BerneoxFine.z));
+                color = lerp(color, above, seen);
                 half3 middle = normalize(view + (half3)sun.direction);
                 half spark = pow(saturate(dot(normalWS, middle)), 180.0h);
                 color += sun.color * spark * sun.shadowAttenuation * 1.4h;

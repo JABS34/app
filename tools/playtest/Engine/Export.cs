@@ -320,6 +320,7 @@ namespace UnityEngine
                 camera = camera is null ? null : new { camera.fieldOfView, near = camera.nearClipPlane, position = V(camera.transform.position), forward = V(camera.transform.forward), up = V(camera.transform.up), background = C(camera.backgroundColor) },
                 fog = new { on = RenderSettings.fog, color = C(RenderSettings.fogColor), start = RenderSettings.fogStartDistance, end = RenderSettings.fogEndDistance },
                 ambient = RenderSettings.ambientMode == Rendering.AmbientMode.Trilight ? new[] { C(RenderSettings.ambientLight), C(RenderSettings.ambientEquatorColor), C(RenderSettings.ambientGroundColor) } : new[] { C(RenderSettings.ambientLight), C(RenderSettings.ambientLight), C(RenderSettings.ambientLight) },
+                glow = camera is object && camera.TryGetComponent(out Rendering.Universal.UniversalAdditionalCameraData extra) && extra.renderPostProcessing,
                 shapes = shapeData, meshes, models, lights,
                 globals = Shader.Globals.ToDictionary(g => g.Key, g => new[] { g.Value.x, g.Value.y, g.Value.z, g.Value.w }),
                 sky = camera is object && camera.clearFlags == CameraClearFlags.Skybox && RenderSettings.skybox ? Values(RenderSettings.skybox) : null,

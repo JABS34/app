@@ -193,7 +193,7 @@ public sealed class PianoWorld : MonoBehaviour
         sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
         sun.transform.SetParent(root, false);
         sun.type = LightType.Directional;
-        sun.shadows = LightShadows.Hard;
+        sun.shadows = PictureLook.Shadows;
         sun.shadowStrength = 0.6f;
         air = root.gameObject.AddComponent<SurvivalParticles>();
         Material painted = BerneoxModels.GetMaterial("Road"), dome = BerneoxModels.GetMaterial("Sky"), sea = BerneoxModels.GetMaterial("Water");

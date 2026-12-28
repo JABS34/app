@@ -124,9 +124,12 @@ class Paint:
 class Stage:
     def __init__(self, data):
         self.data, self.materials, self.meshes, self.models = data, {}, {}, {}
-        self.atlas = build.reset()
-        self.road = build.paint("Road", build.ROAD_ATLAS, build.ROAD_GLOW) if any(m["model"].startswith("Road_") for m in data["models"]) else None
         self.globals = data["globals"]
+        # What the phone of the session draws: relief, light through the leaves, mirrors and light under the water.
+        self.fine = self.globals.get("_BerneoxFine", (0, 0, 0, 0))
+        build.reset()
+        self.atlas = build.paint("Sheet", build.ATLAS, build.GLOW, build.SURFACE, self.fine[0])
+        self.road = build.paint("Road", build.ROAD_ATLAS, build.ROAD_GLOW, build.ROAD_SURFACE, self.fine[0]) if any(m["model"].startswith("Road_") for m in data["models"]) else None
         self.sun = Vector(TO_BLENDER @ np.array(self.globals["_BerneoxSunWay"][:3])) if "_BerneoxSunWay" in self.globals else None
 
     # -- materials ----------------------------------------------------------------------------
@@ -312,6 +315,16 @@ class Stage:
             light = p.math("MULTIPLY", light, p.math("ADD", 1, p.math("MINIMUM", p.math("MAXIMUM", relief, -.35), .45)))
         return p.scaled(color, light)
 
+    def mirrored(self, p, haze):
+        """The picture of PlanarMirror. Here a ray looks for what the second camera of the game would see."""
+        clear, mix = p.nodes.new("ShaderNodeBsdfGlossy"), p.nodes.new("ShaderNodeMixShader")
+        clear.inputs["Roughness"].default_value = .03
+        clear.inputs["Color"].default_value = (1, 1, 1, 1)
+        mix.inputs[0].default_value = self.fine[2]
+        p.links.new(haze, mix.inputs[1])
+        p.links.new(clear.outputs[0], mix.inputs[2])
+        return mix.outputs[0]
+
     def water(self, p, shader):
         colors = p.nodes.new("ShaderNodeVertexColor")
         colors.layer_name = "Color"
@@ -323,9 +336,13 @@ class Stage:
         p.links.new(p.mix(foam, color, (.75, .9, .86)), shader.inputs["Base Color"])
         mirror, mix = p.nodes.new("ShaderNodeEmission"), p.nodes.new("ShaderNodeMixShader")
         p.set(mirror.inputs[0], self.globals["_BerneoxFogColor"][:3])
-        p.links.new(p.math("MULTIPLY", p.math("POWER", facing.outputs["Facing"], 2), .55), mix.inputs[0])
+        share, seen = p.math("MULTIPLY", p.math("POWER", facing.outputs["Facing"], 2), .55), mirror.outputs[0]
+        if self.fine[2]:
+            seen = self.mirrored(p, seen)
+            share = p.math("ADD", .06, p.math("MULTIPLY", p.math("POWER", facing.outputs["Facing"], 3), .86))
+        p.links.new(share, mix.inputs[0])
         p.links.new(shader.outputs[0], mix.inputs[1])
-        p.links.new(mirror.outputs[0], mix.inputs[2])
+        p.links.new(seen, mix.inputs[2])
         return mix.outputs[0]
 
     def spark(self, p, material):
@@ -454,7 +471,8 @@ class Stage:
     def light_up(self, material, strength):
         """What Stylized.shader adds to a sheet of colours: what has withered, the lights that wake up at night and the haze."""
         nodes = material.node_tree.nodes
-        nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0
+        # What shines gives back the light of the sun and the lamps; the haze around it is not a light of the scene.
+        nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = .5 if self.fine[0] else 0
         night = self.globals.get("_BerneoxFog", (0, 0, 0, 1))[3]
         nodes["Principled BSDF"].inputs["Emission Strength"].default_value = strength * (.45 + .55 * night)
         glowing = nodes["Principled BSDF"].inputs["Emission Color"].links
@@ -665,7 +683,9 @@ class Stage:
         links.new(ambient.outputs[0], mix.inputs[1])
         links.new(seen.outputs[0], mix.inputs[2])
         links.new(mix.outputs[0], next(n for n in nodes if n.type == "OUTPUT_WORLD").inputs["Surface"])
-        scene.cycles.max_bounces = 0          # URP has no indirect light
+        # URP has no indirect light, and a mirror is seen only once.
+        scene.cycles.max_bounces = scene.cycles.glossy_bounces = 1 if self.fine[2] else 0
+        scene.cycles.diffuse_bounces = 0
         scene.cycles.transparent_max_bounces = 12
         scene.cycles.use_denoising = True
         scene.render.filepath = path
@@ -688,14 +708,30 @@ class Stage:
         from_middle = ((u + .5) / wide - .5) ** 2 + ((v + .5) / tall - .5) ** 2
         root = pixels[..., :3]
         light = np.where(root <= .04045, root / 12.92, ((root + .055) / 1.055) ** 2.4) * 2 ** STOPS
+        if self.data.get("glow"):
+            light = light + halo(np.maximum(light - .86, 0)) * .45
         light *= (1 - dark * np.clip(from_middle * 2.6 - .3, 0, 1))[..., None]
-        over = np.maximum(light - .7, 0)
-        light = np.minimum(light, .7) + over / (1 + over * 3.2)
+        u = np.minimum(light, 24) * .8
+        film = u * (2.51 * u + .03) / (u * (2.43 * u + .59) + .14)
+        light = film + (light - film) / (1 + light * light * 60)
         pixels[..., :3] = np.where(light <= .0031308, light * 12.92, 1.055 * np.maximum(light, 1e-6) ** (1 / 2.4) - .055)
         image.pixels.foreach_set(pixels.ravel())
         image.filepath_raw = path
         image.file_format = "PNG"
         image.save()
+
+
+def halo(light):
+    """The glow around what shines, as the bloom of the high level of quality: the same light, wider and wider."""
+    total = np.zeros_like(light)
+    for wide in (.004, .012, .035):
+        kernel = np.arange(-3, 3.01, 6 / max(4, int(light.shape[0] * wide * 6)))
+        kernel = np.exp(-kernel * kernel / 2)
+        soft = light
+        for axis in (0, 1):
+            soft = np.apply_along_axis(lambda line: np.convolve(line, kernel / kernel.sum(), "same"), axis, soft)
+        total += soft
+    return total / 3
 
 
 def shape_is_ground(points):

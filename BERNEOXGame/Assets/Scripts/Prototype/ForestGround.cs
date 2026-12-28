@@ -110,6 +110,7 @@ public static class ForestGround
         Transform water = surface.transform;
         water.localPosition = new Vector3(ForestPlan.PondX, 0.03f, ForestPlan.PondZ);
         view.Add(surface);
+        PlanarMirror.Create(water, water.position.y, () => MirrorSeen(water.position));
 
         // Nobody swims. The camera ignores this layer, so it can look across the water.
         const int walls = 18;
@@ -123,6 +124,17 @@ public static class ForestGround
             wall.transform.localRotation = turn;
             wall.AddComponent<BoxCollider>().size = new Vector3(ForestPlan.PondRadius * 2f * Mathf.Tan(Mathf.PI / walls) + 0.1f, 2.6f, 0.6f);
         }
+    }
+
+    private const float MirrorReach = 20f;
+
+    /// <summary>The pond only shows the forest upside down to whoever is close, which is when it can be told.</summary>
+    private static float MirrorSeen(Vector3 pond)
+    {
+        Camera eye = Camera.main;
+        if (eye == null) return 0f;
+        Vector3 way = eye.transform.position - pond;
+        return new Vector2(way.x, way.z).magnitude < ForestPlan.PondRadius + MirrorReach ? 1f : 0f;
     }
 
     private static float PondShape(float angle) => 1f + 0.035f * Mathf.Sin(angle * 3f + 0.7f) + 0.025f * Mathf.Sin(angle * 5f + 2f);

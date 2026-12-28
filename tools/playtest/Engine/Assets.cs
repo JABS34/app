@@ -101,6 +101,8 @@ namespace UnityEngine
         internal Vector3 position, scale;
         internal Quaternion rotation;
         public static Matrix4x4 TRS(Vector3 position, Quaternion rotation, Vector3 scale) => new Matrix4x4 { position = position, rotation = rotation, scale = scale };
+        public Vector3 MultiplyVector(Vector3 way) => rotation * new Vector3(way.x * scale.x, way.y * scale.y, way.z * scale.z);
+        public Vector3 MultiplyPoint(Vector3 point) => position + MultiplyVector(point);
         internal float[] Rows
         {
             get
@@ -135,6 +137,7 @@ namespace UnityEngine
         }
         internal static string NameOf(int id) => Names[id];
         public static void SetGlobalVector(int id, Vector4 value) => Globals[NameOf(id)] = value;
+        public static void SetGlobalTexture(int id, Texture value) { }
     }
     public class Material : Object
     {
@@ -237,6 +240,14 @@ namespace UnityEngine
         public bool orthographic { get; set; }
         public Color backgroundColor { get; set; } = Color.black;
         public CameraClearFlags clearFlags { get; set; }
+        // A second camera only draws a picture for a shader, and the simulator does not draw: its numbers mean nothing here.
+        public float depth { get; set; }
+        public RenderTexture targetTexture { get; set; }
+        public Matrix4x4 worldToCameraMatrix => Matrix4x4.TRS(Vector3.zero, Quaternion.identity, Vector3.one);
+        public Matrix4x4 projectionMatrix { get; set; }
+        public void ResetProjectionMatrix() { }
+        public Matrix4x4 CalculateObliqueMatrix(Vector4 plane) => projectionMatrix;
+        public void CopyFrom(Camera other) { fieldOfView = other.fieldOfView; nearClipPlane = other.nearClipPlane; farClipPlane = other.farClipPlane; cullingMask = other.cullingMask; }
         private float HalfHeight => Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
         private static float Aspect => (float)Screen.width / Screen.height;
         public Ray ScreenPointToRay(Vector3 p)
@@ -322,6 +333,7 @@ namespace UnityEngine
     }
     public class Texture2D : Texture
     {
+        public static Texture2D blackTexture { get; } = new Texture2D(4, 4);
         internal Color32[] pixels;
         internal string path;
         public Texture2D(int width, int height, TextureFormat format = TextureFormat.RGBA32, bool mipChain = true, bool linear = false) { this.width = width; this.height = height; }

@@ -28,6 +28,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |
 | `dread` | Provoca los sustos del bosque y comprueba que ninguno hace daño |
 | `dia` | Un día entero del bosque: el reloj, el sol y la luna, las sombras que giran despacio y el sonido de cada hora |
+| `imagen` | Los tres niveles de imagen junto a la laguna y en el campamento, el espejo del agua, un teléfono que no puede con el suyo y la elección en los ajustes |
 | `primera` | El bosque en primera persona, del botón que cambia de vista a la partida siguiente. Con número par, con movimiento reducido |
 | `manos` | Todas las posturas de las manos en un archivo, sin el bosque. `hands.py` las dibuja en una lámina |
 | `boons` | Cada don hace lo que dice su carta, y elegirlos, la furia, caer y levantarse no dejan nada a medias |
@@ -50,6 +51,8 @@ Cuenta trabajo, no tiempo.
 El número es la semilla. En `catalog`, `billetes`, `pase`, `piano`, `memory`, `trivia` y `choices`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados. `node contrast.js <carpeta>` mide el contraste de cada texto de esas imágenes.
 
 `monkey` da 400 pasos; se cambia con `MONKEY_STEPS`. Con `MONKEY_SHOTS=40` guarda además hasta 40 pantallas distintas, y con `MONKEY_TELL=1` cuenta cada paso. `monkey-shots.js` revisa las imágenes de `look` y de `monkey` con más detalle que `shots.js`: textos que se pisan, botones encima de textos y botones de menos de 48 dp.
+
+Con `PLAYTEST_PHONE=fine` o `plain`, el teléfono de la sesión es de los buenos o de los flojos; sin decir nada, es uno medio.
 
 `view.py` necesita el módulo `bpy` de Blender y repite las fórmulas de los sombreadores, así que la imagen es aproximada. Se ajusta con variables:
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Berneox.Account;
 using Berneox.Choices;
+using Berneox.Device;
 using Berneox.Memory;
 using Berneox.Progress;
 using Berneox.Piano;
@@ -328,6 +329,7 @@ public sealed partial class BerneoxHubController
         });
         if (showingMore)
         {
+            AddPicture(page, ref top);
             AddParagraph(page, ref top, 154f, BerneoxAccount.OffersGoogle
                 ? "Los récords y estos ajustes se guardan en tu dispositivo. Si entras con Google, aquí solo se guarda tu nombre." + (TicketStore.IsConnected ? " El servidor guarda cuántos billetes compraste, sin tu nombre ni tu correo." : "")
                 : "Los récords y estos ajustes se guardan en tu dispositivo. BERNEOX no pide datos personales" + (BerneoxWallet.Keys.HasAds ? "." : " ni usa internet."));
@@ -372,6 +374,33 @@ public sealed partial class BerneoxHubController
             touched = title;
             Rebuild();
         });
+    }
+
+    /// <summary>How detailed the 3D scenes are. The phone decides unless somebody wants something else.</summary>
+    private void AddPicture(RectTransform parent, ref float top)
+    {
+        PictureDetail? chosen = BerneoxPreferences.Picture;
+        Image row = BerneoxUi.CreatePanel(parent, "Picture", theme.Raised.WithAlpha(0.84f), 36f);
+        row.rectTransform.Row(top, 306f, Margin, Margin);
+        top += 306f + RowGap;
+        BerneoxUi.CreateText(row.transform, "Title", "Calidad de imagen", 46, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(24f, 58f, 36f, 36f);
+        BerneoxUi.CreateText(row.transform, "Detail", chosen.HasValue ? "Si algo va lento, vuelve a Automática" : "La mejor que va fluida aquí: " + PictureLevel.NameOf(PictureLook.Detail), 37, theme.Dim)
+            .rectTransform.Row(82f, 50f, 36f, 36f);
+        var choices = new (string Name, PictureDetail? Value)[] { ("Automática", null), ("Ligera", PictureDetail.Light), ("Completa", PictureDetail.Full) };
+        float wide = (1080f - Margin * 2f - 36f * 2f - 16f * 2f) / 3f;
+        for (int i = 0; i < choices.Length; i++)
+        {
+            PictureDetail? value = choices[i].Value;
+            bool selected = chosen == value;
+            Button pick = BerneoxUi.CreateButton(row.transform, choices[i].Name, selected ? theme.Text : theme.Selected, selected ? theme.Background : theme.Text, () =>
+            {
+                if (BerneoxPreferences.Picture == value) return;
+                BerneoxPreferences.Picture = value;
+                FramePace.Refit();
+                Rebuild();
+            }, 40, 28f);
+            ((RectTransform)pick.transform).Place(0f, 1f, 36f + i * (wide + 16f), -146f, wide, 132f);
+        }
     }
 
     private void ResetRecords()

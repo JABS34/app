@@ -37,6 +37,35 @@ namespace Berneox.Survival.Tests
             Assert.That(scale.Value, Is.EqualTo(PictureScale.Lowest).Within(0.0001f));
         }
 
+        [TestCase(1900, 8, 45, PictureDetail.Light)]
+        [TestCase(3700, 8, 45, PictureDetail.Medium)]
+        [TestCase(7400, 4, 45, PictureDetail.Medium)]
+        [TestCase(7400, 8, 35, PictureDetail.Medium)]
+        [TestCase(7400, 8, 30, PictureDetail.Light)]
+        [TestCase(5600, 8, 45, PictureDetail.Full)]
+        public void APhoneBeginsWithTheDetailThatItsPartsPromise(int memory, int cores, int shaders, PictureDetail expected) =>
+            Assert.That(PictureLevel.For(memory, cores, shaders), Is.EqualTo(expected));
+
+        [Test]
+        public void WhatThePhoneReallyDoesHasTheLastWordUnlessThePlayerChooses()
+        {
+            Assert.That(PictureLevel.Begin(null, null, PictureDetail.Full), Is.EqualTo(PictureDetail.Full));
+            Assert.That(PictureLevel.Begin(null, PictureDetail.Medium, PictureDetail.Full), Is.EqualTo(PictureDetail.Medium));
+            Assert.That(PictureLevel.Begin(null, PictureDetail.Full, PictureDetail.Light), Is.EqualTo(PictureDetail.Light), "having kept up before does not make a phone better");
+            Assert.That(PictureLevel.Begin(PictureDetail.Full, PictureDetail.Light, PictureDetail.Light), Is.EqualTo(PictureDetail.Full));
+            Assert.That(PictureLevel.Lower(PictureDetail.Full), Is.EqualTo(PictureDetail.Medium));
+            Assert.That(PictureLevel.Lower(PictureDetail.Medium), Is.EqualTo(PictureDetail.Light));
+            Assert.That(PictureLevel.Lower(PictureDetail.Light), Is.Null);
+        }
+
+        [Test]
+        public void ADamagedDetailIsAsIfThereWereNone()
+        {
+            foreach (int odd in new[] { -1, 3, 99, int.MinValue }) Assert.That(PictureLevel.Read(odd), Is.Null);
+            for (int i = 0; i < 3; i++) Assert.That(PictureLevel.Read(i), Is.EqualTo((PictureDetail)i));
+            Assert.That(new[] { 0, 1, 2 }.Select(i => PictureLevel.NameOf((PictureDetail)i)), Is.Unique);
+        }
+
         [Test]
         public void ASmallerPictureIsNotTheAnswerWhenTheGraphicsChipHasTimeToSpare()
         {

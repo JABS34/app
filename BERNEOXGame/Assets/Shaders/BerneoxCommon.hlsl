@@ -11,6 +11,9 @@ half4 _BerneoxSunFog;     // rgb: colour of the haze towards the sun, a: how str
 float4 _BerneoxSunWay;    // xyz: towards the sun or the moon
 half4 _BerneoxWither;     // rgb: what the leaves turn into, a: how much of the forest has withered
 float4 _BerneoxMist;      // x: how high the mist rises, y: how thick it is, z: metres to where it begins, w: how dark the edges of the picture are
+// How much detail this phone can draw. PictureLook writes it; zero is the plainest picture.
+float4 _BerneoxFine;      // x: relief, cracks and shine of each material, y: light through leaves and skin, z: how much of the mirror is seen, w: net of light under the water
+float4 _BerneoxMirrorAt;  // y: height of the still surface that the mirror was drawn for
 
 /// Takes the life out of a colour. First out of what is green, so that skin, cloth and fire are still told apart.
 half3 BerneoxWithered(half3 paint)
@@ -20,12 +23,24 @@ half3 BerneoxWithered(half3 paint)
     return lerp(paint, plain * _BerneoxWither.rgb, _BerneoxWither.a * lerp(0.32h, 1.0h, green));
 }
 
-/// The last step of film: what is very bright closes little by little instead of burning into a flat stain.
-/// It touches nothing under 0.7, so every colour chosen for the forest stays as it was.
+/// The last step of film: the ACES curve, so that what is very bright closes little by little instead of burning into a
+/// flat stain, and lights turn white at their heart. The real curve crushes the dark, where this forest lives, so what is
+/// under a tenth stays as it was.
 half3 BerneoxFilm(half3 color)
 {
-    half3 over = max(color - 0.7h, 0.0h);
-    return min(color, 0.7h) + over / (1.0h + over * 3.2h);
+    half3 u = min(color, 24.0h) * 0.8h;
+    half3 film = u * (2.51h * u + 0.03h) / (u * (2.43h * u + 0.59h) + 0.14h);
+    return lerp(film, color, 1.0h / (1.0h + color * color * 60.0h));
+}
+
+/// The net of light that waves gather on the bottom and on the shore: where two folds of the surface meet, it shines.
+half BerneoxCaustics(float2 at, float phase)
+{
+    float2 p = at * 1.5 + float2(sin(at.y * 0.83 + phase * 0.31), sin(at.x * 0.71 - phase * 0.27)) * 0.9;
+    float one = 1.0 - abs(sin(p.x * 1.7 + phase * 0.62 + sin(p.y * 1.9 - phase * 0.41) * 1.3));
+    float two = 1.0 - abs(sin(p.y * 1.5 - phase * 0.53 + sin(p.x * 2.1 + phase * 0.37) * 1.2));
+    one *= one; two *= two;
+    return (half)saturate(one * one * 0.55 + two * two * 0.55 + one * two * 1.6);
 }
 
 /// The corners of the picture go dark, as when somebody carries the only light.

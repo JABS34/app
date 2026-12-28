@@ -137,6 +137,7 @@ public sealed class ForestSky : MonoBehaviour
     {
         foreach (Light item in FindObjectsByType<Light>())
             if (item.type == LightType.Directional) sun = item;
+        if (sun != null) sun.shadows = PictureLook.Shadows;
         view = Camera.main;
         Material paint = BerneoxModels.GetMaterial("Sky");
         if (paint != null)

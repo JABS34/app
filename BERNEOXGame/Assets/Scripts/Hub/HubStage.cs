@@ -104,7 +104,7 @@ public sealed class HubStage : MonoBehaviour
 
         sun = new GameObject("Hub Moon", typeof(Light)).GetComponent<Light>();
         sun.type = LightType.Directional;
-        sun.shadows = LightShadows.Hard;
+        sun.shadows = PictureLook.Shadows;
         sun.shadowStrength = 0.8f;
         Material paint = BerneoxModels.GetMaterial("Sky");
         if (paint != null)

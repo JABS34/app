@@ -7,10 +7,14 @@ Shader "BERNEOX/Stylized"
     {
         [MainTexture] _BaseMap ("Atlas", 2D) = "white" {}
         [NoScaleOffset] _GlowMap ("Glow", 2D) = "black" {}
+        [NoScaleOffset] _SurfaceMap ("Relief (red, green), shine (blue) and cracks (alpha)", 2D) = "bump" {}
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _GlowStrength ("Glow strength", Range(0, 6)) = 2.2
         _Wrap ("Light around edges", Range(0, 1)) = 0.2
         _Rim ("Rim light", Range(0, 1)) = 0
+        _Relief ("Depth of the relief", Range(0, 2)) = 1
+        _Shine ("How much its shine is seen", Range(0, 2)) = 1
+        _Through ("Light that goes through", Range(0, 2)) = 0
         _Shadowed ("Takes the shadow of the sun", Range(0, 1)) = 1
         _Flash ("Flash (alpha is the amount)", Color) = (1, 1, 1, 0)
         _Dye ("Dye (alpha: 0 only what is violet, 1 everything)", Color) = (1, 1, 1, 0)
@@ -37,6 +41,9 @@ Shader "BERNEOX/Stylized"
             half _GlowStrength;
             half _Wrap;
             half _Rim;
+            half _Relief;
+            half _Shine;
+            half _Through;
             half _Shadowed;
             half _Cull;
             half _Dyed;
@@ -46,6 +53,8 @@ Shader "BERNEOX/Stylized"
         SAMPLER(sampler_BaseMap);
         TEXTURE2D(_GlowMap);
         SAMPLER(sampler_GlowMap);
+        TEXTURE2D(_SurfaceMap);
+        SAMPLER(sampler_SurfaceMap);
 
         struct Attributes
         {
@@ -117,12 +126,37 @@ Shader "BERNEOX/Stylized"
                 #if defined(_DYED)
                 paint = Dyed(paint);
                 #endif
-                half3 light = BerneoxLight(input.positionWS, normalWS, input.positionCS, input.light, _Wrap, _Shadowed);
-                half3 color = paint * light;
-
                 half3 view = (half3)normalize(_WorldSpaceCameraPos.xyz - input.positionWS);
                 half edge = 1.0h - saturate(dot(normalWS, view));
+                half open = input.light, shine = 0.0h, lit;
+                half2 slope = 0.0h;
+                // Phones with room to spare see the cracks of the rock, the grain of the wood and what is polished or wet.
+                UNITY_BRANCH
+                if (_BerneoxFine.x > 0.0)
+                {
+                    half4 surface = SAMPLE_TEXTURE2D(_SurfaceMap, sampler_SurfaceMap, input.uv);
+                    slope = (surface.rg * 2.0h - 1.0h) * (_Relief * (half)_BerneoxFine.x);
+                    normalWS = BerneoxRelief(normalWS, input.positionWS, input.uv, slope);
+                    shine = surface.b * _Shine;
+                    open *= lerp(1.0h, surface.a, saturate(_Relief * (half)_BerneoxFine.x));
+                }
+                half3 light = BerneoxLight(input.positionWS, normalWS, input.positionCS, open, _Wrap, _Shadowed, lit);
+                half3 color = paint * light;
                 color += edge * edge * edge * _Rim * (light * 0.6h + 0.12h);
+                UNITY_BRANCH
+                if (_BerneoxFine.x + _BerneoxFine.y + _BerneoxFine.w > 0.0)
+                {
+                    Light sun = GetMainLight();
+                    color += BerneoxShine(normalWS, view, shine, sun, lit) * open;
+                    color += paint * BerneoxThrough(normalWS, view, sun, _Through * (half)_BerneoxFine.y * lit * open);
+                    // The edge that looks at the light is drawn by it, and tells who comes from what is behind.
+                    color += sun.color * (edge * edge * edge * _Rim * lit * (half)_BerneoxFine.y * saturate((half)dot(normalWS, sun.direction) + 0.35h) * 0.45h);
+                    color += paint * (half3(0.75h, 1.0h, 0.95h) * (BerneoxCaustics(input.positionWS.xz, _BerneoxWind.z) * (half)_BerneoxFine.w * saturate(normalWS.y)));
+                }
+                // A wet street, or the deck of the bridge, shows the world upside down.
+                UNITY_BRANCH
+                if (_BerneoxFine.z > 0.0 && abs(input.positionWS.y - _BerneoxMirrorAt.y) < 0.12)
+                    color = lerp(color, BerneoxMirrored(input.positionCS, slope), saturate(shine * shine * (0.35h + edge * edge * 0.9h)) * (half)_BerneoxFine.z * saturate(normalWS.y * 4.0h - 3.0h));
 
                 // Windows and lanterns wake up at night.
                 half3 glow = SAMPLE_TEXTURE2D(_GlowMap, sampler_GlowMap, input.uv).rgb;
