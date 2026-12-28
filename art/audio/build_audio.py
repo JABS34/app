@@ -483,6 +483,33 @@ def day():
     return out
 
 
+def dawn():
+    """Whoever sees the sun rise hears the only birds of the forest: three that answer each other over a soft wind."""
+    dice, later = np.random.default_rng(606), dark.bit_generator.state
+    seconds = 26
+    t = span(seconds)
+    gusts = .5 + .3 * np.sin(TAU * t / 13 + 1.1) + .2 * np.sin(TAU * t / 6.5 + .3)
+    out = .30 * noise(len(t), 90, 900, -5, dice) * gusts + .05 * noise(len(t), 1800, 6000, -3, dice) * (.3 + gusts ** 2)
+    for k, (f, level) in enumerate(((98, .035), (146.8, .03), (196, .02), (246.9, .012))):
+        out += level * np.sin(TAU * f * t + k) * (.6 + .4 * np.sin(TAU * t * (k % 3 + 1) / seconds + k))
+
+    def chirp(low, high, length, level):
+        p = span(length)
+        rise = low + (high - low) * np.sin(np.pi * p / length * .8)
+        return level * np.sin(TAU * np.cumsum(rise) / RATE) * np.sin(np.pi * p / length) ** 1.5
+
+    # Each bird has its own voice, its own distance and its own hour.
+    for start, base, notes, step, level, away in ((1.2, 3100, (0, 5, 3, 7, 3), .15, .16, .25), (3.4, 4300, (0, 0, 0, 0, -3), .085, .09, .5), (6.0, 3100, (7, 3, 5, 0), .16, .15, .25),
+                                                  (8.9, 2400, (0, 4, 0), .26, .10, .7), (11.3, 4300, (0, 2, 0, 2, 0, 2), .08, .09, .5), (13.8, 3100, (0, 3, 7, 10, 7, 3), .14, .16, .25),
+                                                  (17.0, 2400, (4, 0, 4), .25, .10, .7), (19.2, 4300, (0, 0, 0, -3), .09, .08, .5), (21.6, 3100, (5, 7, 3, 0, 0), .15, .15, .25)):
+        for k, up in enumerate(notes):
+            f = base * 2 ** (up / 12)
+            ring(out, start + k * step, level * far(chirp(f * .86, f * 1.12, step * .72, 1), away, .55))
+    # The echoes borrowed the dice of others, who must not notice.
+    dark.bit_generator.state = later
+    return out
+
+
 def piano():
     """One string every three semitones, named by its MIDI number: the game reaches the others by changing the speed."""
     for midi in range(36, 88, 3):
@@ -554,6 +581,7 @@ def main():
     made += [(name, write(name, finish(signal), .8), False) for name, signal in quick_games()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in forest()]
     made.append(("Ambience_Day", write("Ambience_Day", day(), .6), True))
+    made.append(("Ambience_Dawn", write("Ambience_Dawn", dawn(), .5), True))
     made += [(name, write(name, finish(signal), .8), False) for name, signal in undead()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in passages()]
     made += [(name, write(name, finish(signal), .8), False) for name, signal in piano()]

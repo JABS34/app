@@ -60,7 +60,7 @@ namespace UnityEngine
                 if (graphic is Image image) content = Picture(style, image, tint, folder);
                 else if (graphic is RawImage raw) style.Append($"background:url({Save((Texture2D)raw.texture, folder)}) center/100% 100% no-repeat;");
                 else if (graphic is Text text) { kind = " class=t"; content = Words(style, text, tint); }
-                else content = graphic.mainTexture is Texture2D picture ? picture.path != null ? Window(graphic, at.rect, picture, tint) : Painted(graphic, at.rect, picture, folder) : graphic is CurtainCloth || graphic is UiSkeleton || graphic is PianoBoard ? Painted(graphic, at.rect, null, folder) : Shape(graphic, at.rect, tint);
+                else content = graphic.mainTexture is Texture2D picture ? picture.path != null ? Window(graphic, at.rect, picture, tint) : Painted(graphic, at.rect, picture, folder) : graphic is CurtainCloth || graphic is UiSkeleton || graphic is PianoBoard || graphic is SkyDial ? Painted(graphic, at.rect, null, folder) : Shape(graphic, at.rect, tint);
             }
             string touch = at.TryGetComponent(out Button button) && button.IsInteractable() ? $" data-touch=1 data-reach={(at.TryGetComponent(out Graphic surface) ? -surface.raycastPadding.x : 0f):0}" : string.Empty;
             html.Append($"<div{kind}{touch} title=\"{Escape(at.name)}\" style=\"{style}\">{content}");
@@ -141,7 +141,7 @@ namespace UnityEngine
             VertexHelper mesh = graphic.Draw();
             if (mesh.Indices.Count == 0) return string.Empty;
             // On its side, a page that is measured standing up has more than four thousand units across.
-            float detail = area.width > 2600f ? 0.3f : 0.5f, aside = Math.Max(1500f, area.width * 0.5f + 60f);
+            float detail = area.width > 2600f ? 0.3f : area.width < 200f ? 3f : 0.5f, aside = Math.Max(1500f, area.width * 0.5f + 60f);
             // What is far outside of the screen is not worth painting.
             float left = Math.Max(mesh.Verts.Min(v => v.position.x), area.center.x - aside), right = Math.Min(mesh.Verts.Max(v => v.position.x), area.center.x + aside);
             float low = Math.Max(mesh.Verts.Min(v => v.position.y), area.center.y - 1800f), high = Math.Min(mesh.Verts.Max(v => v.position.y), area.center.y + 1800f);

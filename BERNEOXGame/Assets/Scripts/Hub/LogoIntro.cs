@@ -206,13 +206,20 @@ public sealed class LogoIntro : MonoBehaviour
         AtBottom(terms.rectTransform, 6f, 116f);
         BerneoxUi.CreateText(terms.transform, "Label", terms.name, 38, Pale, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
         BerneoxUi.MakeButton(terms, () => LegalPage.Open(BerneoxTheme.Current)).Reaching(8f);
+        // What this is, for whoever opens it for the first time. Whoever comes back knows it.
+        if (!BerneoxAccount.Current.HasEntered)
+        {
+            Text about = BerneoxUi.CreateText(page, "About", About(), 46, Pale, TextAnchor.LowerCenter);
+            AtBottom(about.rectTransform, google ? 618f : 444f, 130f);
+            UiMotion.Arrive(about.rectTransform, 0f, -120f, 0.1f);
+        }
         // One main action: without Google there is only one way in, and it is the one that shines.
         Button guest = BerneoxUi.CreateButton(page, BerneoxAccount.Current.HasEntered ? "Seguir como invitado" : "Entrar como invitado", google ? Violet.WithAlpha(0.16f) : Violet,
             google ? Pale : Night, () =>
         {
             BerneoxAccount.EnterAsGuest();
             entered = true;
-        }, 48, 40f).Reaching(8f);
+        }, 50, 40f).Reaching(8f);
         AtBottom((RectTransform)guest.transform, 256f, 136f);
         UiMotion.Arrive((RectTransform)guest.transform, 0f, -160f, 0.18f);
         if (google)
@@ -262,6 +269,16 @@ public sealed class LogoIntro : MonoBehaviour
             yield return null;
         }
         Destroy(safe.gameObject);
+    }
+
+    /// <summary>The games that can be played, each one in a word.</summary>
+    private static string About()
+    {
+        var words = new System.Collections.Generic.List<string>();
+        foreach (BerneoxGame game in BerneoxCatalog.Games) if (game.IsPlayable) words.Add(game.Word);
+        string last = words[words.Count - 1];
+        words.RemoveAt(words.Count - 1);
+        return "Juegos cortos junto a una hoguera:\n" + string.Join(", ", words) + (words.Count > 0 ? " y " : string.Empty) + last;
     }
 
     /// <summary>The light behind the logo goes up and down, and now and then a crack of lightning runs around it.</summary>

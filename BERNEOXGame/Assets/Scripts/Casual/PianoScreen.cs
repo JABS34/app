@@ -102,7 +102,7 @@ public sealed class PianoScreen : CasualGameScreen
         PianoRecords records = LoadRecords();
         Text won = BerneoxUi.CreateText(page, "Stars", records.Stars.ToString(), 54, Theme.Highlight, TextAnchor.MiddleRight, UiWeight.SemiBold);
         won.rectTransform.Row(38f, 96f, 700f, Margin + 76f);
-        BerneoxUi.CreateIcon(page, "memory_star", Theme.Highlight).rectTransform.Place(1f, 1f, -Margin, -54f, 62f, 62f);
+        BerneoxUi.CreateIcon(page, "memory_star", Theme.Gold).rectTransform.Place(1f, 1f, -Margin, -54f, 62f, 62f);
         AddParagraph(page, 178f, 144f, "Toca cada tecla cuando su marca llegue a la línea, y nunca donde no hay ninguna. Las doradas, justo a tiempo, acercan la fiebre: puntos dobles y un fallo perdonado.");
 
         RectTransform modes = BerneoxUi.CreateRect(page, "Modes").Row(338f, 178f, Margin, Margin);
@@ -147,7 +147,7 @@ public sealed class PianoScreen : CasualGameScreen
             Image chip = BerneoxUi.CreatePanel(row, name, active ? Theme.Selected : Theme.Raised.WithAlpha(Glass), AlbumHeight * 0.5f);
             chip.rectTransform.Place(0f, 0.5f, x, 0f, width, AlbumHeight);
             BerneoxUi.CreateText(chip.transform, "Name", name, 40, active ? Theme.Text : Theme.Dim, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
-            if (active) BerneoxUi.CreatePanel(chip.transform, "Here", Theme.Highlight, 4f).rectTransform.Place(0.5f, 0f, 0f, 10f, 56f, 8f);
+            if (active) BerneoxUi.CreatePanel(chip.transform, "Here", Theme.Gold, 4f).rectTransform.Place(0.5f, 0f, 0f, 10f, 56f, 8f);
             BerneoxUi.MakeButton(chip, () =>
             {
                 if (each == album) return;
@@ -190,7 +190,7 @@ public sealed class PianoScreen : CasualGameScreen
             {
                 // A crown takes the place of its star.
                 bool crown = i < best.Crowns;
-                BerneoxUi.CreateIcon(row.transform, crown ? "memory_crown" : "memory_star", i < best.PlainStars ? Theme.Highlight : Theme.Dim.WithAlpha(0.28f))
+                BerneoxUi.CreateIcon(row.transform, crown ? "memory_crown" : "memory_star", i < best.PlainStars ? Theme.Gold : Theme.Dim.WithAlpha(0.28f))
                     .rectTransform.Place(1f, 0.5f, -30f - (PianoGame.StarRounds - 1 - i) * 56f, 0f, 48f, 48f);
             }
         BerneoxUi.MakeButton(row, () =>
@@ -295,7 +295,7 @@ public sealed class PianoScreen : CasualGameScreen
         Image track = BerneoxUi.CreatePanel(page, "Track", Theme.Raised, 8f);
         track.raycastTarget = false;
         track.rectTransform.Row(188f, 16f, Margin, Margin);
-        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", Theme.Highlight, 8f);
+        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", Theme.Gold, 8f);
         fill.raycastTarget = false;
         bar = fill.rectTransform.Fill();
         for (int i = 0; i < stars.Length; i++)
@@ -368,7 +368,7 @@ public sealed class PianoScreen : CasualGameScreen
             if (perfect) Sparks.Burst(board.Target(key.Lane), BerneoxPalette.Lantern, 7, 520f);
             return;
         }
-        if (perfect) Sparks.Burst(board.Target(key.Lane), Theme.Highlight, game.Streak >= 10 ? 12 : 7, 420f);
+        if (perfect) Sparks.Burst(board.Target(key.Lane), Theme.Gold, game.Streak >= 10 ? 12 : 7, 420f);
     }
 
     /// <summary>The road goes through a gate into another landscape.</summary>
@@ -407,9 +407,9 @@ public sealed class PianoScreen : CasualGameScreen
         int turn = (round - 1) % PianoGame.StarRounds;
         if (round <= game.Result.Stars)
         {
-            stars[turn].color = Theme.Highlight;
+            stars[turn].color = Theme.Gold;
             UiMotion.Beat(stars[turn].rectTransform, 0.9f, 0.5f);
-            Sparks.BurstOver(stars[turn].rectTransform, Theme.Highlight, 26, 700f);
+            Sparks.BurstOver(stars[turn].rectTransform, Theme.Gold, 26, 700f);
         }
         if (round == PianoGame.StarRounds && mode == PianoMode.Normal)
             foreach (Image star in stars)
@@ -533,7 +533,7 @@ public sealed class PianoScreen : CasualGameScreen
         for (int i = 0; i < PianoGame.StarRounds; i++)
         {
             bool won = i < result.Stars;
-            Image star = i < crowns ? BerneoxUi.CreatePicture(row, "crown", true) : BerneoxUi.CreateIcon(row, "memory_star", won ? Theme.Highlight : Theme.Raised);
+            Image star = i < crowns ? BerneoxUi.CreatePicture(row, "crown", true) : BerneoxUi.CreateIcon(row, "memory_star", won ? Theme.Gold : Theme.Raised);
             star.rectTransform.Place(0.5f, 0.5f, (i - 1) * 250f, i == 1 ? 10f : -6f, i == 1 ? 200f : 168f, i == 1 ? 200f : 168f);
             if (won) UiMotion.Pop(star.rectTransform, 0.35f + 0.22f * i, 0.4f);
         }
@@ -631,7 +631,7 @@ public sealed class PianoScreen : CasualGameScreen
             yield return new WaitForSecondsRealtime(i == 0 ? 0.45f : 0.22f);
             if (row == null) yield break;
             BerneoxSound.Play(Sfx.PianoStar, 0.4f, 0.02f);
-            Sparks.BurstOver((RectTransform)row.GetChild(i), Theme.Highlight, 22, 720f);
+            Sparks.BurstOver((RectTransform)row.GetChild(i), Theme.Gold, 22, 720f);
         }
         // Then the flames light one after another, each one a step higher in the chord of the song.
         int notes = song.Run(0, chord);

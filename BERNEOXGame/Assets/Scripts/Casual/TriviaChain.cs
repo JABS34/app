@@ -48,7 +48,7 @@ public sealed class TriviaChain : MonoBehaviour
             chain.lanterns[i].String = BerneoxUi.CreateImage(layer, "String", null, theme.Raised);
             chain.lanterns[i].String.rectTransform.Place(0f, 0.5f, i * (Size + Gap) - Gap - 4f, 0f, Gap + 8f, 8f);
         }
-        Image ring = BerneoxUi.CreateImage(layer, "Ring", BerneoxUi.Ring, theme.Highlight);
+        Image ring = BerneoxUi.CreateImage(layer, "Ring", BerneoxUi.Ring, theme.Gold);
         // It beats in every frame: on its own, so that the lanterns are not joined again each time.
         chain.ring = ring.rectTransform.Place(0f, 0.5f, 0f, 0f, Size + 18f, Size + 18f).Apart();
         // It is placed by its middle and grows from it.

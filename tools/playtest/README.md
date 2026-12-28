@@ -24,6 +24,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
 | `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |
 | `dread` | Provoca los sustos del bosque y comprueba que ninguno hace daño |
+| `dia` | Un día entero del bosque: el reloj, el sol y la luna, las sombras que giran despacio y el sonido de cada hora |
 | `tour` | Visita los 17 lugares del bosque, las horas del día y al jefe, y guarda una imagen de cada uno |
 | `monkey` | Alguien que lo toca todo sin leer: dobles toques, dos dedos, pantallas que cambian de forma, pausas y la app cerrada a medias. Tras cada paso comprueba lo que siempre debe cumplirse |
 | `finds` | El camino más corto a cada fallo que encontró `monkey`, para que ninguno vuelva |
@@ -40,7 +41,7 @@ python tools/playtest/measure.py Zombie_Walker
 
 Cuenta trabajo, no tiempo.
 
-El número es la semilla. En `catalog`, `billetes`, `pase`, `piano`, `memory`, `trivia` y `choices`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados.
+El número es la semilla. En `catalog`, `billetes`, `pase`, `piano`, `memory`, `trivia` y `choices`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados. `node contrast.js <carpeta>` mide el contraste de cada texto de esas imágenes.
 
 `monkey` da 400 pasos; se cambia con `MONKEY_STEPS`. Con `MONKEY_SHOTS=40` guarda además hasta 40 pantallas distintas, y con `MONKEY_TELL=1` cuenta cada paso. `monkey-shots.js` revisa las imágenes de `look` y de `monkey` con más detalle que `shots.js`: textos que se pisan, botones encima de textos y botones de menos de 48 dp.
 

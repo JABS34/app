@@ -20,11 +20,19 @@ half3 BerneoxWithered(half3 paint)
     return lerp(paint, plain * _BerneoxWither.rgb, _BerneoxWither.a * lerp(0.32h, 1.0h, green));
 }
 
+/// The last step of film: what is very bright closes little by little instead of burning into a flat stain.
+/// It touches nothing under 0.7, so every colour chosen for the forest stays as it was.
+half3 BerneoxFilm(half3 color)
+{
+    half3 over = max(color - 0.7h, 0.0h);
+    return min(color, 0.7h) + over / (1.0h + over * 3.2h);
+}
+
 /// The corners of the picture go dark, as when somebody carries the only light.
 half3 BerneoxEdges(half3 color, float4 positionCS)
 {
     float2 from = GetNormalizedScreenSpaceUV(positionCS) - 0.5;
-    return color * (half)(1.0 - _BerneoxMist.w * saturate(dot(from, from) * 2.6 - 0.3));
+    return BerneoxFilm(color * (half)(1.0 - _BerneoxMist.w * saturate(dot(from, from) * 2.6 - 0.3)));
 }
 
 /// Moves a vertex with the wind. data.r is how many metres it may travel and data.b how much it trembles.

@@ -27,7 +27,7 @@ namespace Berneox.Playtest
             if (broken) back++;
             Console.WriteLine((broken ? "HA VUELTO " : "bien      ") + name + ": " + detail);
         }
-        private static string[] Texts() => UnityEngine.Object.FindObjectsByType<Text>().Where(t => t.gameObject.activeInHierarchy).Select(t => t.text).ToArray();
+        private static string[] Texts() => UnityEngine.Object.FindObjectsByType<Text>().Where(t => t.gameObject.activeInHierarchy).Select(Player.Plain).ToArray();
         private static object Field(object of, string name)
         {
             for (Type t = of.GetType(); t != null; t = t.BaseType) if (t.GetField(name, Inside) is FieldInfo f) return f.GetValue(of);
@@ -102,7 +102,7 @@ namespace Berneox.Playtest
             {
                 Open(game); See(game);
                 if (start != null) { player.Tap(start); player.Wait(2f); See(game + " jugando"); }
-                if (Player.Shows("Pause")) { player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); } else player.Tap("Volver");
+                if (Player.Shows("Pause")) { player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar"); } else player.Tap("Volver");
                 player.Wait(3f); Gifts();
             }
             Screen.Resize(1080, 2340, 90f);
@@ -168,7 +168,7 @@ namespace Berneox.Playtest
             Open("Piano"); player.Tap(Player.Shows("Empezar") ? "Empezar" : "Tocar"); player.Wait(0.8f);
             Keys(12);
             int keys = Rules<PianoGame>().Keys;
-            player.Tap("Pause"); player.Tap("Salir al catálogo");
+            player.Tap("Pause"); player.Tap("Salir al inicio");
             BothFingers("Aceptar"); player.Wait(3f);
             PianoRecords records = PianoScreen.LoadRecords();
             Tell("dos dedos en «Sí, salir» apuntan la partida de Piano dos veces", records.gamesPlayed != 1 || records.totalKeys != keys, $"{records.gamesPlayed} partidas, {records.totalKeys} teclas de {keys}");
@@ -186,7 +186,7 @@ namespace Berneox.Playtest
             Vector2 no = UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == "No, gracias").rectTransform.OnScreen.center;
             Fingers.Press(2, no); World.Tick(1f / 60f);
             Fingers.Lift(2); Fingers.PressBack(); World.Tick(1f / 60f); player.Wait(2f);
-            int pages = UnityEngine.Object.FindObjectsByType<Graphic>().Count(g => g.name == "Volver al catálogo");
+            int pages = UnityEngine.Object.FindObjectsByType<Graphic>().Count(g => g.name == "Volver al inicio");
             shoot("no_gracias_y_atras");
             Tell("«No, gracias» y «atrás» a la vez enseñan dos veces los resultados del bosque", pages != 1, pages + " páginas de resultados");
         }
@@ -201,7 +201,7 @@ namespace Berneox.Playtest
             Tell("lo tocado se pierde si la app se cierra después de seguir", closed.totalKeys != keys, $"guardadas {closed.totalKeys} teclas de {keys}");
             Keys(6);
             int all = Rules<PianoGame>().Keys;
-            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(3f);
+            player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar"); player.Wait(3f);
             PianoRecords records = PianoScreen.LoadRecords();
             Tell("una partida seguida cuenta dos veces", records.gamesPlayed != 1 || records.totalKeys != all, $"{records.gamesPlayed} partidas, {records.totalKeys} teclas de {all}");
         }
@@ -243,14 +243,14 @@ namespace Berneox.Playtest
             Start();
             Open("Trivia"); Trivia();
             int first = BerneoxPass.Current.points;
-            player.Tap("Volver al catálogo"); player.Wait(2f); Gifts();
+            player.Tap("Volver al inicio"); player.Wait(2f); Gifts();
             int home = BerneoxPass.Current.points;
             Delete();
             Open("Trivia"); Trivia();
             string note = Texts().FirstOrDefault(t => t.Contains("pase") || t.Contains("COINS")) ?? "(sin nota)";
             shoot("puntos_tras_borrar");
             int again = BerneoxPass.Current.points;
-            player.Tap("Volver al catálogo"); player.Wait(2f); Gifts();
+            player.Tap("Volver al inicio"); player.Wait(2f); Gifts();
             Tell("puntos perdidos tras borrar los récords", BerneoxPass.Current.points - home < first / 2, $"primera partida +{first}, al borrar había {home}, tras otra partida igual {BerneoxPass.Current.points}; la nota de resultados: {note}");
         }
 
@@ -259,7 +259,7 @@ namespace Berneox.Playtest
             Start();
             Open("Trivia"); Trivia();
             string note = Texts().FirstOrDefault(t => t.Contains("inicio")) ?? "(sin nota)";
-            player.Tap("Volver al catálogo");
+            player.Tap("Volver al inicio");
             for (int i = 0; i < 300 && !(World.SceneName == "BERNEOXHub" && Player.Shows("Pase") && !SceneCurtain.IsBusy); i++) World.Tick(1f / 30f);
             int waited = 0;
             try { player.Tap("Pase"); } catch (InvalidOperationException) { waited = 1; player.Wait(0.2f); player.Tap("Pase"); }
@@ -317,7 +317,7 @@ namespace Berneox.Playtest
             PianoGame game = Rules<PianoGame>();
             Keys(30);
             int keys = game.Keys;
-            player.Tap("Pause"); player.Tap("Salir al catálogo");
+            player.Tap("Pause"); player.Tap("Salir al inicio");
             // Back twice while the curtain closes: the game goes on behind it.
             RectTransform accept = UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == "Aceptar").rectTransform;
             Fingers.Press(2, accept.OnScreen.center); World.Tick(1f / 60f); Fingers.Lift(2); World.Tick(1f / 60f);
@@ -371,11 +371,11 @@ namespace Berneox.Playtest
             while (Time.unscaledTime - from < 60f)
             {
                 if (Player.Shows("Saltar")) { player.Tap("Saltar"); continue; }
-                if (Player.Shows("Otra ronda")) { rounds++; player.Tap("Otra ronda"); continue; }
+                if (Player.Shows("Jugar otra vez")) { rounds++; player.Tap("Jugar otra vez"); continue; }
                 World.Tick(1f / 30f);
             }
-            player.Tap(Player.Shows("Pause") ? "Pause" : "Volver al catálogo");
-            if (Player.Shows("Salir al catálogo")) { player.Tap("Salir al catálogo"); player.Tap("Aceptar"); }
+            player.Tap(Player.Shows("Pause") ? "Pause" : "Volver al inicio");
+            if (Player.Shows("Salir al inicio")) { player.Tap("Salir al inicio"); player.Tap("Aceptar"); }
             player.Wait(3f); Gifts();
             Tell("puntos del pase solo por saltar decisiones", BerneoxPass.Current.points > 200, $"en un minuto {rounds} rondas saltadas enteras, {BerneoxPass.Current.points} puntos, nivel {BerneoxPass.Current.Level}");
         }
@@ -394,7 +394,7 @@ namespace Berneox.Playtest
                 player.Tap("Trivia"); player.Tap("Jugar"); player.Wait(3f);
                 int before = BerneoxWallet.Current.Balance;
                 Done();
-                player.Tap("Empezar"); player.Wait(0.5f); player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(3f); Gifts();
+                player.Tap("Empezar"); player.Wait(0.5f); player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar"); player.Wait(3f); Gifts();
                 Tell("billete del reto perdido tras borrar los récords" + (hurry ? " y entrar deprisa en un juego" : " y esperar un poco"), BerneoxWallet.Current.Balance == before, $"retos pagados antes {paid}; billetes de {before} a {BerneoxWallet.Current.Balance}; retos {PlayerProgress.LoadDaily().completed}");
             }
         }
@@ -462,7 +462,7 @@ namespace Berneox.Playtest
             {
                 player.Tap("Zombie Survival"); player.Tap("Jugar"); player.Wait(4f);
                 player.Tap("Backpack"); player.Wait(0.5f); player.Tap("Close"); player.Wait(0.3f);
-                Fingers.PressBack(); player.Wait(0.6f); player.Tap("Salir al catálogo"); player.Wait(0.3f); player.Tap("Aceptar"); player.Wait(6f); Gifts(); player.Wait(4f);
+                Fingers.PressBack(); player.Wait(0.6f); player.Tap("Salir al inicio"); player.Wait(0.3f); player.Tap("Aceptar"); player.Wait(6f); Gifts(); player.Wait(4f);
                 last = UnityEngine.Object.FindObjectsByType<MonoBehaviour>().GroupBy(b => b.GetType().Name).ToDictionary(g => g.Key, g => g.Count());
                 first ??= last;
                 counts += " " + last.Values.Sum();
@@ -500,11 +500,11 @@ namespace Berneox.Playtest
             player.Tap("Zombie Survival"); player.Tap("Jugar"); player.Wait(5f);
             SurvivalSession s = SurvivalSession.Current;
             for (int i = 0; i < 90 && s.Player.IsAlive; i++) { s.Player.TakeDamage(1000f); player.Wait(0.1f); }
-            for (float t = 0f; t < 12f && !Player.Shows("Volver al catálogo"); t += 0.1f) { if (Player.Shows("No, gracias")) { player.Wait(0.8f); player.Tap("No, gracias"); } player.Wait(0.1f); }
+            for (float t = 0f; t < 12f && !Player.Shows("Volver al inicio"); t += 0.1f) { if (Player.Shows("No, gracias")) { player.Wait(0.8f); player.Tap("No, gracias"); } player.Wait(0.1f); }
             player.Wait(2f);
-            bool results = Player.Shows("Volver al catálogo");
+            bool results = Player.Shows("Volver al inicio");
             for (int i = 0; i < 5; i++) { Fingers.PressBack(); player.Wait(1f); }
-            Tell("«atrás» en los resultados del zombi no hace nada", results && World.SceneName == "ZombiePrototype" && Player.Shows("Volver al catálogo"), "tras cinco «atrás» sigue en " + World.SceneName);
+            Tell("«atrás» en los resultados del zombi no hace nada", results && World.SceneName == "ZombiePrototype" && Player.Shows("Volver al inicio"), "tras cinco «atrás» sigue en " + World.SceneName);
         }
 
         // ---- Pictures ----------------------------------------------------------------------------
@@ -571,7 +571,7 @@ namespace Berneox.Playtest
                 cards.Touch(i); player.Wait(0.1f); cards.Touch(partner); player.Wait(0.1f);
             }
             Snap("16_memory_resultado", 3f);
-            Press("Volver al catálogo"); player.Wait(4f); if (Player.Shows("Recoger")) { Snap("17_regalo_memory", 0.5f); Press("Recoger"); player.Wait(2.5f); }
+            Press("Volver al inicio"); player.Wait(4f); if (Player.Shows("Recoger")) { Snap("17_regalo_memory", 0.5f); Press("Recoger"); player.Wait(2.5f); }
 
             Press("Piano"); player.Wait(0.5f); Press("Jugar"); player.Wait(3f); shoot(tag + "18_piano_portada");
             Press("Empezar"); player.Wait(0.8f); Keys(40); shoot(tag + "19_piano"); LetGo(); player.Wait(1.5f); shoot(tag + "20_piano_seguir"); Press("No, gracias"); Snap("21_piano_resultado", 2.5f);
@@ -588,7 +588,7 @@ namespace Berneox.Playtest
                 Press(trivia.Index + 1 == trivia.Count ? "Ver resultados" : "Siguiente");
             }
             Snap("26_trivia_resultado", 2.5f);
-            Press("Volver al catálogo"); player.Wait(4f); if (Player.Shows("Recoger")) { Press("Recoger"); player.Wait(2.5f); }
+            Press("Volver al inicio"); player.Wait(4f); if (Player.Shows("Recoger")) { Press("Recoger"); player.Wait(2.5f); }
 
             Press("¿Qué prefieres?"); player.Wait(0.5f); Press("Jugar"); player.Wait(3f); shoot(tag + "27_decisiones_portada"); Press("Empezar"); Snap("28_decision");
             for (int i = 0; i < 10; i++) { Press(i % 3 == 0 ? "Saltar" : "Upper"); player.Wait(1f); }

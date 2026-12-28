@@ -378,7 +378,7 @@ namespace Berneox.Playtest
             if (Rules<TriviaGame>() is TriviaGame trivia && Stage == "Playing") { Answer(trivia); return; }
             if (Rules<ChoicesGame>() is ChoicesGame choices && Stage == "Playing") { Choose(choices); return; }
             if (Two() is PairGame two && Stage == "Playing") { ChooseForTwo(two); return; }
-            if (Stage == "Start" || Stage == "Results") { if (random.Next(4) == 0) TapNamed("Para dos"); foreach (string name in new[] { "Listo", "Empezar", "La revancha", "Tocar", "Siguiente nivel", "Repetir nivel", "Jugar otra vez", "Otra ronda" }) if (TapNamed(name)) return; }
+            if (Stage == "Start" || Stage == "Results") { if (random.Next(4) == 0) TapNamed("Para dos"); foreach (string name in new[] { "Listo", "Empezar", "La revancha", "Tocar", "Siguiente nivel", "Repetir nivel", "Jugar otra vez", "Jugar otra vez" }) if (TapNamed(name)) return; }
             if (World.SceneName == "ZombiePrototype") { Survive(); return; }
             switch (random.Next(6))
             {
@@ -742,11 +742,11 @@ namespace Berneox.Playtest
             string shown = Field(Game, "shown").ToString();
             bool uncovered = (bool)Field(Game, "uncovered");
             Text[] texts = UnityEngine.Object.FindObjectsByType<Text>().ToArray();
-            if (game.Stage == PairStage.Pass && Field(Game, "sign") is RectTransform sign && sign && texts.Any(t => t.text == game.Upper || t.text == game.Lower)) Broken("mientras el móvil cambia de manos se lee una opción");
+            if (game.Stage == PairStage.Pass && Field(Game, "sign") is RectTransform sign && sign && texts.Any(t => Player.Plain(t) == game.Upper || Player.Plain(t) == game.Lower)) Broken("mientras el móvil cambia de manos se lee una opción");
             if (game.Stage == PairStage.Pass && shown != "Shut") Broken("la elección está hecha y la puerta no se cierra");
             if (game.Stage == PairStage.Guess && game.Results.Count != game.Index) Broken("hay un resultado antes de adivinar");
             if (game.Stage == PairStage.Guess && texts.Any(t => t.name == "Word" || t.name == "Line")) Broken("se comenta una respuesta que nadie ha dado");
-            if (game.Stage == PairStage.Reveal && !uncovered && texts.Any(t => t.text == game.Last.Word || t.text == game.Last.Line)) Broken("el resultado se lee antes de destaparlo");
+            if (game.Stage == PairStage.Reveal && !uncovered && texts.Any(t => Player.Plain(t) == game.Last.Word || Player.Plain(t) == game.Last.Line)) Broken("el resultado se lee antes de destaparlo");
             if (PlayerPrefs.Keeps(game.NameOf(0)) || PlayerPrefs.Keeps(game.NameOf(1))) Broken("un nombre acaba en lo guardado");
         }
 
@@ -858,7 +858,7 @@ namespace Berneox.Playtest
         private bool TapExit()
         {
             if (World.SceneName == "BERNEOXHub") return false;
-            foreach (string name in new[] { "Aceptar", "Salir al catálogo", "No, gracias", "Volver al catálogo" }) if (TapNamed(name)) return true;
+            foreach (string name in new[] { "Aceptar", "Salir al inicio", "No, gracias", "Volver al inicio" }) if (TapNamed(name)) return true;
             return false;
         }
 

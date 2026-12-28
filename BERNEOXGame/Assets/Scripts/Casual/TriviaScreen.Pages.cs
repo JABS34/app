@@ -146,7 +146,7 @@ public sealed partial class TriviaScreen
         });
         owl.Room.Fill(Margin, ReviewTop + ReviewHeight * 2f + ReviewGap + 16f, Margin, 392f);
         ShowAdvice();
-        AddActions(results, "Jugar otra vez", Begin, "Volver al catálogo", Leave);
+        AddActions(results, "Jugar otra vez", Begin, "Volver al inicio", Leave);
     }
 
     /// <summary>One of the ten, with its subject and how it ended. Touching it brings it back with its right answer.</summary>

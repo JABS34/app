@@ -32,6 +32,8 @@ Con el tema oscuro es de noche. Con el claro, amanece.
 
 - **Al abrirse el juego**, el telón se retira a su manera: dos párpados en Zombie Survival y Trivia, cuatro teclas que se hunden una tras otra en Piano, una mesa de cartas en Memory y las dos hojas de una puerta en ¿Qué prefieres?
 
+- **Lo que es adorno no se mueve solo**: los dibujos del fondo se mecen un momento al tocar algo y vuelven a quedarse quietos, y el brillo cruza el botón principal una sola vez.
+
 Con «Movimiento reducido» todo esto se sustituye por un fundido.
 
 ## El pase
@@ -58,6 +60,8 @@ Los botones tienen cuerpo, borde y brillo, y al tocarlos sale una onda. El joyst
 
 Los colores están en `Scripts/Shared/BerneoxPalette.cs` y `BerneoxTheme.cs`; ninguna pantalla escribe los suyos.
 
+**Contraste**: los textos buscan el nivel más alto de la norma WCAG (AAA): 7 a 1 en los pequeños y 4,5 a 1 en los grandes, en los dos temas. Se mide sobre lo que de verdad hay detrás, dibujos incluidos, con `node tools/playtest/contrast.js <carpeta>`. Quedan entre 5 y 7, que es el nivel AA, los rótulos de 11 a 13 dp sobre los botones de la partida de zombis. Las palabras que destacan (`Highlight`) son más oscuras que las estrellas y las barras (`Gold`), que con el tema claro pueden ser doradas.
+
 Los títulos usan Londrina Solid y el resto Barlow Semi Condensed. Las dos tienen licencia SIL Open Font License, incluida junto a cada archivo.
 
 ## Las reglas de la guía, en la aplicación
@@ -73,7 +77,7 @@ Los títulos usan Londrina Solid y el resto Barlow Semi Condensed. Las dos tiene
 | Peso de las imágenes | Texturas comprimidas en ASTC; iconos de 256 px, y dibujos a color, joystick y marco del mapa de 512 px; la escena 3D no se dibuja detrás de Perfil y Ajustes |
 | Copia antes de un cambio grande | La versión anterior está en Git (`81019af`) |
 
-La tienda de billetes enseña los tres paquetes a la vez, con su precio en dinero y sin ninguno preelegido. No se aplican las etiquetas Open Graph, que son de páginas web.
+La tienda de billetes enseña los tres paquetes a la vez, uno debajo de otro, con su precio en dinero en la misma línea y sin ninguno preelegido. No se aplican las etiquetas Open Graph, que son de páginas web.
 
 ## Seguridad
 

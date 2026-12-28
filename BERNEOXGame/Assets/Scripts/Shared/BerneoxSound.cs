@@ -27,6 +27,7 @@ public sealed class BerneoxSound : MonoBehaviour
     public const string HordeMusic = "Music_Horde";
     public const string NightAmbience = "Ambience_Night";
     public const string DayAmbience = "Ambience_Day";
+    public const string DawnAmbience = "Ambience_Dawn";
 
     private const string Folder = "BERNEOX/Audio/";
     private const int Voices = 12;

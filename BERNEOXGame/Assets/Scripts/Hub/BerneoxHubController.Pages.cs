@@ -177,7 +177,7 @@ public sealed partial class BerneoxHubController
             if (arriving) UiMotion.Pop(cell, 0.28f + 0.06f * i);
             if (!won && medal.Progress(records) > 0)
             {
-                Image done = BerneoxUi.CreateImage(cell, "Done", BerneoxUi.Ring, theme.Highlight);
+                Image done = BerneoxUi.CreateImage(cell, "Done", BerneoxUi.Ring, theme.Gold);
                 done.rectTransform.Fill();
                 done.type = Image.Type.Filled;
                 done.fillMethod = Image.FillMethod.Radial360;
@@ -189,7 +189,7 @@ public sealed partial class BerneoxHubController
             {
                 chosenMedal = medal;
                 Rebuild();
-                if (won) sparks.Burst(sparks.PlaceOf(cell), theme.Highlight, 16, 480f);
+                if (won) sparks.Burst(sparks.PlaceOf(cell), theme.Gold, 16, 480f);
             });
         }
         top += size + 40f;

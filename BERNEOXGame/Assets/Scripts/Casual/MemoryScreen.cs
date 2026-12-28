@@ -236,7 +236,7 @@ public sealed class MemoryScreen : CasualGameScreen
         UiMotion.Beat(cards[index].Place, 0.12f, 0.36f);
         // Each pair in a row burns a little more than the one before.
         int heat = Mathf.Min(game.Streak, Climb.Length);
-        Sparks.BurstOver(cards[index].Place, Theme.Highlight, 10 + 2 * heat, 480f + 50f * heat);
+        Sparks.BurstOver(cards[index].Place, Theme.Gold, 10 + 2 * heat, 480f + 50f * heat);
     }
 
     /// <summary>From 0 in the middle of the board to 1 in its corners.</summary>
@@ -254,7 +254,7 @@ public sealed class MemoryScreen : CasualGameScreen
         {
             // The chain climbs a scale, and a thread joins what is together.
             BerneoxSound.PlayTuned(Sfx.CardPair, 0.7f, Climb[Mathf.Clamp(game.Streak - 1, 0, Climb.Length - 1)]);
-            if (game.Streak > 1) effects.Join(cards[solvedBefore].Place, cards[lastSolved].Place, Theme.Highlight, 0.08f);
+            if (game.Streak > 1) effects.Join(cards[solvedBefore].Place, cards[lastSolved].Place, Theme.Gold, 0.08f);
             return;
         }
         BerneoxSound.Play(Sfx.CardMiss, 0.7f);
@@ -329,7 +329,7 @@ public sealed class MemoryScreen : CasualGameScreen
         foreach (int each in new[] { a, b })
         {
             cards[each].Place.SetAsLastSibling();
-            cards[each].Mark(Theme.Highlight);
+            cards[each].Mark(Theme.Gold);
         }
         cards[a].Swap(cards[b], MoveSeconds);
     }
@@ -453,7 +453,7 @@ public sealed class MemoryScreen : CasualGameScreen
         AddPouch(page, top, records.pouch);
         AddPrizeNote(page, top + 180f);
         AddHero(page, top + 296f, 404f, result.won ? beaten == MemoryRecordKind.None ? Picture : "crown" : "moon");
-        AddActions(page, result.won ? "Siguiente nivel" : "Repetir nivel", Begin, "Volver al catálogo", Leave);
+        AddActions(page, result.won ? "Siguiente nivel" : "Repetir nivel", Begin, "Volver al inicio", Leave);
     }
 
     private static string LowerFirst(string text) => char.ToLowerInvariant(text[0]) + text.Substring(1);

@@ -98,10 +98,10 @@ public static class PlayerProgress
         int before = pass.Level, points = BerneoxPass.Refresh(records, daily), level = pass.Level;
         picture = tickets > 0 ? "ticket" : "pass";
         string many = BerneoxWallet.Count(tickets), more = points == 1 ? "1 punto" : points + " puntos";
-        if (level > before) return tickets > 0 ? "¡Nivel " + level + " del pase y " + many + "! Te esperan en el inicio." : (mission ? "¡Misión cumplida y nivel " : "¡Nivel ") + level + " del pase! Tu premio te espera en el inicio.";
-        if (tickets > 0) return "Has ganado " + many + (points > 0 ? " y " + more + " del pase. Te esperan en el inicio." : tickets == 1 ? ". Te espera en el inicio." : ". Te esperan en el inicio.");
+        if (level > before) return tickets > 0 ? "¡Nivel " + level + " del pase y " + many + "!\nTe esperan en el inicio." : (mission ? "¡Misión cumplida y nivel " : "¡Nivel ") + level + " del pase!\nTu premio te espera en el inicio.";
+        if (tickets > 0) return "Ganas " + many + (points > 0 ? " y " + more + " del pase.\nTe esperan en el inicio." : tickets == 1 ? ".\nTe espera en el inicio." : ".\nTe esperan en el inicio.");
         if (points == 0) return string.Empty;
-        return (mission ? "¡Misión cumplida! +" : "+") + more + " del pase" + (level == SeasonPass.Levels ? "." : ". Te faltan " + (SeasonPass.PointsFor(level + 1) - pass.points) + " para el nivel " + (level + 1) + ".");
+        return (mission ? "¡Misión cumplida! +" : "+") + more + " del pase" + (level == SeasonPass.Levels ? "." : ".\nTe faltan " + (SeasonPass.PointsFor(level + 1) - pass.points) + " para el nivel " + (level + 1) + ".");
     }
 
     /// <summary>

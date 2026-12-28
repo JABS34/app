@@ -29,6 +29,7 @@ import structures  # noqa: E402
 
 SCALE = float(os.environ.get("VIEW_SCALE", "0.5"))
 SAMPLES = int(os.environ.get("VIEW_SAMPLES", "24"))
+STOPS = 1
 # Camera set by hand: "x,y,z,yaw,pitch[,field of view]" in the coordinates of the game.
 EYE = [float(v) for v in os.environ["VIEW_FROM"].split(",")] if "VIEW_FROM" in os.environ else None
 TO_BLENDER = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0]], dtype=float)      # Unity world to Blender world
@@ -294,7 +295,21 @@ class Stage:
         color = p.mix(litter, color, p.mix(leaf, c["_LeafDark"], c["_LeafLight"]))
         trodden = p.smooth(.38, .62, p.math("ADD", earth_map, p.math("MULTIPLY", p.math("SUBTRACT", grass, .5), .45)))
         color = p.mix(trodden, color, p.mix(sum_of(soil, .8, wide_soil, .25), c["_EarthDark"], c["_EarthLight"]))
-        return p.scaled(color, p.math("SUBTRACT", 1, p.math("MULTIPLY", shade_map, .62)))
+        light = p.math("SUBTRACT", 1, p.math("MULTIPLY", shade_map, .62))
+        strength = info["values"].get("_Relief", 0)
+        if strength and self.sun is not None:
+            # The relief: the same picture read a little nearer to the light.
+            way = np.array(self.globals["_BerneoxSunWay"][:3])
+            moved = p.nodes.new("ShaderNodeVectorMath")
+            moved.operation = "ADD"
+            p.links.new(p.position(1 / grain_size), moved.inputs[0])
+            moved.inputs[1].default_value = tuple(float(v) * .045 / grain_size for v in Vector(TO_BLENDER @ np.array((way[0], 0, way[2]))))
+            ahead = p.split(p.texture(grain_path, moved.outputs[0]).outputs[0])
+            bare, dry_leaf = p.math("SUBTRACT", 1, trodden), litter
+            parts = [p.math("MULTIPLY", p.math("SUBTRACT", a, b), k) for a, b, k in zip((grass, soil, leaf), ahead, (p.math("MULTIPLY", p.math("SUBTRACT", 1, dry_leaf), bare), trodden, p.math("MULTIPLY", dry_leaf, bare)))]
+            relief = p.math("MULTIPLY", p.math("ADD", p.math("ADD", parts[0], parts[1]), parts[2]), strength)
+            light = p.math("MULTIPLY", light, p.math("ADD", 1, p.math("MINIMUM", p.math("MAXIMUM", relief, -.35), .45)))
+        return p.scaled(color, light)
 
     def water(self, p, shader):
         colors = p.nodes.new("ShaderNodeVertexColor")
@@ -624,15 +639,15 @@ class Stage:
         scene.cycles.transparent_max_bounces = 12
         scene.cycles.use_denoising = True
         scene.render.filepath = path
+        # A stop darker and with more steps, so that what is brighter than white is still there for BerneoxFilm.
+        scene.view_settings.exposure = -STOPS
+        scene.render.image_settings.color_depth = "16"
         bpy.ops.render.render(write_still=True)
         self.edges(path)
-
 
     def edges(self, path):
         """BerneoxEdges, over the finished picture. It works on light, and the file keeps its root."""
         dark = self.globals.get("_BerneoxMist", (0, 0, 0, 0))[3]
-        if not dark:
-            return
         image = bpy.data.images.load(path)
         image.colorspace_settings.name = "Non-Color"
         wide, tall = image.size
@@ -641,7 +656,12 @@ class Stage:
         pixels = pixels.reshape(tall, wide, 4)
         v, u = np.mgrid[0:tall, 0:wide]
         from_middle = ((u + .5) / wide - .5) ** 2 + ((v + .5) / tall - .5) ** 2
-        pixels[..., :3] *= ((1 - dark * np.clip(from_middle * 2.6 - .3, 0, 1)) ** (1 / 2.2))[..., None]
+        root = pixels[..., :3]
+        light = np.where(root <= .04045, root / 12.92, ((root + .055) / 1.055) ** 2.4) * 2 ** STOPS
+        light *= (1 - dark * np.clip(from_middle * 2.6 - .3, 0, 1))[..., None]
+        over = np.maximum(light - .7, 0)
+        light = np.minimum(light, .7) + over / (1 + over * 3.2)
+        pixels[..., :3] = np.where(light <= .0031308, light * 12.92, 1.055 * np.maximum(light, 1e-6) ** (1 / 2.4) - .055)
         image.pixels.foreach_set(pixels.ravel())
         image.filepath_raw = path
         image.file_format = "PNG"

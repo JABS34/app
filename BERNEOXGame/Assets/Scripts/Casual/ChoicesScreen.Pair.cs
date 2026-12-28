@@ -205,7 +205,7 @@ public sealed partial class ChoicesScreen
         for (int i = 0; i < steps.Length; i++)
         {
             bool hit = i < seen && pair.Results[i].IsHit;
-            steps[i].color = hit ? Theme.Highlight : i < seen ? Theme.Dim : i == pair.Index ? Theme.Selected : Theme.Raised;
+            steps[i].color = hit ? Theme.Gold : i < seen ? Theme.Dim : i == pair.Index ? Theme.Selected : Theme.Raised;
             // A miss is also thinner: colour alone would not be enough.
             steps[i].rectTransform.offsetMin = new Vector2(steps[i].rectTransform.offsetMin.x, i < seen && !hit ? 8f : 0f);
         }
@@ -526,9 +526,6 @@ public sealed partial class ChoicesScreen
         // From the buttons up: what to talk about and what each one did. The heart takes the rest.
         float talk = 400f, tiles = talk + TalkHeight + 22f, said = tiles + TilesHeight + 18f;
         RectTransform room = BerneoxUi.CreateRect(results, "Heart").Fill(Margin, 160f, Margin, said + 116f);
-        Image light = BerneoxUi.CreateImage(room, "Light", BerneoxUi.Soft, UpperLight.WithAlpha(BerneoxPreferences.DarkTheme ? 0.34f : 0.5f));
-        light.preserveAspect = true;
-        light.rectTransform.Fill(0f, -80f, 0f, -80f);
         BerneoxUi.CreatePicture(room, "heart", true).rectTransform.Fill();
         Text percent = BerneoxUi.CreateText(room, "Percent", string.Empty, 172, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display);
         // The heart is wider above its middle.
@@ -551,7 +548,7 @@ public sealed partial class ChoicesScreen
         AddTalk(results, talk);
 
         before = pair.Percent;
-        AddActions(results, "La revancha", Begin, "Volver al catálogo", Leave);
+        AddActions(results, "La revancha", Begin, "Volver al inicio", Leave);
     }
 
     /// <summary>What one of them guessed of the other one, and what became of the hand.</summary>

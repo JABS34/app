@@ -29,8 +29,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Damp: 0.8
     - _GrainSize: 6
     - _MapSize: 160
+    - _Relief: 0.9
     m_Colors:
     - _EarthDark: {r: 0.357, g: 0.263, b: 0.188, a: 1}
     - _EarthLight: {r: 0.69, g: 0.553, b: 0.384, a: 1}

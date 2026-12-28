@@ -188,7 +188,7 @@ public sealed class MemoryPowerBar : MonoBehaviour
         for (int i = 0; i < slot.Dots.Length; i++)
         {
             slot.Dots[i].enabled = !held && !slot.IsComing;
-            slot.Dots[i].color = i < slot.Lit ? theme.Highlight : theme.Text.WithAlpha(0.22f);
+            slot.Dots[i].color = i < slot.Lit ? theme.Gold : theme.Text.WithAlpha(0.22f);
         }
     }
 

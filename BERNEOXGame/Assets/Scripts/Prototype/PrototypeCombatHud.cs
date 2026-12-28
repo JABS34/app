@@ -303,7 +303,7 @@ public static class HudFormat
         {
             int owned = backpack.GetAmount(cost.Item);
             label.text = showOwned ? Mathf.Min(owned, 99) + "/" + cost.Amount : cost.Amount.ToString();
-            label.color = owned >= cost.Amount ? BerneoxPalette.Mist : BerneoxPalette.Ember;
+            label.color = owned >= cost.Amount ? BerneoxPalette.Mist : BerneoxPalette.EmberInk;
         }
     }
 }
