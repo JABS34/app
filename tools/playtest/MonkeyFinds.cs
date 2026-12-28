@@ -65,7 +65,7 @@ namespace Berneox.Playtest
         /// <returns>What has gone wrong, or nothing.</returns>
         public string All()
         {
-            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, CardInTheAir, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, ClosedAfterGoingOn, OpenFoldable, ComeAndGo })
+            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, CardInTheAir, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, ClosedAfterGoingOn, TrialThatIsWon, OpenFoldable, ComeAndGo })
                 try { each(); } catch (InvalidOperationException e) { back++; Console.WriteLine("SIN COMPROBAR " + each.Method.Name + ": " + e.Message); shoot("sin_comprobar_" + each.Method.Name); }
             return back > 0 ? back + " fallos han vuelto" : null;
         }
@@ -204,6 +204,38 @@ namespace Berneox.Playtest
             player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(3f);
             PianoRecords records = PianoScreen.LoadRecords();
             Tell("una partida seguida cuenta dos veces", records.gamesPlayed != 1 || records.totalKeys != all, $"{records.gamesPlayed} partidas, {records.totalKeys} teclas de {all}");
+        }
+
+        /// <summary>A look is won while another one of the same kind is being tried, and what was tried is won.</summary>
+        private void TrialThatIsWon()
+        {
+            Start();
+            Look tried = Looks.Find("fuego_verde");
+            DailyState daily = PlayerProgress.LoadDaily();
+            daily.completed = DayTrail.StepOf(DayTrail.Prizes[0]); BerneoxStorage.Save("berneox.daily", daily);
+            Open("Memory"); player.Tap("Volver");
+            for (int i = 0; i < 300 && !(World.SceneName == "BERNEOXHub" && Player.Shows("Pase") && !SceneCurtain.IsBusy); i++) World.Tick(1f / 30f);
+            // Into the pass before the card of the prize opens, as whoever is in a hurry.
+            try { player.Tap("Pase"); } catch (InvalidOperationException) { player.Wait(0.2f); player.Tap("Pase"); }
+            player.Wait(0.5f);
+            BerneoxPass.TryOn(tried);
+            player.Tap("Cerrar pase"); player.Wait(0.2f);
+            bool said = Texts().Contains("Estás probando");
+            Gifts();
+            bool still = Texts().Contains("Estás probando");
+            shoot("prueba_ganada");
+            Look worn = BerneoxPass.Wardrobe.Worn(LookKind.Fire);
+            Tell("el inicio dice que se prueba algo que ya no se lleva", !said || worn.IsFirst || still, $"antes lo decía: {said}; al ganar «{worn.Name}» se prueba {BerneoxPass.Trial?.Name ?? "nada"} y lo dice: {still}");
+
+            tried = Looks.Find("fuego_azul");
+            BerneoxPass.TryOn(tried);
+            player.Tap("Pase"); player.Wait(0.5f); player.Tap("Cerrar pase"); player.Wait(0.5f);
+            player.Tap("Quitar prueba"); player.Wait(0.3f);
+            player.Tap("Pase"); player.Wait(0.5f);
+            BerneoxPass.Give(new List<Look> { tried }); BerneoxPass.Wear(tried);
+            player.Tap("Cerrar pase"); player.Wait(0.5f);
+            string back = Texts().FirstOrDefault(t => t == "Vuelves a llevar " + tried.Name);
+            Tell("se despide de un estilo que se acaba de poner", back != null, back ?? "no dice nada");
         }
 
         private void PointsAfterDeleting()

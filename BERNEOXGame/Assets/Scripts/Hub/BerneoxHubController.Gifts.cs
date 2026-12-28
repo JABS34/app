@@ -154,6 +154,8 @@ public sealed partial class BerneoxHubController
         counting = before;
         int more = PlayerProgress.Collect(gifts, looks);
         gift = null;
+        // A look is put on at once, and it ends the trial of another one of its kind.
+        if (looks.Count > 0) RefreshNote();
         BerneoxSound.Play(Sfx.Gift, 0.8f, 0f);
         // That layer and this canvas measure the screen in the same units.
         Vector2 from = sparks.PlaceOf(source);

@@ -85,7 +85,10 @@ public sealed partial class BerneoxHubController
     /// <summary>What is being tried, which can be taken off here, or what has just been given back.</summary>
     private void BuildNote(RectTransform parent)
     {
-        Look tried = BerneoxPass.Trial, look = tried ?? returned;
+        Look tried = BerneoxPass.Trial;
+        // Won or put on since then: there is nothing to say goodbye to.
+        if (returned != null && BerneoxPass.Wardrobe.Worn(returned.Kind) == returned) returned = null;
+        Look look = tried ?? returned;
         if (look == null) return;
         Image panel = BerneoxUi.CreatePanel(parent, tried != null ? "Quitar prueba" : "Prueba terminada", theme.Raised.WithAlpha(0.92f), 32f);
         note = panel.rectTransform.Row(NoteTop, NoteHeight, Margin, Margin);
