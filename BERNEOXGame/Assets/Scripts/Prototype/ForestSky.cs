@@ -2,22 +2,24 @@ using Berneox.Survival;
 using UnityEngine;
 
 /// <summary>
-/// The hour of the forest follows the round: a grey day to gather, a red evening that warns, a
-/// night of fog and a huge moon for the horde, and a dawn without colour for whoever survives it. It also moves the wind.
+/// A whole day goes by in each round: a pink dawn for whoever survives the night, a grey morning, a noon when the sun gets
+/// through, a golden afternoon, a red evening that warns, and a night of fog and a huge moon for the horde. The sun and
+/// the moon cross the sky and the shadows turn with them. It also moves the wind.
 /// </summary>
 public sealed class ForestSky : MonoBehaviour
 {
-    private const float DuskSeconds = 26f;
-    private const float NightfallSeconds = 5f;
-    private const float DaybreakSeconds = 7f;
+    private const float BossSeconds = 5f;
+    // Degrees over the horizon at its highest, and the lowest that a shadow may come from.
+    private const float SunHeight = 58f, MoonHeight = 31f, Lowest = 9f;
+    // Where they come from and where they go, turning over the forest.
+    private const float SunFrom = -78f, SunTo = 46f, MoonFrom = -186f, MoonTo = -118f;
 
-    // Nobody has seen the sun in this forest for years: by day there is only a grey light that comes from nowhere.
     private static readonly ForestMood Dawn = new ForestMood
     {
-        Sun = Rgb(0xD9BFB2), SunPower = 0.78f, SunPitch = 18f, SunYaw = -58f,
-        AmbientSky = Rgb(0x6E7690), AmbientSide = Rgb(0x6C6670), AmbientGround = Rgb(0x383630),
-        Top = Rgb(0x4B566E), Middle = Rgb(0x84869A), Horizon = Rgb(0xC0A59C), Cloud = Rgb(0x8B8794), Clouds = 0.95f, Halo = 0.5f, SunSize = 0.026f,
-        Fog = Rgb(0x97929C), FogStart = 7f, FogLength = 44f, FogMost = 0.985f, SunFog = Rgb(0xC9AC9E), SunFogAmount = 0.7f,
+        Sun = Rgb(0xFFBE96), SunPower = 0.98f, SunPitch = 18f, SunYaw = -58f,
+        AmbientSky = Rgb(0x747A9C), AmbientSide = Rgb(0x7A666E), AmbientGround = Rgb(0x3A342E),
+        Top = Rgb(0x4A5F8C), Middle = Rgb(0xA08AA4), Horizon = Rgb(0xEFAF90), Cloud = Rgb(0xC08E94), Clouds = 0.8f, Halo = 0.8f, SunSize = 0.032f, Stars = 0.05f,
+        Fog = Rgb(0xA5929C), FogStart = 7f, FogLength = 46f, FogMost = 0.985f, SunFog = Rgb(0xF0B08C), SunFogAmount = 0.9f,
         FarHills = Rgb(0x7D7C8C), NearHills = Rgb(0x62657A), Wind = 0.4f,
         Wither = Rgb(0xE6DCC8).WithAlpha(0.84f), MistHeight = 2.6f, Mist = 0.8f, MistStart = 5f, Edges = 0.42f
     };
@@ -30,9 +32,19 @@ public sealed class ForestSky : MonoBehaviour
         FarHills = Rgb(0x606B6A), NearHills = Rgb(0x4A5552), Wind = 0.75f,
         Wither = Rgb(0xE4DCC6).WithAlpha(0.86f), MistHeight = 1.8f, Mist = 0.7f, MistStart = 7f, Edges = 0.5f
     };
+    // The only hour when the sun gets through: it is short, and it makes the rest darker.
+    private static readonly ForestMood Noon = new ForestMood
+    {
+        Sun = Rgb(0xFFEFCB), SunPower = 1.32f, SunPitch = 58f, SunYaw = -16f,
+        AmbientSky = Rgb(0x8398A6), AmbientSide = Rgb(0x6C7863), AmbientGround = Rgb(0x3A3A2A),
+        Top = Rgb(0x3F6F98), Middle = Rgb(0x7FA6B6), Horizon = Rgb(0xC3CDB6), Cloud = Rgb(0xC9CFC8), Clouds = 0.62f, Halo = 0.55f, SunSize = 0.022f,
+        Fog = Rgb(0x92A39A), FogStart = 11f, FogLength = 48f, FogMost = 0.96f, SunFog = Rgb(0xD8D2A8), SunFogAmount = 0.55f,
+        FarHills = Rgb(0x6E8A92), NearHills = Rgb(0x4C6460), Wind = 0.6f,
+        Wither = Rgb(0xECE4C4).WithAlpha(0.55f), MistHeight = 1.2f, Mist = 0.35f, MistStart = 11f, Edges = 0.3f
+    };
     private static readonly ForestMood Golden = new ForestMood
     {
-        Sun = Rgb(0xE09A5E), SunPower = 1.02f, SunPitch = 24f, SunYaw = 24f,
+        Sun = Rgb(0xFFA85C), SunPower = 1.16f, SunPitch = 24f, SunYaw = 24f,
         AmbientSky = Rgb(0x676A82), AmbientSide = Rgb(0x72604E), AmbientGround = Rgb(0x3A2D22),
         Top = Rgb(0x39425E), Middle = Rgb(0x8C6C66), Horizon = Rgb(0xCB7F4A), Cloud = Rgb(0x6A5454), Clouds = 0.95f, Halo = 0.8f, SunSize = 0.032f,
         Fog = Rgb(0x836A58), FogStart = 9f, FogLength = 50f, FogMost = 0.98f, SunFog = Rgb(0xCF8C54), SunFogAmount = 0.95f,
@@ -48,6 +60,16 @@ public sealed class ForestSky : MonoBehaviour
         FarHills = Rgb(0x36202E), NearHills = Rgb(0x1A121C), Night = 0.5f, Wind = 1f,
         Wither = Rgb(0xD8CCC0).WithAlpha(0.75f), MistHeight = 2.1f, Mist = 0.74f, MistStart = 5f, Edges = 0.58f
     };
+    // Between the sun and the moon there is a while with neither of them, when everything is blue.
+    private static readonly ForestMood BlueHour = new ForestMood
+    {
+        Sun = Rgb(0x6A7CB8), SunPower = 0.3f, SunPitch = 9f, SunYaw = 40f,
+        AmbientSky = Rgb(0x35406A), AmbientSide = Rgb(0x2E3350), AmbientGround = Rgb(0x171824),
+        Top = Rgb(0x070B1E), Middle = Rgb(0x1E2A54), Horizon = Rgb(0x5C4A72), Cloud = Rgb(0x2A2C4C), Clouds = 0.85f, Halo = 0.4f, SunSize = 0.02f, Stars = 0.35f,
+        Fog = Rgb(0x252C46), FogStart = 5.5f, FogLength = 36f, FogMost = 0.985f, SunFog = Rgb(0x4E4C78), SunFogAmount = 0.5f,
+        FarHills = Rgb(0x2C3054), NearHills = Rgb(0x181A30), Night = 0.78f, Wind = 1.1f,
+        Wither = Rgb(0xCBD0E0).WithAlpha(0.68f), MistHeight = 2.2f, Mist = 0.78f, MistStart = 4.7f, Edges = 0.64f
+    };
     private static readonly ForestMood Horde = new ForestMood
     {
         Sun = Rgb(0xB4C8E8), SunPower = 0.62f, SunPitch = 24f, SunYaw = -152f,
@@ -57,7 +79,6 @@ public sealed class ForestSky : MonoBehaviour
         FarHills = Rgb(0x2C3A52), NearHills = Rgb(0x222E44), Night = 1f, Wind = 1.35f,
         Wither = Rgb(0xC8D2E0).WithAlpha(0.62f), MistHeight = 2.2f, Mist = 0.8f, MistStart = 4.5f, Edges = 0.72f
     };
-    // The guardian of the forest brings its own light.
     private static readonly ForestMood BossNight = new ForestMood
     {
         Sun = Rgb(0xA8E0A8), SunPower = 0.62f, SunPitch = 24f, SunYaw = -152f,
@@ -68,23 +89,32 @@ public sealed class ForestSky : MonoBehaviour
         Wither = Rgb(0xC4D8C4).WithAlpha(0.62f), MistHeight = 2.4f, Mist = 0.86f, MistStart = 4.5f, Edges = 0.76f
     };
 
+    /// <summary>The look of each hour. In between, one turns into the next.</summary>
+    private static readonly float[] Hours = { 4.7f, 5.5f, 6.6f, 9f, 12.6f, 15.4f, 17.7f, 19.3f, 20.15f, 21f };
+    private static readonly ForestMood[] Moods = { Horde, BlueHour, Dawn, Day, Noon, Day, Golden, Dusk, BlueHour, Horde };
+
     private Light sun;
     private Material sky;
     private Camera view;
-    private float nightfall;
     private float bossShare;
     private float gustPhase;
+    private float shown = -1f;
 
     /// <summary>0 by day and 1 during a horde.</summary>
     public static float Night { get; private set; }
     /// <summary>Where the light of the sun, or of the moon, goes. Shadows fall that way.</summary>
     public static Vector3 LightWay { get; private set; } = Vector3.down;
+    /// <summary>What time it is in the forest, as it is seen. See <see cref="ForestDay"/>.</summary>
+    public static float Clock { get; private set; } = ForestDay.FirstHour;
+    public static Color High { get; private set; }
+    public static Color Low { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState()
     {
         Night = 0f;
         LightWay = Vector3.down;
+        Clock = ForestDay.FirstHour;
     }
 
     private void Start()
@@ -120,34 +150,35 @@ public sealed class ForestSky : MonoBehaviour
         SurvivalSession session = SurvivalSession.Current;
         if (session == null || session.Horde == null) return;
         HordeCycle cycle = session.Horde.Cycle;
-        bool horde = cycle.Phase == HordePhase.Horde;
-        nightfall = Mathf.MoveTowards(nightfall, horde ? 1f : 0f, Time.deltaTime / (horde ? NightfallSeconds : DaybreakSeconds));
-        bossShare = Mathf.MoveTowards(bossShare, horde && HordePlan.HasBoss(cycle.Round) ? 1f : 0f, Time.deltaTime / NightfallSeconds);
+        float hours = ForestDay.Hours(cycle);
+        shown = shown < 0f ? hours : ForestDay.Follow(shown, hours, Time.deltaTime);
+        Clock = shown;
+        // The guardian of the forest brings its own light.
+        bool boss = cycle.Phase == HordePhase.Horde && HordePlan.HasBoss(cycle.Round);
+        bossShare = Mathf.MoveTowards(bossShare, boss ? 1f : 0f, Time.deltaTime / BossSeconds);
 
-        ForestMood day = horde ? Dusk : Hour(cycle);
-        ForestMood night = ForestMood.Blend(Horde, BossNight, bossShare);
-        ForestMood now = ForestMood.Blend(day, night, nightfall);
-        // The sun sets before the moon rises: its light goes out in between, so shadows never sweep the ground.
-        ForestMood source = nightfall < 0.5f ? day : night;
-        float power = source.SunPower * Mathf.Abs(nightfall * 2f - 1f);
-        Quaternion angles = Quaternion.Euler(source.SunPitch, source.SunYaw, 0f);
-        Show(now, power, source.Sun, angles, session.Player.transform.position);
+        ForestMood now = At(ForestDay.HourOf(shown), out int next);
+        if (bossShare > 0f && (Moods[next].Night >= 1f || Moods[next - 1].Night >= 1f)) now = ForestMood.Blend(now, BossNight, bossShare * Mathf.InverseLerp(0.78f, 1f, now.Night));
+
+        bool isSun = ForestDay.IsSun(shown);
+        float way = ForestDay.WayOf(shown), height = Mathf.Sin(way * Mathf.PI);
+        float pitch = Mathf.Max(Lowest, height * (isSun ? SunHeight : MoonHeight));
+        Quaternion angles = Quaternion.Euler(pitch, isSun ? Mathf.Lerp(SunFrom, SunTo, way) : Mathf.Lerp(MoonFrom, MoonTo, way), 0f);
+        Show(now, now.SunPower * ForestDay.Glow(shown), now.Sun, angles, session.Player.transform.position);
     }
 
-    private static ForestMood Hour(HordeCycle cycle)
+    private static ForestMood At(float hour, out int next)
     {
-        float left = cycle.TimeToNextHorde, length = cycle.PhaseDuration, passed = 1f - left / length;
-        if (left < DuskSeconds) return ForestMood.Blend(Dusk, Golden, left / DuskSeconds);
-        // The first round begins when the morning has already gone.
-        if (cycle.Round > 0 && passed < 0.22f) return ForestMood.Blend(Dawn, Day, passed / 0.22f);
-        if (passed < 0.5f) return Day;
-        float golden = 1f - DuskSeconds / length;
-        return ForestMood.Blend(Day, Golden, Mathf.InverseLerp(0.5f, golden, passed));
+        next = 1;
+        while (next < Hours.Length - 1 && hour > Hours[next]) next++;
+        return ForestMood.Blend(Moods[next - 1], Moods[next], Mathf.InverseLerp(Hours[next - 1], Hours[next], hour));
     }
 
     private void Show(ForestMood mood, float power, Color light, Quaternion angles, Vector3 feet)
     {
         Night = mood.Night;
+        High = mood.Top;
+        Low = mood.Horizon;
         LightWay = angles * Vector3.forward;
         mood.Light(sun, power, light, angles, feet);
         gustPhase = mood.Blow(gustPhase);

@@ -24,6 +24,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
 | `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |
 | `dread` | Provoca los sustos del bosque y comprueba que ninguno hace daño |
+| `dia` | Un día entero del bosque: el reloj, el sol y la luna, las sombras que giran despacio y el sonido de cada hora |
 | `tour` | Visita los 17 lugares del bosque, las horas del día y al jefe, y guarda una imagen de cada uno |
 | `monkey` | Alguien que lo toca todo sin leer: dobles toques, dos dedos, pantallas que cambian de forma, pausas y la app cerrada a medias. Tras cada paso comprueba lo que siempre debe cumplirse |
 | `finds` | El camino más corto a cada fallo que encontró `monkey`, para que ninguno vuelva |

@@ -16,7 +16,7 @@ public sealed class SurvivalSounds : MonoBehaviour
     private Vector3 lastPosition;
     private float walked;
     private float nextVoice;
-    private bool evening;
+    private string calm;
     private bool hushed;
     // The forest falls silent before the horn: whoever listens knows that they come.
     private const float SilenceSeconds = 9f;
@@ -75,7 +75,7 @@ public sealed class SurvivalSounds : MonoBehaviour
 
         HordeCycle cycle = session.Horde.Cycle;
         bool hush = cycle.Phase == HordePhase.Preparation && cycle.TimeToNextHorde <= SilenceSeconds;
-        if (hush != hushed || !session.Horde.HordeActive && !hush && ForestSky.Night > 0.2f != evening) PlayCalm(hush);
+        if (hush != hushed || !session.Horde.HordeActive && !hush && Calm() != calm) PlayCalm(hush);
 
         IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
         if (zombies.Count == 0 || Time.time < nextVoice) return;
@@ -100,7 +100,9 @@ public sealed class SurvivalSounds : MonoBehaviour
         }
     }
 
-    /// <summary>A hollow wind by day; crickets, and what is under them, as soon as the evening falls.</summary>
+    /// <summary>The only birds sing when the sun rises; then, a hollow wind, and crickets with what is under them as soon as the evening falls.</summary>
+    private static string Calm() => ForestSky.Night > 0.2f ? BerneoxSound.NightAmbience : ForestDay.PartOf(ForestSky.Clock) == DayPart.Dawn ? BerneoxSound.DawnAmbience : BerneoxSound.DayAmbience;
+
     private void PlayCalm(bool hush = false)
     {
         hushed = hush;
@@ -110,8 +112,8 @@ public sealed class SurvivalSounds : MonoBehaviour
             return;
         }
         if (session.Horde.HordeActive && session.Player.IsAlive) return;
-        evening = ForestSky.Night > 0.2f && !session.Horde.HordeActive;
-        BerneoxSound.SetLoops(null, 0f, evening ? BerneoxSound.NightAmbience : BerneoxSound.DayAmbience, 0.5f);
+        calm = Calm();
+        BerneoxSound.SetLoops(null, 0f, calm, 0.5f);
     }
 
     private static void OnDodged() => BerneoxSound.Play(Sfx.Dodge, 0.6f, 0.08f);

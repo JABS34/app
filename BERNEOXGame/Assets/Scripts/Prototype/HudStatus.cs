@@ -4,7 +4,7 @@ using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>What the player reads during a run: health, materials, the moon clock, the next goal and messages.</summary>
+/// <summary>What the player reads during a run: health, materials, the clock of the sky, the next goal and messages.</summary>
 public sealed class HudStatus : IDisposable
 {
     private const int MarkerCount = 4;
@@ -17,7 +17,8 @@ public sealed class HudStatus : IDisposable
     private readonly Text healthText;
     private readonly RectTransform staminaFill;
     private readonly Text[] resourceTexts = new Text[ItemCatalog.Resources.Length];
-    private readonly MoonDial moon;
+    private readonly SkyDial dial;
+    private readonly Text dayText, partText;
     private readonly Text clockText;
     private readonly Text phaseText;
     private readonly Text goalTitle;
@@ -79,8 +80,8 @@ public sealed class HudStatus : IDisposable
 
         RectTransform clock = BerneoxUi.CreateRect(parent, "Moon Clock").Place(0.5f, 1f, 0f, -14f, 420f, 170f).Apart();
         BerneoxUi.CreateImage(clock, "Moon Shadow", BerneoxUi.Circle, BerneoxPalette.Night.WithAlpha(0.88f)).rectTransform.Place(0.5f, 1f, -66f, 0f, 84f, 84f);
-        moon = BerneoxUi.CreateRect(clock, "Moon").Place(0.5f, 1f, -66f, -8f, 68f, 68f).gameObject.AddComponent<MoonDial>();
-        moon.raycastTarget = false;
+        dial = BerneoxUi.CreateRect(clock, "Sky").Place(0.5f, 1f, -66f, -5f, 74f, 74f).gameObject.AddComponent<SkyDial>();
+        dial.raycastTarget = false;
         BerneoxUi.CreateImage(clock, "Moon Rim", BerneoxUi.Ring, BerneoxPalette.Outline).rectTransform.Place(0.5f, 1f, -66f, 0f, 84f, 84f);
         clockText = CreateShadowed(clock, "Clock", 40, BerneoxPalette.Mist, UiWeight.SemiBold);
         clockText.alignment = TextAnchor.MiddleLeft;
@@ -88,6 +89,12 @@ public sealed class HudStatus : IDisposable
         phaseText = CreateShadowed(clock, "Phase", 22, BerneoxPalette.Dim, UiWeight.Regular);
         phaseText.alignment = TextAnchor.MiddleLeft;
         phaseText.rectTransform.Place(0.5f, 1f, 86f, -46f, 200f, 30f);
+        dayText = CreateShadowed(clock, "Day", 30, BerneoxPalette.Mist, UiWeight.SemiBold);
+        dayText.alignment = TextAnchor.MiddleRight;
+        dayText.rectTransform.Place(0.5f, 1f, -186f, -8f, 140f, 38f);
+        partText = CreateShadowed(clock, "Part", 22, BerneoxPalette.Dim, UiWeight.Regular);
+        partText.alignment = TextAnchor.MiddleRight;
+        partText.rectTransform.Place(0.5f, 1f, -186f, -46f, 140f, 30f);
         goalTitle = CreateShadowed(clock, "Goal", 25, BerneoxPalette.Lantern, UiWeight.SemiBold);
         goalTitle.rectTransform.Row(92f, 32f);
         goalDetail = CreateShadowed(clock, "Goal Detail", 21, BerneoxPalette.Mist, UiWeight.Regular);
@@ -154,10 +161,13 @@ public sealed class HudStatus : IDisposable
     {
         HordeCycle cycle = session.Horde.Cycle;
         bool horde = cycle.Phase == HordePhase.Horde;
-        moon.Phase = horde ? 1f : 1f - cycle.TimeToNextHorde / cycle.PhaseDuration;
-        if (horde != hordeShown) UiMotion.Beat(moon.rectTransform, 0.5f, 0.5f);
+        if (horde != hordeShown) UiMotion.Beat(dial.rectTransform, 0.5f, 0.5f);
         hordeShown = horde;
-        moon.color = horde ? BerneoxPalette.Ember : BerneoxPalette.Mist;
+        float hours = ForestSky.Clock;
+        bool sun = ForestDay.IsSun(hours);
+        dial.Show(sun, ForestDay.WayOf(hours), Color.Lerp(ForestSky.High, Color.white, 0.08f), Color.Lerp(ForestSky.Low, Color.white, 0.12f), sun ? BerneoxPalette.Lantern : BerneoxPalette.Mist);
+        SetText(dayText, "Día " + ForestDay.NumberOf(hours));
+        SetText(partText, ForestDay.NameOf(ForestDay.PartOf(hours)));
         SetText(clockText, horde ? cycle.Remaining.ToString() : HudFormat.Clock(cycle.TimeToNextHorde));
         clockText.color = horde ? BerneoxPalette.Ember : BerneoxPalette.Mist;
         SetText(phaseText, horde ? (cycle.Remaining == 1 ? "zombi, horda " : "zombis, horda ") + cycle.Round : "para la horda " + (cycle.Round + 1));

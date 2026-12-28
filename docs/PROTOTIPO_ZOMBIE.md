@@ -28,7 +28,10 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 - A veces unos pasos suenan detrás de los tuyos y dan uno más cuando te paras. También se oyen aullidos lejanos, golpes en una puerta, una caja de música cerca de las casas y cuervos.
 - De noche algunos faroles fallan y hay ojos entre los árboles que se apagan si te acercas. Nueve segundos antes de la horda el bosque se queda en silencio. Con poca vida se oyen latidos.
 - Todo esto solo asusta: no cambia la dificultad ni lo que se recoge, no hay sangre, y con «Movimiento reducido» nada parpadea ni se balancea.
-- La hora sigue a la ronda: día durante la preparación, atardecer en los últimos 26 s, noche con la horda y amanecer al superarla.
+- **Un día entero por ronda** (`ForestDay`, con pruebas): amanecer rosado, mañana gris, un mediodía corto en que asoma el sol, tarde dorada, atardecer rojo, hora azul y noche cerrada con la horda. El sol y la luna cruzan el cielo y las sombras giran con ellos.
+- De noche el reloj no lo mueven los segundos sino los zombis: cada uno que cae acerca el amanecer, y el último lo trae. Al amanecer cantan los únicos pájaros del bosque.
+- Quien llama a la horda antes de tiempo ve pasar el día deprisa.
+- Arriba en el centro, una ventana redonda enseña el sol o la luna por donde van, con el número del día y la parte del día escritos.
 - El mapa pequeño muestra senderos, lugares descubiertos, la hoguera y los zombis.
 
 ## Una partida

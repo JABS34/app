@@ -64,6 +64,7 @@ namespace Berneox.Playtest
                 else if (session == "boons") Boons();
                 else if (session == "damage") Damage();
                 else if (session == "tour") Tour();
+                else if (session == "dia") WholeDay();
                 else if (session == "dread") Dread();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else if (session == "soak") Soak();

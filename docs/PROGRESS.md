@@ -28,7 +28,7 @@ Actualizado: 2026-12-24
 | Permiso de internet quitado de la versión final mientras no haya anuncios ni tienda | Probado con manifiestos de ejemplo; sin comprobar en una APK del juego |
 | Jugar abre cada juego, y se vuelve al inicio con confirmación | Simulado |
 | Bosque con 17 estructuras distintas para registrar, senderos, lago, árboles que se mecen y cinco clases de animales | Simulado; **los sombreadores no se han compilado en Unity** |
-| Día, atardecer, noche y amanecer según la ronda; hoguera que cura entre hordas | Simulado |
+| Ciclo de día y noche completo en cada ronda, con sol, luna, sombras que giran, reloj del cielo y pájaros al amanecer; hoguera que cura entre hordas | Simulado; **la luz no se ha visto en un teléfono** |
 | Mapa pequeño, avisos de horda, números de daño y barra de vida del jefe | Simulado |
 | Recolectar madera, piedra, fibra, chatarra y comida; los recursos vuelven a crecer | Simulado |
 | Mochila de 12 espacios, barra rápida, soltar objetos, desgaste y reparación de armas | Simulado y con pruebas |
