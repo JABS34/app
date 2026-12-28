@@ -1,6 +1,6 @@
 # Progreso de BERNEOX
 
-Actualizado: 2026-12-24
+Actualizado: 2026-12-28
 
 ## Cómo leer este documento
 
@@ -49,10 +49,26 @@ Actualizado: 2026-12-24
 | Servidor que confirma los pagos y el pase, con cola de trabajo, repaso cada 6 horas y aviso de peticiones lentas | Con pruebas, también en los emuladores de Firebase, y [prueba de carga](RENDIMIENTO.md#prueba-de-carga); **sin desplegar** |
 | COINS | No implementadas |
 | 66 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
+| Piano en 3D: las teclas bajan por un camino que cruza ocho paisajes, de la ciudad al bosque y más allá, y el perfil recuerda hasta cuál se llegó | Simulado y con pruebas; **los colores no se han visto en un teléfono** |
+| Página legal (condiciones, privacidad, devoluciones, licencias y uso de IA), borrado de cuenta y lista para publicar en [PUBLICAR.md](PUBLICAR.md) | Escrito; **faltan los datos del responsable y la revisión de un abogado** |
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords. La Fiebre: tocar bien enciende el teclado y todo vale el doble; teclas doradas en la nota más alta de cada trozo | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
 | Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande. Cuatro comodines (50 y 50, Otra pregunta, Segunda oportunidad y Vale doble), dos libros para elegir el tema de la siguiente y un búho que dice qué repasar | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
 | ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen. «¿Cuánto me conoces?»: dos personas con un solo móvil, una elige en secreto y la otra adivina. Ni los nombres ni lo elegido se guardan | Simulado y con pruebas; decisiones **sin revisar por una persona** |
+
+## Comprobaciones del 28 de diciembre
+
+- Pruebas de reglas: 379 de 379. Pruebas del servidor: 46 de 46, 9 de ellas con el emulador de la base de datos.
+- Piano en 3D (sesión `camino`): los ocho paisajes, con 27 objetos y 41 000 triángulos como mucho a la vez.
+- Un día entero del bosque (sesión `dia`): el cielo nunca va hacia atrás, las sombras giran despacio, la noche solo avanza cuando caen zombis y amanece con el último.
+- Sesiones `legal`, `finds`, `damage`, `monkey` (800 pasos), `look` y las de cada juego: sin fallos.
+- Una partida se apunta una sola vez, aunque dos dedos la terminen a la vez, y quien dice «No, gracias» ya no puede perder un billete por otro dedo.
+- En Piano, seguir una partida ya no arriesga lo tocado si se cierra la app.
+- Lo que se mueve en Trivia, Memory y el inicio ya no obliga a rehacer la página entera: cerca de la mitad de trabajo (simulado).
+- Cinco fallos típicos de seguridad comprobados, cada uno con su prueba.
+- Contraste AAA en casi todos los textos, medido con `contrast.js`; los rótulos pequeños del bosque quedan en AA.
+- Copias de seguridad explicadas en `server/README.md`: sin activar ni ensayar.
+- Falta repetir la prueba de carga con base de datos en un ordenador libre.
 
 ## Comprobaciones del 23 de diciembre
 
