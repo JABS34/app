@@ -551,7 +551,7 @@ public sealed partial class ChoicesScreen
         AddTalk(results, talk);
 
         before = pair.Percent;
-        AddActions(results, "La revancha", Begin, "Volver al catálogo", Leave);
+        AddActions(results, "La revancha", Begin, "Volver al inicio", Leave);
     }
 
     /// <summary>What one of them guessed of the other one, and what became of the hand.</summary>

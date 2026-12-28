@@ -355,7 +355,7 @@ public sealed partial class ChoicesScreen : CasualGameScreen
             other.offsetMin = new Vector2(92f, 6f);
             other.offsetMax = new Vector2(0f, 52f);
         }
-        AddActions(results, "Otra ronda", Begin, "Volver al catálogo", Leave);
+        AddActions(results, "Jugar otra vez", Begin, "Volver al inicio", Leave);
     }
 
     /// <summary>How the round was, only with what was chosen and the time it took. Returns the height that it takes.</summary>

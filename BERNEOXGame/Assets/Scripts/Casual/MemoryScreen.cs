@@ -448,7 +448,7 @@ public sealed class MemoryScreen : CasualGameScreen
         AddPouch(page, top, records.pouch);
         AddPrizeNote(page, top + 180f);
         AddHero(page, top + 296f, 404f, result.won ? beaten == MemoryRecordKind.None ? Picture : "crown" : "moon");
-        AddActions(page, result.won ? "Siguiente nivel" : "Repetir nivel", Begin, "Volver al catálogo", Leave);
+        AddActions(page, result.won ? "Siguiente nivel" : "Repetir nivel", Begin, "Volver al inicio", Leave);
     }
 
     private static string LowerFirst(string text) => char.ToLowerInvariant(text[0]) + text.Substring(1);

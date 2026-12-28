@@ -366,7 +366,7 @@ namespace Berneox.Playtest
             if (Rules<TriviaGame>() is TriviaGame trivia && Stage == "Playing") { Answer(trivia); return; }
             if (Rules<ChoicesGame>() is ChoicesGame choices && Stage == "Playing") { Choose(choices); return; }
             if (Two() is PairGame two && Stage == "Playing") { ChooseForTwo(two); return; }
-            if (Stage == "Start" || Stage == "Results") { if (random.Next(4) == 0) TapNamed("Para dos"); foreach (string name in new[] { "Listo", "Empezar", "La revancha", "Tocar", "Siguiente nivel", "Repetir nivel", "Jugar otra vez", "Otra ronda" }) if (TapNamed(name)) return; }
+            if (Stage == "Start" || Stage == "Results") { if (random.Next(4) == 0) TapNamed("Para dos"); foreach (string name in new[] { "Listo", "Empezar", "La revancha", "Tocar", "Siguiente nivel", "Repetir nivel", "Jugar otra vez", "Jugar otra vez" }) if (TapNamed(name)) return; }
             if (World.SceneName == "ZombiePrototype") { Survive(); return; }
             switch (random.Next(6))
             {
@@ -847,7 +847,7 @@ namespace Berneox.Playtest
         private bool TapExit()
         {
             if (World.SceneName == "BERNEOXHub") return false;
-            foreach (string name in new[] { "Aceptar", "Salir al catálogo", "No, gracias", "Volver al catálogo" }) if (TapNamed(name)) return true;
+            foreach (string name in new[] { "Aceptar", "Salir al inicio", "No, gracias", "Volver al inicio" }) if (TapNamed(name)) return true;
             return false;
         }
 

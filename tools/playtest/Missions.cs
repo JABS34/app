@@ -149,7 +149,7 @@ namespace Berneox.Playtest
             if (World.SceneName == "ZombiePrototype")
             {
                 Screen.Resize(2400, 1080, 100f); player.Wait(0.5f);
-                player.Tap("Pause"); player.Wait(0.3f); player.Tap("Salir al catálogo"); player.Wait(0.3f); player.Tap("Aceptar"); player.Wait(2f);
+                player.Tap("Pause"); player.Wait(0.3f); player.Tap("Salir al inicio"); player.Wait(0.3f); player.Tap("Aceptar"); player.Wait(2f);
                 Screen.Resize(1080, Tall, Tall == 1920 ? 0f : 90f); player.Wait(0.5f);
             }
             else { player.Tap("Volver"); player.Wait(2f); }

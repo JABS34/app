@@ -236,7 +236,7 @@ public abstract class CasualGameScreen : MonoBehaviour
             Abandon();
             Begin();
         }));
-        AddCardButton(card, 468f, "Salir al catálogo", Theme.Raised, Theme.Text, () => Ask("¿Salir de la partida?", "Sí, salir", () =>
+        AddCardButton(card, 468f, "Salir al inicio", Theme.Raised, Theme.Text, () => Ask("¿Salir de la partida?", "Sí, salir", () =>
         {
             Abandon();
             Leave();
@@ -357,15 +357,12 @@ public abstract class CasualGameScreen : MonoBehaviour
         if (tile != null) Sparks.BurstOver(tile, Theme.Gold, 26, 760f);
     }
 
-    /// <summary>What the game has given: billetes that wait on the start screen, or why there are no COINS.</summary>
+    /// <summary>What the game has given: billetes that wait on the start screen, and points of the pass.</summary>
     protected void AddPrizeNote(RectTransform parent, float top)
     {
         string prize = PlayerProgress.PrizeNote(out string picture);
-        if (prize.Length == 0)
-        {
-            AddParagraph(parent, top, 110f, "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados.");
-            return;
-        }
+        // Nothing is said of what there is not: Ajustes explains the COINS to whoever looks for them.
+        if (prize.Length == 0) return;
         RectTransform row = BerneoxUi.CreateRect(parent, "Prize").Row(top - 6f, 110f, Margin, Margin);
         RectTransform ticket = BerneoxUi.CreatePicture(row, picture, true).rectTransform.Place(0f, 0.5f, 0f, 0f, 104f, 104f);
         BerneoxUi.CreateText(row, "Text", prize, 44, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold)
