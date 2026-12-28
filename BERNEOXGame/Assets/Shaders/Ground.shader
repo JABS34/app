@@ -15,6 +15,8 @@ Shader "BERNEOX/Ground"
         _EarthLight ("Earth, light", Color) = (0.55, 0.39, 0.24, 1)
         _LeafDark ("Leaves, dark", Color) = (0.16, 0.12, 0.06, 1)
         _LeafLight ("Leaves, light", Color) = (0.47, 0.28, 0.10, 1)
+        _Relief ("Relief of the grain", Range(0, 2)) = 0.9
+        _Damp ("Shine of damp earth", Range(0, 2)) = 0.8
     }
 
     SubShader
@@ -37,6 +39,8 @@ Shader "BERNEOX/Ground"
             half4 _LeafLight;
             float _MapSize;
             float _GrainSize;
+            half _Relief;
+            half _Damp;
         CBUFFER_END
 
         TEXTURE2D(_MapTex);
@@ -103,8 +107,19 @@ Shader "BERNEOX/Ground"
 
                 color = BerneoxWithered(color);
                 half open = 1.0h - map.b * 0.62h;
-                half3 light = BerneoxLight(input.positionWS, normalize(input.normalWS), input.positionCS, open, 0.05h);
-                return half4(BerneoxEdges(BerneoxHaze(color * light, input.positionWS), input.positionCS), 1.0h);
+                half3 normalWS = normalize(input.normalWS);
+                // Relief: what is a little nearer to the light tells whether this blade, leaf or pebble faces it.
+                half3 kind = half3((1.0h - litter) * (1.0h - path), path, litter * (1.0h - path));
+                half3 ahead = SAMPLE_TEXTURE2D(_GrainTex, sampler_GrainTex, (spot + _BerneoxSunWay.xz * 0.045) / _GrainSize).rgb;
+                half relief = clamp(dot(grain - ahead, kind) * _Relief, -0.35h, 0.45h);
+                half3 light = BerneoxLight(input.positionWS, normalWS, input.positionCS, open, 0.05h) * (1.0h + relief);
+                color *= light;
+                // Damp earth shines towards the sun or the moon, and more where the mist has settled. Grass never does.
+                half3 middle = normalize((half3)normalize(_WorldSpaceCameraPos.xyz - input.positionWS) + (half3)_BerneoxSunWay.xyz);
+                half shine = saturate(dot(normalize(normalWS + half3(relief, 0.0h, -relief) * 0.35h), middle));
+                shine *= shine; shine *= shine; shine *= shine; shine *= shine;
+                color += _MainLightColor.rgb * (shine * shine * (path * 0.7h + litter * 0.2h) * saturate(grain.g * 1.6h - 0.3h) * _Damp * (half)_BerneoxMist.y * saturate(light.g * 1.6h));
+                return half4(BerneoxEdges(BerneoxHaze(color, input.positionWS), input.positionCS), 1.0h);
             }
             ENDHLSL
         }

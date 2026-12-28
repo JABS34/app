@@ -34,6 +34,32 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 - Arriba en el centro, una ventana redonda enseña el sol o la luna por donde van, con el número del día y la parte del día escritos.
 - El mapa pequeño muestra senderos, lugares descubiertos, la hoguera y los zombis.
 
+### Realismo que no frena el teléfono
+
+De una lista de 18 técnicas usadas en juegos de consola, estas son las que lleva el bosque y las que no. Las que faltan obligan a dibujar la pantalla varias veces, y en un teléfono medio eso se nota más que lo que aportan.
+
+| Técnica | En el bosque |
+| --- | --- |
+| Ruido por fórmula | Sí: nubes, mares de la luna y niebla que se mueve |
+| Relieve en las superficies | Sí, en el suelo: hierba, tierra y hojas toman luz y sombra según dónde esté el sol o la luna |
+| Superficies mates y brillantes | Sí: la tierra húmeda brilla hacia la luna cuando hay niebla; la hierba, nunca |
+| Sombra en los rincones | Sí, calculada una vez en Blender y guardada en cada modelo |
+| Luz que rebota | Aproximada: tres colores de luz ambiente que cambian con la hora |
+| Niebla con volumen | Sí: se apoya en el suelo, se mueve con el viento y se tiñe hacia el sol |
+| Destello al disparar | Sí, en rayos y explosiones: iluminan el suelo y los árboles un instante. Como mucho dos por segundo, y ninguno con movimiento reducido |
+| Marcas de impacto | Sí: una mancha oscura que se queda 45 segundos donde algo estalló o cayó |
+| Objetos que se rompen | Sí: el refugio se astilla al caer y los zombis se desarman |
+| Partículas y estelas | Sí, en un solo dibujo para todas |
+| Retroceso y temblor | Sí, y se quita con movimiento reducido |
+| Final de cine (ACES) | Una versión corta: lo muy brillante se cierra poco a poco en vez de quemarse |
+| Resplandor | Imitado con un halo suave en faroles y ojos |
+| Reflejos en el agua | Imitados: el lago toma el color del cielo y el brillo del sol. Un reflejo exacto dibuja el bosque dos veces |
+| Sombras de borde suave | No: cuatro lecturas más por punto de la pantalla. Se puede encender en `Mobile_RPAsset` cuando se mida en un teléfono |
+| Desenfoque de fondo | No: estorba para ver lo que se acerca |
+| Desenfoque de movimiento | No: marea en una pantalla pequeña |
+
+`python tools/shaders/check.py` lee todos los sombreadores con un compilador y encuentra lo que está mal escrito. No sustituye a abrirlos en Unity.
+
 ## Una partida
 
 1. Hay 120 s para reunir material antes de la primera horda. «Horda ya» la adelanta.

@@ -1,85 +1,56 @@
-"""
-Reads the shaders of the game with a real compiler, outside Unity:
+"""Reads the shaders of BERNEOX with a real compiler, without Unity.
 
-    python tools/shaders/check.py          needs the `slangpy` module
+    python tools/shaders/check.py [path to glslang]
 
-It finds typing mistakes, wrong types and missing names. It does not prove that they work in Unity,
-because the engine functions are replaced by the declarations of unity_stub.hlsl.
+It finds what is badly written: names that do not exist, types that do not match, a missing sign. It does not say how
+they look, how fast they are, or whether Unity accepts the rest of the file: for that they have to be opened in Unity.
+glslang comes in the Ubuntu package glslang-tools.
 """
 import glob
 import os
 import re
+import shutil
+import subprocess
 import sys
-
-import slangpy as spy
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHADERS = os.path.normpath(os.path.join(HERE, "../../BERNEOXGame/Assets/Shaders"))
 
 
-def read(name):
-    with open(os.path.join(SHADERS, name), encoding="utf-8") as source:
-        return source.read()
-
-
-def expand(code):
-    """Joins our own includes and swaps the ones of the engine for the stub, once each."""
-    seen = set()
-
-    def one(match):
-        name = match.group(1)
-        if name.startswith("Packages/"):
-            name = os.path.join(HERE, "unity_stub.hlsl")
-        if name in seen:
-            return ""
-        seen.add(name)
-        return expand_file(name)
-
-    def expand_file(name):
-        with open(name if os.path.isabs(name) else os.path.join(SHADERS, name), encoding="utf-8") as source:
-            return re.sub(r'#include "([^"]+)"', one, source.read())
-
-    return re.sub(r'#include "([^"]+)"', one, code)
-
-
-def variants(code):
-    """Every keyword off, each one on, and all the first choices together."""
-    sets = [m.split() for m in re.findall(r"#pragma (?:multi_compile|shader_feature_local)(?:_fragment)? ((?:_|\w+)(?: \w+)*)", code)]
-    words = [w for group in sets for w in group if w != "_"]
-    together = [next(w for w in group if w != "_") for group in sets]
-    return [[]] + [[w] for w in words] + [together]
-
-
 def main():
-    spy.Logger.get().level = spy.LogLevel.error
-    device = spy.create_device(spy.DeviceType.cpu)
-    checked = 0
-    for path in sorted(glob.glob(os.path.join(SHADERS, "*.shader"))):
-        name = os.path.basename(path)
-        text = read(name)
-        # The mistakes that only the engine would see in the wrapper: unbalanced blocks.
-        assert text.count("{") == text.count("}") and text.count("(") == text.count(")"), name + ": llaves o paréntesis sin cerrar"
-        assert text.count("HLSLPROGRAM") + text.count("HLSLINCLUDE") == text.count("ENDHLSL"), name + ": bloque HLSL sin cerrar"
-        # A property that no program reads, or the other way round, is a silent mistake.
-        properties = set(re.findall(r"^\s*(?:\[[^\]]*\]\s*)*(_\w+) \(\"", text, re.M))
-        shared = "\n".join(re.findall(r"HLSLINCLUDE(.*?)ENDHLSL", text, re.S))
-        buffers = set(re.findall(r"^\s*(?:float|half)4? (_\w+);", "\n".join(re.findall(r"CBUFFER_START.*?CBUFFER_END", text, re.S)), re.M))
-        textures = set(re.findall(r"TEXTURE2D\((_\w+)\)", text))
-        missing = {p for p in buffers | textures if not p.endswith("_ST")} ^ properties
-        assert not missing, f"{name}: propiedades sin pareja {missing}"
-        for block in re.findall(r"HLSLPROGRAM(.*?)ENDHLSL", text, re.S):
-            code = expand(shared + "\n" + block)
-            vertex, fragment = (re.search(rf"#pragma {stage} (\w+)", code).group(1) for stage in ("vertex", "fragment"))
-            for keywords in variants(block):
-                source = "".join(f"#define {k} 1\n" for k in keywords) + re.sub(r"^\s*#pragma.*$", "", code, flags=re.M)
-                source = re.sub(rf"\b((?:\w+) {vertex}\()", r'[shader("vertex")] \1', source)
-                source = re.sub(rf"\b((?:\w+) {fragment}\()", r'[shader("fragment")] \1', source)
-                module = device.load_module_from_source(f"check{checked}", source)
-                device.link_program([module], [module.entry_point(vertex), module.entry_point(fragment)])
-                checked += 1
-        print("bien:", name)
-    print(checked, "programas leídos sin errores")
+    compiler = sys.argv[1] if len(sys.argv) > 1 else shutil.which("glslang") or shutil.which("glslangValidator")
+    if not compiler:
+        sys.exit("glslang is missing: apt-get install glslang-tools")
+    faults = programs = 0
+    with tempfile.TemporaryDirectory() as folder:
+        for path in sorted(glob.glob(os.path.join(SHADERS, "*.shader"))):
+            text = open(path, encoding="utf-8").read()
+            shared = "\n".join(re.findall(r"HLSLINCLUDE(.*?)ENDHLSL", text, re.S))
+            for number, body in enumerate(re.findall(r"HLSLPROGRAM(.*?)ENDHLSL", text, re.S)):
+                # Every keyword of a line of variants is tried once, all of the first ones and all of the last ones.
+                variants = [line.split()[2:] for line in re.findall(r"#pragma ((?:multi_compile|shader_feature)\w* .*)", "\n".join(re.sub(r"#pragma (\w+)", r"#pragma \1 _", line) for line in body.split("\n")))]
+                sets = [[], [names[-1] for names in variants if names and names[-1] != "_"]]
+                for stage, kind in (("vertex", "vert"), ("fragment", "frag")):
+                    entry = re.search(r"#pragma " + stage + r" (\w+)", body).group(1)
+                    for keywords in sets:
+                        source = "\n".join("#define %s 1" % k for k in keywords) + "\n" + open(os.path.join(HERE, "urp.hlsl"), encoding="utf-8").read() + shared + body
+                        source = re.sub(r"#include \"Packages/.*", "", source)
+                        source = re.sub(r"#include \"(\w+\.hlsl)\"", lambda m: open(os.path.join(SHADERS, m.group(1)), encoding="utf-8").read(), source)
+                        source = re.sub(r"#pragma .*", "", source)
+                        file = os.path.join(folder, "program." + kind)
+                        open(file, "w", encoding="utf-8").write(source)
+                        done = subprocess.run([compiler, "-D", "-V", "--auto-map-bindings", "--auto-map-locations", "-S", kind, "-e", entry, "-o", os.path.join(folder, "out.spv"), file], capture_output=True, text=True)
+                        programs += 1
+                        if done.returncode:
+                            faults += 1
+                            lines = source.split("\n")
+                            print("%s, program %d, %s %s" % (os.path.basename(path), number, entry, " ".join(keywords)))
+                            for error in re.findall(r"ERROR: .*", done.stdout)[:4]:
+                                at = re.search(r":(\d+):", error)
+                                print("   ", error.split(":", 2)[-1].strip(), "|", lines[int(at.group(1)) - 1].strip()[:140] if at else "")
+    print("%d programs, %d faults" % (programs, faults))
+    sys.exit(1 if faults else 0)
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+main()

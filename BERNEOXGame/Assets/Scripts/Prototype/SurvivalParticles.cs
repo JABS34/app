@@ -16,6 +16,10 @@ public sealed class SurvivalParticles : MonoBehaviour
     private const int Limit = 420;
     private const int MarkLimit = 160;
     private const int Quads = Limit + MarkLimit;
+    private const int ScarLimit = 14;
+    private const float ScarSeconds = 45f, ScarFade = 12f;
+    /// <summary>Never more than two flashes in a second: more could harm whoever is sensitive to them.</summary>
+    private const float FlashGap = 0.5f, FlashSeconds = 0.3f;
     private const float SmokeRange = 48f;
     private const float FireRange = 34f;
     private const float HintRange = 15f;
@@ -26,7 +30,8 @@ public sealed class SurvivalParticles : MonoBehaviour
 
     private static readonly Color Soil = Linear(0x6B5238), Dirt = Linear(0xA48B68), Smoke = Linear(0xB9B4C4), Spore = Linear(0x9FC46A), Pollen = Linear(0xB9E04A);
     private static readonly Color Bark = Linear(0x9A6B3E), Splinter = Linear(0xD9B27C), Stone = Linear(0xAEB2BE), Blade = Linear(0x8FB350), Spark = Linear(0xFFB45C);
-    private static readonly Color Ember = Linear(0xFF8A3C), Firefly = Linear(0xD8FF8A), White = Color.white;
+    private static readonly Color Ember = Linear(0xFF8A3C), Firefly = Linear(0xD8FF8A), White = Color.white, Burnt = Linear(0x1D1712);
+    private static readonly Color PollenLight = BerneoxPalette.Hex(0xC9F05A);
     private static readonly Color[] Leaves = { Linear(0xD98A3A), Linear(0xC9A23C), Linear(0xA8582E), Linear(0x8FA23C) };
 
     private readonly Particle[] particles = new Particle[Limit];
@@ -38,6 +43,10 @@ public sealed class SurvivalParticles : MonoBehaviour
     private MeshRenderer view;
     private Transform eye;
     private float nextSmoke, nextEmber, nextFirefly, nextLeaf;
+    private readonly Scar[] scars = new Scar[ScarLimit];
+    private int nextScar;
+    private Light flash;
+    private float flashLevel, flashPower, nextFlash;
 
     public static SurvivalParticles Current { get; private set; }
 
@@ -141,6 +150,8 @@ public sealed class SurvivalParticles : MonoBehaviour
             last = next;
         }
         Add(to, Vector3.zero, 0.24f, 0.9f, 0.3f, tone * 1.4f, 0f, Soft, 0f);
+        Flash(to, color, 9f, 5f);
+        if (from.y - to.y > 3f) Burn(to, 0.8f);
         for (int i = 0; i < 5; i++) Add(to, Random.insideUnitSphere * 3.4f + Vector3.up * 1.2f, Random.Range(0.25f, 0.5f), 0.05f, 0.01f, tone * 1.8f, 0f, Soft, 5f);
     }
 
@@ -202,6 +213,7 @@ public sealed class SurvivalParticles : MonoBehaviour
     public void Shock(Vector3 at, float radius)
     {
         at.y = 0.06f;
+        Burn(at, radius * 0.75f);
         Add(at, Vector3.zero, 0.5f, radius * 0.4f, radius * 1.15f, Dirt, 0.6f, Ring, 0f, true);
         for (int i = 0; i < 14; i++)
         {
@@ -214,6 +226,8 @@ public sealed class SurvivalParticles : MonoBehaviour
     public void Spores(Vector3 at, float radius)
     {
         at.y = 0.06f;
+        Flash(at + Vector3.up * 1.2f, PollenLight, radius * 3.2f, 6f);
+        Burn(at, radius * 0.8f);
         Add(at, Vector3.zero, 0.55f, radius * 0.3f, radius * 1.05f, Pollen, 0f, Ring, 0f, true);
         Add(at + Vector3.up, Vector3.zero, 0.22f, radius * 0.4f, radius * 0.9f, Pollen, 0f, Soft, 0f);
         for (int i = 0; i < 22; i++)
@@ -223,6 +237,53 @@ public sealed class SurvivalParticles : MonoBehaviour
         }
         for (int i = 0; i < 26; i++)
             Add(at + Vector3.up + Random.insideUnitSphere * 0.4f, Random.insideUnitSphere * 5.5f + Vector3.up * 2.4f, Random.Range(0.6f, 1.6f), 0.07f, 0.03f, Pollen, 0f, Soft, 4f);
+    }
+
+    /// <summary>What bursts lights up everything around it for a moment: the ground, the trees and whoever is near.</summary>
+    public void Flash(Vector3 at, Color color, float reach, float power)
+    {
+        if (BerneoxPreferences.ReducedMotion || Time.time < nextFlash || !SceneryView.Sees(at, reach)) return;
+        nextFlash = Time.time + FlashGap;
+        if (flash == null)
+        {
+            flash = new GameObject("Flash").AddComponent<Light>();
+            flash.transform.SetParent(transform, false);
+            flash.type = LightType.Point;
+            flash.shadows = LightShadows.None;
+        }
+        at.y = Mathf.Max(at.y, 0.9f);
+        flash.transform.position = at;
+        flash.color = color;
+        flash.range = reach;
+        flashPower = power;
+        flashLevel = 1f;
+        flash.intensity = power;
+        flash.enabled = true;
+    }
+
+    /// <summary>The ground remembers for a while where something burst or fell on it.</summary>
+    public void Burn(Vector3 at, float radius)
+    {
+        at.y = 0.03f;
+        scars[nextScar] = new Scar { Position = at, Radius = radius, Until = Time.time + ScarSeconds };
+        nextScar = (nextScar + 1) % ScarLimit;
+    }
+
+    private void Remember()
+    {
+        float time = Time.time;
+        for (int i = 0; i < ScarLimit; i++)
+        {
+            float left = scars[i].Until - time;
+            if (left <= 0f) continue;
+            float level = Mathf.Min(1f, left / ScarFade);
+            AddMark(scars[i].Position, scars[i].Radius, Burnt, 0.72f * level, Soft);
+            AddMark(scars[i].Position, scars[i].Radius * 0.5f, Burnt, 0.5f * level, Soft);
+        }
+        if (flashLevel <= 0f) return;
+        flashLevel = Mathf.Max(0f, flashLevel - Time.deltaTime / FlashSeconds);
+        flash.intensity = flashPower * flashLevel * flashLevel;
+        if (flashLevel <= 0f) flash.enabled = false;
     }
 
     /// <summary>The wave of a scream, which runs along the ground.</summary>
@@ -281,6 +342,7 @@ public sealed class SurvivalParticles : MonoBehaviour
         // Without a run they only show what they are asked for: the start screen uses them too.
         if (session == null || SurvivalWorld.Current == null || Time.deltaTime <= 0f) return;
         Vector3 player = session.Player.transform.position;
+        Remember();
         Fire(player);
         Hints(session, player);
         if (!BerneoxPreferences.ReducedMotion) Air(session, player);
@@ -457,6 +519,12 @@ public sealed class SurvivalParticles : MonoBehaviour
         public Color Color;
         public float Age, Life, From, To, Cover, Shape, Weight, Angle, Spin;
         public bool Flat, IsStreak;
+    }
+
+    private struct Scar
+    {
+        public Vector3 Position;
+        public float Radius, Until;
     }
 
     private struct Mark
