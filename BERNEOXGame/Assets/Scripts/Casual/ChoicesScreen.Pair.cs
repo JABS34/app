@@ -526,9 +526,6 @@ public sealed partial class ChoicesScreen
         // From the buttons up: what to talk about and what each one did. The heart takes the rest.
         float talk = 400f, tiles = talk + TalkHeight + 22f, said = tiles + TilesHeight + 18f;
         RectTransform room = BerneoxUi.CreateRect(results, "Heart").Fill(Margin, 160f, Margin, said + 116f);
-        Image light = BerneoxUi.CreateImage(room, "Light", BerneoxUi.Soft, UpperLight.WithAlpha(BerneoxPreferences.DarkTheme ? 0.34f : 0.5f));
-        light.preserveAspect = true;
-        light.rectTransform.Fill(0f, -80f, 0f, -80f);
         BerneoxUi.CreatePicture(room, "heart", true).rectTransform.Fill();
         Text percent = BerneoxUi.CreateText(room, "Percent", string.Empty, 172, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display);
         // The heart is wider above its middle.

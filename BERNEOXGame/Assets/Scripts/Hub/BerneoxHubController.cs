@@ -338,7 +338,6 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         token.raycastTarget = true;
         if (active)
         {
-            BerneoxUi.CreateImage(token.transform, "Halo", BerneoxUi.Soft, theme.Gold.WithAlpha(0.42f)).rectTransform.Fill(-16f, -16f, -16f, -16f);
             BerneoxUi.CreateImage(token.transform, "Rim", BerneoxUi.Ring, theme.Gold).rectTransform.Fill();
         }
         float inset = active ? 14f : 22f;

@@ -1,10 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Now and then a light crosses the main button of the screen: it says where to go without a word.</summary>
+/// <summary>A light crosses the main button of a page once, when the page has settled: it says where to go without a word, and then it lets read.</summary>
 public sealed class ButtonShine : MonoBehaviour
 {
-    private const float Every = 4.2f, Seconds = 0.85f;
+    private const float Wait = 1.1f, Seconds = 0.85f;
 
     private RectTransform area;
     private RectTransform beam;
@@ -24,15 +24,16 @@ public sealed class ButtonShine : MonoBehaviour
         shine.beam = shine.light.rectTransform.Place(0f, 0.5f, 0f, 0f, 190f, 620f);
         shine.beam.localRotation = Quaternion.Euler(0f, 0f, -24f);
         shine.light.enabled = false;
-        shine.started = Time.unscaledTime - Every + 1.1f;
+        shine.started = Time.unscaledTime + Wait;
     }
 
     private void Update()
     {
         float t = (Time.unscaledTime - started) / Seconds;
-        if (t >= Every / Seconds) started = Time.unscaledTime;
-        bool crossing = t >= 0f && t < 1f;
-        if (light.enabled != crossing) light.enabled = crossing;
-        if (crossing) beam.anchoredPosition = new Vector2(Mathf.Lerp(-260f, area.rect.width + 60f, t * t * (3f - 2f * t)), 0f);
+        if (t < 0f) return;
+        light.enabled = t < 1f;
+        // It does not come back: from here on the button only answers to the finger.
+        if (t >= 1f) enabled = false;
+        else beam.anchoredPosition = new Vector2(Mathf.Lerp(-260f, area.rect.width + 60f, t * t * (3f - 2f * t)), 0f);
     }
 }

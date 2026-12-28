@@ -84,7 +84,6 @@ public abstract class CasualGameScreen : MonoBehaviour
         Vector2 reference = new Vector2(1080f, 1920f);
         float light = BerneoxPreferences.DarkTheme ? 0.16f : 0.2f;
         LivingBackdrop.Create("Backdrop", 1, null, UpperLight.WithAlpha(light), LowerLight.WithAlpha(light), Theme.Text, Floating);
-        UiSparks.Create("Motes", reference, 2).SetMotes(0.42f, true, UpperLight.WithAlpha(0.6f), LowerLight.WithAlpha(0.6f));
         RectTransform canvas = BerneoxUi.CreateCanvas(Title, reference, 10);
         Sparks = UiSparks.Create("Bursts", reference, 20);
         safe = BerneoxUi.CreateSafeArea(canvas);
@@ -305,9 +304,6 @@ public abstract class CasualGameScreen : MonoBehaviour
     protected void AddHero(RectTransform parent, float top, float bottom, string picture)
     {
         RectTransform room = BerneoxUi.CreateRect(parent, "Hero").Fill(Margin, top, Margin, bottom);
-        Image halo = BerneoxUi.CreateImage(room, "Halo", BerneoxUi.Soft, UpperLight.WithAlpha(BerneoxPreferences.DarkTheme ? 0.34f : 0.5f));
-        halo.preserveAspect = true;
-        halo.rectTransform.Fill(0f, -60f, 0f, -60f);
         // Never bigger than it was drawn, whatever the phone.
         RectTransform frame = BerneoxUi.CreateRect(room, "Frame").Fill(200f, 20f, 200f, 20f);
         Image drawing = BerneoxUi.CreatePicture(frame, picture, true);

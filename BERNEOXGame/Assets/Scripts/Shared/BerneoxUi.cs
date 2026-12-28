@@ -281,6 +281,7 @@ public static class BerneoxUi
         if (onClick != null) button.onClick.AddListener(() =>
         {
             BerneoxSound.Play(Sfx.Tap, 0.5f);
+            LivingBackdrop.Stir();
             onClick();
         });
         return button;
