@@ -201,6 +201,13 @@ public sealed class LogoIntro : MonoBehaviour
 
         Text note = BerneoxUi.CreateText(page, "Note", "Como invitado juegas a todo. Para mejorar o comprar algo hará falta entrar con tu cuenta.", 38, Pale.WithAlpha(0.8f), TextAnchor.UpperCenter);
         AtBottom(note.rectTransform, 40f, 104f);
+        // What this is, for whoever opens it for the first time. Whoever comes back knows it.
+        if (!BerneoxAccount.Current.HasEntered)
+        {
+            Text about = BerneoxUi.CreateText(page, "About", About(), 46, Pale, TextAnchor.LowerCenter);
+            AtBottom(about.rectTransform, google ? 540f : 366f, 130f);
+            UiMotion.Arrive(about.rectTransform, 0f, -120f, 0.1f);
+        }
         // One main action: without Google there is only one way in, and it is the one that shines.
         Button guest = BerneoxUi.CreateButton(page, BerneoxAccount.Current.HasEntered ? "Seguir como invitado" : "Entrar como invitado", google ? Violet.WithAlpha(0.16f) : Violet,
             google ? Pale : Night, () =>
@@ -257,6 +264,16 @@ public sealed class LogoIntro : MonoBehaviour
             yield return null;
         }
         Destroy(safe.gameObject);
+    }
+
+    /// <summary>The games that can be played, each one in a word.</summary>
+    private static string About()
+    {
+        var words = new System.Collections.Generic.List<string>();
+        foreach (BerneoxGame game in BerneoxCatalog.Games) if (game.IsPlayable) words.Add(game.Word);
+        string last = words[words.Count - 1];
+        words.RemoveAt(words.Count - 1);
+        return "Juegos cortos junto a una hoguera:\n" + string.Join(", ", words) + (words.Count > 0 ? " y " : string.Empty) + last;
     }
 
     /// <summary>The light behind the logo goes up and down, and now and then a crack of lightning runs around it.</summary>

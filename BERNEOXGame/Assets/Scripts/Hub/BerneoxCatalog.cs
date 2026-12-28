@@ -7,13 +7,16 @@ public sealed class BerneoxGame
     public readonly string Id;
     public readonly string Title;
     public readonly string Summary;
+    /// <summary>What it is, in a word, for a list.</summary>
+    public readonly string Word;
     public readonly string Scene;
     private readonly Func<bool> isReady;
 
-    public BerneoxGame(string id, string title, string summary, string scene = null, Func<bool> isReady = null)
+    public BerneoxGame(string id, string title, string word, string summary, string scene = null, Func<bool> isReady = null)
     {
         Id = id;
         Title = title;
+        Word = word;
         Summary = summary;
         Scene = scene;
         this.isReady = isReady;
@@ -29,11 +32,11 @@ public static class BerneoxCatalog
     /// <summary>The order is the one around the campfire; the first game is selected at start.</summary>
     public static readonly IReadOnlyList<BerneoxGame> Games = new[]
     {
-        new BerneoxGame("zombie", "Zombie Survival", "Recolecta, construye y resiste cada horda", "ZombiePrototype"),
-        new BerneoxGame("piano", "Piano", "Toca las teclas mientras pasa la música", "Piano"),
-        new BerneoxGame("memory", "Memory", "Encuentra las parejas antes que el reloj", "Memory"),
-        new BerneoxGame("trivia", "Trivia", "Diez preguntas al azar, con su explicación", "Trivia", () => TriviaScreen.IsReady),
-        new BerneoxGame("choices", "¿Qué prefieres?", "Dos opciones y mucho que discutir", "Choices", () => ChoicesScreen.IsReady)
+        new BerneoxGame("zombie", "Zombie Survival", "zombis", "Recolecta, construye y resiste cada horda", "ZombiePrototype"),
+        new BerneoxGame("piano", "Piano", "piano", "Toca las teclas mientras pasa la música", "Piano"),
+        new BerneoxGame("memory", "Memory", "parejas", "Encuentra las parejas antes que el reloj", "Memory"),
+        new BerneoxGame("trivia", "Trivia", "preguntas", "Diez preguntas al azar, con su explicación", "Trivia", () => TriviaScreen.IsReady),
+        new BerneoxGame("choices", "¿Qué prefieres?", "decisiones", "Dos opciones y mucho que discutir", "Choices", () => ChoicesScreen.IsReady)
     };
 
     public static BerneoxGame Find(string id)
