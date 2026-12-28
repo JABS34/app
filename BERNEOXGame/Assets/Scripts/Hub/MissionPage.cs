@@ -96,7 +96,7 @@ public sealed class MissionPage : MonoBehaviour
             canChange |= AddMission(i, daily.marks[i], top, height, isNext);
             top += height + RowGap;
         }
-        string line = daily.IsDone ? "Hecho por hoy. Mañana habrá otras tres." : canChange ? "¿Una no te apetece? Cámbiala con su flecha. Una al día."
+        string line = daily.IsDone ? "Hecho por hoy. Mañana habrá otras tres." : canChange ? "¿Una no te gusta? Cámbiala con su flecha. Una al día."
             : daily.changed ? "Ya has cambiado una. Mañana podrás cambiar otra." : "Cuentan solas mientras juegas.";
         BerneoxUi.CreateText(page, "Line", line, 38, theme.Dim, TextAnchor.MiddleCenter).rectTransform.Row(top - 4f, 56f, Margin, Margin);
         top += 66f + extra * 0.5f;
