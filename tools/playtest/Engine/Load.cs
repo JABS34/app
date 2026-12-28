@@ -120,18 +120,47 @@ namespace UnityEngine
         /// When anything of a canvas changes, Unity joins again everything that it draws. Call it once per frame.
         /// </summary>
         /// <returns>How many pieces of the interface had to be joined again since the last call.</returns>
-        public static int Rejoined()
+        public static int Rejoined() => Rejoined(Faces, null);
+        private static int Rejoined(Dictionary<Canvas, int> faces, Action<Canvas, int> each)
         {
             var seen = new Dictionary<Canvas, (HashCode Face, int Pieces)>();
             foreach (Canvas root in Canvas.Roots) Look((RectTransform)root.transform, null, 1f, seen);
             int joined = 0;
-            foreach (KeyValuePair<Canvas, (HashCode Face, int Pieces)> each in seen)
+            foreach (KeyValuePair<Canvas, (HashCode Face, int Pieces)> one in seen)
             {
-                int face = each.Value.Face.ToHashCode();
-                if (!Faces.TryGetValue(each.Key, out int last) || last != face) joined += each.Value.Pieces;
-                Faces[each.Key] = face;
+                int face = one.Value.Face.ToHashCode();
+                if (!faces.TryGetValue(one.Key, out int last) || last != face)
+                {
+                    joined += one.Value.Pieces;
+                    each?.Invoke(one.Key, one.Value.Pieces);
+                }
+                faces[one.Key] = face;
             }
             return joined;
+        }
+
+        private static readonly Dictionary<Canvas, int> Watched = new Dictionary<Canvas, int>();
+        /// <summary>For each scene and canvas, the pieces joined again and in how many frames.</summary>
+        public static readonly Dictionary<string, (long Pieces, int Frames)> Joins = new Dictionary<string, (long, int)>();
+        /// <summary>For each scene, the frames that have been watched, and the most objects made in one of them after the first second.</summary>
+        public static readonly Dictionary<string, (int Frames, int MostMade)> Scenes = new Dictionary<string, (int, int)>();
+        private static int made, sceneFrames;
+        private static string scene;
+
+        /// <summary>Call it once per frame to know which part of the interface works, and where a frame makes many things at once.</summary>
+        public static void Watch()
+        {
+            if (scene != World.SceneName) (scene, sceneFrames) = (World.SceneName, 0);
+            (int frames, int most) = Scenes.GetValueOrDefault(scene);
+            Scenes[scene] = (frames + 1, sceneFrames++ < 30 ? most : Math.Max(most, GameObject.Made - made));
+            made = GameObject.Made;
+            Rejoined(Watched, (canvas, pieces) =>
+            {
+                Transform above = canvas.transform.parent;
+                string name = scene + " " + (above is null ? "" : above.name + "/") + canvas.name;
+                (long all, int times) = Joins.GetValueOrDefault(name);
+                Joins[name] = (all + pieces, times + 1);
+            });
         }
         private static void Look(RectTransform at, Canvas canvas, float alpha, Dictionary<Canvas, (HashCode Face, int Pieces)> seen)
         {
