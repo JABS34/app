@@ -259,7 +259,12 @@ public sealed class MemoryScreen : CasualGameScreen
         }
         BerneoxSound.Play(Sfx.CardMiss, 0.7f);
         for (int i = 0; i < cards.Length; i++)
-            if (game[i] == MemoryCard.Up) UiMotion.Shake(cards[i].Place, 12f);
+        {
+            if (game[i] != MemoryCard.Up) continue;
+            // It is left where the shaking finds it, so one that was touched in the air lands first.
+            cards[i].Land();
+            UiMotion.Shake(cards[i].Place, 12f);
+        }
     }
 
     /// <summary>The joker calls the partner of the card that it joins.</summary>

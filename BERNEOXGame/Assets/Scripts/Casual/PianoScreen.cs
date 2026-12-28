@@ -55,7 +55,7 @@ public sealed class PianoScreen : CasualGameScreen
     private GameObject hint;
     private Text hintText;
     private string ending;
-    /// <summary>The records before the game that has just ended, in case it goes on.</summary>
+    /// <summary>The records before this game, from when it is first written down.</summary>
     private string before;
     private float scrolled, albumsScrolled = float.NaN;
     private int shownScore = -1, shownStreak = -1, shownPace = -1, cheered = -1;
@@ -259,6 +259,7 @@ public sealed class PianoScreen : CasualGameScreen
         StopPreview();
         BerneoxSound.SetLoops(null, 0f);
         game = new PianoGame(song, mode, System.Environment.TickCount);
+        before = null;
         game.Played += (pitch, own) => voices.Play(pitch, own ? OwnVolume : LeftVolume, own);
         game.Touched += OnTouched;
         game.Held += OnHeld;
@@ -432,7 +433,6 @@ public sealed class PianoScreen : CasualGameScreen
         }
         if (mode == PianoMode.Calm) hearts[0].color = Theme.Raised;
         // It is written down at once, so that nothing is lost if the phone closes the game while it asks.
-        before = PlayerPrefs.GetString(RecordsKey, string.Empty);
         Register();
         BerneoxSound.Play(Sfx.PianoEnd, 0.5f, 0f);
         if (game.Keys < WorthGoingOn) Finish(EndingSeconds);
@@ -442,8 +442,6 @@ public sealed class PianoScreen : CasualGameScreen
     /// <summary>The song waits at the key where it stopped, and this game has not ended yet.</summary>
     private void GoOn()
     {
-        PlayerPrefs.SetString(RecordsKey, before);
-        PlayerPrefs.Save();
         opened = new PianoSong[0];
         double place = game.Place;
         game.GoOn();
@@ -503,8 +501,14 @@ public sealed class PianoScreen : CasualGameScreen
         streak.text = shownStreak >= 5 ? shownStreak + " perfectas seguidas" : string.Empty;
     }
 
+    /// <summary>
+    /// A game that goes on counts once: its last writing takes the place of the one before. Until then that one
+    /// stays on the disk, in case the phone closes the game meanwhile.
+    /// </summary>
     private void Register()
     {
+        if (before == null) before = PlayerPrefs.GetString(RecordsKey, string.Empty);
+        else PlayerPrefs.SetString(RecordsKey, before);
         PianoRecords records = LoadRecords();
         PianoSong[] closed = PianoSongs.All.Where(s => !records.IsOpen(s)).ToArray();
         beaten = records.Register(game.Result);

@@ -248,18 +248,24 @@ namespace Berneox.Playtest
             {
                 new[] { "berneox.zombie.records", "{\"runsPlayed\":-5,\"bestSeconds\":2147483647,\"totalSeconds\":2147483647,\"totalZombies\":-9}", "{\"runsPlayed\":", "[]" },
                 new[] { "berneox.zombie.unfinished", "{\"round\":-3,\"hordesCleared\":999999999,\"zombiesDefeated\":2147483647,\"secondsSurvived\":-1}", "nada", "{}" },
-                new[] { "berneox.daily", "{\"day\":-2147483648,\"challenge\":\"otro\",\"baseline\":-7}", "}{", "{\"completed\":-3}" },
+                new[] { "berneox.daily", "{\"day\":-2147483648,\"challenge\":\"otro\",\"baseline\":-7,\"missions\":-4,\"paid\":true,\"marks\":[{\"id\":\"no-existe\"},{\"id\":\"zombies\",\"from\":-2147483648},{\"id\":\"zombies\",\"done\":true},{}]}", "}{", "{\"day\":2147483647,\"completed\":2147483647,\"missions\":2147483647,\"marks\":[null,{\"id\":\"piano\",\"from\":2147483647},{\"id\":\"minutes\"},{\"id\":\"hunt\"},{\"id\":\"zombies\"},{\"id\":\"resources\"}]}" },
                 new[] { "berneox.account", "{\"kind\":77,\"name\":\"\"}", "{", "null" },
                 new[] { "berneox.wallet", "{\"gifts\":-5,\"bought\":2147483647,\"spent\":-9,\"collected\":[\"\",\"no-existe\"],\"challenges\":-2}", "{\"gifts\":", "{\"collected\":null}" },
-                new[] { "berneox.piano.records", "{\"gamesPlayed\":-8,\"bestStreak\":-9,\"songs\":[{\"id\":\"no-existe\",\"bestScore\":-4},{\"id\":\"elisa\",\"bestScore\":-1,\"stars\":90,\"plays\":-3},{\"id\":\"elisa\"}]}", "{\"songs\":3", "{\"songs\":[null]}" },
-                new[] { "berneox.memory.records", "{\"timed\":{\"highestLevel\":-50,\"sizes\":[]},\"relaxed\":{\"highestLevel\":2000000000,\"sizes\":[{\"timesSolved\":-1}]}}", "x", "{\"timed\":{}}" },
-                new[] { "berneox.trivia.records", "{\"hits\":[1,2],\"asked\":[],\"recent\":[\"\",\"no-existe\"],\"bestStreak\":-4}", "{\"hits\":", "{\"recent\":[]}" },
+                new[] { "berneox.piano.records", "{\"gamesPlayed\":-8,\"bestStreak\":-9,\"songs\":[{\"id\":\"no-existe\",\"bestScore\":-4},{\"id\":\"elisa\",\"bestScore\":-1,\"stars\":90,\"plays\":-3,\"bestFevers\":-2,\"bestGolden\":2147483647},{\"id\":\"elisa\"}]}", "{\"songs\":3", "{\"songs\":[null]}" },
+                new[] { "berneox.memory.records", "{\"timed\":{\"highestLevel\":-50,\"sizes\":[]},\"relaxed\":{\"highestLevel\":2000000000,\"sizes\":[{\"timesSolved\":-1}]},\"pouch\":{\"held\":[9,-1],\"told\":[2147483647,-3]}}", "x", "{\"timed\":{},\"pouch\":null}" },
+                new[] { "berneox.trivia.records", "{\"hits\":[1,2],\"asked\":[],\"recent\":[\"\",\"no-existe\"],\"bestStreak\":-4,\"helped\":[-1,2147483647],\"lastGame\":-7}", "{\"hits\":", "{\"recent\":[],\"helped\":null,\"lastGame\":2147483647}" },
+                // What came with the missions, the pass, the powers, the helps and the fever.
+                new[] { "berneox.pass", "{\"points\":-90,\"seen\":[-5,2147483647],\"collected\":[\"\",\"no-existe\",\"no-existe\"]}", "{\"points\":2147483647,\"seen\":[]}", "{\"seen\":null,\"collected\":null}" },
+                new[] { "berneox.wardrobe", "{\"owned\":[\"\",\"no-existe\",\"fuego_verde\",\"fuego_verde\"],\"worn\":[\"no-existe\"]}", "{\"owned\":[\"dorso_luna\"],\"worn\":[\"dorso_luna\",\"dorso_luna\",\"\",\"\",\"\",\"\"]}", "{\"worn\":null}" },
                 new[] { "berneox.choices.records", "{\"rounds\":-1,\"completed\":[9],\"seen\":[\"\"],\"last\":[\"no-existe\"]}", "\"", "{}" }
             };
             player.Wait(1f); player.Tap("Ground"); player.Wait(0.8f); player.Tap("Entrar como invitado"); player.Wait(1.5f); CollectGifts();
             for (int kind = 1; kind <= 3; kind++)
             {
                 foreach (string[] each in all) PlayerPrefs.SetString(each[0], each[kind]);
+                // As when the app is opened again: these two are only read once.
+                foreach (Type kept in new[] { typeof(BerneoxPass), typeof(BerneoxWallet) })
+                    kept.GetMethod("ResetCache", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
                 foreach (string number in new[] { "berneox.choices.category", "berneox.memory.timed", "berneox.trivia.timed", "berneox.piano.mode" }) PlayerPrefs.SetInt(number, kind * 1000 - 2000);
                 PlayerPrefs.SetFloat("berneox.camera.sensitivity", kind == 1 ? float.NaN : kind == 2 ? -4f : 1e9f);
                 foreach (string game in games)
@@ -277,10 +283,18 @@ namespace Berneox.Playtest
                     Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), game + " vuelve al inicio");
                     CollectGifts(false);
                 }
-                foreach (object read in new object[] { SurvivalSession.LoadRecords(), PianoScreen.LoadRecords(), MemoryScreen.LoadRecords(), TriviaScreen.LoadRecords(), ChoicesScreen.LoadRecords() })
-                    Expect(!System.Text.RegularExpressions.Regex.IsMatch(JsonUtility.ToJson(read), ":-?[0-9]*-[0-9]|:[0-9]{10}"), read.GetType().Name + " se lee sin cifras imposibles: " + JsonUtility.ToJson(read));
+                foreach (object read in new object[] { SurvivalSession.LoadRecords(), PianoScreen.LoadRecords(), MemoryScreen.LoadRecords(), TriviaScreen.LoadRecords(), ChoicesScreen.LoadRecords(), PlayerProgress.LoadDaily(), BerneoxPass.Current, BerneoxPass.Wardrobe, BerneoxWallet.Current })
+                    Expect(!System.Text.RegularExpressions.Regex.IsMatch(JsonUtility.ToJson(read), "[:\\[,]-[0-9]|[:\\[,][0-9]{10}"), read.GetType().Name + " se lee sin cifras imposibles: " + JsonUtility.ToJson(read));
                 player.Tap("Perfil"); player.Wait(1.5f); Shoot("dam_perfil_" + kind);
                 Expect(!UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => System.Text.RegularExpressions.Regex.IsMatch(t.text ?? "", "-[0-9]|NaN|Infinity")), "el perfil no enseña cifras imposibles");
+                player.Tap("Juegos"); player.Wait(0.8f);
+                foreach ((string open, string close) in new[] { ("Pase", "Cerrar pase"), ("Misiones de hoy", "Cerrar misiones") })
+                {
+                    if (!Player.Shows(open)) continue;
+                    player.Tap(open); player.Wait(0.8f); Shoot("dam_" + open.Split(' ')[0].ToLowerInvariant() + "_" + kind);
+                    Expect(!UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => System.Text.RegularExpressions.Regex.IsMatch(t.text ?? "", "-[0-9]|NaN|Infinity|[0-9]{7}")), open + " no enseña cifras imposibles");
+                    player.Tap(close); player.Wait(0.5f);
+                }
                 player.Tap("Juegos"); player.Wait(0.5f);
             }
             // Unity's own warnings about what was thrown away are expected here.

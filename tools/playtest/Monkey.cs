@@ -31,7 +31,7 @@ namespace Berneox.Playtest
         private static readonly (int W, int H, float Notch, string Name)[] Shapes =
             { (720, 1280, 0f, "bajo"), (1080, 1920, 0f, "normal"), (1080, 2340, 90f, "largo"), (1080, 2640, 100f, "muy largo"), (1800, 2000, 0f, "desplegado") };
 
-        private readonly Random random;
+        private readonly Random random, second;
         private readonly int seed;
         private readonly string folder;
         private readonly List<string> trail = new List<string>();
@@ -57,7 +57,7 @@ namespace Berneox.Playtest
         public int Steps { get; private set; }
         public int Homes { get; private set; }
 
-        public Monkey(int seed, string folder) { this.seed = seed; this.folder = folder; random = new Random(seed * 7919 + 13); }
+        public Monkey(int seed, string folder) { this.seed = seed; this.folder = folder; random = new Random(seed * 7919 + 13); second = new Random(seed * 104729 + 7); }
 
         // ---- The visit ---------------------------------------------------------------------------
 
@@ -186,8 +186,20 @@ namespace Berneox.Playtest
             if (name == "Usar 1 billete") mayPay = true;
             if (name == "Toca otra vez para borrarlos") mayDelete = true;
             Fingers.Press(Thumb, at);
+            // Sometimes another finger is on something else, and both come up in the same frame.
+            var others = Controls();
+            bool both = others.Count > 0 && second.Next(5) == 0;
+            if (both)
+            {
+                var other = others[second.Next(others.Count)];
+                if (other.Name == "Usar 1 billete") mayPay = true;
+                if (other.Name == "Toca otra vez para borrarlos") mayDelete = true;
+                Note("y a la vez " + other.Name);
+                Fingers.Press(Other, other.At);
+            }
             Wait(hold);
             Fingers.Lift(Thumb);
+            if (both) Fingers.Lift(Other);
             Tick();
         }
 

@@ -65,7 +65,7 @@ namespace Berneox.Playtest
         /// <returns>What has gone wrong, or nothing.</returns>
         public string All()
         {
-            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, OpenFoldable, ComeAndGo })
+            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, CardInTheAir, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, ClosedAfterGoingOn, TrialThatIsWon, OpenFoldable, ComeAndGo })
                 try { each(); } catch (InvalidOperationException e) { back++; Console.WriteLine("SIN COMPROBAR " + each.Method.Name + ": " + e.Message); shoot("sin_comprobar_" + each.Method.Name); }
             return back > 0 ? back + " fallos han vuelto" : null;
         }
@@ -107,6 +107,135 @@ namespace Berneox.Playtest
             }
             Screen.Resize(1080, 2340, 90f);
             Tell("controles tapados o fuera en un plegable abierto", faults.Count > 0, faults.Count == 0 ? "ninguno" : string.Join("; ", faults.Take(8)));
+        }
+
+        /// <summary>Two fingers, on the same control or on another one, that come up in the same frame.</summary>
+        private void BothFingers(string name, string other = null)
+        {
+            Vector2 At(string each) => UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == each && g.gameObject.activeInHierarchy).rectTransform.OnScreen.center;
+            Fingers.Press(2, At(name)); Fingers.Press(3, At(other ?? name)); World.Tick(1f / 60f);
+            Fingers.Lift(2); Fingers.Lift(3); World.Tick(1f / 60f);
+        }
+
+        /// <summary>Somebody in a hurry touches two cards while they are still being dealt, and they are not a pair.</summary>
+        private void CardInTheAir()
+        {
+            Start();
+            Open("Memory"); player.Tap("Sin límite"); player.Wait(0.4f);
+            Vector2 start = UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == "Empezar").rectTransform.OnScreen.center;
+            Fingers.Press(2, start); World.Tick(1f / 60f); Fingers.Lift(2); World.Tick(1f / 60f);
+            MemoryGame game = Rules<MemoryGame>();
+            Array cards = (Array)Field(UnityEngine.Object.FindAnyObjectByType<MemoryScreen>(), "cards");
+            RectTransform Place(int i) => (RectTransform)cards.GetValue(i).GetType().GetProperty("Place").GetValue(cards.GetValue(i));
+            bool Flies(int i) => (bool)cards.GetValue(i).GetType().GetProperty("IsTravelling").GetValue(cards.GetValue(i));
+            // The last one is the last to arrive. The other one is any that is not its pair.
+            int last = cards.Length - 1, other = Enumerable.Range(0, last).First(i => game.DrawingOf(i) != game.DrawingOf(last));
+            for (int frame = 0; frame < 120 && game.Phase != MemoryPhase.Comparing; frame++)
+            {
+                int next = game[other] == MemoryCard.Down ? other : last;
+                if (Place(next).OnScreen.center.y > 300f && (next == other || Flies(last))) { Fingers.Press(2, Place(next).OnScreen.center); Fingers.Lift(2); }
+                World.Tick(1f / 60f);
+            }
+            if (game.Phase != MemoryPhase.Comparing) throw new InvalidOperationException("no se pudo fallar con una carta en el aire");
+            player.Wait(2.5f);
+            float side = Place(0).sizeDelta.x, pitch = side + Convert.ToSingle(Field(UnityEngine.Object.FindAnyObjectByType<MemoryScreen>(), "CardGap"));
+            int lost = Enumerable.Range(0, cards.Length).Count(i => Vector2.Distance(Place(i).anchoredPosition + new Vector2(-side * Place(i).pivot.x, side * (1f - Place(i).pivot.y)), new Vector2(i % game.Size.Columns * pitch, -(i / game.Size.Columns) * pitch)) > 2f);
+            shoot("carta_en_el_aire");
+            Tell("carta de Memory que se queda fuera de su sitio", lost > 0, lost + " fuera de " + cards.Length);
+        }
+
+        /// <summary>A game is written down once, however many fingers ask for its results.</summary>
+        private void TwoFingersOnTheResults()
+        {
+            Start();
+            Open("Trivia"); player.Tap("Empezar"); player.Wait(0.5f);
+            TriviaGame game = Rules<TriviaGame>();
+            while (game.Index + 1 < game.Count || game.Phase != TriviaPhase.Explaining)
+            {
+                if (game.Phase == TriviaPhase.Choosing) player.Tap("Libro 1");
+                player.Wait(0.2f); player.Tap("Answer " + (game.RightAnswer + 1));
+                if (game.Index + 1 < game.Count) player.Tap("Siguiente");
+            }
+            player.Wait(0.5f);
+            BothFingers("Ver resultados"); player.Wait(1.5f);
+            TriviaRecords records = TriviaScreen.LoadRecords();
+            Tell("dos dedos en «Ver resultados» apuntan la partida dos veces", records.gamesPlayed != 1 || records.asked.Sum() != game.Count, $"{records.gamesPlayed} partidas, {records.asked.Sum()} preguntas, {records.hits.Sum()} aciertos");
+        }
+
+        private void TwoFingersOnLeaving()
+        {
+            Start();
+            Open("Piano"); player.Tap(Player.Shows("Empezar") ? "Empezar" : "Tocar"); player.Wait(0.8f);
+            Keys(12);
+            int keys = Rules<PianoGame>().Keys;
+            player.Tap("Pause"); player.Tap("Salir al catálogo");
+            BothFingers("Aceptar"); player.Wait(3f);
+            PianoRecords records = PianoScreen.LoadRecords();
+            Tell("dos dedos en «Sí, salir» apuntan la partida de Piano dos veces", records.gamesPlayed != 1 || records.totalKeys != keys, $"{records.gamesPlayed} partidas, {records.totalKeys} teclas de {keys}");
+        }
+
+        /// <summary>Whoever says no is not charged, and the forest shows one page of results, with what has been won.</summary>
+        private void TwoFingersOnTheOffer()
+        {
+            string ticket = "Usar " + BerneoxWallet.Count(Berneox.Wallet.SecondChance.Price);
+            Start(); LosePiano();
+            int before = BerneoxWallet.Current.Balance;
+            BothFingers("No, gracias", ticket); player.Wait(2f);
+            Tell("se cobra un billete a quien dice «No, gracias» con otro dedo encima", BerneoxWallet.Current.Balance != before, $"billetes de {before} a {BerneoxWallet.Current.Balance}");
+            Start(); LoseForest();
+            Vector2 no = UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == "No, gracias").rectTransform.OnScreen.center;
+            Fingers.Press(2, no); World.Tick(1f / 60f);
+            Fingers.Lift(2); Fingers.PressBack(); World.Tick(1f / 60f); player.Wait(2f);
+            int pages = UnityEngine.Object.FindObjectsByType<Graphic>().Count(g => g.name == "Volver al catálogo");
+            shoot("no_gracias_y_atras");
+            Tell("«No, gracias» y «atrás» a la vez enseñan dos veces los resultados del bosque", pages != 1, pages + " páginas de resultados");
+        }
+
+        /// <summary>A lost game goes on with a billete, and the phone closes the app in the middle of it.</summary>
+        private void ClosedAfterGoingOn()
+        {
+            Start(); LosePiano();
+            int keys = Rules<PianoGame>().Keys;
+            player.Tap("Usar " + BerneoxWallet.Count(Berneox.Wallet.SecondChance.Price)); player.Wait(1f);
+            PianoRecords closed = PianoScreen.LoadRecords();
+            Tell("lo tocado se pierde si la app se cierra después de seguir", closed.totalKeys != keys, $"guardadas {closed.totalKeys} teclas de {keys}");
+            Keys(6);
+            int all = Rules<PianoGame>().Keys;
+            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(3f);
+            PianoRecords records = PianoScreen.LoadRecords();
+            Tell("una partida seguida cuenta dos veces", records.gamesPlayed != 1 || records.totalKeys != all, $"{records.gamesPlayed} partidas, {records.totalKeys} teclas de {all}");
+        }
+
+        /// <summary>A look is won while another one of the same kind is being tried, and what was tried is won.</summary>
+        private void TrialThatIsWon()
+        {
+            Start();
+            Look tried = Looks.Find("fuego_verde");
+            DailyState daily = PlayerProgress.LoadDaily();
+            daily.completed = DayTrail.StepOf(DayTrail.Prizes[0]); BerneoxStorage.Save("berneox.daily", daily);
+            Open("Memory"); player.Tap("Volver");
+            for (int i = 0; i < 300 && !(World.SceneName == "BERNEOXHub" && Player.Shows("Pase") && !SceneCurtain.IsBusy); i++) World.Tick(1f / 30f);
+            // Into the pass before the card of the prize opens, as whoever is in a hurry.
+            try { player.Tap("Pase"); } catch (InvalidOperationException) { player.Wait(0.2f); player.Tap("Pase"); }
+            player.Wait(0.5f);
+            BerneoxPass.TryOn(tried);
+            player.Tap("Cerrar pase"); player.Wait(0.2f);
+            bool said = Texts().Contains("Estás probando");
+            Gifts();
+            bool still = Texts().Contains("Estás probando");
+            shoot("prueba_ganada");
+            Look worn = BerneoxPass.Wardrobe.Worn(LookKind.Fire);
+            Tell("el inicio dice que se prueba algo que ya no se lleva", !said || worn.IsFirst || still, $"antes lo decía: {said}; al ganar «{worn.Name}» se prueba {BerneoxPass.Trial?.Name ?? "nada"} y lo dice: {still}");
+
+            tried = Looks.Find("fuego_azul");
+            BerneoxPass.TryOn(tried);
+            player.Tap("Pase"); player.Wait(0.5f); player.Tap("Cerrar pase"); player.Wait(0.5f);
+            player.Tap("Quitar prueba"); player.Wait(0.3f);
+            player.Tap("Pase"); player.Wait(0.5f);
+            BerneoxPass.Give(new List<Look> { tried }); BerneoxPass.Wear(tried);
+            player.Tap("Cerrar pase"); player.Wait(0.5f);
+            string back = Texts().FirstOrDefault(t => t == "Vuelves a llevar " + tried.Name);
+            Tell("se despide de un estilo que se acaba de poner", back != null, back ?? "no dice nada");
         }
 
         private void PointsAfterDeleting()
