@@ -1,0 +1,29 @@
+# Licencia de la aplicación
+En vigor desde el {fecha}.
+Este es el permiso para tener BERNEOX en tus dispositivos.
+
+## Qué permiso tienes
+- Puedes instalarla y usarla gratis en los dispositivos que sean tuyos, para jugar.
+- El permiso es personal: no se puede vender, alquilar ni pasar a otra persona.
+- BERNEOX sigue siendo de {nombre}: el nombre, el logo, los dibujos, los modelos, los sonidos y el código.
+
+## Qué no permite
+- Desmontar la aplicación para copiarla o cambiarla, salvo en lo que la ley permita siempre.
+- Quitar los avisos de autoría.
+
+## Hasta dónde respondemos
+- La aplicación se entrega como está. No prometemos que vaya a funcionar sin fallos en todos los teléfonos.
+- No respondemos de daños que no podíamos prever.
+- Esto no limita la responsabilidad que la ley no deja limitar, ni tus derechos como consumidor.
+
+## Cuándo termina
+- Cuando borres la aplicación.
+- Si se usa para hacer daño a otras personas o al servidor.
+
+## Lo que es de otros
+- Letras: Londrina Solid y Barlow Semi Condensed, con licencia SIL Open Font License 1.1. En el logo, Nunito, con la misma licencia.
+- Hecha con el motor Unity, de Unity Technologies.
+[google] - Entrada con Google, de Google LLC.
+[anuncios] - Anuncios con Google AdMob, de Google LLC.
+[tienda] - Pagos con Google Play, de Google LLC.
+- Las obras musicales son de dominio público.

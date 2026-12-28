@@ -1,0 +1,14 @@
+# Borrar tu cuenta de BERNEOX
+Aquí puedes borrar tu cuenta aunque ya no tengas la aplicación.
+
+## Qué se borra
+- Los billetes comprados que te queden, el pase y sus puntos.
+- El código que une esos datos con tu cuenta de Google.
+
+## Qué queda
+- De cada pago queda el número de pedido de Google Play el tiempo que la ley obligue, ya sin tu cuenta.
+- Lo que haya en tu teléfono, como los récords, se borra al quitar la aplicación.
+
+## Cómo se hace
+- Entra con la cuenta de Google que usabas en BERNEOX y pulsa el botón. Se borra al momento y no se puede deshacer.
+- También puedes hacerlo en la aplicación: Ajustes, Más opciones, «Borrar mi cuenta de BERNEOX».

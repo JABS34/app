@@ -122,7 +122,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     private void GoBack()
     {
         // Behind the curtain the game has already been left.
-        if (SceneCurtain.IsBusy || TicketShop.Close() || CloseInside()) return;
+        if (SceneCurtain.IsBusy || LegalPage.Back() || TicketShop.Close() || CloseInside()) return;
         if (confirm.activeSelf) confirm.SetActive(false);
         else if (pause.activeSelf) Resume();
         else if (stage == Stage.Offer) offered.GiveUp();

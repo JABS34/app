@@ -335,6 +335,7 @@ public sealed partial class BerneoxHubController
                 AddParagraph(page, ref top, 154f, "Los anuncios son de Google AdMob y solo salen cuando tú los pides para seguir una partida. No son personalizados.");
                 if (RewardedAds.OffersPrivacy) AddLink(page, ref top, "Privacidad de los anuncios", RewardedAds.OpenPrivacy);
             }
+            AddLink(page, ref top, "Condiciones, privacidad y devoluciones", () => LegalPage.Open(theme));
             if (forgetNote != null) AddParagraph(page, ref top, 106f, forgetNote);
             if (TicketStore.IsConnected && BerneoxAccount.Current.Kind == AccountKind.Google) AddForget(page, ref top);
             Button reset = BerneoxUi.CreateButton(page, confirmingReset ? "Toca otra vez para borrarlos" : "Borrar mis récords",

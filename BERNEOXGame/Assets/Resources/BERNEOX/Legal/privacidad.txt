@@ -1,0 +1,46 @@
+# Privacidad
+En vigor desde el {fecha}.
+Guardamos lo mínimo para que BERNEOX funcione. No vendemos datos y no hacemos perfiles de nadie.
+
+## Quién responde de tus datos
+{nombre}, con domicilio en {direccion}, {pais}. Escribe a {correo} para cualquier pregunta sobre tus datos.
+
+## Lo que se queda en tu teléfono
+- Tus récords, tus misiones, tus billetes ganados, tus aspectos y tus ajustes. Nosotros no los recibimos.
+- Los nombres que se escriben en «¿Cuánto me conoces?» solo existen mientras dura la partida. Después se borran.
+[google] - Si entras con Google, tu nombre para saludarte. No guardamos tu correo, tu foto ni tu contraseña.
+[!red] - BERNEOX no pide permiso para usar internet.
+
+[tienda] ## Lo que guarda nuestro servidor
+[tienda] - Solo existe si compras algo. No guarda ni tu nombre ni tu correo.
+[tienda] - Un código que sale de tu cuenta de Google y que no permite saber quién eres, cuántos billetes has comprado y usado, y tu pase con sus puntos.
+[tienda] - De cada pago: qué producto fue, cuándo y su número de pedido de Google Play. Nunca vemos tu tarjeta.
+[tienda] - El servidor está en la Unión Europea, en Google Cloud. Como todos, anota durante un tiempo corto las visitas que recibe, con su dirección de internet, para protegerse de abusos.
+
+[google] ## Google
+[google] - La entrada con tu cuenta la hace Google. Nos dice tu nombre y nos confirma que eres tú.
+[tienda] - Los pagos los hace Google Play. Google trata esos datos según su propia política de privacidad.
+
+[anuncios] ## Anuncios
+[anuncios] - Solo sale un anuncio si tú lo pides para seguir una partida.
+[anuncios] - Son de Google AdMob. Para enseñarlos, Google recibe la dirección de internet, datos del teléfono y si el anuncio se ha visto.
+[anuncios] - Pedimos siempre que no sean personalizados y que sean aptos para adolescentes. No usamos el identificador de publicidad del teléfono.
+
+## Para qué se usan
+- Para que la aplicación funcione y recuerde por dónde ibas.
+[tienda] - Para darte lo que has comprado, atender devoluciones y cumplir la ley en las cuentas.
+
+## Cuánto tiempo
+- Lo del teléfono, hasta que borres la aplicación o uses «Borrar mis récords» en Ajustes.
+[tienda] - Lo del servidor, hasta que borres tu cuenta. De los pagos queda el número de pedido el tiempo que la ley obligue, ya sin tu cuenta.
+
+## Lo que puedes hacer
+- Preguntar qué datos hay de ti, corregirlos, borrarlos, llevártelos o decir que no se usen. Escribe a {correo}.
+[tienda] - Borrar tu cuenta en Ajustes, en Más opciones, o en la página web de BERNEOX si ya no tienes la aplicación.
+- Si crees que algo no se ha hecho bien, puedes reclamar ante la autoridad de protección de datos de tu país.
+
+## Menores
+BERNEOX es para personas de 13 años o más. En algunos países hace falta más edad, o el permiso de quien te cuida, para aceptar el uso de tus datos. Si eres responsable de un menor y quieres borrar sus datos, escribe a {correo}.
+
+## Si algo cambia
+La versión nueva estará aquí con su fecha.

@@ -364,7 +364,11 @@ namespace UnityEngine
                 Texture2D texture = new Texture2D(head[18] << 8 | head[19], head[22] << 8 | head[23]) { path = file + ".png", name = Path.GetFileName(path) };
                 return typeof(T) == typeof(Texture2D) ? (T)(Object)texture : (T)(Object)Sprite.Create(texture, new Rect(), Vector2.zero);
             }
-            if (typeof(T) == typeof(TextAsset)) return File.Exists(file + ".json") ? (T)(Object)new TextAsset { name = Path.GetFileName(path), text = File.ReadAllText(file + ".json") } : null;
+            if (typeof(T) == typeof(TextAsset))
+            {
+                string written = File.Exists(file + ".json") ? file + ".json" : file + ".txt";
+                return File.Exists(written) ? (T)(Object)new TextAsset { name = Path.GetFileName(path), text = File.ReadAllText(written) } : null;
+            }
             if (typeof(T) == typeof(AudioClip)) return File.Exists(file + ".wav") ? (T)(Object)new AudioClip { name = Path.GetFileName(path) } : null;
             throw new NotSupportedException(typeof(T).Name);
         }

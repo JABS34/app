@@ -151,7 +151,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
 
     private void GoBack()
     {
-        if (TicketShop.Close() || PassPage.Close() || MissionPage.Close()) return;
+        if (LegalPage.Back() || TicketShop.Close() || PassPage.Close() || MissionPage.Close()) return;
         if (gift != null) gift.Take();
         else if (page != Page.Games) Open(Page.Games);
     }

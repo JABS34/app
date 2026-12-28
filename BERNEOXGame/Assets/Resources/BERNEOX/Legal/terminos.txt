@@ -1,0 +1,46 @@
+# Condiciones de uso
+En vigor desde el {fecha}.
+Estas son las reglas para usar BERNEOX. Son cortas para que se puedan leer enteras.
+
+## Quién hace BERNEOX
+BERNEOX es de {nombre}, con domicilio en {direccion}, {pais}. Para cualquier cosa, escribe a {correo}.
+
+## Quién puede usarla
+- Hace falta tener 13 años o más.
+- Si en tu país todavía eres menor de edad, lee estas condiciones con tu madre, tu padre o quien te cuide.
+[tienda] - Para comprar necesitas el permiso de quien paga.
+
+## Qué puedes hacer
+- Jugar gratis a todos los juegos, con cuenta o como invitado.
+- Grabar tus partidas y enseñarlas donde quieras, también en canales que ganan dinero.
+
+## Qué no se puede hacer
+- Cambiar la aplicación, o usar programas, para darse billetes, puntos o aspectos.
+- Copiarla, venderla o publicarla con otro nombre.
+[tienda] - Atacar o saturar el servidor, o entrar en cuentas de otras personas.
+
+## Qué vas a encontrar
+- Zombie Survival da miedo y tiene golpes. No tiene sangre.
+- Trivia y ¿Qué prefieres? son juegos. Lo que dicen no es un consejo ni sustituye a un profesional.
+- Una parte de los textos, los dibujos, los sonidos y el código se ha hecho con ayuda de inteligencia artificial. Si ves un error, avisa a {correo}.
+- Las canciones de Piano son obras de dominio público, tocadas para BERNEOX.
+
+## Billetes y pase
+- Los billetes sirven para seguir una partida perdida. El pase cambia el aspecto de las cosas, nunca la fuerza ni la suerte.
+- No son dinero. No se cambian por dinero, no se venden y no se pasan a otra persona.
+- No hay cajas sorpresa: antes de elegir siempre sabes qué recibes.
+[tienda] - Lo que se compra se paga en Google Play, al precio que se enseña antes de pagar. Las devoluciones se explican en su propio documento.
+[!tienda] - Ahora mismo no se vende nada.
+
+## Si algo falla
+- Trabajamos para que todo funcione, pero puede haber errores o cortes.
+- Tus récords se guardan en el teléfono. Si lo pierdes o borras la aplicación, se pierden.
+- No respondemos de lo que no depende de nosotros, como una avería del teléfono o de la conexión.
+- Nada de esto te quita los derechos que te da la ley.
+
+## Si algo cambia
+- Cuando cambiemos estas condiciones, la versión nueva estará aquí con su fecha.
+[tienda] - Si un día cerramos la tienda, lo diremos antes dentro de la aplicación para que puedas usar tus billetes.
+
+## Qué ley se aplica
+La de {pais}. Si vives en otro país, conservas también la protección que te dé la ley de allí.

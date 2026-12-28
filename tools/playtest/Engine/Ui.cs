@@ -245,6 +245,21 @@ namespace UnityEngine.UI
         public float lineSpacing { get; set; } = 1f;
         /// <summary>About as wide as Barlow Semi Condensed writes it.</summary>
         public float preferredWidth => (text ?? string.Empty).Length * fontSize * 0.46f;
+        /// <summary>The lines it takes in its own width, word by word.</summary>
+        public float preferredHeight
+        {
+            get
+            {
+                float most = rectTransform.rect.width / (fontSize * 0.425f), used = 0f;
+                int lines = 1;
+                foreach (string word in (text ?? string.Empty).Split(' '))
+                {
+                    if (used > 0f && used + 1f + word.Length > most) { lines++; used = 0f; }
+                    used += (used > 0f ? 1f : 0f) + word.Length;
+                }
+                return lines * fontSize * 1.2f;
+            }
+        }
     }
     public class Shadow : MonoBehaviour { public Color effectColor { get; set; } public Vector2 effectDistance { get; set; } }
     public class Outline : Shadow { }

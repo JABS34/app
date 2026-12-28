@@ -1,0 +1,29 @@
+# Compras y devoluciones
+En vigor desde el {fecha}.
+[!tienda] Ahora mismo BERNEOX no vende nada. Esto vale para cuando la tienda esté abierta.
+
+## Antes de pagar
+- Ves siempre qué recibes y cuánto cuesta en la moneda de tu país.
+- El pago se hace en Google Play. Si eres menor de edad, hace falta el permiso de quien paga.
+- Son pagos únicos. No hay suscripciones ni cobros que se repitan.
+
+## Cuándo recibes lo comprado
+- Enseguida, en cuanto Google Play confirma el pago. Si se corta la conexión, llega al volver a abrir la tienda.
+- Si Google no puede entregarlo, el pago se anula solo a los pocos días.
+
+## Cómo pedir una devolución
+- En Google Play, desde el historial de pedidos de tu cuenta. Es lo más rápido y Google decide según sus normas.
+- Escribiendo a {correo} con el número de pedido, que empieza por GPA y viene en el recibo de Google.
+
+## Cuándo devolvemos el dinero
+- Siempre que lo comprado no haya llegado o no funcione, y no podamos arreglarlo.
+- Durante los 14 días siguientes a la compra, si no has usado ninguno de los billetes de ese paquete.
+- Durante los 14 días siguientes a la compra del pase, si no has recogido ningún premio dorado.
+- Cuando un menor haya comprado sin permiso. Lo tiene que pedir la persona dueña de la cuenta con la que se pagó.
+
+## Qué pasa después
+- El dinero vuelve por Google Play al mismo medio de pago.
+- Podemos quitar de la cuenta lo que se ha devuelto.
+
+## Tus derechos
+Si la ley de tu país te da más plazo o más derechos que este documento, valen los de la ley.

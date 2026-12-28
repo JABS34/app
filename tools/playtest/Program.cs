@@ -15,7 +15,7 @@ using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|boons|bones|tour|dread|piano|memory|trivia|choices|billetes|pase|misiones|soak|load|inspect|monkey|finds|look] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|boons|bones|tour|dread|piano|memory|trivia|choices|billetes|pase|misiones|legal|soak|load|inspect|monkey|finds|look] [seed] [output folder]</summary>
     public static partial class Program
     {
         private static string folder;
@@ -37,7 +37,7 @@ namespace Berneox.Playtest
             try
             {
                 // Even seeds of the portrait sessions use a short phone and the light theme.
-                bool small = seed % 2 == 0 && (session == "catalog" || session == "billetes" || session == "pase" || session == "misiones" || session == "piano" || session == "memory" || session == "trivia" || session == "choices");
+                bool small = seed % 2 == 0 && (session == "catalog" || session == "billetes" || session == "pase" || session == "misiones" || session == "legal" || session == "piano" || session == "memory" || session == "trivia" || session == "choices");
                 Tall = small ? 1920 : 2340;
                 Screen.Resize(1080, Tall, small ? 0f : 90f);
                 BerneoxPreferences.DarkTheme = !small;
@@ -53,6 +53,7 @@ namespace Berneox.Playtest
                 else if (session == "billetes") Billetes(seed);
                 else if (session == "pase") Pase(seed);
                 else if (session == "misiones") Misiones(seed);
+                else if (session == "legal") Documents();
                 else if (session == "trivia") Trivia();
                 else if (session == "choices") Choices();
                 else if (session == "zombies") Zombies();

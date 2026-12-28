@@ -23,7 +23,7 @@ El código está completo y simulado, pero **Google todavía no está conectado*
 ## Conectar Google
 
 1. En [Google Cloud Console](https://console.cloud.google.com/) crea un proyecto para BERNEOX.
-2. Rellena la pantalla de consentimiento con el nombre de la aplicación, el correo de contacto y la política de privacidad.
+2. Rellena la pantalla de consentimiento con el nombre de la aplicación, el correo de contacto y la dirección de la política de privacidad ([PUBLICAR.md](PUBLICAR.md)).
 3. Crea un identificador de cliente OAuth de tipo **Aplicación web**. Copia el identificador, que termina en `.apps.googleusercontent.com`.
 4. Crea otro identificador de tipo **Android** con el paquete `com.berneox.app` y la huella SHA-1 de la firma. Hace falta uno por cada firma: la de pruebas, la tuya y la de Google Play.
 5. Crea el archivo `BERNEOXGame/Assets/Resources/BERNEOX/Account/google.json` con el identificador **web**:

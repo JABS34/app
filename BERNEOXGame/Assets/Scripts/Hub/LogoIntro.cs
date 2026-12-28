@@ -200,7 +200,12 @@ public sealed class LogoIntro : MonoBehaviour
         bool google = BerneoxAccount.OffersGoogle, entered = false, waiting = false;
 
         Text note = BerneoxUi.CreateText(page, "Note", "Como invitado juegas a todo. Para mejorar o comprar algo hará falta entrar con tu cuenta.", 38, Pale.WithAlpha(0.8f), TextAnchor.UpperCenter);
-        AtBottom(note.rectTransform, 40f, 104f);
+        AtBottom(note.rectTransform, 122f, 104f);
+        // It can be read before going in, and it never gets in the way of who only wants to play.
+        Image terms = BerneoxUi.CreateImage(page, "Al entrar aceptas las condiciones y la privacidad", null, Color.clear);
+        AtBottom(terms.rectTransform, 6f, 116f);
+        BerneoxUi.CreateText(terms.transform, "Label", terms.name, 38, Pale, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
+        BerneoxUi.MakeButton(terms, () => LegalPage.Open(BerneoxTheme.Current)).Reaching(8f);
         // One main action: without Google there is only one way in, and it is the one that shines.
         Button guest = BerneoxUi.CreateButton(page, BerneoxAccount.Current.HasEntered ? "Seguir como invitado" : "Entrar como invitado", google ? Violet.WithAlpha(0.16f) : Violet,
             google ? Pale : Night, () =>
@@ -208,12 +213,12 @@ public sealed class LogoIntro : MonoBehaviour
             BerneoxAccount.EnterAsGuest();
             entered = true;
         }, 48, 40f).Reaching(8f);
-        AtBottom((RectTransform)guest.transform, 178f, 136f);
+        AtBottom((RectTransform)guest.transform, 256f, 136f);
         UiMotion.Arrive((RectTransform)guest.transform, 0f, -160f, 0.18f);
         if (google)
         {
             Button enter = BerneoxUi.CreateButton(page, "Continuar con Google", Color.white, BerneoxPalette.Hex(0x1F1F1F), null, 50, 40f);
-            AtBottom((RectTransform)enter.transform, 340f, 156f);
+            AtBottom((RectTransform)enter.transform, 416f, 156f);
             Image mark = BerneoxUi.CreateImage(enter.transform, "Google", Resources.Load<Sprite>(Folder + "Google"), Color.white);
             mark.rectTransform.Place(0f, 0.5f, 54f, 0f, 64f, 64f);
             Text label = enter.GetComponentInChildren<Text>();

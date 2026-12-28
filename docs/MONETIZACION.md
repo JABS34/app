@@ -104,9 +104,9 @@ No hay ninguna clave que copiar. Si en `store.json` aparece un secreto de Google
 
 ### 3. Antes de publicar
 
-- Política de privacidad que nombre a AdMob, Google Play y el servidor.
+- Rellenar quién responde de BERNEOX y publicar los documentos: [PUBLICAR.md](PUBLICAR.md). Sin eso no se puede generar una versión que venda.
 - En Play Console: declarar que hay anuncios y compras, edad desde 13 y seguridad de los datos. La app no usa el identificador de publicidad.
-- Una página web para pedir el borrado de la cuenta: Google la exige [además de la opción dentro de la app](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en), que ya está en Ajustes.
+- La página web para borrar la cuenta ya está escrita. Google la exige [además de la opción dentro de la app](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en), que ya está en Ajustes.
 - Preguntar a una persona que sepa de leyes por los impuestos, la devolución de compras y la edad en cada país donde se publique.
 
 ## Cómo está protegido

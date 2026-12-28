@@ -40,3 +40,6 @@ Desktop.ini
 
 # Working copies of the agents, not part of the project
 /.claude/worktrees/
+
+# Web pages written by tools/legal/pages.js when they are published
+/server/public/
