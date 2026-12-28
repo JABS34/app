@@ -65,7 +65,7 @@ namespace Berneox.Playtest
         /// <returns>What has gone wrong, or nothing.</returns>
         public string All()
         {
-            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, CardInTheAir, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, OpenFoldable, ComeAndGo })
+            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, CardInTheAir, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, ClosedAfterGoingOn, OpenFoldable, ComeAndGo })
                 try { each(); } catch (InvalidOperationException e) { back++; Console.WriteLine("SIN COMPROBAR " + each.Method.Name + ": " + e.Message); shoot("sin_comprobar_" + each.Method.Name); }
             return back > 0 ? back + " fallos han vuelto" : null;
         }
@@ -189,6 +189,21 @@ namespace Berneox.Playtest
             int pages = UnityEngine.Object.FindObjectsByType<Graphic>().Count(g => g.name == "Volver al catálogo");
             shoot("no_gracias_y_atras");
             Tell("«No, gracias» y «atrás» a la vez enseñan dos veces los resultados del bosque", pages != 1, pages + " páginas de resultados");
+        }
+
+        /// <summary>A lost game goes on with a billete, and the phone closes the app in the middle of it.</summary>
+        private void ClosedAfterGoingOn()
+        {
+            Start(); LosePiano();
+            int keys = Rules<PianoGame>().Keys;
+            player.Tap("Usar " + BerneoxWallet.Count(Berneox.Wallet.SecondChance.Price)); player.Wait(1f);
+            PianoRecords closed = PianoScreen.LoadRecords();
+            Tell("lo tocado se pierde si la app se cierra después de seguir", closed.totalKeys != keys, $"guardadas {closed.totalKeys} teclas de {keys}");
+            Keys(6);
+            int all = Rules<PianoGame>().Keys;
+            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(3f);
+            PianoRecords records = PianoScreen.LoadRecords();
+            Tell("una partida seguida cuenta dos veces", records.gamesPlayed != 1 || records.totalKeys != all, $"{records.gamesPlayed} partidas, {records.totalKeys} teclas de {all}");
         }
 
         private void PointsAfterDeleting()
