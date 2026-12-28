@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace Berneox.Piano
 {
@@ -17,16 +16,18 @@ namespace Berneox.Piano
     }
 
     /// <summary>
-    /// Where each landscape begins in a song. The way follows the music: a new one always comes with the first beat of a bar,
-    /// and with every star, because the end of a time round is also the end of a landscape.
+    /// Where each landscape begins. It is one road without an end that the music travels: the landscapes are measured along
+    /// it and not by the times round of the piece, and each one begins with the first beat of a bar.
     /// </summary>
     public sealed class PianoRoute
     {
         public const int Places = 8;
-        /// <summary>A landscape lasts at least this at the tempo of the song: enough to look at it, and not to get used to it.</summary>
-        public const double LeastSeconds = 11;
+        /// <summary>
+        /// Seconds that a landscape lasts at the tempo of the song: half of a time round, unless that is too short to look
+        /// at it or so long that the eyes get used to it.
+        /// </summary>
+        public const double LeastSeconds = 12, MostSeconds = 22;
 
-        private readonly List<double> starts = new List<double>();
         private readonly double length;
         private readonly PianoSong song;
 
@@ -34,41 +35,50 @@ namespace Berneox.Piano
         {
             this.song = song;
             length = song.Length;
-            int parts = Math.Max(1, (int)(song.Length / song.Tempo / LeastSeconds));
-            starts.Add(0);
-            for (int part = 1; part < parts; part++)
-            {
-                double wanted = song.Length * part / parts, best = 0;
-                // The last start is where the piece begins again.
-                for (int bar = 1; bar < song.BarStarts.Count - 1; bar++)
-                    if (Math.Abs(song.BarStarts[bar] - wanted) < Math.Abs(best - wanted)) best = song.BarStarts[bar];
-                if (best > starts[starts.Count - 1]) starts.Add(best);
-            }
+            Size = song.Tempo * Math.Max(LeastSeconds, Math.Min(MostSeconds, song.Length / song.Tempo * 0.5));
         }
 
-        /// <summary>Landscapes in each time round of the piece.</summary>
-        public int PerRound => starts.Count;
+        /// <summary>Keys of the music in a landscape, before it is adjusted to its bar.</summary>
+        public double Size { get; }
+
+        /// <summary>
+        /// How far a place of the music is, in landscapes and with the part of the last one. The game takes its speed from
+        /// it, so that it goes up with every metre and never all at once.
+        /// </summary>
+        public double DistanceAt(double place) => Math.Max(0, place) / Size;
 
         /// <summary>How many landscapes have been left behind at a place of the music.</summary>
         public int IndexAt(double place)
         {
             if (place <= 0) return 0;
-            int round = (int)Math.Floor(place / length), part = starts.Count - 1;
-            double inside = place - round * length;
-            while (part > 0 && starts[part] > inside) part--;
-            return round * starts.Count + part;
+            int index = (int)(place / Size);
+            // The bar where a landscape begins may be a little before or after its measure.
+            while (index > 0 && StartOf(index) > place) index--;
+            while (StartOf(index + 1) <= place) index++;
+            return index;
         }
 
-        /// <summary>The place of the music where the landscape of that number begins.</summary>
-        public double StartOf(int index) => index <= 0 ? 0 : index / starts.Count * length + starts[index % starts.Count];
+        /// <summary>The place of the music where the landscape of that number begins: the bar nearest to its measure.</summary>
+        public double StartOf(int index)
+        {
+            if (index <= 0) return 0;
+            double wanted = index * Size, best = 0;
+            double before = Math.Floor(wanted / length) * length;
+            for (int bar = 0; bar < song.BarStarts.Count; bar++)
+            {
+                double start = before + song.BarStarts[bar];
+                if (bar == 0 || Math.Abs(start - wanted) < Math.Abs(best - wanted)) best = start;
+            }
+            return best;
+        }
 
-        /// <summary>Keys of its time round that come before a landscape begins.</summary>
+        /// <summary>Keys of the melody that come before a landscape begins, since the start of the game.</summary>
         public int KeysBefore(int index)
         {
-            double start = starts[index % starts.Count];
-            int keys = 0;
+            double start = StartOf(index);
+            int round = (int)Math.Floor(start / length + 0.0001), keys = round * song.Melody.Count;
             foreach (PianoStep step in song.Melody)
-                if (step.Start < start - 0.001) keys++;
+                if (step.Start < start - round * length - 0.001) keys++;
             return keys;
         }
 

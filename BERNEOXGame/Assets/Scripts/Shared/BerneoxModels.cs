@@ -21,7 +21,7 @@ public static class BerneoxModels
     private static readonly Dictionary<string, string> PlainMaterials = new Dictionary<string, string>
     {
         { "Props", "Props_Basic" }, { "Body", "Props_Basic" }, { "Dyed", "Props_Basic" }, { "Leaves", "Leaves_Basic" }, { "Road", "Road_Basic" }, { "Ground", "ForestFloor" },
-        { "Water", "HubMatte" }, { "Sky", null }, { "Spark", null }
+        { "Land", "HubMatte" }, { "Water", "HubMatte" }, { "Sky", null }, { "Spark", null }
     };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

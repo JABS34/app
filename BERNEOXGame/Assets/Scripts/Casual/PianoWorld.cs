@@ -4,23 +4,26 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>
-/// The landscapes that the road of the piano crosses. The camera runs along the road at the pace of the music, and the
-/// pieces of each side are taken from a store, laid ahead and given back once they are behind. Where everything stands
-/// depends only on the place of the music, so a slip or a pause cannot leave the road and the keys out of step.
+/// The one map that the road of the piano crosses, from the city to the stars and round again. The camera runs along it at
+/// the pace of the music; the pieces of each side are taken from a store, laid ahead and given back once they are behind,
+/// and the ground, the light, the haze and what is seen at the end of the road change little by little over long stretches.
+/// Where everything stands depends only on the place of the music (see PianoLand), so a slip or a pause cannot leave the
+/// road and the keys out of step.
 /// </summary>
 [DefaultExecutionOrder(40)]
 public sealed class PianoWorld : MonoBehaviour
 {
     private const float KeyMetres = (float)PianoLens.KeyMetres;
-    /// <summary>Metres of a piece, how far ahead of the line they are laid and how far behind they are given back.</summary>
-    private const float Long = 18f, Ahead = 88f, Behind = 9f;
-    /// <summary>A piece comes up in these metres, and the silhouette at the end of the view is always this far.</summary>
-    private const float Rising = 20f, FarAway = 82f, FarDepth = 34f;
-    /// <summary>Metres before and after a gate in which one landscape turns into the next.</summary>
-    private const float Before = 8f, After = 18f;
-    private const float SeaLevel = -5f, FloorLevel = -0.5f;
+    /// <summary>Metres of a piece, how far ahead of the line the pieces and the ground are laid, and how far behind they are given back.</summary>
+    private const float Long = (float)PianoLand.Long, Ahead = 88f, GroundAhead = 124f, Behind = 9f;
+    /// <summary>A piece comes up in these metres.</summary>
+    private const float Rising = 20f;
+    /// <summary>What closes the view comes from the horizon to here, and then sinks these metres behind it.</summary>
+    private const float FarFirst = 152f, FarAway = 82f, FarDepth = 34f;
     private const float IntroSeconds = 1.5f, FadeSeconds = 1.3f;
     private const float Glow = 2.2f;
+    /// <summary>The street and the sea under the bridge, that give back what is over them.</summary>
+    private const float StreetLevel = -0.06f, SeaLevel = -5f;
     private const int WarmFrames = 4;
 
     /// <summary>How a landscape is lit, what it lends to the road and what floats in its air.</summary>
@@ -43,7 +46,14 @@ public sealed class PianoWorld : MonoBehaviour
     }
 
     private static readonly string[][] Sides = new string[PianoRoute.Places][];
-    private static readonly string[] Overs = new string[PianoRoute.Places], Fars = new string[PianoRoute.Places], Floors = new string[PianoRoute.Places];
+    private static readonly string[] Overs = new string[PianoRoute.Places], Fars = new string[PianoRoute.Places];
+    /// <summary>The piece between each landscape and the next one.</summary>
+    private static readonly string[] Betweens = new string[PianoRoute.Places];
+    /// <summary>
+    /// How much of the landscape before it sees each one already on the horizon. The reef and the stars are not announced:
+    /// nobody sees the bottom of the sea from a canyon.
+    /// </summary>
+    private static readonly float[] Announced = { 0.45f, 0.7f, 0.75f, 0.8f, 0.7f, 0.75f, 0f, 0.1f };
     private static readonly Scene[] Scenes =
     {
         // The city, at night: neon over violet.
@@ -153,8 +163,14 @@ public sealed class PianoWorld : MonoBehaviour
     private PianoGame game;
     private PianoBoard board;
     private PianoLens lens;
-    /// <summary>The next piece to be laid: its landscape and its number in it.</summary>
-    private int landscape, part;
+    private PianoLand land;
+    private PianoGround ground;
+    private PlanarMirror mirror;
+    private float reflects;
+    /// <summary>The next stretch of road that gets its pieces, and the next one that gets its ground.</summary>
+    private int stretch, strip;
+    /// <summary>Metres to the best mark of the song, or less than nothing.</summary>
+    private float record;
     /// <summary>With reduced motion, the landscape in which the camera stands and how far the haze has gone that hides the change.</summary>
     private int stood;
     private float passing = 1f;
@@ -170,7 +186,7 @@ public sealed class PianoWorld : MonoBehaviour
             Sides[i] = (PianoPlace)i == PianoPlace.Bridge ? new[] { name + "_A", name + "_B" } : new[] { name + "_A", name + "_B", name + "_C" };
             Overs[i] = name + "_Over";
             Fars[i] = name + "_Far";
-            Floors[i] = name + "_Floor";
+            Betweens[i] = name + (PianoPlace)((i + 1) % PianoRoute.Places);
         }
     }
 
@@ -210,9 +226,11 @@ public sealed class PianoWorld : MonoBehaviour
                 water.SetFloat(MirrorId, 0.8f);
             }
         }
+        ground = new PianoGround(root, BerneoxModels.GetMaterial("Land"), water, (float)lens.HalfRoad);
+        mirror = PlanarMirror.Create(root, StreetLevel, () => reflects);
         view.fieldOfView = (float)PianoLens.Angle;
         view.nearClipPlane = 0.5f;
-        view.farClipPlane = 160f;
+        view.farClipPlane = 190f;
         view.transform.rotation = Quaternion.Euler((float)PianoLens.Pitch, 0f, 0f);
         Warm(0);
         root.gameObject.SetActive(false);
@@ -223,24 +241,29 @@ public sealed class PianoWorld : MonoBehaviour
     {
         int at = (int)PianoRoute.PlaceOf(number);
         wanted.Enqueue(Fars[at]);
-        wanted.Enqueue(Floors[at]);
+        wanted.Enqueue(Betweens[at]);
         for (int copy = 0; copy < 12 / Sides[at].Length; copy++)
         {
             foreach (string side in Sides[at]) wanted.Enqueue(side);
             if (copy < 3) wanted.Enqueue(Overs[at]);
+            if (copy < 2) wanted.Enqueue(Betweens[at]);
         }
     }
 
-    public void Begin(PianoGame played, PianoBoard keys)
+    /// <param name="best">Metres of the best mark of the song, where a line of pennants hangs, or 0.</param>
+    public void Begin(PianoGame played, PianoBoard keys, int best)
     {
         game = played;
         board = keys;
+        land = new PianoLand(game.Route);
+        record = best > 0 ? best : -1f;
         beat = game.Song.Bar % 2 == 0 ? game.Song.Bar * 0.5f : game.Song.Bar;
         while (beat > 4f) beat *= 0.5f;
         for (int i = laid.Count - 1; i >= 0; i--) GiveBack(i);
-        landscape = stood = 0;
+        ground.Begin(land);
+        stood = 0;
         // The city is also at the back of whoever has not started yet.
-        part = -3;
+        stretch = strip = -3;
         passing = 1f;
         intro = still ? 1f : 0f;
         flash = 0f;
@@ -262,6 +285,8 @@ public sealed class PianoWorld : MonoBehaviour
         view.backgroundColor = theme.Background;
         RenderSettings.fog = false;
         ForestMood.Clear();
+        PictureLook.ShowWaves(0f);
+        PictureLook.ShowMirror(0f);
     }
 
     /// <summary>A key well touched: the windows and the lanterns shine a little more.</summary>
@@ -288,9 +313,7 @@ public sealed class PianoWorld : MonoBehaviour
         if (!still && Time.time >= nextMote) Float();
     }
 
-    private float StartOf(int number) => (float)game.Route.StartOf(number) * KeyMetres;
-
-    /// <summary>With reduced motion the camera does not travel: it waits inside each landscape, and a haze hides the change.</summary>
+    /// <summary>With reduced motion the camera does not travel: it waits in the middle of each landscape, and a haze hides the change.</summary>
     private void Stand(float delta)
     {
         int now = game.Landscape;
@@ -300,84 +323,67 @@ public sealed class PianoWorld : MonoBehaviour
         passing = Mathf.MoveTowards(passing, 1f, delta / FadeSeconds);
         if (before >= 0.5f || passing < 0.5f) return;
         for (int i = laid.Count - 1; i >= 0; i--) GiveBack(i);
-        stood = landscape = now;
-        part = 0;
+        ground.Clear();
+        stood = now;
+        stretch = strip = Mathf.FloorToInt((Standing() - Behind) / Long);
     }
+
+    /// <summary>Where the camera stands with reduced motion: once everything of the landscape before is over.</summary>
+    private float Standing() => stood == 0 ? Behind + 2f : (float)(land.StartOf(stood) + land.EdgeOf(stood)) + Behind;
 
     private void Show()
     {
-        float line = still ? StartOf(stood) + Behind + 2f : place * KeyMetres;
+        float line = still ? Standing() : place * KeyMetres;
         view.transform.position = new Vector3(0f, (float)PianoLens.Height, line - (float)PianoLens.Back);
-        while (Next() < line + Ahead) LayNext();
+        while (stretch * Long < line + Ahead) LayNext();
+        // One a frame is enough at any speed, but for the first ones.
+        for (bool first = true; strip * Long < line + GroundAhead && (first || strip * Long < line + Ahead); first = false) ground.Lay(strip++);
         for (int i = laid.Count - 1; i >= 0; i--)
             if (laid[i].End < line - Behind) GiveBack(i);
+        ground.Leave(line - Behind);
         Move(line);
-
-        int here = still ? stood : game.Route.IndexAt(place), from = here, to = here;
-        float start = StartOf(here), end = StartOf(here + 1), share = 0f;
-        if (still)
-        {
-            // Half of the way before the change, and the other half after it.
-            if (passing < 1f) { from = passing < 0.5f ? here : Mathf.Max(0, here - 1); to = passing < 0.5f ? game.Landscape : here; share = passing; }
-        }
-        else if (here > 0 && line < start + After) { from = here - 1; share = (line - start + Before) / (Before + After); }
-        else if (line > end - Before) { to = here + 1; share = (line - end + Before) / (Before + After); }
-        share = Mathf.SmoothStep(0f, 1f, share);
-        Paint(from, to, share, still && passing < 1f ? 1f - Mathf.Abs(passing * 2f - 1f) : 0f);
-        PlaceFar(from, to, share, line);
+        PianoSpot spot = land.At(line);
+        Paint(spot, line, still && passing < 1f ? 1f - Mathf.Abs(passing * 2f - 1f) : 0f);
+        PlaceFars(spot.From, line);
+        Reflect(spot);
     }
 
     // ---- The pieces ------------------------------------------------------------------------------
 
-    /// <summary>Whole pieces in each landscape, a little longer or shorter than they were made, so that the next one begins with its bar.</summary>
-    private float Step(int number, out float from)
-    {
-        from = StartOf(number);
-        float all = StartOf(number + 1) - from;
-        return all / Mathf.Max(1, Mathf.RoundToInt(all / Long));
-    }
-
-    private float Next()
-    {
-        float step = Step(landscape, out float from);
-        return from + step * part;
-    }
-
     private void LayNext()
     {
-        float step = Step(landscape, out float from), near = from + step * part, middle = near + step * 0.5f, half = (float)lens.HalfRoad, longer = step / Long;
-        PianoPlace where = PianoRoute.PlaceOf(landscape);
-        int at = (int)where, turn = Mathf.Abs(part);
-        bool bridge = where == PianoPlace.Bridge;
+        float near = stretch * Long, middle = near + Long * 0.5f, end = near + Long, half = (float)lens.HalfRoad;
+        PianoSpot spot = land.At(middle);
+        float level = (float)PianoLand.GroundAt(spot);
+        int turn = Mathf.Abs(stretch);
+        PianoPiece left = default;
         for (int side = 0; side < 2; side++)
         {
-            // Turned round every now and then: three pieces look like six.
-            int kind = bridge ? turn % 2 : (turn + side * 2 + landscape) % Sides[at].Length;
-            bool flipped = !bridge && (turn * 5 + side * 3 + landscape) % 4 > 1;
-            Lay(Sides[at][kind], new Vector3((side == 0 ? -1f : 1f) * (half + 0.3f), 0f, middle), side == 0 ? 90f : -90f, new Vector3(flipped ? -longer : longer, 1f, 1f), near + step, true);
+            PianoPiece piece = land.PieceAt(stretch, side);
+            if (side == 0) left = piece;
+            string model = piece.IsBetween ? Betweens[(int)piece.Place] : Sides[(int)piece.Place][piece.Kind];
+            // What has roots goes down with the ground. A bridge, the clouds and the roofs over them stay by the road.
+            bool stands = piece.Place != PianoPlace.Stars && (piece.Place != PianoPlace.Bridge || piece.IsBetween);
+            Lay(model, new Vector3((side == 0 ? -1f : 1f) * (half + 0.3f), stands ? level : 0f, middle), side == 0 ? 90f : -90f, new Vector3(piece.IsFlipped ? -1f : 1f, (float)piece.Height, 1f), end, true);
         }
-        if (where == PianoPlace.City ? turn % 2 == 1 : bridge ? turn % 2 == 0 : turn % 3 == 1) Lay(Overs[at], new Vector3(0f, 0f, middle), -90f, new Vector3(1f, 1f, half / 3f), near + step, true);
-        if (part == 0 && landscape > 0) Lay("Road_Gate", new Vector3(0f, 0f, near), -90f, new Vector3(1f, 1f, half / 3f), near + 1f, true);
-        if (bridge) Lay("Sea", new Vector3(0f, SeaLevel, middle), 0f, new Vector3(1f, 1f, step), near + step, false);
-        else if (where != PianoPlace.Stars) Lay(Floors[at], new Vector3(0f, FloorLevel, middle), 0f, new Vector3(360f, 1f, step), near + step, false);
-        Wander(where, turn, middle, near + step, half);
-
-        part++;
-        if (Next() < StartOf(landscape + 1) - 0.5f) return;
-        landscape++;
-        part = 0;
+        PianoPlace where = left.Place;
+        bool whole = !left.IsBetween && (!spot.IsBetween || where == PianoPlace.Bridge || Mathf.Abs((float)spot.Share - 0.5f) > 0.36f);
+        if (whole && (where == PianoPlace.City ? turn % 2 == 1 : where == PianoPlace.Bridge ? turn % 2 == 0 : turn % 3 == 1)) Lay(Overs[(int)where], new Vector3(0f, 0f, middle), -90f, new Vector3(1f, 1f, half / 3f), end, true);
+        if (record >= near && record < end) Lay("Road_Record", new Vector3(0f, 0f, record), -90f, new Vector3(1f, 1f, half / 3f), end, true);
+        Wander(where, turn, middle, end, half, (float)PianoLand.SeaAt(spot), level);
+        stretch++;
     }
 
     /// <summary>What sails, flies or swims by the road.</summary>
-    private void Wander(PianoPlace where, int turn, float middle, float end, float half)
+    private void Wander(PianoPlace where, int turn, float middle, float end, float half, float sea, float level)
     {
         float side = turn % 2 == 0 ? 1f : -1f, away = turn * 7 % 5;
         string model = null;
         Vector3 at = Vector3.zero;
         float bob = 0.5f, size = 1f;
-        if (where == PianoPlace.Bridge) { model = "Road_Boat"; at = new Vector3(side * (half + 9f + away * 3f), SeaLevel, middle); bob = 0.2f; size = 1.3f; }
+        if (where == PianoPlace.Bridge && level < sea - 2f) { model = "Road_Boat"; at = new Vector3(side * (half + 9f + away * 3f), sea, middle); bob = 0.2f; size = 1.3f; }
         else if ((where == PianoPlace.Desert || where == PianoPlace.Bloom) && turn % 2 == 1) { model = "Road_Balloon"; at = new Vector3((turn % 4 == 1 ? 1f : -1f) * (half + 5f + away * 1.6f), 6f + away, middle); bob = 0.9f; }
-        else if (where == PianoPlace.Reef) { model = turn % 3 == 2 ? "Road_Jelly" : "Road_Fish"; at = new Vector3(side * (half + 2f + away * 0.8f), 3.4f + away * 1.2f, middle); size = 1.3f; }
+        else if (sea > 9.5f) { model = turn % 3 == 2 ? "Road_Jelly" : "Road_Fish"; at = new Vector3(side * (half + 2f + away * 0.8f), 3.4f + away * 0.9f, middle); size = 1.3f; }
         if (model == null) return;
         Piece piece = Lay(model, at, side * -90f, Vector3.one * size, end, false);
         piece.Bob = bob;
@@ -421,12 +427,10 @@ public sealed class PianoWorld : MonoBehaviour
 
     private Transform Bring(string model)
     {
-        GameObject body;
-        if (model == "Sea") body = MakeSea();
-        else if (BerneoxModels.TrySpawn(model, root, out body))
+        if (BerneoxModels.TrySpawn(model, root, out GameObject body))
         {
             // Only what stands near the road is worth a shadow.
-            bool flat = model.EndsWith("_Floor", System.StringComparison.Ordinal) || model.EndsWith("_Far", System.StringComparison.Ordinal);
+            bool flat = model.EndsWith("_Far", System.StringComparison.Ordinal);
             foreach (Renderer part in body.GetComponentsInChildren<Renderer>(true))
             {
                 if (paint != null) part.sharedMaterial = paint;
@@ -438,26 +442,6 @@ public sealed class PianoWorld : MonoBehaviour
         body.transform.SetParent(root, false);
         body.SetActive(false);
         return body.transform;
-    }
-
-    private GameObject MakeSea()
-    {
-        const float half = 180f;
-        // Lighter beside the bridge, and deep farther out.
-        var points = new[] { new Vector3(-half, 0f, -0.5f), new Vector3(-half, 0f, 0.5f), new Vector3(0f, 0f, 0.5f), new Vector3(0f, 0f, -0.5f), new Vector3(half, 0f, 0.5f), new Vector3(half, 0f, -0.5f) };
-        Color deep = new Color(0f, 0f, 0f, 1f), near = new Color(0.55f, 0.55f, 0.55f, 1f);
-        Mesh mesh = new Mesh
-        {
-            name = "Sea", vertices = points, normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up },
-            colors = new[] { deep, deep, near, near, deep, deep }, triangles = new[] { 0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5 }
-        };
-        mesh.RecalculateBounds();
-        GameObject sea = new GameObject("Sea", typeof(MeshFilter), typeof(MeshRenderer));
-        sea.GetComponent<MeshFilter>().sharedMesh = mesh;
-        MeshRenderer surface = sea.GetComponent<MeshRenderer>();
-        surface.sharedMaterial = water;
-        surface.shadowCastingMode = ShadowCastingMode.Off;
-        return sea;
     }
 
     /// <summary>The pieces come up out of the ground as those of a book that opens, and then dance a little with the music.</summary>
@@ -485,30 +469,63 @@ public sealed class PianoWorld : MonoBehaviour
         return 1f + t * t * (2.4f * t + 1.4f);
     }
 
-    /// <summary>One silhouette sinks behind the horizon and the next one comes up in its place.</summary>
-    private void PlaceFar(int from, int to, float share, float line)
+    /// <summary>
+    /// What closes the view. The next silhouette is small and pale on the horizon long before its landscape begins, and comes
+    /// nearer as the road goes on; the one that is over sinks while the other one grows in front of it.
+    /// </summary>
+    private void PlaceFars(int here, float line)
     {
-        int old = (int)PianoRoute.PlaceOf(from), young = (int)PianoRoute.PlaceOf(to), seen = share < 0.5f ? old : young;
         for (int i = 0; i < silhouettes.Length; i++)
-            if (i != seen && silhouettes[i] != null && silhouettes[i].gameObject.activeSelf) silhouettes[i].gameObject.SetActive(false);
-        if (silhouettes[seen] == null)
         {
-            Stack<Transform> shelf = Shelf(Fars[seen]);
-            silhouettes[seen] = shelf.Count > 0 ? shelf.Pop() : Bring(Fars[seen]);
+            int number = here - 1;
+            while ((int)PianoRoute.PlaceOf(number) != i || number < 0) number++;
+            float near = 0f, sunk = 1f;
+            if (number <= here + 1)
+            {
+                float start = (float)land.StartOf(number), edge = number > 0 ? (float)land.EdgeOf(number) : 1f, end = (float)land.StartOf(number + 1), last = (float)land.EdgeOf(number + 1);
+                float from = number == 0 ? -1000f : start + edge * 0.4f - Mathf.Max(edge * 0.9f, Announced[i] * (start - (float)land.StartOf(number - 1)));
+                near = Mathf.InverseLerp(from, number == 0 ? -900f : start + edge, line);
+                sunk = Mathf.InverseLerp(end - last - 0.35f * (end - start), end + last * 0.35f, line);
+            }
+            bool seen = near > 0f && sunk < 1f;
+            if (!seen)
+            {
+                if (silhouettes[i] != null && silhouettes[i].gameObject.activeSelf) silhouettes[i].gameObject.SetActive(false);
+                continue;
+            }
+            if (silhouettes[i] == null)
+            {
+                Stack<Transform> shelf = Shelf(Fars[i]);
+                silhouettes[i] = shelf.Count > 0 ? shelf.Pop() : Bring(Fars[i]);
+            }
+            Transform far = silhouettes[i];
+            if (!far.gameObject.activeSelf) far.gameObject.SetActive(true);
+            // It comes out from behind the line of the horizon, never out of nothing.
+            float rise = Mathf.Max(1f - intro, 1f - Mathf.SmoothStep(0f, 1f, near * 2.6f)), down = Mathf.SmoothStep(0f, 1f, sunk);
+            far.SetPositionAndRotation(new Vector3(0f, -FarDepth * Mathf.Max(rise * rise, down) - 0.5f, line + Mathf.Lerp(FarFirst, FarAway, Mathf.SmoothStep(0f, 1f, near))), Quaternion.Euler(0f, 180f, 0f));
         }
-        Transform far = silhouettes[seen];
-        if (!far.gameObject.activeSelf) far.gameObject.SetActive(true);
-        float down = still || old == young ? 0f : 1f - Mathf.Abs(share * 2f - 1f), rise = Mathf.Max(down, 1f - intro);
-        far.SetPositionAndRotation(new Vector3(0f, -FarDepth * rise * rise - 0.5f, line + FarAway), Quaternion.Euler(0f, 180f, 0f));
     }
+
+    /// <summary>The wet street and the sea under the bridge give back the lights. They are never near each other, so one mirror is enough.</summary>
+    private void Reflect(in PianoSpot spot)
+    {
+        float city = WeightOf(spot, PianoPlace.City), sea = Mathf.InverseLerp(-1f, SeaLevel - 1.5f, (float)PianoLand.GroundAt(spot)) * WeightOf(spot, PianoPlace.Bridge);
+        float wants = Mathf.Max(city, sea), level = city >= sea ? StreetLevel : SeaLevel;
+        if (mirror.IsHidden) mirror.Height = level;
+        reflects = Mathf.Abs(mirror.Height - level) < 0.01f ? Mathf.Clamp01(wants * 2f) : 0f;
+        PictureLook.ShowWaves(Mathf.Clamp01(((float)PianoLand.SeaAt(spot) + 1f) / 10f));
+    }
+
+    private static float WeightOf(in PianoSpot spot, PianoPlace place) => (spot.Left == place ? 1f - (float)spot.Share : 0f) + (spot.IsBetween && spot.Right == place ? (float)spot.Share : 0f);
 
     // ---- The light -------------------------------------------------------------------------------
 
     /// <param name="veil">How much of everything the haze hides.</param>
-    private void Paint(int from, int to, float share, float veil)
+    private void Paint(in PianoSpot spot, float line, float veil)
     {
-        ref readonly Scene a = ref Scenes[(int)PianoRoute.PlaceOf(from)];
-        ref readonly Scene b = ref Scenes[(int)PianoRoute.PlaceOf(to)];
+        ref readonly Scene a = ref Scenes[(int)spot.Left];
+        ref readonly Scene b = ref Scenes[(int)spot.Right];
+        float share = Mathf.SmoothStep(0f, 1f, (float)spot.Share);
         ForestMood mood = ForestMood.Blend(a.Mood, b.Mood, share);
         float heat = board != null ? board.Heat : 0f;
         if (heat > 0f)
@@ -541,11 +558,17 @@ public sealed class PianoWorld : MonoBehaviour
 
         // The haze is warmer towards the sun, for the road as for the rest.
         float towards = Mathf.Max(0f, Vector3.Dot(view.transform.forward, angles * Vector3.back));
-        Color road = Color.Lerp(a.Road, b.Road, share);
+        // The road is of the colour of each metre: what comes is already seen ahead.
+        int next = spot.IsBetween ? spot.To : spot.From + 1;
+        ref readonly Scene here = ref Scenes[(int)PianoRoute.PlaceOf(next - 1)];
+        ref readonly Scene then = ref Scenes[(int)PianoRoute.PlaceOf(next)];
+        float joint = (float)land.StartOf(next) - line, edge = (float)land.EdgeOf(next);
+        // The theme has the last word: the keys were chosen to be read over it.
+        float strong = BerneoxPreferences.DarkTheme ? 0.62f : 0.16f;
         board.Land = new PianoBoard.Ground
         {
-            // The theme has the last word: the keys were chosen to be read over it.
-            Road = Color.Lerp(theme.Background, road, BerneoxPreferences.DarkTheme ? 0.62f : 0.16f), Light = Color.Lerp(a.Light, b.Light, share),
+            Road = Color.Lerp(theme.Background, here.Road, strong), NextRoad = Color.Lerp(theme.Background, then.Road, strong), Light = here.Light, NextLight = then.Light,
+            NextFrom = (joint - edge) / KeyMetres, NextTo = (joint + edge) / KeyMetres,
             Haze = Color.Lerp(mood.Fog, mood.SunFog, towards * towards * towards * mood.SunFogAmount), HazeStart = mood.FogStart, HazeLength = mood.FogLength, HazeMost = mood.FogMost
         };
     }
@@ -553,7 +576,9 @@ public sealed class PianoWorld : MonoBehaviour
     /// <summary>Snow, petals, bubbles or sparks, in the part of the air that the camera is about to cross.</summary>
     private void Float()
     {
-        ref readonly Scene scene = ref Scenes[(int)PianoRoute.PlaceOf(game.Route.IndexAt(place))];
+        PianoSpot spot = land.At(place * KeyMetres);
+        // Between two landscapes the air has something of both.
+        ref readonly Scene scene = ref Scenes[(int)(Random.value < spot.Share ? spot.Right : spot.Left)];
         nextMote = Time.time + 1f / (scene.Motes * (1f + (board != null ? board.Heat : 0f)));
         float along = Random.Range(12f, 44f), up = Random.Range(0.6f, 9.5f);
         Vector3 at = view.transform.position + new Vector3(Random.Range(-1f, 1f) * (3f + along * 0.3f), 0f, along);
@@ -570,6 +595,8 @@ public sealed class PianoWorld : MonoBehaviour
         if (sky != null) Destroy(sky);
         if (paint != null) Destroy(paint);
         if (water != null) Destroy(water);
+        ground?.Destroy();
+        PictureLook.ShowWaves(0f);
     }
 
     private static Color Rgb(int value) => BerneoxPalette.Hex(value);

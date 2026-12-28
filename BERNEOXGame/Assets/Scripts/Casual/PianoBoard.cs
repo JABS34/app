@@ -56,6 +56,11 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     {
         /// <summary>The road, the lights of its edges and the haze that it goes into.</summary>
         public Color Road, Light, Haze;
+        /// <summary>Those of the landscape that comes, and the keys from the line between which one turns into the other.</summary>
+        public Color NextRoad, NextLight;
+        public float NextFrom, NextTo;
+
+        public float Share(float keys) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(NextFrom, NextTo, keys));
         public float HazeStart, HazeLength, HazeMost;
     }
 
@@ -131,6 +136,10 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
 
     /// <summary>Of the landscape that is being crossed now.</summary>
     public Ground Land { get; set; }
+
+    /// <summary>From 0 to 1, how fast the road runs. The lights of its edges leave a longer trail.</summary>
+    public float Rush { get; set; }
+
     /// <summary>The place of the music that is drawn on the line: that of the game, but for what a jump has still to catch up.</summary>
     public float Place => (float)game.Place + lag;
     /// <summary>How much of the road is on fire.</summary>
@@ -292,7 +301,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     private Color RoadAt(float keys)
     {
         float gone = Mathf.Min(Mathf.Clamp01(((float)PianoLens.DepthOf(keys * PianoLens.KeyMetres, 0) - Land.HazeStart) / Mathf.Max(1f, Land.HazeLength)), Land.HazeMost);
-        return Color.Lerp(Color.Lerp(Land.Road, Hot(keys), 0.92f * HeatAt(keys)), Land.Haze, gone * gone * (3f - 2f * gone));
+        return Color.Lerp(Color.Lerp(Color.Lerp(Land.Road, Land.NextRoad, Land.Share(keys)), Hot(keys), 0.92f * HeatAt(keys)), Land.Haze, gone * gone * (3f - 2f * gone));
     }
 
     /// <summary>The road from under the hands to the horizon, with a mark in each key, a stronger one in each bar, and lights along its edges.</summary>
@@ -308,11 +317,14 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
             Color mark = paint.Edge.WithAlpha(paint.Edge.a * (bar ? 2.2f : 0.8f) * seen);
             Quad(mesh, area.xMin, line + at * unit - (bar ? 6f : 3f), area.xMax, line + at * unit + (bar ? 6f : 3f), mark, mark);
             // They run with the music, and say how fast it goes without anybody having to look at them.
-            Color light = Color.Lerp(Land.Light, BerneoxPalette.Lantern, HeatAt(at)).WithAlpha(0.95f * seen);
+            Color light = Color.Lerp(Color.Lerp(Land.Light, Land.NextLight, Land.Share(at)), BerneoxPalette.Lantern, HeatAt(at)).WithAlpha(0.95f * seen);
+            // The faster it goes the longer they are, as lights seen from a car.
+            float trail = BerneoxPreferences.ReducedMotion ? 0f : 0.5f * Mathf.Clamp01(Rush);
             for (int side = 0; side < 2; side++)
             {
                 float edge = side == 0 ? area.xMin : area.xMax - 13f;
                 Quad(mesh, edge, line + (at + 0.12f) * unit, edge + 13f, line + (at + 0.62f) * unit, light, light);
+                if (trail > 0f) Quad(mesh, edge, line + (at + 0.62f) * unit, edge + 13f, line + (at + 0.62f + trail) * unit, light, light.WithAlpha(0f));
             }
         }
         for (int lane = 0; lane <= PianoGame.Lanes; lane++)

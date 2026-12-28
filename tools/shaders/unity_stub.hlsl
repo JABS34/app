@@ -1,5 +1,8 @@
 // Declarations, written for this check, of the few engine functions that the BERNEOX shaders call.
 // They only let a compiler read our code: the pictures and the real behaviour come from Unity.
+#define FRONT_FACE_TYPE bool
+#define FRONT_FACE_SEMANTIC SV_IsFrontFace
+#define IS_FRONT_VFACE(face, front, back) ((face) ? (front) : (back))
 #define TEXTURE2D(name) Texture2D<half4> name
 #define SAMPLER(name) SamplerState name
 #define SAMPLE_TEXTURE2D(name, state, uv) name.Sample(state, uv)

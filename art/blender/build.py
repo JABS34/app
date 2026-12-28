@@ -149,7 +149,7 @@ def jobs():
     def along_the_road(name):
         def run():
             reset()
-            item = road.make(name, paint("Road", ROAD_ATLAS, ROAD_GLOW))
+            item = road.make(name, paint("Road", ROAD_ATLAS, ROAD_GLOW, ROAD_SURFACE))
             export(name, [item])
             return triangles(item), None
         return run

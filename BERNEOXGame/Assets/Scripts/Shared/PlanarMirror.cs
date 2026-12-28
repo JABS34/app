@@ -24,6 +24,9 @@ public sealed class PlanarMirror : MonoBehaviour
     /// <summary>Where the surface is.</summary>
     public float Height { get; set; }
 
+    /// <summary>Nothing of it is seen: the moment to take it to another surface.</summary>
+    public bool IsHidden => shown <= 0f;
+
     /// <param name="height">Where the surface is.</param>
     /// <param name="wanted">How much of the reflection should be seen now, from 0 to 1.</param>
     public static PlanarMirror Create(Transform parent, float height, Func<float> wanted)

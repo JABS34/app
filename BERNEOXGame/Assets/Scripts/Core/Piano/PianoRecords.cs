@@ -26,6 +26,8 @@ namespace Berneox.Piano
         public int nearest;
         /// <summary>Landscapes that the road went through, the first one included.</summary>
         public int landscapes;
+        /// <summary>How far the road got.</summary>
+        public int metres;
 
         /// <summary>Three stars, and after them three crowns that only the normal pace gives.</summary>
         public int Stars => Math.Min(mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars, rounds);
@@ -41,7 +43,8 @@ namespace Berneox.Piano
         Stars = 2,
         Streak = 4,
         Fever = 8,
-        Golden = 16
+        Golden = 16,
+        Distance = 32
     }
 
     [Serializable]
@@ -55,7 +58,13 @@ namespace Berneox.Piano
         public int stars;
         /// <summary>Most fevers, and most golden keys, in a single game.</summary>
         public int bestFevers, bestGolden;
+        /// <summary>The farthest point of the road, in metres. A flag stands there in the next games.</summary>
+        public int farthest, calmFarthest;
 
+        /// <summary>Hours of road: nobody gets there.</summary>
+        public const int MostMetres = 999999;
+
+        public int Farthest(PianoMode mode) => mode == PianoMode.Calm ? calmFarthest : farthest;
         public int BestScore(PianoMode mode) => mode == PianoMode.Calm ? bestCalmScore : bestScore;
         public int PlainStars => Math.Min(PianoGame.StarRounds, stars);
         public int Crowns => Math.Max(0, stars - PianoGame.StarRounds);
@@ -101,6 +110,7 @@ namespace Berneox.Piano
             if (Improve(ref bestStreak, game.bestStreak)) beaten |= PianoRecordKind.Streak;
             if (Improve(ref song.bestFevers, game.fevers)) beaten |= PianoRecordKind.Fever;
             if (Improve(ref song.bestGolden, game.golden)) beaten |= PianoRecordKind.Golden;
+            if (Improve(ref (game.mode == PianoMode.Calm ? ref song.calmFarthest : ref song.farthest), game.metres)) beaten |= PianoRecordKind.Distance;
             if (game.Stars > song.stars)
             {
                 song.stars = game.Stars;
@@ -128,6 +138,8 @@ namespace Berneox.Piano
                 song.stars = Saved.Count(song.stars, PianoGame.MaximumStars);
                 song.bestFevers = Saved.Count(song.bestFevers, MostFevers);
                 song.bestGolden = Saved.Count(song.bestGolden, MostGolden);
+                song.farthest = Saved.Count(song.farthest, PianoSongRecord.MostMetres);
+                song.calmFarthest = Saved.Count(song.calmFarthest, PianoSongRecord.MostMetres);
             }
         }
 

@@ -278,7 +278,7 @@ namespace UnityEngine
                     lights.Add(new { type = light.type.ToString(), color = C(light.color), light.intensity, light.range, position = V(light.transform.position), forward = V(light.transform.forward) });
                 if (!o.TryGetComponent(out Renderer renderer) || !renderer.enabled) continue;
                 Material m = renderer.sharedMaterial;
-                object material = m is null ? null : new { onlyShadow = renderer.shadowCastingMode == Rendering.ShadowCastingMode.ShadowsOnly, sunlit = m.values.TryGetValue("_Shadowed", out object shadowed) && System.Convert.ToSingle(shadowed) < 0.5f, m.name, color = C(m.color), emission = C(m.emission), m.texture, m.tiling, dye = m.name == "Dyed" ? C((Color)m.values["_Dye"]) : null, glow = m.values.TryGetValue("_GlowStrength", out object shine) ? shine : 0f, flash = C(renderer.block?.GetValueOrDefault("_Flash") ?? Color.clear) };
+                object material = m is null ? null : new { onlyShadow = renderer.shadowCastingMode == Rendering.ShadowCastingMode.ShadowsOnly, sunlit = m.values.TryGetValue("_Shadowed", out object shadowed) && System.Convert.ToSingle(shadowed) < 0.5f, m.name, color = C(m.color), emission = C(m.emission), m.texture, m.tiling, dye = m.name == "Dyed" ? C((Color)m.values["_Dye"]) : null, glow = m.values.TryGetValue("_GlowStrength", out object shine) ? shine : 0f, flash = C(renderer.block?.GetValueOrDefault("_Flash") ?? Color.clear), values = m.name == "Water" ? Values(m) : null };
                 if (renderer.model != null)
                 {
                     Transform grip = o.transform.parent;
@@ -307,7 +307,7 @@ namespace UnityEngine
                     shapes[shape] = key = "mesh" + shapes.Count;
                     shapeData[key] = new
                     {
-                        vertices = shape.vertices.Select(V).ToArray(), shape.triangles, colors = shape.colors?.Select(C).ToArray(), forms = shape.forms?.Select(V).ToArray(),
+                        vertices = shape.vertices.Select(V).ToArray(), shape.triangles, colors = shape.colors?.Select(C).ToArray(), forms = shape.forms?.Select(V).ToArray(), kinds = shape.uv?.Select(k => new[] { k.x, k.y }).ToArray(),
                         parts = shape.parts?.Select(p => new { p.mesh.model, matrix = p.transform.Rows }).ToArray()
                     };
                 }

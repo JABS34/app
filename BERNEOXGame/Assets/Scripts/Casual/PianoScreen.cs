@@ -20,6 +20,8 @@ public sealed class PianoScreen : CasualGameScreen
     private const float EndingSeconds = 1.5f;
     /// <summary>With fewer keys it is quicker to start again than to decide anything.</summary>
     private const int WorthGoingOn = 12;
+    /// <summary>A best mark nearer than this, in metres, is not worth pennants.</summary>
+    private const int LeastMark = 120;
     /// <summary>Flames that fit beside their number in the results.</summary>
     private const int MostFlames = 4;
     // The melody stands out over the left hand.
@@ -49,6 +51,8 @@ public sealed class PianoScreen : CasualGameScreen
     private Text score;
     private Text streak;
     private Text pace;
+    /// <summary>How far the road has gone, and the best mark of the song.</summary>
+    private Text way, mark;
     private RectTransform bolt;
     private StreakCheer cheer;
     private PianoFeverShow fever;
@@ -58,7 +62,9 @@ public sealed class PianoScreen : CasualGameScreen
     /// <summary>The records before this game, from when it is first written down.</summary>
     private string before;
     private float scrolled, albumsScrolled = float.NaN;
-    private int shownScore = -1, shownStreak = -1, shownPace = -1, cheered = -1;
+    private int shownScore = -1, shownStreak = -1, shownPace = -1, shownWay = -1, cheered = -1;
+    /// <summary>Metres of the best mark when the game began, or 0 when there is nothing to beat.</summary>
+    private int farthest;
 
     protected override string Title => "Piano";
     protected override string Picture => "piano";
@@ -268,15 +274,18 @@ public sealed class PianoScreen : CasualGameScreen
         game.FeverStarted += OnFeverStarted;
         game.FeverEnded += OnFeverEnded;
         game.Arrived += OnArrived;
-        known = LoadRecords().landscapes;
-        shownScore = shownStreak = shownPace = cheered = -1;
+        PianoRecords records = LoadRecords();
+        known = records.landscapes;
+        farthest = records.Of(song.Id).Farthest(mode);
+        if (farthest < LeastMark) farthest = 0;
+        shownScore = shownStreak = shownPace = shownWay = cheered = -1;
 
         board = PianoBoard.Create(page, game, Theme, Shade);
         board.rectTransform.SetAsFirstSibling();
         board.Pressed += Press;
         board.Lifted += game.Lift;
         ShowBackdrop(false);
-        world.Begin(game, board);
+        world.Begin(game, board, farthest);
 
         for (int i = 0; i < hearts.Length; i++)
         {
@@ -305,6 +314,10 @@ public sealed class PianoScreen : CasualGameScreen
         }
         streak = BerneoxUi.CreateText(page, "Streak", string.Empty, 42, Theme.Highlight, TextAnchor.MiddleCenter, UiWeight.SemiBold);
         streak.rectTransform.Row(226f, 60f, Margin, Margin);
+        way = BerneoxUi.CreateText(page, "Distance", string.Empty, 38, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+        way.rectTransform.Row(226f, 60f, Margin, Margin);
+        mark = BerneoxUi.CreateText(page, "Mark", farthest > 0 ? "Récord " + farthest + " m" : string.Empty, 34, Theme.Dim, TextAnchor.MiddleRight, UiWeight.SemiBold);
+        mark.rectTransform.Row(226f, 60f, Margin, Margin);
 
         Image pill = BerneoxUi.CreatePanel(page, "Hint", Theme.Raised, 40f);
         pill.raycastTarget = false;
@@ -371,7 +384,7 @@ public sealed class PianoScreen : CasualGameScreen
         if (perfect) Sparks.Burst(board.Target(key.Lane), Theme.Gold, game.Streak >= 10 ? 12 : 7, 420f);
     }
 
-    /// <summary>The road goes through a gate into another landscape.</summary>
+    /// <summary>The road is already more in the next landscape than in the one before.</summary>
     private void OnArrived(int number)
     {
         world.Arrive(number);
@@ -489,6 +502,24 @@ public sealed class PianoScreen : CasualGameScreen
             shownPace = tenths;
             pace.text = "×" + tenths / 10 + "," + tenths % 10;
         }
+        int metres = game.Metres;
+        // In tens: a figure that never stops cannot be read.
+        if (metres / 10 != shownWay)
+        {
+            shownWay = metres / 10;
+            way.text = shownWay * 10 + " m";
+            board.Rush = Mathf.InverseLerp(1f, 3f, (float)(game.Speed / song.Tempo));
+        }
+        if (farthest > 0 && metres > farthest)
+        {
+            // The road goes under the pennants of the best mark, and from there on nobody has been.
+            farthest = 0;
+            mark.text = "¡Récord!";
+            mark.color = Theme.Highlight;
+            sign.Tell("Récord de distancia", "Nunca llegaste tan lejos");
+            BerneoxSound.Play(Sfx.PianoStar, 0.45f, 0f);
+            Sparks.BurstOver(mark.rectTransform, Theme.Gold, 18, 500f);
+        }
         // One word at a time: while the fever has its own, that of the streak is left for the next mark.
         if (game.Streak != cheered && !fever.IsTalking)
         {
@@ -524,7 +555,7 @@ public sealed class PianoScreen : CasualGameScreen
         // The landscape where the song stopped stays behind the results, far enough to read them.
         BerneoxUi.CreateImage(page, "Veil", null, Theme.Background.WithAlpha(0.86f)).rectTransform.Fill(-400f, -400f, -400f, -400f);
         BerneoxUi.CreateText(page, "Title", result.score + (result.score == 1 ? " punto" : " puntos"), 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(84f, 124f, Margin, Margin);
-        string reached = song.Title + (game.Landscape < PianoRoute.Places ? ", hasta " + PianoRoute.InPhrase(PianoRoute.PlaceOf(game.Landscape)) : ", por los ocho paisajes");
+        string reached = song.Title + (game.Landscape < PianoRoute.Places ? ", hasta " + PianoRoute.InPhrase(PianoRoute.PlaceOf(game.Landscape)) : ", vuelta " + (game.Landscape / PianoRoute.Places + 1) + " al mapa");
         BerneoxUi.CreateText(page, "Song", reached, reached.Length > 38 ? 34 : 42, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
         BerneoxUi.CreateText(page, "Ending", GoneOn + (beaten.HasFlag(PianoRecordKind.Score) ? "Es tu mejor puntuación con esta canción." : ending), 38, Theme.Text).rectTransform.Row(272f, 56f, Margin, Margin);
 
@@ -544,7 +575,7 @@ public sealed class PianoScreen : CasualGameScreen
         RectTransform upper = BerneoxUi.CreateRect(page, "Upper").Row(880f, 192f, Margin, Margin);
         RectTransform lower = BerneoxUi.CreateRect(page, "Lower").Row(1090f, 192f, Margin, Margin);
         Image[] flames = AddFever(fire, result);
-        AddFigure(upper, 0, result.keys.ToString(), "Teclas", false);
+        AddFigure(upper, 0, result.metres + " m", "Distancia", beaten.HasFlag(PianoRecordKind.Distance));
         AddFigure(upper, 1, result.Precision + " %", "Justo en la línea", false);
         AddFigure(lower, 0, result.bestStreak.ToString(), "Perfectas seguidas", beaten.HasFlag(PianoRecordKind.Streak));
         AddFigure(lower, 1, best.ToString(), "Récord de la canción", beaten.HasFlag(PianoRecordKind.Score));
@@ -618,9 +649,8 @@ public sealed class PianoScreen : CasualGameScreen
     /// <summary>A landscape that nobody has seen yet is nearer than any star, and a better reason to try again.</summary>
     private string WhatOfTheRoad(PianoResult result, bool withGifts)
     {
-        // The first landscape of a time round comes with its star, that says it already.
-        if (withGifts && opened.Length > 0 || result.landscapes < LoadRecords().landscapes || result.landscapes >= PianoRoute.Places || result.landscapes % game.Route.PerRound == 0) return null;
-        int left = Mathf.Max(1, game.Route.KeysBefore(result.landscapes) - result.keysOfRound);
+        if (withGifts && opened.Length > 0 || result.landscapes < LoadRecords().landscapes || result.landscapes >= PianoRoute.Places) return null;
+        int left = Mathf.Max(1, game.Route.KeysBefore(result.landscapes) - result.rounds * song.Melody.Count - result.keysOfRound);
         return (left == 1 ? "Te faltó 1 tecla para ver " : "Te faltaron " + left + " teclas para ver ") + PianoRoute.InPhrase(PianoRoute.PlaceOf(result.landscapes));
     }
 

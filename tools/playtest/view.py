@@ -202,8 +202,10 @@ class Stage:
         p = Paint(material)
         if name == "Ground":
             p.links.new(self.withered(p, self.ground(p)), shader.inputs["Base Color"])
+        elif name == "Land":
+            self.land(p, shader)
         elif name == "Water":
-            self.finish(material, self.water(p, shader))
+            self.finish(material, self.water(p, shader, info))
             return material
         elif name == "Spark":
             self.spark(p, material)
@@ -315,6 +317,77 @@ class Stage:
             light = p.math("MULTIPLY", light, p.math("ADD", 1, p.math("MINIMUM", p.math("MAXIMUM", relief, -.35), .45)))
         return p.scaled(color, light)
 
+    def land(self, p, shader):
+        """The same recipe as Land.shader."""
+        size, grain_path = 5, os.path.join(ASSETS, "Ground_Grain.png")
+        colors, kind = p.nodes.new("ShaderNodeVertexColor"), p.nodes.new("ShaderNodeAttribute")
+        colors.layer_name, kind.attribute_name = "Color", "Kind"
+        apart = p.nodes.new("ShaderNodeSeparateXYZ")
+        p.links.new(kind.outputs["Vector"], apart.inputs[0])
+        ripple, tuft = apart.outputs[0], apart.outputs[1]
+        grass, soil, _ = p.split(p.texture(grain_path, p.position(1 / size)).outputs[0])
+        _, wide, _ = p.split(p.texture(grain_path, p.position(1 / (size * 4.3), swap=True)).outputs[0])
+        less = p.math("SUBTRACT", 1, tuft)
+
+        def of_kind(a, b):
+            return p.math("ADD", p.math("MULTIPLY", a, less), p.math("MULTIPLY", b, tuft))
+
+        fine = of_kind(soil, grass)
+        level = p.math("ADD", .7, p.math("MULTIPLY", p.math("ADD", p.math("MULTIPLY", fine, .65), p.math("MULTIPLY", wide, .45), clamp=True), .52))
+        wet = colors.outputs[1]
+        if self.fine[0] and self.sun is not None:
+            way = np.array(self.globals["_BerneoxSunWay"][:3])
+            moved = p.nodes.new("ShaderNodeVectorMath")
+            moved.operation = "ADD"
+            p.links.new(p.position(1 / size), moved.inputs[0])
+            moved.inputs[1].default_value = tuple(float(v) * .045 / size for v in Vector(TO_BLENDER @ np.array((way[0], 0, way[2]))))
+            grass2, soil2, _ = p.split(p.texture(grain_path, moved.outputs[0]).outputs[0])
+            relief = p.math("MULTIPLY", p.math("SUBTRACT", fine, of_kind(soil2, grass2)), .9)
+            level = p.math("MULTIPLY", level, p.math("ADD", 1, p.math("MINIMUM", p.math("MAXIMUM", relief, -.35), .45)))
+            # The waves of the wind lean the ground to one side and to the other.
+            where, spot, camera = p.nodes.new("ShaderNodeNewGeometry"), p.nodes.new("ShaderNodeSeparateXYZ"), p.nodes.new("ShaderNodeCameraData")
+            p.links.new(where.outputs["Position"], spot.inputs[0])
+            x, z = spot.outputs[0], spot.outputs[1]
+            crooked = p.math("MULTIPLY", p.math("SINE", p.math("ADD", p.math("MULTIPLY", x, .9), p.math("MULTIPLY", z, .3))), 1.4)
+            wave = p.math("ADD", p.math("ADD", p.math("MULTIPLY", z, 5.4), p.math("MULTIPLY", x, 1.3)), p.math("ADD", p.math("MULTIPLY", wide, 8), crooked))
+            near = p.math("MULTIPLY", p.math("SUBTRACT", 1, p.math("DIVIDE", camera.outputs["View Distance"], 44), clamp=True), ripple)
+            level = p.math("MULTIPLY", level, p.math("ADD", 1, p.math("MULTIPLY", p.math("MULTIPLY", p.math("SINE", wave), near), .07)))
+            lean, push, turned = p.nodes.new("ShaderNodeCombineXYZ"), p.nodes.new("ShaderNodeVectorMath"), p.nodes.new("ShaderNodeVectorMath")
+            slope = p.math("MULTIPLY", p.math("COSINE", wave), near)
+            p.links.new(p.math("MULTIPLY", slope, .1), lean.inputs[0])
+            p.links.new(p.math("MULTIPLY", slope, .42), lean.inputs[1])
+            push.operation, turned.operation = "ADD", "NORMALIZE"
+            p.links.new(where.outputs["Normal"], push.inputs[0])
+            p.links.new(lean.outputs[0], push.inputs[1])
+            p.links.new(push.outputs[0], turned.inputs[0])
+            p.links.new(turned.outputs[0], shader.inputs["Normal"])
+        color = p.scaled(colors.outputs[0], p.math("MULTIPLY", level, p.math("SUBTRACT", 1, p.math("MULTIPLY", wet, .3))))
+        if self.fine[3]:
+            color = p.scaled(color, p.math("ADD", 1, p.math("MULTIPLY", self.net(p, 1), .9 * self.fine[3])))
+        p.links.new(color, shader.inputs["Base Color"])
+        if self.fine[0]:
+            # What is wet shines, and with a mirror its puddles are smooth.
+            puddle = p.math("MULTIPLY", p.smooth(.42, .6, wide), wet) if self.fine[2] else 0
+            p.links.new(p.math("MULTIPLY", wet, .5), shader.inputs["Specular IOR Level"])
+            p.set(shader.inputs["Roughness"], p.math("SUBTRACT", 1, p.math("ADD", p.math("MULTIPLY", wet, .45), p.math("MULTIPLY", puddle, .5) if self.fine[2] else 0)))
+
+    def net(self, p, scale):
+        """BerneoxCaustics: the net of light under the waves."""
+        phase, where, spot = self.globals.get("_BerneoxWind", (0, 0, 0, 0))[2], p.nodes.new("ShaderNodeNewGeometry"), p.nodes.new("ShaderNodeSeparateXYZ")
+        p.links.new(where.outputs["Position"], spot.inputs[0])
+        x, y = p.math("MULTIPLY", spot.outputs[0], scale), p.math("MULTIPLY", spot.outputs[1], scale)
+
+        def wave(a, k, shift):
+            return p.math("SINE", p.math("ADD", p.math("MULTIPLY", a, k), shift))
+
+        px = p.math("ADD", p.math("MULTIPLY", x, 1.5), p.math("MULTIPLY", wave(y, .83, phase * .31), .9))
+        py = p.math("ADD", p.math("MULTIPLY", y, 1.5), p.math("MULTIPLY", wave(x, .71, -phase * .27), .9))
+        one = p.math("SUBTRACT", 1, p.math("ABSOLUTE", p.math("SINE", p.math("ADD", p.math("ADD", p.math("MULTIPLY", px, 1.7), phase * .62), p.math("MULTIPLY", wave(py, 1.9, -phase * .41), 1.3)))))
+        two = p.math("SUBTRACT", 1, p.math("ABSOLUTE", p.math("SINE", p.math("ADD", p.math("SUBTRACT", p.math("MULTIPLY", py, 1.5), phase * .53), p.math("MULTIPLY", wave(px, 2.1, phase * .37), 1.2)))))
+        one, two = p.math("MULTIPLY", one, one), p.math("MULTIPLY", two, two)
+        both = p.math("ADD", p.math("MULTIPLY", p.math("MULTIPLY", one, one), .55), p.math("MULTIPLY", p.math("MULTIPLY", two, two), .55))
+        return p.math("ADD", both, p.math("MULTIPLY", p.math("MULTIPLY", one, two), 1.6), clamp=True)
+
     def mirrored(self, p, haze):
         """The picture of PlanarMirror. Here a ray looks for what the second camera of the game would see."""
         clear, mix = p.nodes.new("ShaderNodeBsdfGlossy"), p.nodes.new("ShaderNodeMixShader")
@@ -325,13 +398,15 @@ class Stage:
         p.links.new(clear.outputs[0], mix.inputs[2])
         return mix.outputs[0]
 
-    def water(self, p, shader):
+    def water(self, p, shader, info):
         colors = p.nodes.new("ShaderNodeVertexColor")
         colors.layer_name = "Color"
-        shore, _, _ = p.split(colors.outputs[0])
+        shore, through, _ = p.split(colors.outputs[0])
         facing = p.nodes.new("ShaderNodeLayerWeight")
         facing.inputs[0].default_value = .5
-        color = p.mix(p.math("MULTIPLY", shore, shore), (.02, .10, .16), (.10, .32, .28))
+        own = {k: linear(v)[:3] for k, v in (info.get("values") or {}).items() if k in ("_Deep", "_Shallow")}
+        shallow = own.get("_Shallow", (.10, .32, .28))
+        color = p.mix(p.math("MULTIPLY", shore, shore), own.get("_Deep", (.02, .10, .16)), shallow)
         foam = p.math("MULTIPLY", p.smooth(.80, .95, shore), .6)
         p.links.new(p.mix(foam, color, (.75, .9, .86)), shader.inputs["Base Color"])
         mirror, mix = p.nodes.new("ShaderNodeEmission"), p.nodes.new("ShaderNodeMixShader")
@@ -343,7 +418,16 @@ class Stage:
         p.links.new(share, mix.inputs[0])
         p.links.new(shader.outputs[0], mix.inputs[1])
         p.links.new(seen, mix.inputs[2])
-        return mix.outputs[0]
+        # From below, a ceiling of light.
+        ceiling, whole = p.nodes.new("ShaderNodeEmission"), p.nodes.new("ShaderNodeMixShader")
+        light = [(a * .55 + b * .45) for a, b in zip(shallow, self.globals.get("_BerneoxSunFog", (1, 1, 1, 0))[:3])]
+        p.links.new(p.scaled(tuple(light), p.math("ADD", .75, p.math("MULTIPLY", self.net(p, .45), .9))), ceiling.inputs[0])
+        # Also a wall of water. The change of axes turns the faces round.
+        under = p.math("SUBTRACT", 1, p.nodes.new("ShaderNodeNewGeometry").outputs["Backfacing"])
+        p.links.new(p.math("MAXIMUM", under, through), whole.inputs[0])
+        p.links.new(mix.outputs[0], whole.inputs[1])
+        p.links.new(ceiling.outputs[0], whole.inputs[2])
+        return whole.outputs[0]
 
     def spark(self, p, material):
         """Spark.shader: colours already multiplied by how much they cover."""
@@ -411,7 +495,9 @@ class Stage:
                     mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.array(saved["colors"], dtype=np.float32).ravel())
                 if saved["forms"]:
                     mesh.attributes.new("Form", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.array(saved["forms"], dtype=np.float32).ravel())
-                if shape_is_ground(points):
+                if saved.get("kinds"):
+                    mesh.attributes.new("Kind", "FLOAT2", "POINT").data.foreach_set("vector", np.array(saved["kinds"], dtype=np.float32).ravel())
+                if shape_is_ground(points) or saved.get("kinds"):
                     mesh.shade_smooth()
             else:
                 mesh = self.primitive(shape)

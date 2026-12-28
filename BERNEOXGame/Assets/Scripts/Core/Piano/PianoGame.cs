@@ -99,12 +99,11 @@ namespace Berneox.Piano
         public const int MaximumStreakPoints = 10;
         public const int HoldPoints = 5;
 
-        // The first time round begins well below the tempo of the song and ends on it.
-        private const double FirstPace = 0.7, CalmFirstPace = 0.55;
-        private const double CalmPace = 0.75;
-        private const double RoundPace = 0.125;
-        private const double CalmRoundPace = 0.045;
-        private const double FastestPace = 2.2, CalmFastestPace = 1.11;
+        // It begins well below the tempo of the song, and every landscape adds the same to it. There is no fastest pace.
+        private const double FirstPace = 0.6, CalmFirstPace = 0.5;
+        /// <summary>What a landscape adds: a part of the tempo of the song, and some keys per second that are the same for all.</summary>
+        private const double MorePace = 0.05, CalmMorePace = 0.015;
+        private const double MoreKeys = 0.27, CalmMoreKeys = 0.09;
         /// <summary>Around a key a finger may be off by this much without it being a slip.</summary>
         private const double Margin = 0.3;
         /// <summary>The end of a long key forgives whoever lifts a little early.</summary>
@@ -128,7 +127,7 @@ namespace Berneox.Piano
         public event Action<FallingKey> Held;
         /// <summary>An empty place was touched (no key), or a key got away.</summary>
         public event Action<FallingKey, int> Slipped;
-        /// <summary>The piece has been played once more, and now it goes faster.</summary>
+        /// <summary>The piece has been played once more.</summary>
         public event Action<int> RoundEnded;
         /// <summary>The road has come into another landscape, with its number.</summary>
         public event Action<int> Arrived;
@@ -169,6 +168,8 @@ namespace Berneox.Piano
         public PianoRoute Route { get; }
         /// <summary>Landscapes left behind. A slip never takes anybody back to the one before.</summary>
         public int Landscape { get; private set; }
+        /// <summary>Road left behind.</summary>
+        public int Metres => (int)(Math.Max(0, Place) * PianoLens.KeyMetres);
         /// <summary>Golden keys touched right on the line, and all those that have been touched.</summary>
         public int Golden { get; private set; }
         public int GoldenSeen { get; private set; }
@@ -176,25 +177,25 @@ namespace Berneox.Piano
         /// <summary>Part of the current time round already played, from 0 to 1.</summary>
         public double Progress => (double)KeysOfRound / Song.Melody.Count;
         /// <summary>Keys per second.</summary>
-        public double Speed => Song.Tempo * Pace(Mode, Rounds + Progress);
+        public double Speed => Song.Tempo * Pace(Mode, Song.Tempo, Route.DistanceAt(Place));
 
         /// <summary>
-        /// How fast the music goes, compared with the song. It begins slowly and goes up a little with every
-        /// key, never all at once: whoever plays notices it in the hands before than in the eyes.
+        /// How fast the music goes, compared with the song. It begins slowly and goes up with every metre of the road, never
+        /// all at once: whoever plays notices it in the hands before than in the eyes. It never stops going up, so sooner or
+        /// later the road is too fast for anybody. A slow song gains more on its own tempo than a quick one, and after the
+        /// same landscapes they ask much the same of the hands.
         /// </summary>
-        /// <param name="place">Times round, with the part of the current one.</param>
-        public static double Pace(PianoMode mode, double place)
+        /// <param name="distance">Landscapes since the start, with the part of the current one.</param>
+        public static double Pace(PianoMode mode, double tempo, double distance)
         {
             bool calm = mode == PianoMode.Calm;
-            double own = calm ? CalmPace : 1;
-            if (place < 1) return own + ((calm ? CalmFirstPace : FirstPace) - own) * (1 - Math.Max(0, place));
-            return Math.Min(calm ? CalmFastestPace : FastestPace, own + (calm ? CalmRoundPace : RoundPace) * (place - 1));
+            return (calm ? CalmFirstPace : FirstPace) + ((calm ? CalmMorePace : MorePace) + (calm ? CalmMoreKeys : MoreKeys) / tempo) * Math.Max(0, distance);
         }
 
         public PianoResult Result => new PianoResult
         {
             song = Song.Id, mode = Mode, score = Score, keys = Keys, perfects = Perfects, bestStreak = BestStreak, rounds = Rounds, keysOfRound = KeysOfRound,
-            fevers = Fever.Count, wholeFevers = Fever.Whole, golden = Golden, goldenSeen = GoldenSeen, nearest = (int)(Fever.Nearest * 100), landscapes = Landscape + 1
+            fevers = Fever.Count, wholeFevers = Fever.Whole, golden = Golden, goldenSeen = GoldenSeen, nearest = (int)(Fever.Nearest * 100), landscapes = Landscape + 1, metres = Metres
         };
 
         /// <summary>The first keys that nobody has touched yet: one, or two that come together.</summary>

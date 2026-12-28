@@ -1,10 +1,15 @@
 """
-The road of the piano: the eight landscapes that it crosses. The camera runs along it and only sees a narrow strip at
-each side, so what matters stands near the road or rises over it.
+The road of the piano: the eight landscapes that it crosses, as one map. The camera runs along it and only sees a narrow
+strip at each side, so what matters stands near the road or rises over it.
 
-    Road_<Place>_A, _B, _C   eighteen metres of one side. The road is at -Y and the ground goes away towards +Y.
+    Road_<Place>_A, _B, _C   eighteen metres of one side. The road is at -Y and the land goes away towards +Y.
+    Road_<Place><Next>       the same between two landscapes: something of the one that ends and of the one that comes.
     Road_<Place>_Over        what crosses over the road, three metres of it at each side of the middle.
-    Road_<Place>_Far         what closes the view, always at the same distance from the camera.
+    Road_<Place>_Far         what closes the view. It comes nearer from the horizon and sinks into it.
+    Road_Record              the line of pennants that hangs where the player got the farthest.
+
+No piece carries its ground: the game lays one surface under all of them (PianoGround), that has no seams and changes its
+colour little by little. What stands on it follows relief(), the same rule as PianoLand.ReliefAt.
 
 Metres, Z up. Every piece is painted with the sheet of the road, and what grows sways with the wind.
 """
@@ -53,13 +58,15 @@ def ground(b, tiles, height, rows=(0, .5, 2.5, 6, 11, 18, DEEP), columns=6, skir
         b.face([b.vert(b.frame.inverted() @ p) for p in (Vector((a.x, a.y, -deep)), Vector((c.x, c.y, -deep)), c, a)], skirt)
 
 
-def rolling(rng, size, calm=1.5):
-    """Soft bumps that die at the ends of the piece and by the road."""
-    a, c, d, e = (rng.uniform(0, TAU) for _ in range(4))
-    def height(x, y):
-        edge = max(0, 1 - (x / HALF) ** 4) * min(1, max(0, y - .4) / calm)
-        return -.05 + size * edge * (.5 + .5 * math.sin(x * .55 + a + y * .23) * math.cos(y * .41 + c)) + edge * size * .25 * math.sin(x * 1.3 + d) * math.sin(y * 1.1 + e)
-    return height
+def smooth(low, high, at):
+    t = min(1, max(0, (at - low) / (high - low)))
+    return t * t * (3 - 2 * t)
+
+
+def relief(x, y):
+    """How high the ground of the game is there. It is flat by the road and fits with itself at both ends of a piece."""
+    across = y + .3
+    return .5 * smooth(3, 8, across) * (.5 + .5 * math.cos(x * TAU / 9) * math.sin(across * .9 + .7))
 
 
 def wall(b, start, end, low, high, tile, cell=5.0):
@@ -107,7 +114,7 @@ def stone(b, rng, x, y, size, tones=("stone_dark", "stone_mid", "stone_light"), 
 
 # ---- The city, at night -------------------------------------------------------------------------------
 def city(b, rng, kind):
-    ground(b, ("pavement", "asphalt", "asphalt"), lambda x, y: .16 if y < 3.2 else .12, rows=(0, 3.2, 10, DEEP), columns=4, skirt="asphalt")
+    ground(b, ("pavement",), lambda x, y: .16, rows=(0, 3.4), columns=4, skirt="asphalt", deep=.5)
     walls = [("facade_blue", "facade_plum", "facade_teal"), ("facade_teal", "facade_blue", "facade_plum"), ("facade_plum", "facade_teal", "facade_blue")][kind]
     plan = [((-6.2, 5.2, 15), (-.4, 5.6, 22), (5.9, 5.8, 11)), ((-5.6, 6.4, 10), (1.0, 5.4, 17), (6.5, 4.6, 25)), ((-6.6, 4.4, 20), (-1.2, 5.0, 12), (5.0, 7.4, 16))][kind]
     for (x, wide, high), tile in zip(plan, walls):
@@ -179,8 +186,7 @@ def city_far(b, rng):
 
 # ---- The forest ---------------------------------------------------------------------------------------
 def forest(b, rng, kind):
-    shape = rolling(rng, 1.1)
-    ground(b, ("grass_mid", "moss", "grass_dark", "grass_dark"), shape)
+    shape = relief
     spots = [((-6.4, 4.2, 12), (-1.6, 8.5, 15), (3.4, 5.0, 11), (7.2, 10.5, 14), (-7.4, 14, 16)), ((-7.2, 7.5, 15), (.4, 4.6, 12), (5.6, 7.2, 14), (-3.2, 13, 16)), ((-4.6, 5.4, 13), (6.6, 4.4, 11), (1.4, 10.5, 16), (-8, 11, 14))][kind]
     for x, y, high in spots:
         grown(b, lambda t: pine(t, rng, high, high * .27, 6, False), (x, y, shape(x, y) - .1), rng.uniform(0, 360))
@@ -315,11 +321,10 @@ SNOWED = {"pine_tip": "snow", "pine_light": "snow", "pine_mid": "snow_shade"}
 
 
 def snow(b, rng, kind):
-    shape = rolling(rng, 1.7, 2.4)
-    ground(b, ("snow", "snow", "snow_shade", "snow_shade"), lambda x, y: shape(x, y) + min(4, max(0, y - 8) * .3), columns=8, skirt="ice")
+    shape = relief
     spots = [((-6.6, 5.0, 10), (-2.4, 9.0, 13), (6.4, 6.0, 11), (2.6, 13, 14)), ((-7.4, 9.0, 13), (7.6, 9.4, 12)), ((-5.8, 4.8, 9), (4.8, 8.6, 13), (-1.0, 12, 14))][kind]
     for x, y, high in spots:
-        grown(b, lambda t: pine(t, rng, high, high * .28, 5, False), (x, y, shape(x, y) + min(4, max(0, y - 8) * .3) - .2), rng.uniform(0, 360), 1, SNOWED)
+        grown(b, lambda t: pine(t, rng, high, high * .28, 5, False), (x, y, shape(x, y) - .2), rng.uniform(0, 360), 1, SNOWED)
     if kind == 0:
         stone(b, rng, 2.2, 3.6, (1.7, 1.4, 1.2), ("stone_dark", "stone_mid", "snow", "snow"))
         stone(b, rng, 4.0, 3.0, (.8, .7, .6), ("stone_dark", "snow"), 0)
@@ -430,8 +435,7 @@ def guayacan(b, rng, height, radius):
 
 
 def bloom(b, rng, kind):
-    shape = rolling(rng, 1.0)
-    ground(b, ("bloom_mid", "meadow", "meadow", "grass_mid"), shape)
+    shape = relief
     spots = [((-5.6, 4.4, 8.5, 3.0), (3.2, 5.4, 9.5, 3.4), (-1.0, 12, 10, 3.6)), ((-7.0, 6.6, 9, 3.1), (7.0, 4.6, 8.4, 2.9), (4.0, 13, 10.5, 3.6)), ((-1.8, 4.6, 9.4, 3.4), (6.6, 8.2, 9, 3.2), (-7.4, 11, 10, 3.4))][kind]
     for x, y, high, wide in spots:
         # The flowers that have fallen draw the shadow of the tree in gold.
@@ -517,8 +521,7 @@ def saguaro(b, rng, x, y, high, z=0.0):
 
 
 def desert(b, rng, kind):
-    shape = rolling(rng, 1.2)
-    ground(b, ("sand", "sand_light", "sand", "rock_orange"), shape, skirt="rock_red")
+    shape = relief
     if kind == 0:
         butte(b, rng, -3.6, 8.6, 3.6, 13)
         butte(b, rng, 5.8, 12.5, 3.8, 18)
@@ -607,8 +610,7 @@ def kelp(b, rng, x, y, z, high):
 
 
 def reef(b, rng, kind):
-    shape = rolling(rng, 1.5)
-    ground(b, ("seabed", "seabed", "stone_mid", "stone_dark"), shape)
+    shape = relief
     if kind == 0:
         stone(b, rng, -4.6, 6.4, (3.0, 2.4, 3.4), ("stone_dark", "stone_mid", "coral_violet"))
         stone(b, rng, 4.6, 9.0, (3.6, 2.8, 5.6), ("stone_dark", "stone_mid", "coral_orange"))
@@ -788,35 +790,286 @@ def stars_far(b, rng):
         clouds(b, rng, x + rng.uniform(-2, 2), rng.uniform(-1, 3), -1.6, rng.uniform(4, 6))
 
 
-# ---- The gate between two landscapes --------------------------------------------------------------------
-def gate(b, rng):
-    """Two pillars and, over the road, a keyboard that plays the change."""
+# ---- From one landscape to the next -----------------------------------------------------------------------
+def tuft(b, rng, x, y, tiles, high=.6, size=1.3):
+    grown(b, lambda t: grass(t, rng, 7, high, tiles), (x, y, relief(x, y)), 0, size)
+
+
+def house(b, rng, x, y, wide, high, walls, roof, lit=True):
+    """A family house with its light on: two slopes, a chimney and a porch."""
+    deep = 4.6
+    b.box((x, y + deep / 2, high / 2 - .3), (wide, deep, high + .6), walls)
     for side in (-1, 1):
-        b.box((0, side * 4.6, 5.2), (1.1, 1.1, 10.8), "ebony", taper=.86)
-        b.box((0, side * 4.6, .3), (1.7, 1.7, .9), "ivory")
-        for z in range(5):
-            b.box((0, side * 4.6, 2.0 + z * 1.8), (1.2 - z * .02, 1.2 - z * .02, .1), "lantern")
-        b.blob((0, side * 4.6, 12.3), .62, "star_gold", rng, 0, 1)
-    b.box((0, 0, 11.0), (1.2, 10.6, .5), "ebony")
-    b.box((0, 0, 9.1), (1.0, 8.6, .22), "ebony")
+        b.box((x, y + deep / 2 + side * 1.42, high + .78), (wide + .9, 3.5, .2), roof, (-side * 30, 0, 0))
+        ids = [b.vert(p) for p in ((x + side * wide / 2, y, high), (x + side * wide / 2, y + deep, high), (x + side * wide / 2, y + deep / 2, high + 1.5))]
+        b.face(ids if side > 0 else ids[::-1], walls)
+    b.box((x + wide * .28, y + deep * .6, high + 1.7), (.6, .6, 1.5), "stone_mid")
+    door = x - wide * .26
+    b.box((door, y - .05, 1.02), (.96, .14, 2.0), "wood_dark")
+    b.box((door, y - .13, 1.5), (.4, .06, .5), "lantern")
+    b.box((door, y - .8, 2.35), (1.9, 1.7, .12), roof, (9, 0, 0))
+    for side in (-.8, .8):
+        b.tube((door + side, y - 1.45, 0), (door + side, y - 1.45, 2.25), .06, .06, "white", 5)
+    glass = "lantern" if lit else "ice"
+    for level in range(1 if high < 4 else 2):
+        for at in (.12, .36):
+            spot = (x + wide * at, y - .06, 1.6 + level * 2.4)
+            b.box(spot, (.95, .14, 1.0), glass)
+            b.box((spot[0], spot[1] - .06, spot[2]), (.07, .08, 1.0), "white")
+            b.box((spot[0], spot[1] - .06, spot[2] - .56), (1.15, .26, .1), "white")
+
+
+def fence(b, start, end, y, tile="white", step=.62):
+    count = max(1, round((end - start) / step))
+    for z in (.35, .72):
+        b.box(((start + end) / 2, y, z), (end - start, .05, .09), tile)
+    for i in range(count + 1):
+        b.box((start + (end - start) * i / count, y - .03, .48), (.13, .05, .96), tile)
+
+
+def city_forest(b, rng):
+    """The last street: houses with a garden, and behind them the first trees."""
+    house(b, rng, -4.6, 5.2, 6.0, 4.9, "roof", "rock_red")
+    house(b, rng, 4.8, 6.4, 5.2, 2.9, "stone_light", "facade_plum")
+    fence(b, -8.6, -6.8, 2.6)
+    fence(b, -5.4, 1.4, 2.6)
+    fence(b, 5.0, 8.6, 3.0)
+    lamp_post(b, 1.9, .9, 4.6)
+    for x, y, high, wide in ((.3, 5.4, 6.4, 2.2), (8.0, 4.6, 5.0, 1.7)):
+        grown(b, lambda t: broadleaf(t, rng, high, wide, GREEN, False, count=4), (x, y, relief(x, y) - .1), rng.uniform(0, 360))
+    for x, y, high in ((-.8, 11.5, 13), (-8.0, 12.5, 12), (6.6, 14, 15)):
+        grown(b, lambda t: pine(t, rng, high, high * .27, 5, False), (x, y, relief(x, y) - .2), rng.uniform(0, 360))
+    for x, y in ((-7.6, 3.4), (-2.2, 3.6), (3.0, 3.4), (6.4, 3.8)):
+        b.blob((x, y, .3), (.8, .55, .55), ["leaf_dark", "leaf_mid", "leaf_light"], rng, .12, 1)
+    # Flat stones that still remember the pavement, farther and farther apart.
+    for i, x in enumerate((-8.4, -7.2, -5.8, -4.2, -2.2, .2, 3.4, 7.4)):
+        b.box((x, 1.3 + .3 * math.sin(i * 2.1), .02), (1.0, 1.5, .1), "pavement", (0, 0, i * 7 % 11 - 5))
+    b.tube((-6.2, 1.9, 0), (-6.2, 1.9, 1.05), .05, .05, "wood_dark", 4)
+    b.box((-6.2, 1.9, 1.2), (.34, .6, .36), "cap_red")
+    for x in (-3.4, -.6, 4.2, 6.0):
+        tuft(b, rng, x, 1.6, ("grass_mid", "grass_light", "leaf_light"))
+
+
+def forest_bridge(b, rng):
+    """The coast: the pines lean, the grass is thin and there is a rail towards the beach."""
+    for x, y, high, lean in ((-6.8, 6.4, 9.5, 11), (-2.4, 9.8, 11.5, 14), (5.6, 8.6, 8.0, 17)):
+        with b.at((x, y, relief(x, y) - .4), 0, (0, lean)):
+            grown(b, lambda t: pine(t, rng, high, high * .3, 5, False), (0, 0, 0), rng.uniform(0, 360))
+    stone(b, rng, 1.6, 5.4, (2.3, 1.8, 1.8), ("stone_dark", "stone_mid", "stone_light"))
+    stone(b, rng, 3.8, 4.2, (1.1, .9, .8), ("stone_dark", "stone_mid"), 0)
+    stone(b, rng, -4.4, 4.4, (1.4, 1.1, .9), ("stone_dark", "stone_mid", "moss"))
+    for i in range(7):
+        x = -8.4 + i * 2.8
+        b.tube((x, 1.0, -1.6), (x, 1.0, 1.15), .1, .09, "wood_mid", 6)
+        if i < 6:
+            path(b, [(x + 2.8 * t, 1.0, 1.0 - .34 * 4 * t * (1 - t)) for t in (0, .25, .5, .75, 1)], .035, "stem", 4, caps=False)
+    for x in (-5.6, 2.8):
+        b.box((x, 1.0, 1.36), (.28, .28, .38), "lantern")
+        b.box((x, 1.0, 1.6), (.36, .36, .08), "metal_dark")
+    # A trunk that the sea has brought back.
+    b.smooth = True
+    path(b, [(4.6, 2.2, .2), (6.2, 2.5, .34), (7.8, 2.2, .24), (8.6, 2.7, .6)], [.26, .24, .17, .05], "wood_mid", 7)
+    b.smooth = False
     for i in range(12):
-        y = -3.96 + i * .72
-        b.box((0, y, 9.98), (.9, .66, 1.6), "ivory")
-        if i % 7 not in (2, 6) and i < 11:
-            b.box((0, y + .36, 10.3), (1.02, .38, 1.0), "ebony")
-    b.box((-.62, 0, 11.35), (.08, 9.6, .14), "lantern")
-    b.box((.62, 0, 11.35), (.08, 9.6, .14), "lantern")
+        x, y = rng.uniform(-8.6, 8.6), rng.uniform(1.6, 6)
+        tuft(b, rng, x, y, ("grass_light", "bloom_dark", "sand_light"), .8)
 
 
-# ---- The ground beyond the pieces ------------------------------------------------------------------------
-def floor(tile):
-    """A metre of ground, that the game stretches under everything until the haze closes it."""
-    def draw(b, rng):
-        b.face([b.vert(p) for p in ((-.5, -.5, 0), (.5, -.5, 0), (.5, .5, 0), (-.5, .5, 0))], tile, [(.3, .3), (.7, .3), (.7, .7), (.3, .7)])
-    return draw
+def bridge_snow(b, rng):
+    """The other shore: black rocks with a cap of snow, sheets of ice and the light of a small beacon."""
+    for x, y, size in ((-7.0, 4.6, (2.2, 1.8, 2.0)), (-3.6, 7.6, (3.0, 2.2, 3.2)), (5.0, 5.2, (2.4, 1.8, 1.9)), (1.6, 3.2, (1.0, .8, .7))):
+        stone(b, rng, x, y, size, ("stone_dark", "stone_dark", "stone_mid"), 1, relief(x, y) - .2)
+        b.blob((x, y, relief(x, y) + size[2] * 1.14), (size[0] * .74, size[1] * .74, size[2] * .24), "snow", rng, .1, 1)
+    for x, y, high in ((-8.0, 9.4, 9), (2.6, 9.6, 12), (7.6, 10.4, 10)):
+        grown(b, lambda t: pine(t, rng, high, high * .28, 5, False), (x, y, relief(x, y) - .3), rng.uniform(0, 360), 1, SNOWED)
+    for i in range(6):
+        b.tube((-.4 + math.cos(i) * .02, 5.6, .2 + i * .8), (-.4, 5.6, 1.0 + i * .8), .86 - i * .07, .79 - i * .07, "bridge" if i % 2 else "white", 10)
+    b.tube((-.4, 5.6, 5.0), (-.4, 5.6, 5.8), .4, .4, "lantern", 8)
+    b.tube((-.4, 5.6, 5.8), (-.4, 5.6, 6.5), .62, .04, "bridge", 8)
+    for i in range(7):
+        x, y, wide = -7.6 + i * 2.6 + rng.uniform(-.4, .4), rng.uniform(1.4, 3.2), rng.uniform(.6, 1.1)
+        with b.at((x, y, .06), rng.uniform(0, 90)):
+            b.tube((0, 0, -.1), (0, 0, .1), wide, wide * .94, "ice" if i % 2 else "snow", 6)
+    for x in (-5.4, 3.6):
+        b.tube((x, .9, -.3), (x, .9, 1.9), .07, .06, "wood_dark", 5)
+        b.box((x, .9, 2.06), (.3, .3, .4), "lantern")
+        b.blob((x, .9, 2.32), (.28, .28, .14), "snow", rng, .05, 0)
 
 
-FLOORS = {"City": "asphalt", "Forest": "grass_dark", "Snow": "snow_shade", "Bloom": "meadow", "Desert": "sand", "Reef": "seabed"}
+def snow_bloom(b, rng):
+    """The thaw: what is left of the snow lies in the shade, and the first guayacan has opened."""
+    for x, y, r in ((-6.6, 3.0, 1.7), (-2.0, 6.2, 2.2), (3.8, 3.4, 1.4), (7.4, 7.4, 2.4), (.6, 2.0, .8)):
+        for i in range(3):
+            a = i * 2.1 + x
+            b.blob((x + math.cos(a) * r * .5, y + math.sin(a) * r * .35, relief(x, y) + .02), (r * .74, r * .5, .16), "snow" if i else "snow_shade", rng, .1, 1)
+    grown(b, lambda t: guayacan(t, rng, 6.4, 2.1), (2.0, 5.8, relief(2, 5.8) - .1))
+    for x, y, high, swap in ((-7.2, 7.2, 10, SNOWED), (-4.0, 11, 12, {"pine_tip": "snow"}), (6.6, 12, 12, None)):
+        grown(b, lambda t: pine(t, rng, high, high * .28, 5, False), (x, y, relief(x, y) - .2), rng.uniform(0, 360), 1, swap)
+    # The water of the snow, between its stones.
+    for i in range(9):
+        x = -8.0 + i * 2.0
+        stone(b, rng, x, 1.5 + .5 * math.sin(i * 1.9), (.5 + .2 * (i % 3), .4, .34), ("stone_mid", "stone_light", "moss"), 0)
+    for i in range(14):
+        x, y = rng.uniform(-8.4, 8.4), rng.uniform(1.0, 5.4)
+        if i % 2:
+            tuft(b, rng, x, y, ("grass_light", "meadow", "grass_mid"), .5)
+        else:
+            for k in range(3):
+                at = Vector((x + rng.uniform(-.3, .3), y + rng.uniform(-.2, .2), relief(x, y)))
+                b.tube(at, at + Vector((0, 0, .3)), .02, .018, "grass_mid", 3)
+                b.blob(at + Vector((0, 0, .36)), (.1, .1, .14), ("bloom_light", "cloud", "white")[i % 3], rng, .06, 0)
+
+
+def bloom_desert(b, rng):
+    """The dry valley: flat crowns, yellow grass and the first red stones."""
+    for x, y, high, wide in ((-5.4, 5.0, 6.6, 3.2), (4.4, 8.6, 7.6, 3.6)):
+        b.smooth = True
+        fork = Vector((x + .4, y, high * .5))
+        b.loft([((x, y, relief(x, y) - .3), .34, .34, None), ((x + .1, y, high * .25), .2, .2, None), (fork, .17, .17, None)], "bark_dark", 7)
+        tips = [Vector((x + math.cos(a) * wide * .6, y + math.sin(a) * wide * .5, high * .88 + .2 * math.sin(a * 2))) for a in (.4, 1.9, 3.3, 4.9)]
+        for tip in tips:
+            path(b, [fork, fork.lerp(tip, .55) + Vector((0, 0, .5)), tip], [.12, .08, .03], "bark_dark", 5, caps=False)
+        b.smooth = False
+        start = b.here()
+        for i, tip in enumerate(tips + [Vector((x, y, high))]):
+            cluster(b, rng, tip, wide * (.44 if i < 4 else .5), ("leaf_mid", "leaf_light", "bloom_mid", "bloom_light"), False, 12)
+        for v in range(start, b.here()):
+            b.verts[v].z = high * .86 + (b.verts[v].z - high * .86) * .42
+        b.shade(start, lambda p: .7 + .3 * min(1, max(0, p.z - high * .8) / 1.0))
+    grown(b, lambda t: guayacan(t, rng, 6.8, 2.0), (-.4, 11.5, relief(-.4, 11.5) - .1))
+    butte(b, rng, 7.6, 13.5, 1.9, 5.6)
+    saguaro(b, rng, 1.8, 3.8, 2.4, relief(1.8, 3.8))
+    for x, y, size in ((-2.0, 3.0, (1.1, .8, .8)), (6.4, 3.4, (1.5, 1.1, 1.0)), (-7.6, 2.4, (.7, .5, .5)), (3.6, 2.0, (.5, .4, .3))):
+        stone(b, rng, x, y, size, ("rock_red", "rock_orange", "rock_cream"), 1, relief(x, y))
+    # What is left of a fence.
+    for i, x in enumerate((-8.2, -6.0, -3.8, -1.6, .6)):
+        b.tube((x, 1.3, -.3), (x + (.1 if i % 2 else -.06), 1.3, 1.05), .08, .07, "wood_mid", 5)
+    b.tube((-8.2, 1.3, .8), (-6.0, 1.3, .74), .05, .05, "wood_mid", 4)
+    b.tube((-3.8, 1.3, .8), (-1.7, 1.3, .1), .05, .05, "wood_mid", 4)
+    for i in range(13):
+        x, y = rng.uniform(-8.5, 8.5), rng.uniform(1.0, 6)
+        tuft(b, rng, x, y, ("bloom_dark", "sand_light", "bloom_mid"), .75)
+
+
+def palm(b, rng, x, y, high, lean):
+    """A trunk that looks for the water, with its crown of long leaves."""
+    base, top = Vector((x, y, relief(x, y) - .4)), Vector((x + lean, y - abs(lean) * .5, high))
+    points = [base.lerp(top, t) + Vector((-lean * .35 * math.sin(math.pi * t), 0, high * .06 * math.sin(math.pi * t))) for t in (0, .2, .4, .6, .8, 1)]
+    b.smooth = True
+    b.loft([(p, r, r, None) for p, r in zip(points, (.34, .24, .21, .19, .17, .15))], "wood_mid", 8)
+    b.smooth = False
+    start = b.here()
+    for i in range(9):
+        a, long = TAU * i / 9 + rng.uniform(-.2, .2), rng.uniform(2.3, 3.0)
+        out, side, before = around(a, 1), around(a + math.pi / 2, 1), None
+        for k in range(6):
+            t = k / 5
+            middle = top + out * long * t + Vector((0, 0, .95 * math.sin(t * 2.0) - 1.75 * t * t))
+            wide = .46 * math.sin(math.pi * min(.97, t * .86 + .12))
+            row = [b.vert(middle - side * wide - Vector((0, 0, wide * .5))), b.vert(middle), b.vert(middle + side * wide - Vector((0, 0, wide * .5)))]
+            if before:
+                tone = ("leaf_mid", "leaf_light", "fern")[i % 3]
+                b.face((before[0], before[1], row[1], row[0]), tone, [(0, 0), (.5, 0), (.5, 1), (0, 1)])
+                b.face((before[1], before[2], row[2], row[1]), tone, [(.5, 0), (1, 0), (1, 1), (.5, 1)])
+            before = row
+    b.face_up(start)
+    b.breeze(0, .4, high * .4, high + 1, 1.6, .5)
+    for i in range(3):
+        b.blob(top + around(i * 2.1, .24, -.2), .17, "wood_dark", rng, .05, 1)
+
+
+def desert_reef(b, rng):
+    """The beach at the foot of the red rocks: the road goes on straight into the water."""
+    grown(b, lambda t: palm(t, rng, 0, 0, 7.4, 1.5), (-6.0, 4.4, relief(-6, 4.4)))
+    grown(b, lambda t: palm(t, rng, 0, 0, 5.8, -1.3), (-3.8, 6.6, relief(-3.8, 6.6)))
+    grown(b, lambda t: palm(t, rng, 0, 0, 8.2, -1.7), (7.0, 5.6, relief(7, 5.6)))
+    butte(b, rng, 1.6, 12.5, 2.6, 7.5)
+    stone(b, rng, 3.0, 5.6, (1.9, 1.5, 1.3), ("rock_red", "rock_orange", "rock_cream"))
+    stone(b, rng, -8.0, 2.8, (.9, .7, .6), ("rock_red", "rock_orange"), 0)
+    # A boat that waits upside down for the good weather.
+    start = b.here()
+    with b.at((-.6, 3.0, .1), 24, (180, 0)):
+        b.smooth = True
+        b.loft([((-1.9, 0, -.55), .06, .3, None), ((-1.2, 0, -.42), .5, .42, None), ((.2, 0, -.36), .74, .46, None), ((1.4, 0, -.42), .58, .4, None), ((1.7, 0, -.46), .4, .34, None)], ["bridge", "white", "white", "bridge"], 9)
+        b.smooth = False
+    for i in range(9):
+        x, y = -8.0 + i * 2.0 + rng.uniform(-.5, .5), rng.uniform(1.0, 3.4)
+        if i % 3 == 0:
+            for k in range(5):      # a starfish
+                a = TAU * k / 5 + i
+                b.tube((x, y, .06), (x + math.cos(a) * .36, y + math.sin(a) * .36, .04), .1, .03, "coral_orange", 4)
+        elif i % 3 == 1:
+            b.blob((x, y, .06), (.22, .17, .13), ["white", "coral_pink"], rng, .1, 0)
+        else:
+            tuft(b, rng, x, y + 2, ("grass_light", "sand_light", "leaf_light"), .7)
+    for x in (-2.4, 5.0):
+        branch_coral(b, rng, x, 2.0, -.1, .9, "coral_pink" if x < 0 else "coral_orange", 5)
+
+
+def reef_stars(b, rng):
+    """Where the sea ends upwards: columns of crystal and coral that already have stars caught in them."""
+    for x, y, high in ((-6.4, 5.0, 8.5), (-1.0, 7.5, 12.5), (5.6, 5.6, 10)):
+        stone(b, rng, x, y, (1.7, 1.4, high * .22), ("stone_dark", "coral_violet", "isle"), 1, relief(x, y) - .3)
+        for k in range(4):
+            a = k * 1.7 + x
+            shard(b, (x + math.cos(a) * .7, y + math.sin(a) * .5, high * .16), high * (.84 - .15 * k), .5 - .07 * k, ("crystal", "coral_violet", "crystal", "ice")[k], (6, -9, 13, -16)[k])
+        star(b, (x + .4, y - .6, high + 1.0), .5, x * 9)
+    for i in range(5):
+        x, y = -8.0 + i * 3.8, rng.uniform(1.6, 3.4)
+        branch_coral(b, rng, x, y, relief(x, y), rng.uniform(1.3, 2.2), ("coral_violet", "coral_pink")[i % 2])
+    for i in range(5):
+        x, y = rng.uniform(-8.4, 8.4), rng.uniform(5, 12)
+        kelp(b, rng, x, y, relief(x, y) - .1, rng.uniform(6, 11))
+    islet(b, rng, 2.4, 10.5, 9.0, 1.7)
+    for i in range(10):
+        b.blob((-8.1 + i * 1.8, .7, .2 + .25 * (i % 2)), .15, "star_gold" if i % 3 == 0 else "glow_aqua", rng, .05, 0)
+    for i in range(6):
+        star(b, (-7.4 + i * 3.0, rng.uniform(2, 9), rng.uniform(4, 11)), rng.uniform(.2, .42), i * 31)
+
+
+def stars_city(b, rng):
+    """The first roofs, that come out of the clouds as the road goes down."""
+    for x, y, wide, top, tile in ((-5.8, 3.0, 5.4, 1.2, "facade_plum"), (.6, 5.0, 5.0, 5.6, "facade_blue"), (6.2, 2.8, 4.6, -.6, "facade_teal")):
+        tower(b, x, y, wide, 6, top, tile, top - 15)
+        b.box((x, y + .12, top + .5), (wide + .3, .16, .5), "roof")
+    # A roof is also a place to live: a tank, a line with clothes, a sign and somebody's telescope.
+    for side in (-.8, .8):
+        b.tube((-7.0 + side, 5.4, 1.3), (-7.0 + side * .8, 5.4, 2.6), .08, .08, "wood_dark", 4)
+    b.tube((-7.0, 5.4, 2.5), (-7.0, 5.4, 4.4), 1.15, 1.1, "wood_mid", 9)
+    b.tube((-7.0, 5.4, 4.4), (-7.0, 5.4, 5.2), 1.22, .05, "roof", 9)
+    garland(b, (-5.4, 4.0, 3.6), (-3.4, 4.0, 3.4), .25, 5, ("lantern", "neon_pink", "lantern"), "metal_dark", .13)
+    for x in (-5.4, -3.4):
+        b.tube((x, 4.0, 1.3), (x, 4.0, 3.7), .05, .05, "metal_light", 5)
+    b.box((.6, 5.6, 7.6), (3.4, .14, 1.5), "metal_dark")
+    b.box((.6, 5.5, 7.4), (2.8, .06, .24), "neon_cyan")
+    b.box((.6, 5.5, 7.9), (1.9, .06, .2), "neon_pink")
+    b.tube((2.4, 7.4, 5.6), (2.4, 7.4, 9.4), .08, .03, "metal_light", 5)
+    b.blob((2.4, 7.4, 9.5), .17, "neon_pink", rng, 0, 0)
+    b.tube((6.0, 4.6, -.4), (6.0, 4.6, .8), .05, .05, "metal_light", 4)
+    b.tube((5.6, 5.0, .6), (6.5, 4.1, 1.5), .13, .17, "white", 8)
+    for x, y, z, size in ((-2.4, 2.2, -3.4, 1.9), (3.4, 2.4, -3.8, 2.0), (8.2, 5.0, -4.2, 2.3), (-8.4, 2.4, -4.6, 2.0)):
+        clouds(b, rng, x, y, z, size)
+    for i in range(5):
+        star(b, (-7.6 + i * 3.8, rng.uniform(2, 8), rng.uniform(6.5, 11)), rng.uniform(.2, .4), i * 23)
+
+
+def record(b, rng):
+    """Two poles and a line of pennants over the road: nobody has gone farther than here."""
+    for side in (-1, 1):
+        b.tube((0, side * 4.1, -.6), (0, side * 4.1, 7.6), .1, .07, "ivory", 7)
+        star(b, (0, side * 4.1, 8.1), .55, 0)
+        b.tube((0, side * 4.1, 0), (0, side * 4.1, .5), .34, .2, "ebony", 7)
+    sag = 1.0
+    points = [(0, -4.1 + 8.2 * i / 14, 7.4 - sag * 4 * (i / 14) * (1 - i / 14)) for i in range(15)]
+    path(b, points, .035, "ivory", 4, caps=False)
+    start = b.here()
+    for i in range(14):
+        a, c = Vector(points[i]), Vector(points[i + 1])
+        middle, tile = (a + c) / 2 - Vector((0, 0, .92)), ("neon_pink", "star_gold", "neon_cyan")[i % 3]
+        b.face([b.vert(a), b.vert(middle), b.vert(c)], tile)
+        b.face([b.vert(c + Vector((.02, 0, 0))), b.vert(middle + Vector((.02, 0, 0))), b.vert(a + Vector((.02, 0, 0)))], tile)
+    for i in range(start, b.here()):
+        b.wind[i], b.tremble[i] = .1 if b.verts[i].z < 6.3 else .02, .5
 
 
 # ---- The list -------------------------------------------------------------------------------------------
@@ -824,11 +1077,13 @@ SIDES = {"City": city, "Forest": forest, "Bridge": bridge, "Snow": snow, "Bloom"
 OVERS = {"City": city_over, "Forest": forest_over, "Bridge": bridge_over, "Snow": snow_over, "Bloom": bloom_over, "Desert": desert_over, "Reef": reef_over, "Stars": stars_over}
 FARS = {"City": city_far, "Forest": forest_far, "Bridge": bridge_far, "Snow": snow_far, "Bloom": bloom_far, "Desert": desert_far, "Reef": reef_far, "Stars": stars_far}
 
+BETWEEN = (city_forest, forest_bridge, bridge_snow, snow_bloom, bloom_desert, desert_reef, reef_stars, stars_city)
+
 PLACES = {"Road_%s_%s" % (place, "ABC"[kind]): (lambda b, rng, f=function, k=kind: f(b, rng, k)) for place, function in SIDES.items() for kind in range(2 if place == "Bridge" else 3)}
 PLACES.update({"Road_%s_Over" % place: function for place, function in OVERS.items()})
 PLACES.update({"Road_%s_Far" % place: function for place, function in FARS.items()})
-PLACES.update({"Road_%s_Floor" % place: floor(tile) for place, tile in FLOORS.items()})
-PLACES.update({"Road_Gate": gate, "Road_Boat": boat, "Road_Balloon": balloon, "Road_Fish": fish, "Road_Jelly": jelly})
+PLACES.update({"Road_" + "".join(part.capitalize() for part in function.__name__.split("_")): function for function in BETWEEN})
+PLACES.update({"Road_Record": record, "Road_Boat": boat, "Road_Balloon": balloon, "Road_Fish": fish, "Road_Jelly": jelly})
 
 
 def make(name, material):

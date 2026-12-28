@@ -59,7 +59,9 @@ namespace Berneox.Piano.Tests
                 Assert.That(song.Melody.Count, Is.InRange(36, 100), song.Id);
                 double seconds = song.Length / song.Tempo;
                 Assert.That(seconds, Is.InRange(16, 43), song.Id + " lasts " + seconds + ", and a star should not take longer");
-                Assert.That(song.Tempo * PianoGame.Pace(PianoMode.Normal, 99), Is.LessThan(9.1), song.Id);
+                // Everybody can begin, and nobody is asked for more than ten keys a second before the second lap of the road.
+                Assert.That(song.Tempo * PianoGame.Pace(PianoMode.Normal, song.Tempo, 0), Is.LessThan(2.6), song.Id);
+                Assert.That(song.Tempo * PianoGame.Pace(PianoMode.Normal, song.Tempo, PianoRoute.Places), Is.InRange(3.5, 6.6), song.Id);
             }
         }
 
@@ -154,8 +156,9 @@ namespace Berneox.Piano.Tests
             Assert.That(game.Place, Is.Zero);
             Assert.That(game.Touch(EmptyLane(game), 0), Is.EqualTo(PianoTouch.Ignored), "nothing can go wrong before it starts");
             Assert.That(game.Touch(game.Next().Lane, 0), Is.EqualTo(PianoTouch.Perfect));
+            double speed = game.Speed;
             game.Tick(1);
-            Assert.That(game.Place, Is.EqualTo(game.Speed).Within(0.001));
+            Assert.That(game.Place, Is.EqualTo(speed).Within(0.001));
         }
 
         [Test]
@@ -176,18 +179,46 @@ namespace Berneox.Piano.Tests
             }
         }
 
-        [TestCase(PianoMode.Normal, 0.7, 1.0, 2.2)]
-        [TestCase(PianoMode.Calm, 0.55, 0.75, 1.11)]
-        public void ItBeginsSlowlyAndNeverStopsGettingFasterNorJumps(PianoMode mode, double first, double song, double last)
+        [TestCase(PianoMode.Normal, 0.6, 0.27)]
+        [TestCase(PianoMode.Calm, 0.5, 0.09)]
+        public void ItBeginsSlowlyAndNeverStopsGettingFasterNorJumps(PianoMode mode, double first, double keys)
         {
-            Assert.That(PianoGame.Pace(mode, 0), Is.EqualTo(first).Within(0.0001));
-            Assert.That(PianoGame.Pace(mode, 1), Is.EqualTo(song).Within(0.0001), "the first time round ends at the pace of the song");
-            Assert.That(PianoGame.Pace(mode, 99), Is.EqualTo(last).Within(0.0001));
-            for (double place = 0.01; place < 9; place += 0.01)
+            foreach (PianoSong song in PianoSongs.All)
             {
-                double more = PianoGame.Pace(mode, place) - PianoGame.Pace(mode, place - 0.01);
-                Assert.That(more, Is.GreaterThanOrEqualTo(0).And.LessThan(0.005), "at " + place);
+                double tempo = song.Tempo;
+                Assert.That(PianoGame.Pace(mode, tempo, 0), Is.EqualTo(first).Within(0.0001));
+                for (double distance = 0.05; distance < 80; distance += 0.05)
+                {
+                    double more = tempo * (PianoGame.Pace(mode, tempo, distance) - PianoGame.Pace(mode, tempo, distance - 0.05));
+                    // The same is added in the first landscape and in the last one: there is no point where it stops growing.
+                    Assert.That(more, Is.GreaterThan(keys * 0.05).And.LessThan(0.05 * (keys + 0.21)), song.Id + " at " + distance);
+                }
             }
+        }
+
+        [Test]
+        public void SoonerOrLaterTheRoadIsTooFastForAnyHand()
+        {
+            foreach (PianoSong song in PianoSongs.All)
+            {
+                double fast = song.Tempo * PianoGame.Pace(PianoMode.Normal, song.Tempo, PianoRoute.Places * 3);
+                Assert.That(fast, Is.GreaterThan(9.5), song.Id + ": three laps");
+                Assert.That(song.Tempo * PianoGame.Pace(PianoMode.Calm, song.Tempo, PianoRoute.Places), Is.LessThan(3.4), song.Id + ": a whole lap can be walked calmly");
+            }
+        }
+
+        [Test]
+        public void TheSpeedComesFromHowFarTheRoadHasGone()
+        {
+            PianoGame game = Start();
+            Play(game, 4);
+            Assert.That(game.Speed, Is.EqualTo(game.Song.Tempo * PianoGame.Pace(PianoMode.Normal, game.Song.Tempo, game.Route.DistanceAt(game.Place))).Within(0.0001));
+            Assert.That(game.Result.metres, Is.EqualTo((int)(game.Place * PianoLens.KeyMetres)));
+            // Going on after the end neither forgives the speed nor adds to it.
+            while (game.Phase != PianoPhase.Finished) game.Tick(Frame);
+            double speed = game.Speed;
+            game.GoOn();
+            Assert.That(game.Speed, Is.EqualTo(speed).Within(0.05));
         }
 
         [Test]
@@ -430,7 +461,7 @@ namespace Berneox.Piano.Tests
                     seconds += Frame;
                     if (game.Fever.IsOn) hot += Frame;
                 }
-                Assert.That(first, Is.InRange(7, 23), song.Id);
+                Assert.That(first, Is.InRange(7, 25), song.Id);
                 Assert.That(longest, Is.LessThan(14), song.Id + ": the gold makes it longer, but not for ever");
                 Assert.That(hot / seconds, Is.LessThan(0.5), song.Id);
                 Assert.That(game.Fever.Count, Is.GreaterThanOrEqualTo(5), song.Id);

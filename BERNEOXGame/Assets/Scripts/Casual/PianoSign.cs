@@ -2,7 +2,7 @@ using Berneox.Piano;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>The sign of the road that says which landscape begins. It gives way to any other word.</summary>
+/// <summary>The sign of the road that says which landscape begins, or that nobody had gone so far. It gives way to any other word.</summary>
 public sealed class PianoSign : MonoBehaviour
 {
     private const float Seconds = 2.2f, Patience = 1.6f;
@@ -37,8 +37,14 @@ public sealed class PianoSign : MonoBehaviour
     public void Tell(int number, bool isNew)
     {
         PianoPlace place = PianoRoute.PlaceOf(number);
-        title.text = PianoRoute.NameOf(place);
-        detail.text = isNew ? "Paisaje nuevo" : "Paisaje " + ((int)place + 1) + " de " + PianoRoute.Places;
+        int lap = number / PianoRoute.Places + 1;
+        Tell(PianoRoute.NameOf(place), isNew ? "Paisaje nuevo" : lap > 1 ? "Vuelta " + lap + " al mapa" : "Paisaje " + ((int)place + 1) + " de " + PianoRoute.Places);
+    }
+
+    public void Tell(string word, string explained)
+    {
+        title.text = word;
+        detail.text = explained;
         waitsUntil = Time.unscaledTime + Patience;
     }
 
