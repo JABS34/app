@@ -70,7 +70,7 @@ namespace Berneox.Playtest
                 else if (session == "dread") Dread();
                 else if (session == "inspect") { Enter(); Inspect(); }
                 else if (session == "soak") Soak();
-                else if (session == "load") Weigh();
+                else if (session == "load") Weigh(seed);
                 else if (session == "bones") Bones();
                 else if (session == "finds") failure = new MonkeyFinds(player, Shoot).All();
                 else if (session == "look") new MonkeyFinds(player, Shoot).Look(seed);
@@ -2309,8 +2309,9 @@ namespace Berneox.Playtest
 
         /// <summary>Plays normally for up to 20 minutes of game time, without waiting for hordes it is ready for and reports how far it got.</summary>
         /// <summary>How much work each picture asks for: a look around by day, one by night, and the middle of a large horde.</summary>
-        private static void Weigh()
+        private static void Weigh(int seed)
         {
+            BerneoxPreferences.FirstPerson = seed % 2 == 0;
             Enter();
             SurvivalSession s = SurvivalSession.Current;
             Vector3 stand = SurvivalWorld.YardCenter + new Vector3(0f, s.Player.transform.position.y, -2f);

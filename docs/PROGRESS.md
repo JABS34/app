@@ -70,7 +70,7 @@ Actualizado: 2026-12-28
 - Cinco fallos típicos de seguridad comprobados, cada uno con su prueba.
 - Contraste AAA en casi todos los textos, medido con `contrast.js`; los rótulos pequeños del bosque quedan en AA.
 - Copias de seguridad explicadas en `server/README.md`: sin activar ni ensayar.
-- Falta repetir la prueba de carga con base de datos en un ordenador libre.
+- Prueba de carga con la base de datos simulada, repetida a solas: aguanta 1600 llamadas por segundo, se rompe a 3200 y ninguna cuenta queda mal.
 
 ## Comprobaciones del 23 de diciembre
 

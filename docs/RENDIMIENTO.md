@@ -112,9 +112,11 @@ Lo que rompió, y ya está arreglado:
 
 Cómo repetirla: [server/README.md](../server/README.md).
 
-El 28 de diciembre se repitió. Solo el servidor aguanta lo mismo: 6400 bien y se rompe a 12 800, con 13 995 pagos y **0 cuentas mal**. Con la base de datos simulada tampoco hubo cuentas mal, pero se rompió mucho antes, entre 200 y 800: el ordenador estaba ocupado con otros trabajos y esa cifra no vale para comparar. Hay que repetirla con el ordenador libre. El programa del servidor no ha cambiado.
+El 28 de diciembre se repitió. Solo el servidor aguanta lo mismo: 6400 bien y se rompe a 12 800, con 13 995 pagos y **0 cuentas mal**. Con la base de datos simulada y el ordenador libre, también lo mismo: 1600 bien y se rompe a 3200, con 3470 pagos y 5624 billetes usados, y **0 cuentas mal**. Con el ordenador ocupado en otras cosas se rompía mucho antes, así que hay que hacerla siempre a solas. El programa del servidor no ha cambiado.
 
 ## Lo nuevo no pesa
+
+La primera persona dibuja algo menos que la vista desde atrás, medido con el simulador (sesión `load`): de día, 116 mil triángulos frente a 127 mil, y en el bosque 121 mil frente a 127 mil. Las manos solo se cargan si alguien entra en esa vista.
 
 Cuando algo se mueve, Unity vuelve a montar todo lo que comparte lienzo con ello. Los poderes de Memory y los farolillos de Trivia hacían montar de nuevo páginas enteras que estaban quietas. Ahora lo que se mueve tiene su propio lienzo.
 

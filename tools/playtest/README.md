@@ -37,7 +37,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `look` | Todas las páginas en una pantalla: 0 baja, 2 plegable abierto, 4 normal, 6 muy larga y 8 tableta; el número siguiente es la misma con el tema claro |
 | `soak` | Una partida larga, con el resultado de cada horda |
 | `inspect` | Objetos en el aire y cantidad de objetos a la vista |
-| `load` | Cuánto trabajo pide cada fotograma de día, en el bosque y en la horda 8 |
+| `load` | Cuánto trabajo pide cada fotograma de día, en el bosque y en la horda 8. Con número par, en primera persona |
 
 `load` cuenta objetos revisados y dibujados, triángulos, pasos y consultas de física, piezas de la interfaz que se rehacen y kilobytes de partículas. Usa el tamaño real de cada modelo, que `measure.py` guarda en `sizes.json`; hay que repetirlo al cambiar un modelo:
 
