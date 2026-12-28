@@ -45,7 +45,7 @@ namespace Berneox.Playtest
             for (float t = 0f; t < 4f && (World.SceneName != "BERNEOXHub" || SceneCurtain.IsBusy); t += 1f / 60f) World.Tick(1f / 60f);
         }
 
-        private static string Row(string part) => UnityEngine.Object.FindAnyObjectByType<MissionRow>().GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == part).text;
+        private static string Row(string part) => Player.Plain(UnityEngine.Object.FindAnyObjectByType<MissionRow>().GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == part));
 
         /// <summary>
         /// The three missions of a day: their row and their page, changing one, going straight into a game, how they

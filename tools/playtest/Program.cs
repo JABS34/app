@@ -944,7 +944,7 @@ namespace Berneox.Playtest
         private static PairGame Two() => (PairGame)typeof(ChoicesScreen).GetField("pair", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
             .GetValue(UnityEngine.Object.FindAnyObjectByType<ChoicesScreen>());
         private static System.Collections.Generic.IEnumerable<Color> StepColours() => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Image>().Where(i => i.name == "Step").Select(i => i.color);
-        private static bool Says(string part) => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => t.text != null && t.text.Contains(part));
+        private static bool Says(string part) => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => t.text != null && Player.Plain(t).Contains(part));
 
         /// <summary>«¿Cuánto me conoces?» with fingers from the names to the talk at the end, and once more to improve it.</summary>
         private static void ForTwo()

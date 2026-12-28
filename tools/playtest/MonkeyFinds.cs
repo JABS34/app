@@ -27,7 +27,7 @@ namespace Berneox.Playtest
             if (broken) back++;
             Console.WriteLine((broken ? "HA VUELTO " : "bien      ") + name + ": " + detail);
         }
-        private static string[] Texts() => UnityEngine.Object.FindObjectsByType<Text>().Where(t => t.gameObject.activeInHierarchy).Select(t => t.text).ToArray();
+        private static string[] Texts() => UnityEngine.Object.FindObjectsByType<Text>().Where(t => t.gameObject.activeInHierarchy).Select(Player.Plain).ToArray();
         private static object Field(object of, string name)
         {
             for (Type t = of.GetType(); t != null; t = t.BaseType) if (t.GetField(name, Inside) is FieldInfo f) return f.GetValue(of);
