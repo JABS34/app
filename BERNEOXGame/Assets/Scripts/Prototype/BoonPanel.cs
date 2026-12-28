@@ -76,7 +76,7 @@ public sealed class BoonPanel : MonoBehaviour
         // Whoever has none yet does not know what this is.
         bool first = session.Boons.Carried.Count == 0;
         title.rectTransform.Row(first ? 16f : 38f, 60f);
-        if (first) hint = BerneoxUi.CreateText(table, "Hint", "Toca una carta: es tuyo hasta el final de la partida", 25, BerneoxPalette.Mist, TextAnchor.MiddleCenter);
+        if (first) hint = BerneoxUi.CreateText(table, "Hint", "Toca uno: te dura hasta el final de la partida", 25, BerneoxPalette.Mist, TextAnchor.MiddleCenter);
         if (first) hint.rectTransform.Row(74f, 32f);
         Deal();
         bool hurt = session.Player.CurrentHealth < session.Player.MaximumHealth;

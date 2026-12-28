@@ -36,7 +36,13 @@ const Large = 24, LargeBold = 18.66, Phone = 411;
           return 0.2126 * part(0) + 0.7152 * part(1) + 0.0722 * part(2);
         };
         const screen = document.getElementById('screen').getBoundingClientRect(), dp = Phone / Math.min(screen.width, screen.height);
+        // A dialog darkens the whole page under it: what stays below is not there to be read now.
+        const veils = [...document.querySelectorAll('#screen div:not(.t)')].filter(d => {
+          const r = d.getBoundingClientRect(), paint = getComputedStyle(d), ground = (paint.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+          return r.width * r.height > screen.width * screen.height * 0.6 && ground.length && (ground[3] ?? 1) * paint.opacity > 0.2 && paint.webkitMaskImage === 'none';
+        });
         for (const e of document.querySelectorAll('.t')) {
+          if (veils.some(v => e.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
           const span = e.firstElementChild;
           if (!span || !span.textContent.trim()) continue;
           let clear = 1;
@@ -56,7 +62,7 @@ const Large = 24, LargeBold = 18.66, Phone = 411;
           const heart = inside.filter(p => p[0] > most * 0.8);
           if (heart.length < 6) continue;
           const ink = e.style.color.match(/[\d.]+/g).map(Number), at = inside.find(p => p[0] === most)[1];
-          // Under the veil of a dialog, or a light: it is not there to be read now.
+          // Something bright crosses it: it lasts a moment.
           if (ink.length > 3 && ink[3] < 0.97 || [0, 1, 2].some(k => Math.abs(a.data[at + k] - ink[k]) > 28)) continue;
           const one = light(ink, 0), ratios = heart.map(([, i]) => { const two = light(b.data, i); return [(Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05), i]; }).sort((m, n) => m[0] - n[0]);
           const [ratio, low] = ratios[Math.floor(ratios.length * 0.1)], hex = d => '#' + d.map(k => k.toString(16).padStart(2, '0')).join('');

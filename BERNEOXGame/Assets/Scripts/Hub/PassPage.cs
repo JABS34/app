@@ -340,7 +340,7 @@ public sealed class PassPage : MonoBehaviour
             Color tint = reward.Look != null ? BerneoxPass.Sample(reward.Look) : Color.white;
             picture.color = tint.WithAlpha(taken ? 0.45f : 1f);
             panel.color = waits ? theme.Selected : theme.Raised.WithAlpha(taken ? 0.5f : 0.9f);
-            glow.color = waits ? theme.Gold.WithAlpha(0.12f) : Color.clear;
+            glow.color = waits ? theme.Gold.WithAlpha(0.06f) : Color.clear;
             name.text = reward.Name;
             name.color = taken ? theme.Dim : theme.Text;
             state.text = taken ? "Recogido" : waits ? "Toca y es tuyo" : reward.IsGold && !owns ? "Dorado" : "Nivel " + reward.Level;

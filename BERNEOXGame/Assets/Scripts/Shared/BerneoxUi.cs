@@ -257,7 +257,10 @@ public static class BerneoxUi
     /// </summary>
     public static string Together(string words)
     {
-        if (words == null || words.Length < 30) return words;
+        if (words == null) return words;
+        // A figure and its unit are read as one.
+        words = words.Replace(" %", "\u00A0%").Replace(" s ", "\u00A0s ");
+        if (words.Length < 30) return words;
         int last = words.LastIndexOf(' '), before = last > 0 ? words.LastIndexOf(' ', last - 1) : -1;
         // Two long words together would leave a hole in the line above.
         if (before < 0 || words.Length - last > 13 || words.Length - before > 24 || words.IndexOf('\n', before) >= 0) return words;

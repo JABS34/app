@@ -214,7 +214,7 @@ public sealed class LogoIntro : MonoBehaviour
         {
             BerneoxAccount.EnterAsGuest();
             entered = true;
-        }, 48, 40f).Reaching(8f);
+        }, 50, 40f).Reaching(8f);
         AtBottom((RectTransform)guest.transform, 178f, 136f);
         UiMotion.Arrive((RectTransform)guest.transform, 0f, -160f, 0.18f);
         if (google)
