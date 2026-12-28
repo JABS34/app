@@ -1029,8 +1029,10 @@ namespace Berneox.Playtest
             Expect(Says("«" + game.Surprise.Guess + "»") && Player.Reads(game.Invitation), "y la decisión de la que hablar: " + game.Invitation);
             Shoot("choices_n_resultado");
             Expect(ChoicesScreen.LoadRecords().rounds == rounds + 1, "cuenta como una ronda");
-            string kept = string.Join("\n", PlayerPrefs.GetString("berneox.choices.records", ""));
-            Expect(!kept.Contains("Inés") && !kept.Contains("Ines") && !kept.Contains(game.Surprise.Answer), "ni el nombre ni lo elegido se guardan");
+            PlayerPrefs.SetString("prueba", JsonUtility.ToJson(new ChoicesRecords { last = { "Inés" } }));
+            Expect(PlayerPrefs.Keeps("Inés"), "si un nombre se guardara en cualquier sitio, aquí se vería");
+            PlayerPrefs.DeleteKey("prueba");
+            Expect(!PlayerPrefs.Keeps("Inés") && !PlayerPrefs.Keeps("Ines") && !PlayerPrefs.Keeps("Pez") && !PlayerPrefs.Keeps(game.Surprise.Answer), "ni el nombre ni lo elegido se guardan");
 
             played = ChoicesScreen.LoadRecords().last.ToArray();
             player.Tap("La revancha"); player.Wait(0.6f);

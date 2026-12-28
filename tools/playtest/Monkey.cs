@@ -735,8 +735,7 @@ namespace Berneox.Playtest
             if (game.Stage == PairStage.Guess && game.Results.Count != game.Index) Broken("hay un resultado antes de adivinar");
             if (game.Stage == PairStage.Guess && texts.Any(t => t.name == "Word" || t.name == "Line")) Broken("se comenta una respuesta que nadie ha dado");
             if (game.Stage == PairStage.Reveal && !uncovered && texts.Any(t => t.text == game.Last.Word || t.text == game.Last.Line)) Broken("el resultado se lee antes de destaparlo");
-            string kept = PlayerPrefs.GetString("berneox.choices.records", string.Empty);
-            if (kept.Contains(game.NameOf(0)) || kept.Contains(game.NameOf(1))) Broken("un nombre acaba en lo guardado");
+            if (PlayerPrefs.Keeps(game.NameOf(0)) || PlayerPrefs.Keeps(game.NameOf(1))) Broken("un nombre acaba en lo guardado");
         }
 
         // ---- What is seen ------------------------------------------------------------------------

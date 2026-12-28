@@ -429,6 +429,13 @@ namespace UnityEngine
         public static void SetFloat(string key, float v) => Values[key] = v;
         public static void SetString(string key, string v) => Values[key] = v;
         public static bool HasKey(string key) => Values.ContainsKey(key);
+        /// <summary>Some of what is saved, whoever saved it, says these words. Accents are written as numbers in what is saved.</summary>
+        internal static bool Keeps(string words)
+        {
+            string all = Regex.Replace(string.Join("\n", Values.Select(v => v.Key + " " + v.Value)), @"\\u([0-9A-Fa-f]{4})",
+                found => ((char)Convert.ToInt32(found.Groups[1].Value, 16)).ToString());
+            return Regex.IsMatch(all, @"(?<![\p{L}\d_])" + Regex.Escape(words) + @"(?![\p{L}\d_])");
+        }
         public static void DeleteKey(string key) => Values.Remove(key);
         public static void Save() { }
     }
