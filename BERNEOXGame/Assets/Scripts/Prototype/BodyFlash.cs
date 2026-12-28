@@ -5,6 +5,8 @@ public sealed class BodyFlash
 {
     private const float Seconds = 0.14f;
     private const float Strength = 0.7f;
+    // Through the eyes of the survivor a body fills the screen, and a white screen several times in a second tires and hurts.
+    private const float StrengthInFirstPerson = 0.25f;
     private static readonly int FlashId = Shader.PropertyToID("_Flash");
 
     private MaterialPropertyBlock paint;
@@ -37,7 +39,7 @@ public sealed class BodyFlash
         if (left <= 0f) return;
         left -= Time.deltaTime / Seconds;
         if (left <= 0f) End();
-        else Paint(color, left * Strength);
+        else Paint(color, left * (PrototypeFollowCamera.IsFirstPerson ? StrengthInFirstPerson : Strength));
     }
 
     public void End()

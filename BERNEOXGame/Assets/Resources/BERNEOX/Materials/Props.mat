@@ -36,6 +36,7 @@ Material:
     - _Cull: 2
     - _GlowStrength: 2.2
     - _Rim: 0
+    - _Shadowed: 1
     - _Wrap: 0.2
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}

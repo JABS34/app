@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using Berneox.Survival;
 using UnityEngine;
@@ -22,6 +23,9 @@ public sealed class FirstPersonHands : MonoBehaviour
 
     private readonly HandMotion motion = new HandMotion();
     private readonly BodyFlash flash = new BodyFlash();
+    private static readonly int ShadowedId = Shader.PropertyToID("_Shadowed");
+    // Each material of the game with its copy for the hands, that leaves out the shadow of the sun.
+    private readonly Dictionary<Material, Material> lit = new Dictionary<Material, Material>();
     private readonly GameObject[] weapons = new GameObject[(int)HandGrip.Bow + 1];
     private PrototypeFollowCamera view;
     private PrototypeMeleeAttack combat;
@@ -85,6 +89,7 @@ public sealed class FirstPersonHands : MonoBehaviour
 
     private void OnDestroy()
     {
+        foreach (Material copy in lit.Values) Destroy(copy);
         BerneoxPass.Dressed -= Dress;
         if (combat != null)
         {
@@ -127,10 +132,11 @@ public sealed class FirstPersonHands : MonoBehaviour
         Open = Piece("Hands_Open" + side, arms), Sleeve = Piece("Hands_Sleeve" + side, arms)
     };
 
-    private static Transform Piece(string model, Transform parent, string material = "Body")
+    private Transform Piece(string model, Transform parent, string material = "Body")
     {
         if (!BerneoxModels.TrySpawn(model, parent, out GameObject item, material)) item = new GameObject(model);
         item.transform.SetParent(parent, false);
+        Light(item.transform);
         // The shadow on the ground is the one of the whole body.
         foreach (Renderer part in item.GetComponentsInChildren<Renderer>(true)) part.shadowCastingMode = ShadowCastingMode.Off;
         return item.transform;
@@ -138,7 +144,28 @@ public sealed class FirstPersonHands : MonoBehaviour
 
     private void Dress()
     {
-        if (arms != null) BerneoxPass.DressSurvivor(arms);
+        if (arms == null) return;
+        BerneoxPass.DressSurvivor(arms);
+        Light(arms);
+    }
+
+    /// <summary>
+    /// The body is not on the screen but it casts its shadow, and the hands are inside it: without this they would be black
+    /// at noon. The light itself goes down at night, and with it the hands.
+    /// </summary>
+    private void Light(Component item)
+    {
+        foreach (Renderer part in item.GetComponentsInChildren<Renderer>(true))
+        {
+            Material own = part.sharedMaterial;
+            if (own == null || !own.HasProperty(ShadowedId) || lit.ContainsValue(own)) continue;
+            if (!lit.TryGetValue(own, out Material copy))
+            {
+                copy = lit[own] = new Material(own);
+                copy.SetFloat(ShadowedId, 0f);
+            }
+            part.sharedMaterial = copy;
+        }
     }
 
     private void ShowWeapon()

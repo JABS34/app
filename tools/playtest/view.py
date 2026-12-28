@@ -480,7 +480,7 @@ class Stage:
             item = self.add(self.mesh(info["shape"]), place(info["matrix"]), self.material(info["material"]))
             item.visible_camera = not (info["material"] and info["material"]["onlyShadow"])
             item.visible_shadow = info["material"] is None or info["material"]["name"] != "Spark"
-        rigs = {}
+        rigs, self.sunlit = {}, []
         for info in data["models"]:
             if info["heldBy"] is not None:
                 continue
@@ -506,6 +506,8 @@ class Stage:
                 rig.matrix_world = matrix
                 # In first person the body is only its shadow.
                 mesh.visible_camera = not (info["material"] and info["material"]["onlyShadow"])
+                # The ambient light of Unity does not know what is in its way.
+                mesh.visible_diffuse = mesh.visible_camera
                 rigs[tuple(round(v, 3) for v in info["matrix"])] = rig
             elif along_the_road:
                 self.add(self.model(info["model"], 0), matrix, self.road)
@@ -514,6 +516,8 @@ class Stage:
                 special = info["material"] and info["material"]["name"] not in ("Props", "Leaves", "Body", "Dyed")
                 item = self.add(self.model(info["model"], distance), matrix, self.material(info["material"]) if special else self.painted(info["material"]))
                 item.visible_camera = not (info["material"] and info["material"]["onlyShadow"])
+                if info["material"] and info["material"].get("sunlit"):
+                    self.sunlit.append(item)
         bpy.context.view_layer.update()
         for info in data["models"]:
             rig = rigs.get(tuple(round(v, 3) for v in info["heldBy"])) if info["heldBy"] is not None else None
@@ -524,7 +528,7 @@ class Stage:
             turn = Matrix((x, -z, y)).transposed().to_4x4()
             turn.translation = bone.translation
             item = self.add(self.model(info["model"], 0), turn, self.atlas)
-            item.visible_camera = not (info["material"] and info["material"]["onlyShadow"])
+            item.visible_camera = item.visible_diffuse = not (info["material"] and info["material"]["onlyShadow"])
 
     # -- the picture --------------------------------------------------------------------------
     def sky(self, nodes, links):
@@ -596,6 +600,23 @@ class Stage:
         node.image = image
         return node.outputs[0]
 
+    def light_without_shadow(self, sun):
+        """_Shadowed = 0 in Stylized.shader: a second sun, only for the hands of the first person, that nothing covers."""
+        apart = bpy.data.collections.new("Without shadow")
+        for item in self.sunlit:
+            apart.objects.link(item)
+        other = sun.copy()
+        other.data = sun.data.copy()
+        other.data.use_shadow = False
+        bpy.context.collection.objects.link(other)
+        other.light_linking.receiver_collection = apart
+        rest = bpy.data.collections.new("With shadow")
+        for item in self.sunlit:
+            rest.objects.link(item)
+        for link in rest.collection_objects:
+            link.light_linking.link_state = "EXCLUDE"
+        sun.light_linking.receiver_collection = rest
+
     def render(self, path):
         data = self.data
         scene, camera = build.setup_render(int(data["width"] * SCALE), int(data["height"] * SCALE), SAMPLES, False)
@@ -620,6 +641,8 @@ class Stage:
             forward = Vector(TO_BLENDER @ np.array(info["forward"]))
             item.matrix_world = forward.to_track_quat("-Z", "Y").to_matrix().to_4x4()
             item.location = TO_BLENDER @ np.array(info["position"])
+            if info["type"] == "Directional" and self.sunlit:
+                self.light_without_shadow(item)
         nodes, links = scene.world.node_tree.nodes, scene.world.node_tree.links
         # The camera sees the sky; surfaces receive the three ambient colours.
         where, split, ramp = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeSeparateXYZ"), nodes.new("ShaderNodeValToRGB")
