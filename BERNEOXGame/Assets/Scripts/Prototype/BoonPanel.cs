@@ -25,7 +25,7 @@ public sealed class BoonPanel : MonoBehaviour
     private RectTransform target;
     private CanvasGroup touches;
     private Image cover;
-    private Text title;
+    private Text title, hint;
     private GameObject change, pass;
     private Action done;
     private float dealt, chosenAt = -1f;
@@ -73,7 +73,11 @@ public sealed class BoonPanel : MonoBehaviour
         table = BerneoxUi.CreateRect(cover.transform, "Table").Place(0.5f, 0.5f, 0f, 0f, 1280f, 720f);
         touches = table.gameObject.AddComponent<CanvasGroup>();
         title = BerneoxUi.CreateText(table, "Title", "Elige un don", 46, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display);
-        title.rectTransform.Row(38f, 60f);
+        // Whoever has none yet does not know what this is.
+        bool first = session.Boons.Carried.Count == 0;
+        title.rectTransform.Row(first ? 16f : 38f, 60f);
+        if (first) hint = BerneoxUi.CreateText(table, "Hint", "Toca una carta: es tuyo hasta el final de la partida", 25, BerneoxPalette.Mist, TextAnchor.MiddleCenter);
+        if (first) hint.rectTransform.Row(74f, 32f);
         Deal();
         bool hurt = session.Player.CurrentHealth < session.Player.MaximumHealth;
         pass = AddFoot("No, gracias", hurt ? "No, gracias: curarme " + BoonSet.HealingWithoutBoons : "No, gracias", session.Boons.CanChange ? 178f : 0f, Pass);
@@ -169,6 +173,7 @@ public sealed class BoonPanel : MonoBehaviour
         chosenAt = Time.unscaledTime;
         touches.interactable = false;
         title.text = cards[index].Info.Name;
+        if (hint != null) hint.enabled = false;
         cards[index].Rect.SetAsLastSibling();
         BerneoxSound.Play(Sfx.BoonTaken, 0.8f, 0f);
         if (sparks != null) sparks.BurstOver(cards[index].Rect, ToneOf(cards[index].Info.Rarity), 34, 980f);
