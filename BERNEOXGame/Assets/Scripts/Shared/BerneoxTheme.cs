@@ -1,12 +1,17 @@
 using UnityEngine;
 
-/// <summary>Colours of the portrait screens in the dark and light themes.</summary>
+/// <summary>
+/// Colours of the portrait screens in the dark and light themes. The words reach 7 to 1 over Background, Raised and, in the
+/// dark theme, Selected: tools/playtest/contrast.js measures it over what is really drawn.
+/// </summary>
 public sealed class BerneoxTheme
 {
     /// <summary>Accent is only for the main button of each screen and for links.</summary>
     public Color Accent, OnAccent;
-    /// <summary>What stands out without being a button: a figure, a streak, something that was won.</summary>
+    /// <summary>Words that stand out without being a button: a figure, a streak, something that was won.</summary>
     public Color Highlight;
+    /// <summary>The same for shapes (stars, bars, rings), which need less contrast than letters and can be more golden.</summary>
+    public Color Gold;
     public Color Background, Raised, Selected, Text, Dim, Good, Alert;
     /// <summary>Links are smaller than buttons and need more contrast in the light theme.</summary>
     public Color Link;
@@ -23,15 +28,16 @@ public sealed class BerneoxTheme
     {
         Accent = BerneoxPalette.Flame,
         OnAccent = BerneoxPalette.Night,
-        Link = BerneoxPalette.Hex(0xE58A62),
+        Link = BerneoxPalette.Hex(0xF0A37F),
         Highlight = BerneoxPalette.Lantern,
+        Gold = BerneoxPalette.Lantern,
         Background = BerneoxPalette.Night,
         Raised = BerneoxPalette.Raised,
         Selected = BerneoxPalette.Selected,
         Text = BerneoxPalette.Mist,
         Dim = BerneoxPalette.Dim,
         Good = BerneoxPalette.Moss,
-        Alert = BerneoxPalette.Ember,
+        Alert = BerneoxPalette.EmberInk,
         Warm = BerneoxPalette.Lantern,
         Cold = BerneoxPalette.Hex(0x86D6C6),
         Card = BerneoxPalette.Mist,
@@ -43,15 +49,16 @@ public sealed class BerneoxTheme
     {
         Accent = BerneoxPalette.Flame,
         OnAccent = BerneoxPalette.Night,
-        Link = BerneoxPalette.Hex(0x9C4120),
-        Highlight = BerneoxPalette.Hex(0x8A4B12),
+        Link = BerneoxPalette.Hex(0x6B260D),
+        Highlight = BerneoxPalette.Hex(0x643304),
+        Gold = BerneoxPalette.Hex(0xA9630F),
         Background = BerneoxPalette.Mist,
         Raised = BerneoxPalette.Hex(0xE2D5BE),
-        Selected = BerneoxPalette.Hex(0xCDBB9C),
+        Selected = BerneoxPalette.Hex(0xD6C6AA),
         Text = BerneoxPalette.Night,
-        Dim = BerneoxPalette.Hex(0x5E4E3C),
-        Good = BerneoxPalette.Hex(0x3B6630),
-        Alert = BerneoxPalette.Hex(0xB3261E),
+        Dim = BerneoxPalette.Hex(0x403327),
+        Good = BerneoxPalette.Hex(0x264520),
+        Alert = BerneoxPalette.Hex(0x7C120C),
         Warm = BerneoxPalette.Hex(0xF2B65C),
         Cold = BerneoxPalette.Hex(0x7CC7B8),
         Card = BerneoxPalette.Hex(0xFFFBF2),

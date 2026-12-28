@@ -33,7 +33,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     private SecondChance chance = new SecondChance();
     private GoOnOffer lost;
     private GoOnPanel offered;
-    /// <summary>Bursts over everything, and motes behind the page.</summary>
+    /// <summary>Bursts over everything.</summary>
     protected UiSparks Sparks { get; private set; }
 
     protected BerneoxTheme Theme { get; private set; }
@@ -69,7 +69,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     /// <summary>Whether there is a landscape behind the game, and not only interface.</summary>
     protected virtual bool HasScenery => false;
     protected Camera View { get; private set; }
-    private GameObject backdrop, motes;
+    private GameObject backdrop;
 
     protected virtual void Awake()
     {
@@ -87,11 +87,8 @@ public abstract class CasualGameScreen : MonoBehaviour
         View = lens;
 
         Vector2 reference = new Vector2(1080f, 1920f);
-        float light = BerneoxPreferences.DarkTheme ? 0.2f : 0.34f;
+        float light = BerneoxPreferences.DarkTheme ? 0.16f : 0.2f;
         backdrop = LivingBackdrop.Create("Backdrop", 1, null, UpperLight.WithAlpha(light), LowerLight.WithAlpha(light), Theme.Text, Floating).gameObject;
-        UiSparks air = UiSparks.Create("Motes", reference, 2);
-        motes = air.gameObject;
-        air.SetMotes(0.42f, true, UpperLight.WithAlpha(0.6f), LowerLight.WithAlpha(0.6f));
         RectTransform canvas = BerneoxUi.CreateCanvas(Title, reference, 10);
         Sparks = UiSparks.Create("Bursts", reference, 20);
         safe = BerneoxUi.CreateSafeArea(canvas);
@@ -100,11 +97,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     }
 
     /// <summary>A landscape takes the place of the drawings that float behind the pages.</summary>
-    protected void ShowBackdrop(bool shown)
-    {
-        backdrop.SetActive(shown);
-        motes.SetActive(shown);
-    }
+    protected void ShowBackdrop(bool shown) => backdrop.SetActive(shown);
 
     private void Update()
     {
@@ -250,7 +243,7 @@ public abstract class CasualGameScreen : MonoBehaviour
             Abandon();
             Begin();
         }));
-        AddCardButton(card, 468f, "Salir al catálogo", Theme.Raised, Theme.Text, () => Ask("¿Salir de la partida?", "Sí, salir", () =>
+        AddCardButton(card, 468f, "Salir al inicio", Theme.Raised, Theme.Text, () => Ask("¿Salir de la partida?", "Sí, salir", () =>
         {
             // Two fingers may come up at once, and a game is written down once.
             if (SceneCurtain.IsBusy) return;
@@ -291,7 +284,7 @@ public abstract class CasualGameScreen : MonoBehaviour
 
     private static Button AddCardButton(RectTransform card, float top, string label, Color fill, Color ink, Action action)
     {
-        Button button = BerneoxUi.CreateButton(card, label, fill, ink, action, 44, 36f);
+        Button button = BerneoxUi.CreateButton(card, label, fill, ink, action, 50, 36f);
         ((RectTransform)button.transform).Row(top, 130f, 48f, 48f);
         return button;
     }
@@ -321,9 +314,6 @@ public abstract class CasualGameScreen : MonoBehaviour
     protected void AddHero(RectTransform parent, float top, float bottom, string picture)
     {
         RectTransform room = BerneoxUi.CreateRect(parent, "Hero").Fill(Margin, top, Margin, bottom);
-        Image halo = BerneoxUi.CreateImage(room, "Halo", BerneoxUi.Soft, UpperLight.WithAlpha(BerneoxPreferences.DarkTheme ? 0.34f : 0.5f));
-        halo.preserveAspect = true;
-        halo.rectTransform.Fill(0f, -60f, 0f, -60f);
         // Never bigger than it was drawn, whatever the phone.
         RectTransform frame = BerneoxUi.CreateRect(room, "Frame").Fill(200f, 20f, 200f, 20f);
         Image drawing = BerneoxUi.CreatePicture(frame, picture, true);
@@ -370,18 +360,15 @@ public abstract class CasualGameScreen : MonoBehaviour
     private IEnumerator Celebrate(RectTransform tile)
     {
         yield return new WaitForSecondsRealtime(0.6f);
-        if (tile != null) Sparks.BurstOver(tile, Theme.Highlight, 26, 760f);
+        if (tile != null) Sparks.BurstOver(tile, Theme.Gold, 26, 760f);
     }
 
-    /// <summary>What the game has given: billetes that wait on the start screen, or why there are no COINS.</summary>
+    /// <summary>What the game has given: billetes that wait on the start screen, and points of the pass.</summary>
     protected void AddPrizeNote(RectTransform parent, float top)
     {
         string prize = PlayerProgress.PrizeNote(out string picture);
-        if (prize.Length == 0)
-        {
-            AddParagraph(parent, top, 110f, "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados.");
-            return;
-        }
+        // Nothing is said of what there is not: Ajustes explains the COINS to whoever looks for them.
+        if (prize.Length == 0) return;
         RectTransform row = BerneoxUi.CreateRect(parent, "Prize").Row(top - 6f, 110f, Margin, Margin);
         RectTransform ticket = BerneoxUi.CreatePicture(row, picture, true).rectTransform.Place(0f, 0.5f, 0f, 0f, 104f, 104f);
         BerneoxUi.CreateText(row, "Text", prize, 44, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold)

@@ -206,7 +206,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         if (shown && (backdrop == null || backdropDark != dark))
         {
             if (backdrop != null) Destroy(backdrop.gameObject);
-            float light = dark ? 0.2f : 0.34f;
+            float light = dark ? 0.16f : 0.2f;
             backdrop = LivingBackdrop.Create("Hub Backdrop", 5, theme.Background, BerneoxPalette.Hex(0x8D63E6).WithAlpha(light), BerneoxPalette.Flame.WithAlpha(light), theme.Text,
                 "trophy", "fire", "moon", "memory_star", "memory_crown");
             backdropDark = dark;
@@ -338,8 +338,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         token.raycastTarget = true;
         if (active)
         {
-            BerneoxUi.CreateImage(token.transform, "Halo", BerneoxUi.Soft, theme.Highlight.WithAlpha(0.42f)).rectTransform.Fill(-16f, -16f, -16f, -16f);
-            BerneoxUi.CreateImage(token.transform, "Rim", BerneoxUi.Ring, theme.Highlight).rectTransform.Fill();
+            BerneoxUi.CreateImage(token.transform, "Rim", BerneoxUi.Ring, theme.Gold).rectTransform.Fill();
         }
         float inset = active ? 14f : 22f;
         BerneoxUi.CreatePicture(token.transform, game.Picture, active, alpha).rectTransform.Fill(inset, inset, inset, inset);

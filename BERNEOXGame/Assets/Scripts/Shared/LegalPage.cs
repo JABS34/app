@@ -30,6 +30,15 @@ public sealed class LegalPage : MonoBehaviour
     public static LegalFeatures Features =>
         (BerneoxAccount.IsGoogleReady ? LegalFeatures.Google : 0) | (BerneoxWallet.Keys.HasAds ? LegalFeatures.Ads : 0) | (TicketStore.IsConnected ? LegalFeatures.Shop : 0);
 
+    /// <summary>Where something is sold, how to get the money back is one touch away.</summary>
+    public static RectTransform AddRefundsLink(Transform parent, BerneoxTheme theme)
+    {
+        Image area = BerneoxUi.CreateImage(parent, "Condiciones y devoluciones", null, Color.clear);
+        BerneoxUi.CreateText(area.transform, "Label", area.name, 38, theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
+        BerneoxUi.MakeButton(area, () => Open(theme, "reembolsos")).Reaching(8f);
+        return area.rectTransform;
+    }
+
     /// <param name="id">One of <see cref="LegalTexts.All"/>, or nothing to choose among them.</param>
     public static void Open(BerneoxTheme theme, string id = null)
     {

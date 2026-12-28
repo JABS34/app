@@ -76,7 +76,7 @@ public sealed class GoOnPanel : MonoBehaviour
         BerneoxUi.CreateImage(card, "Halo", BerneoxUi.Soft, BerneoxPalette.Ember.WithAlpha(0.3f)).rectTransform.Place(0.5f, 1f, 0f, 30f, 460f, 460f);
         RectTransform clock = BerneoxUi.CreateRect(card, "How Near").Place(0.5f, 1f, 0f, -44f, 232f, 232f);
         BerneoxUi.CreateImage(clock, "Track", BerneoxUi.Ring, theme.Background).rectTransform.Fill();
-        ring = BerneoxUi.CreateImage(clock, "Done", BerneoxUi.Ring, theme.Highlight);
+        ring = BerneoxUi.CreateImage(clock, "Done", BerneoxUi.Ring, theme.Gold);
         ring.rectTransform.Fill();
         ring.type = Image.Type.Filled;
         ring.fillMethod = Image.FillMethod.Radial360;
@@ -190,7 +190,7 @@ public sealed class GoOnPanel : MonoBehaviour
     private void Leave()
     {
         BerneoxSound.Play(Sfx.GoOn, 0.8f, 0f);
-        if (sparks != null) sparks.BurstOver(heart, theme.Highlight, 34, 980f);
+        if (sparks != null) sparks.BurstOver(heart, theme.Gold, 34, 980f);
         Destroy(gameObject);
         offer.GoOn();
     }

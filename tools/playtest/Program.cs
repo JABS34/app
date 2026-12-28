@@ -282,7 +282,7 @@ namespace Berneox.Playtest
                     player.Tap("Empezar"); player.Wait(1.5f);
                     for (int step = 0; step < 8 && World.SceneName != "BERNEOXHub"; step++)
                     {
-                        string way = new[] { "Aceptar", "Salir al catálogo", "Volver" }.FirstOrDefault(Player.Shows);
+                        string way = new[] { "Aceptar", "Salir al inicio", "Volver" }.FirstOrDefault(Player.Shows);
                         if (way == null) Fingers.PressBack(); else player.Tap(way);
                         player.Wait(0.8f);
                     }
@@ -453,7 +453,7 @@ namespace Berneox.Playtest
             s = SurvivalSession.Current;
             Expect(s.Player.CurrentHealth == 100f && s.Horde.Round == 0 && s.Shelter.PieceCount == 0, "la partida nueva empieza de cero");
             player.Tap("Pause");
-            player.Tap("Salir al catálogo");
+            player.Tap("Salir al inicio");
             Shoot("run_10_confirmar");
             player.Tap("Aceptar");
             player.Wait(1.6f);
@@ -616,9 +616,9 @@ namespace Berneox.Playtest
             Shoot("memory_14_ojo_sin_movimiento");
             player.Wait(1.5f); player.Tap("Poder Rayo");
             Expect(game.PairsFound == 1, "el Rayo tampoco espera a ninguna animación");
-            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Cancelar");
+            player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Cancelar");
             player.Tap("Continuar"); SolveMemory(game); player.Wait(1.5f); Shoot("memory_15_resultado_sin_movimiento");
-            player.Tap("Volver al catálogo"); player.Wait(1.6f);
+            player.Tap("Volver al inicio"); player.Wait(1.6f);
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Memory elegido");
             CollectGifts(false);
             Shoot("memory_16_catalogo");
@@ -817,7 +817,7 @@ namespace Berneox.Playtest
             object real = bank.GetValue(null);
             bank.SetValue(null, longest);
             BerneoxPreferences.LargeText = true;
-            void Leave() { player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(1.6f); }
+            void Leave() { player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar"); player.Wait(1.6f); }
             Leave(); CollectGifts(false); player.Tap("Trivia"); player.Tap("Jugar"); player.Wait(3f);
             player.Tap("Sin tiempo"); player.Tap("Empezar"); player.Wait(30f);
             game = Rules<TriviaScreen, TriviaGame>();
@@ -889,7 +889,7 @@ namespace Berneox.Playtest
             Expect(game.Chosen == 9 && Player.Reads("Tus elecciones") && Player.Reads("Elegiste 9 y saltaste 1."), "aparece el resumen");
             player.Wait(0.9f); Shoot("choices_5_resumen");
             Expect(ChoicesScreen.LoadRecords().rounds == 1, "la ronda queda contada");
-            player.Tap("Otra ronda"); player.Wait(0.3f);
+            player.Tap("Jugar otra vez"); player.Wait(0.3f);
             game = Rules<ChoicesScreen, ChoicesGame>();
             Expect(!game.Turns.Any(t => first.Contains(t.Dilemma.id)), "la segunda ronda no repite nada");
             FinishRound(game);
@@ -900,7 +900,7 @@ namespace Berneox.Playtest
             player.Tap("Comida"); Shoot("choices_6_tema");
             for (int round = 0; round < 4; round++)
             {
-                player.Tap(round == 0 ? "Empezar" : "Otra ronda"); player.Wait(0.3f);
+                player.Tap(round == 0 ? "Empezar" : "Jugar otra vez"); player.Wait(0.3f);
                 game = Rules<ChoicesScreen, ChoicesGame>();
                 Expect(game.Turns.All(t => t.Dilemma.category == "comida"), "la ronda es solo de comida");
                 FinishRound(game);
@@ -928,8 +928,8 @@ namespace Berneox.Playtest
             FinishRound(game);
             player.Wait(0.9f); Shoot("choices_9_letra_grande_resumen");
             bank.SetValue(null, real);
-            player.Tap("Otra ronda"); player.Wait(0.3f);
-            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(1.6f);
+            player.Tap("Jugar otra vez"); player.Wait(0.3f);
+            player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar"); player.Wait(1.6f);
             Expect(ChoicesScreen.LoadRecords().rounds == 10, "la ronda abandonada no cuenta");
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con el juego elegido");
             CollectGifts(false);
@@ -967,7 +967,7 @@ namespace Berneox.Playtest
         private static PairGame Two() => (PairGame)typeof(ChoicesScreen).GetField("pair", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
             .GetValue(UnityEngine.Object.FindAnyObjectByType<ChoicesScreen>());
         private static System.Collections.Generic.IEnumerable<Color> StepColours() => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Image>().Where(i => i.name == "Step").Select(i => i.color);
-        private static bool Says(string part) => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => t.text != null && t.text.Contains(part));
+        private static bool Says(string part) => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => t.text != null && Player.Plain(t).Contains(part));
 
         /// <summary>«¿Cuánto me conoces?» with fingers from the names to the talk at the end, and once more to improve it.</summary>
         private static void ForTwo()
@@ -1206,7 +1206,7 @@ namespace Berneox.Playtest
             Perform(game, hand, () => game.Fever.IsOn);
             PlayFor(game, hand, 0.8f, "piano_f10_sin_movimiento");
             BerneoxPreferences.ReducedMotion = false;
-            player.Tap("Pause"); player.Tap("Salir al catálogo"); Shoot("piano_15_confirmar"); player.Tap("Aceptar"); player.Wait(1.8f);
+            player.Tap("Pause"); player.Tap("Salir al inicio"); Shoot("piano_15_confirmar"); player.Tap("Aceptar"); player.Wait(1.8f);
             Expect(PianoScreen.LoadRecords().Of("alegria").plays == 2, "la partida abandonada también cuenta");
             Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Piano elegido");
             CollectGifts(false);
@@ -1268,6 +1268,10 @@ namespace Berneox.Playtest
             Expect(Player.Shows("No, gracias") && Player.Shows("Entrar con Google"), "se puede decir que no, y para comprar hace falta una cuenta");
             player.Tap("Entrar con Google"); player.Wait(0.5f);
             Expect(!wallet.OwnsPass, "sin configurar Google no se entra ni se vende nada");
+            player.Tap("Condiciones y devoluciones"); player.Wait(0.4f); Shoot("pase_3b_devoluciones");
+            Expect(Player.Reads("Compras y devoluciones"), "antes de comprar se lee cómo recuperar el dinero");
+            Fingers.PressBack(); player.Wait(0.3f);
+            Expect(PassPage.IsOpen && Player.Shows("No, gracias"), "atrás vuelve a la oferta");
             player.Tap("No, gracias"); player.Wait(0.3f);
             Expect(PassPage.IsOpen && !Player.Shows("No, gracias"), "no, gracias cierra solo la oferta");
             player.Tap("Cómo subir"); player.Wait(0.3f); Shoot("pase_4_puntos");
@@ -1332,7 +1336,7 @@ namespace Berneox.Playtest
 
             player.Tap("Piano"); player.Wait(1f); player.Tap("Jugar"); player.Wait(3f); player.Tap("Empezar"); player.Wait(0.5f);
             Perform(Rules<PianoScreen, PianoGame>(), hand, () => false, 12); Shoot("pase_15_teclas");
-            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(1.8f); CollectGifts(false);
+            player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar"); player.Wait(1.8f); CollectGifts(false);
 
             // Memory at the tenth level, where the cards move.
             MemoryRecords boards = MemoryScreen.LoadRecords();
@@ -1359,7 +1363,7 @@ namespace Berneox.Playtest
 
             player.Tap("Zombie Survival"); player.Wait(1f); player.Tap("Jugar"); player.Wait(3.5f);
             Screen.Resize(2400, 1080, 100f); player.Wait(2f); Shoot("pase_19_chaqueta");
-            player.Tap("Pause"); player.Wait(0.3f); player.Tap("Salir al catálogo"); player.Wait(0.3f); player.Tap("Aceptar"); player.Wait(1.8f);
+            player.Tap("Pause"); player.Wait(0.3f); player.Tap("Salir al inicio"); player.Wait(0.3f); player.Tap("Aceptar"); player.Wait(1.8f);
             Screen.Resize(1080, 2340, 90f); player.Wait(0.5f); CollectGifts(false);
 
             // Two games in a row without going through the start screen: the second one does not announce the billetes of the first.
@@ -1406,7 +1410,7 @@ namespace Berneox.Playtest
             Expect(World.SceneName == "Piano" && BerneoxPass.Trial == tried, "Probar entra en Piano con " + tried.Name);
             player.Tap("Empezar"); player.Wait(0.5f);
             Perform(Rules<PianoScreen, PianoGame>(), new System.Random(seed), () => false, 12); Shoot("pase_5d_teclas_de_prueba");
-            player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar"); player.Wait(2f); Shoot("pase_5e_fin_de_la_prueba");
+            player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar"); player.Wait(2f); Shoot("pase_5e_fin_de_la_prueba");
             Expect(BerneoxPass.Trial == null && Player.Reads("Fin de la prueba: " + tried.Name) && Player.Reads("Vuelves a llevar Teclas de marfil"), "al volver se quita solo, y se dice");
             CollectGifts(false);
 
@@ -1444,6 +1448,10 @@ namespace Berneox.Playtest
             Expect(Player.Reads("3") && AudioSource.Played.Keys.Any(k => k.StartsWith("Ticket_")), "el contador llega a 3 y suenan");
 
             player.Tap("Billetes"); player.Wait(0.8f); Shoot("bil_4_pagina");
+            player.Tap("Condiciones y devoluciones"); player.Wait(0.4f);
+            Expect(Player.Reads("Compras y devoluciones"), "en la tienda se lee cómo recuperar el dinero");
+            Fingers.PressBack(); player.Wait(0.3f);
+            Expect(Player.Shows("15 billetes"), "atrás vuelve a la tienda");
             Expect(TicketShop.IsOpen && Player.Shows("15 billetes"), "sin cuenta de Google Play, quien desarrolla ve los paquetes");
             player.Tap("15 billetes"); player.Wait(0.3f);
             Expect(wallet.Balance == 3 && UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => t.text.StartsWith("Para comprar hace falta")), "un invitado no puede comprar, y se le dice por qué");
@@ -1485,7 +1493,7 @@ namespace Berneox.Playtest
             // The second tap of a hurried finger must not choose anything there.
             player.Wait(0.5f); player.Tap("Ver un anuncio y seguir"); player.Wait(5.4f); player.Tap("Cerrar el anuncio"); player.Wait(0.8f); Shoot("bil_9_sigue");
             Expect(song.Phase == PianoPhase.Waiting && song.Keys == keys && wallet.Balance == 3, "el anuncio entero devuelve a la misma tecla sin gastar billetes");
-            Expect(PianoScreen.LoadRecords().gamesPlayed == 1, "y la partida vuelve a estar sin acabar");
+            Expect(PianoScreen.LoadRecords().gamesPlayed == 2, "lo tocado sigue guardado mientras la partida continúa");
             Lose(keys + 8);
             Expect(!Player.Shows("Ver un anuncio y seguir") && Player.Shows("Usar 1 billete"), "un anuncio por partida: después, billetes");
             player.Wait(0.8f); Shoot("bil_10_solo_billete"); player.Tap("Usar 1 billete"); player.Wait(0.25f); Shoot("bil_11_billete"); player.Wait(0.6f);
@@ -1553,7 +1561,7 @@ namespace Berneox.Playtest
             Expect(Player.Shows("Ver un anuncio y seguir"), "el anuncio de esta partida sigue disponible");
             Fingers.PressBack(); player.Wait(4f); Shoot("bil_20_fin");
             Expect(Player.Shows("Jugar otra vez") && SurvivalSession.LoadRecords().runsPlayed == 1, "atrás es no, gracias, y la partida cuenta una vez");
-            player.Tap("Volver al catálogo"); player.Wait(1.8f);
+            player.Tap("Volver al inicio"); player.Wait(1.8f);
             Screen.Resize(1080, 2340, 90f); player.Wait(0.5f); CollectGifts(false);
 
             // A version for players in which the owner has not connected anything yet.

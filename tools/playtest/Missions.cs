@@ -45,7 +45,7 @@ namespace Berneox.Playtest
             for (float t = 0f; t < 4f && (World.SceneName != "BERNEOXHub" || SceneCurtain.IsBusy); t += 1f / 60f) World.Tick(1f / 60f);
         }
 
-        private static string Row(string part) => UnityEngine.Object.FindAnyObjectByType<MissionRow>().GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == part).text;
+        private static string Row(string part) => Player.Plain(UnityEngine.Object.FindAnyObjectByType<MissionRow>().GetComponentsInChildren<UnityEngine.UI.Text>().First(t => t.name == part));
 
         /// <summary>
         /// The three missions of a day: their row and their page, changing one, going straight into a game, how they
@@ -149,7 +149,7 @@ namespace Berneox.Playtest
             if (World.SceneName == "ZombiePrototype")
             {
                 Screen.Resize(2400, 1080, 100f); player.Wait(0.5f);
-                player.Tap("Pause"); player.Wait(0.3f); player.Tap("Salir al catálogo"); player.Wait(0.3f); player.Tap("Aceptar"); player.Wait(2f);
+                player.Tap("Pause"); player.Wait(0.3f); player.Tap("Salir al inicio"); player.Wait(0.3f); player.Tap("Aceptar"); player.Wait(2f);
                 Screen.Resize(1080, Tall, Tall == 1920 ? 0f : 90f); player.Wait(0.5f);
             }
             else { player.Tap("Volver"); player.Wait(2f); }

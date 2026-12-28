@@ -788,7 +788,7 @@ namespace Berneox.Playtest
                 Fresh();
                 s.Skills.Fury.Add(FuryMeter.Full); player.Wait(0.1f); player.Tap("Fury");
                 Check(SlowMotion.IsOn && Time.timeScale < 1f, "la furia frena el tiempo un instante");
-                player.Tap("Pause"); player.Tap("Salir al catálogo"); player.Tap("Aceptar");
+                player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar");
                 player.Wait(1.8f);
                 Check(World.SceneName == "BERNEOXHub" && Time.timeScale == 1f, "fuera del bosque el tiempo va a su paso");
             }

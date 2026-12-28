@@ -441,7 +441,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         }
 
         // The line: a glow, the stroke, and a ring in each lane where the mark of a key must land.
-        Color light = theme.Highlight;
+        Color light = theme.Gold;
         Quad(mesh, area.xMin, line - unit * 0.1f, area.xMax, line, light.WithAlpha(0f), light.WithAlpha(0.24f));
         Quad(mesh, area.xMin, line, area.xMax, line + unit * 0.1f, light.WithAlpha(0.24f), light.WithAlpha(0f));
         Quad(mesh, area.xMin, line - 3.5f, area.xMax, line + 3.5f, light.WithAlpha(0.85f), light.WithAlpha(0.85f));

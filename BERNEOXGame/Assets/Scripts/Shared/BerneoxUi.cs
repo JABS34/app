@@ -247,8 +247,25 @@ public static class BerneoxUi
         text.verticalOverflow = VerticalWrapMode.Overflow;
         text.supportRichText = false;
         text.raycastTarget = false;
-        text.text = value;
+        text.text = Together(value);
         return text;
+    }
+
+    /// <summary>
+    /// The last two words of a long text share a space that never breaks, so that no line is left with a single short word.
+    /// What is written after the text was made has to ask for it.
+    /// </summary>
+    public static string Together(string words)
+    {
+        if (words == null) return words;
+        if (words.IndexOf('\n') >= 0) return string.Join("\n", Array.ConvertAll(words.Split('\n'), Together));
+        // A figure and its unit are read as one.
+        words = words.Replace(" %", "\u00A0%").Replace(" s ", "\u00A0s ");
+        if (words.Length < 30) return words;
+        int last = words.LastIndexOf(' '), before = last > 0 ? words.LastIndexOf(' ', last - 1) : -1;
+        // Two long words together would leave a hole in the line above.
+        if (before < 0 || words.Length - last > 13 || words.Length - before > 24) return words;
+        return words.Substring(0, last) + '\u00A0' + words.Substring(last + 1);
     }
 
     /// <summary>Makes a graphic clickable. It sinks and gets darker: the tint also works with reduced motion.</summary>
@@ -268,6 +285,7 @@ public static class BerneoxUi
         if (onClick != null) button.onClick.AddListener(() =>
         {
             BerneoxSound.Play(Sfx.Tap, 0.5f);
+            LivingBackdrop.Stir();
             onClick();
         });
         return button;

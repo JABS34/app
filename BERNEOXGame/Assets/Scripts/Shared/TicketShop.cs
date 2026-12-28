@@ -12,6 +12,7 @@ using UnityEngine.UI;
 public sealed class TicketShop : MonoBehaviour
 {
     private const float Margin = 56f;
+    private const float PackHeight = 128f, PackGap = 18f;
     private static readonly string[] Pictures = { "ticket", "tickets", "ticket_pile" };
 
     private static TicketShop open;
@@ -96,14 +97,15 @@ public sealed class TicketShop : MonoBehaviour
             int worth = TicketGifts.Worth(i + 1);
             bool done = i < stamps;
             RectTransform cell = BerneoxUi.CreateRect(panel.transform, "Square").Place(i / (TicketGifts.CardSize - 1f), 1f, Mathf.Lerp(36f, -36f, i / (TicketGifts.CardSize - 1f)), -98f, 140f, 140f);
-            BerneoxUi.CreateImage(cell, "Disc", BerneoxUi.Circle, done ? theme.Highlight.WithAlpha(0.28f) : theme.Selected.WithAlpha(0.7f)).rectTransform.Fill();
-            if (i == stamps) BerneoxUi.CreateImage(cell, "Next", BerneoxUi.Ring, theme.Highlight).rectTransform.Fill();
+            BerneoxUi.CreateImage(cell, "Disc", BerneoxUi.Circle, done ? theme.Gold.WithAlpha(0.28f) : theme.Selected.WithAlpha(0.7f)).rectTransform.Fill();
+            if (i == stamps) BerneoxUi.CreateImage(cell, "Next", BerneoxUi.Ring, theme.Gold).rectTransform.Fill();
             BerneoxUi.CreatePicture(cell, worth > 1 ? "ticket_pile" : "ticket", i == stamps, done ? 0.35f : 1f).rectTransform.Fill(22f, 22f, 22f, 22f);
             if (done) BerneoxUi.CreateIcon(cell, "check", theme.Good).rectTransform.Fill(36f, 36f, 36f, 36f);
             BerneoxUi.CreateText(cell, "Worth", "+" + worth, 36, done ? theme.Dim : theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Place(0.5f, 0f, 0f, -50f, 120f, 44f);
         }
     }
 
+    /// <summary>One under another, all alike: what it is and what it costs are read on the same line, and the whole line is the button.</summary>
     private void AddPacks(float top)
     {
         AddHeading(top, "Se compran");
@@ -113,13 +115,13 @@ public sealed class TicketShop : MonoBehaviour
         for (int i = 0; i < TicketPacks.All.Count; i++)
         {
             TicketPack pack = TicketPacks.All[i];
-            Image tile = BerneoxUi.CreatePanel(row, pack.Tickets + " billetes", theme.Raised.WithAlpha(0.9f), 40f);
-            tile.rectTransform.Column(i, TicketPacks.All.Count, 20f);
-            BerneoxUi.CreatePicture(tile.transform, Pictures[Mathf.Min(i, Pictures.Length - 1)], true).rectTransform.Place(0.5f, 1f, 0f, -20f, 190f, 190f);
-            BerneoxUi.CreateText(tile.transform, "Tickets", pack.Tickets.ToString(), 76, theme.Text, TextAnchor.MiddleCenter, UiWeight.Display).rectTransform.Row(206f, 84f);
+            Image tile = BerneoxUi.CreatePanel(row, pack.Tickets + " billetes", theme.Raised.WithAlpha(0.9f), 36f);
+            tile.rectTransform.Row(i * (PackHeight + PackGap), PackHeight);
+            BerneoxUi.CreatePicture(tile.transform, Pictures[Mathf.Min(i, Pictures.Length - 1)]).rectTransform.Place(0f, 0.5f, 26f, 0f, 112f, 112f);
+            BerneoxUi.CreateText(tile.transform, "Tickets", pack.Tickets + " billetes", 48, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Fill(166f, 0f, 320f, 0f);
             Image price = BerneoxUi.CreatePanel(tile.transform, "Price", theme.Selected, 28f);
             price.raycastTarget = false;
-            price.rectTransform.Row(308f, 88f, 20f, 20f);
+            price.rectTransform.Place(1f, 0.5f, -22f, 0f, 270f, 84f);
             BerneoxUi.CreateText(price.transform, "Label", TicketStore.LabelOf(pack), 42, theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
             Button buy = BerneoxUi.MakeButton(tile, () => TicketStore.Buy(pack));
             buy.interactable = !guest && !TicketStore.IsBusy;
@@ -129,6 +131,7 @@ public sealed class TicketShop : MonoBehaviour
         AddText("Note", top, 156f, note ?? (guest ? "Para comprar hace falta tu cuenta de Google. Lo que se gana jugando funciona sin ella."
             : "El precio y el pago son de Google Play. Si eres menor de edad, pide permiso a quien paga. Los billetes no se cambian por dinero."));
         top += 156f + 10f;
+        LegalPage.AddRefundsLink(page, theme).Row(guest ? top + 130f + 10f : top, 116f, Margin, Margin);
         if (!guest) return;
         Button enter = BerneoxUi.CreateButton(page, askingGoogle ? "Esperando a Google…" : "Entrar con Google", Color.white, BerneoxPalette.Hex(0x1F1F1F), EnterWithGoogle, 46, 36f);
         ((RectTransform)enter.transform).Row(top, 130f, Margin, Margin);
@@ -158,7 +161,7 @@ public sealed class TicketShop : MonoBehaviour
         UiMotion.Count(balance, BerneoxWallet.Current.Balance);
         UiMotion.Beat(balance.rectTransform, 0.5f, 0.5f);
         BerneoxSound.Play(Sfx.Gift, 0.8f, 0f);
-        if (sparks != null) sparks.BurstOver(balance.rectTransform, theme.Highlight, 40, 1000f);
+        if (sparks != null) sparks.BurstOver(balance.rectTransform, theme.Gold, 40, 1000f);
     }
 
     private void AddHeading(float top, string text) =>

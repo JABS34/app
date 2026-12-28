@@ -157,7 +157,7 @@ public sealed partial class TriviaScreen : CasualGameScreen
         Image strip = BerneoxUi.CreatePanel(time, "Track", Theme.Raised, 7f);
         strip.raycastTarget = false;
         strip.rectTransform.Row(114f, 14f);
-        Image fill = BerneoxUi.CreatePanel(strip.transform, "Fill", Theme.Highlight, 7f);
+        Image fill = BerneoxUi.CreatePanel(strip.transform, "Fill", Theme.Gold, 7f);
         fill.raycastTarget = false;
         timeLeft = fill.rectTransform.Fill();
 
@@ -229,7 +229,7 @@ public sealed partial class TriviaScreen : CasualGameScreen
         }
         if (!game.Use(help)) return;
         helps.Show(game);
-        Sparks.BurstOver(helps.TileOf(help), Theme.Highlight, 16, 560f);
+        Sparks.BurstOver(helps.TileOf(help), Theme.Gold, 16, 560f);
         switch (help)
         {
             case TriviaHelp.Half:
@@ -253,7 +253,7 @@ public sealed partial class TriviaScreen : CasualGameScreen
             default:
                 BerneoxSound.Play(Sfx.Boon, 0.7f);
                 ShowWorth();
-                Sparks.BurstOver(worth.rectTransform, Theme.Highlight, 20, 620f);
+                Sparks.BurstOver(worth.rectTransform, Theme.Gold, 20, 620f);
                 owl.Say("Esta pregunta vale el doble. ¡A por ella!");
                 break;
         }
@@ -265,7 +265,7 @@ public sealed partial class TriviaScreen : CasualGameScreen
         if (!game.OpenBook(side)) return;
         RememberChange();
         BerneoxSound.Play(Sfx.Rustle);
-        Sparks.BurstOver(cover, Theme.Highlight, 26, 900f);
+        Sparks.BurstOver(cover, Theme.Gold, 26, 900f);
         ShowPlace(cover);
     }
 

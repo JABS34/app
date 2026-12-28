@@ -103,7 +103,7 @@ public sealed class TriviaHelpBar : MonoBehaviour
         for (int i = 0; i < steps.Length; i++)
         {
             steps[i].enabled = !isEarned;
-            steps[i].color = i < game.Streak ? theme.Highlight : theme.Selected;
+            steps[i].color = i < game.Streak ? theme.Gold : theme.Selected;
         }
     }
 
