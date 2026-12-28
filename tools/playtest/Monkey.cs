@@ -866,11 +866,18 @@ namespace Berneox.Playtest
 
         private static Dictionary<string, int> Classes() => ((System.Collections.IEnumerable)typeof(World).GetField("Running", Inside).GetValue(null)).Cast<object>().GroupBy(b => b.GetType().Name).ToDictionary(g => g.Key, g => g.Count());
 
+        /// <summary>Twelve for the screen, twelve for the world, music and ambience.</summary>
+        private const int MostVoices = 26;
+
         /// <summary>Things on the start screen must not grow from one visit to the next.</summary>
         private void Count()
         {
             string key = BerneoxPreferences.DarkTheme + "|" + BerneoxPreferences.ReducedMotion + "|" + BerneoxPreferences.LargeText + "|" + BerneoxPass.Waiting + "|" + BerneoxPass.ShowsGold;
-            int objects = World.Objects.Count, routines = World.Coroutines.Count, running = ((System.Collections.ICollection)typeof(World).GetField("Running", Inside).GetValue(null)).Count;
+            // The twelve voices of the world are made as they are needed and stay for good: they have a limit of their own.
+            Dictionary<string, int> classes = Classes();
+            int voices = classes.GetValueOrDefault("AudioSource");
+            if (voices > MostVoices) Broken($"voces de sonido en el inicio: {voices}");
+            int objects = World.Objects.Count, routines = World.Coroutines.Count, running = classes.Values.Sum() - voices;
             if (!settled.TryGetValue(key, out var first)) { settled[key] = (objects, routines, running); firstClasses[key] = Classes(); }
             else
             {
