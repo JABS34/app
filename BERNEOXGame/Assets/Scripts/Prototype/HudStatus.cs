@@ -18,6 +18,7 @@ public sealed class HudStatus : IDisposable
     private readonly RectTransform staminaFill;
     private readonly Text[] resourceTexts = new Text[ItemCatalog.Resources.Length];
     private readonly SkyDial dial;
+    private int shownDay;
     private readonly Text dayText, partText;
     private readonly Text clockText;
     private readonly Text phaseText;
@@ -166,7 +167,8 @@ public sealed class HudStatus : IDisposable
         float hours = ForestSky.Clock;
         bool sun = ForestDay.IsSun(hours);
         dial.Show(sun, ForestDay.WayOf(hours), Color.Lerp(ForestSky.High, Color.white, 0.08f), Color.Lerp(ForestSky.Low, Color.white, 0.12f), sun ? BerneoxPalette.Lantern : BerneoxPalette.Mist);
-        SetText(dayText, "Día " + ForestDay.NumberOf(hours));
+        int day = ForestDay.NumberOf(hours);
+        if (day != shownDay) dayText.text = "Día " + (shownDay = day);
         SetText(partText, ForestDay.NameOf(ForestDay.PartOf(hours)));
         SetText(clockText, horde ? cycle.Remaining.ToString() : HudFormat.Clock(cycle.TimeToNextHorde));
         clockText.color = horde ? BerneoxPalette.Ember : BerneoxPalette.Mist;
