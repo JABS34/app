@@ -53,7 +53,7 @@ public sealed class TriviaOwl
     public void Say(string text)
     {
         title.enabled = note.enabled = false;
-        body.text = text;
+        body.text = BerneoxUi.Together(text);
         body.alignment = TextAnchor.MiddleLeft;
         body.color = theme.Text;
         float height = Padding * 1.4f + LinesOf(text) * body.fontSize * LineHeight;
@@ -68,7 +68,7 @@ public sealed class TriviaOwl
         title.enabled = true;
         title.text = heading;
         title.color = headingColor;
-        body.text = text;
+        body.text = BerneoxUi.Together(text);
         body.alignment = TextAnchor.UpperLeft;
         body.color = theme.Text;
         note.enabled = !string.IsNullOrEmpty(last);

@@ -78,7 +78,7 @@ namespace Berneox.Playtest
 
         private static RectTransform Find(string name) => UnityEngine.Object.FindObjectsByType<Graphic>().Where(g => g.name == name && g.raycastTarget).Select(g => g.rectTransform).LastOrDefault();
         public static bool Shows(string name) => Find(name) is object;
-        public static bool Reads(string text) => UnityEngine.Object.FindObjectsByType<Text>().Any(t => t.text == text);
+        public static bool Reads(string text) => UnityEngine.Object.FindObjectsByType<Text>().Any(t => t.text?.Replace('\u00A0', ' ') == text);
 
         /// <summary>Taps a control by name, and fails if the finger would land on something else.</summary>
         public void Tap(string name)
