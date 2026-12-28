@@ -1,12 +1,25 @@
 using System.Linq;
+using System.Reflection;
 using Berneox.Survival;
 using UnityEngine;
 
 namespace Berneox.Playtest
 {
-    /// <summary>A whole day of the forest, from the first morning to the second noon: the light, the clock and the sounds.</summary>
+    /// <summary>A whole day of the forest, from the first evening to the second one: the light, the clock, the sounds and the fog of the hordes.</summary>
     public static partial class Program
     {
+        /// <summary>Goes straight to an hour of the forest, as if somebody had played until then.</summary>
+        private static void GoToHour(float hours)
+        {
+            typeof(SurvivalSession).GetProperty(nameof(SurvivalSession.ElapsedSeconds), BindingFlags.Public | BindingFlags.Instance)
+                .GetSetMethod(true).Invoke(SurvivalSession.Current, new object[] { (hours - ForestDay.FirstHour) * ForestDay.SecondsPerHour });
+            player.Wait(0.1f);
+        }
+
+        /// <summary>The next horde waits as long as it is needed to look at the sky.</summary>
+        private static void HoldHorde(SurvivalSession s, float seconds) =>
+            typeof(HordeCycle).GetProperty(nameof(HordeCycle.TimeToNextHorde)).GetSetMethod(true).Invoke(s.Horde.Cycle, new object[] { seconds });
+
         private static void WholeDay()
         {
             Enter();
@@ -14,80 +27,106 @@ namespace Berneox.Playtest
             Vector3 camp = SurvivalWorld.YardCenter + new Vector3(3f, 1.05f, 9f);
             s.Movement.Teleport(camp);
             player.Wait(0.4f);
-            Shoot("dia_00_empieza");
-            Expect(Player.Reads("Día 1") && Player.Reads("Mañana"), "la partida empieza una mañana, y el reloj lo dice");
+            Shoot("dia_17_empieza");
+            Expect(Player.Reads("Día 1") && Player.Reads("Tarde"), "la partida empieza una tarde, y el reloj lo dice");
+
+            // The pace, for a while and for real: whatever happens, the sky takes its time.
             Vector3 way = ForestSky.LightWay;
-            float last = ForestSky.Clock, most = 0f;
-            void Until(float hours)
+            float last = ForestSky.Clock, started = last, most = 0f, night = ForestSky.Night, jump = 0f;
+            int seconds = 0;
+            void Live(float time, System.Action also = null)
             {
-                for (float t = 0f; t < 200f && ForestSky.Clock < hours; t += 0.25f)
+                last = ForestSky.Clock; way = ForestSky.LightWay; night = ForestSky.Night;
+                for (float t = 0f; t < time; t += 0.25f)
                 {
-                    // Somebody comes ahead of the first horde, and nobody fights here.
                     s.Player.Heal(100f);
+                    also?.Invoke();
                     player.Wait(0.25f);
-                    Expect(ForestSky.Clock >= last, "el cielo nunca va hacia atrás");
-                    // Shadows turn little by little, or one light goes out before the other comes.
-                    float turn = (float)System.Math.Acos(Mathf.Clamp(Vector3.Dot(way, ForestSky.LightWay), -1f, 1f)) * Mathf.Rad2Deg, light = Object.FindObjectsByType<Light>().First(l => l.type == LightType.Directional).intensity;
-                    if (light > 0.12f && !s.Horde.HordeActive && s.Horde.Round == 0) most = System.Math.Max(most, turn);
+                    float passed = ForestSky.Clock - last;
+                    Expect(passed >= 0f && passed < 0.4f / ForestDay.SecondsPerHour + 0.002f, "el reloj del bosque va siempre al mismo paso");
+                    most = System.Math.Max(most, (float)System.Math.Acos(Mathf.Clamp(Vector3.Dot(way, ForestSky.LightWay), -1f, 1f)) * Mathf.Rad2Deg);
+                    jump = System.Math.Max(jump, Mathf.Abs(ForestSky.Night - night));
                     way = ForestSky.LightWay;
+                    night = ForestSky.Night;
                     last = ForestSky.Clock;
                 }
-                s.Movement.Teleport(camp);
-                player.Wait(0.05f);
+                seconds += (int)time;
             }
-            foreach (float hour in new[] { 12.6f, 15.4f, 17.7f, 19.3f })
+            Live(20f);
+            // Somebody who calls the horde does not move the sun, and those who fall do not either.
+            if (Player.Shows("Start Horde")) player.Tap("Start Horde"); else s.Horde.StartNow();
+            Live(8f); Shoot("dia_17_niebla_de_horda");
+            Expect(s.Horde.HordeActive && ForestSky.Night > 0.05f, "la horda trae su propia niebla aunque sea de día");
+            bool near = false;
+            while (s.Horde.HordeActive && seconds < 120)
+                Live(1f, () =>
+                {
+                    near |= s.Horde.Cycle.NearlyCleared > 0;
+                    foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies.Take(1).ToArray()) z.TakeDamage(1000f, s.Player.transform.position, 0f);
+                });
+            Expect(!s.Horde.HordeActive && s.Horde.Round == 1, "la primera horda cae");
+            player.Wait(0.4f); Shoot("dia_17_horda_superada");
+            Expect(Player.Reads("Horda superada"), "se dice que la horda quedó atrás, sin hablar del amanecer");
+            Expect(Mathf.Abs(ForestSky.Clock - started - (seconds + 0.4f) / ForestDay.SecondsPerHour) < 0.05f, $"en {seconds} segundos pasaron {(ForestSky.Clock - started) * 60f:0} minutos del bosque, los que tocaban");
+            Expect(most < 1f && jump < 0.05f, $"nada cambia de golpe: la luz gira como mucho {most:0.00} grados y la oscuridad {jump:0.000} en un cuarto de segundo");
+
+            // Now the rest of the day, hour by hour.
+            void See(float hour, string name, DayPart part)
             {
-                Until(hour);
-                Shoot($"dia_{hour:00}_{ForestDay.PartOf(ForestSky.Clock)}");
-                Expect(Player.Reads(ForestDay.NameOf(ForestDay.PartOf(ForestSky.Clock))), "el reloj dice qué parte del día es");
-            }
-            Expect(most < 3f, $"las sombras giran despacio: como mucho {most:0.0} grados en un cuarto de segundo");
-            Until(20f);
-            Expect(s.Horde.HordeActive, "la horda llega al ponerse el sol");
-            Until(20.4f); Shoot("dia_20_azul");
-            Until(21f); Shoot("dia_21_noche");
-            Expect(ForestSky.Night > 0.99f && Player.Reads("Noche"), "es noche cerrada");
-            float before = ForestSky.Clock;
-            player.Wait(1.5f);
-            Expect(Mathf.Abs(ForestSky.Clock - before) < 0.02f, "la noche no avanza sola");
-            bool half = false;
-            while (s.Horde.HordeActive)
-            {
-                foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies.Take(1).ToArray()) z.TakeDamage(1000f, s.Player.transform.position, 0f);
+                HoldHorde(s, 170f);
                 s.Player.Heal(100f);
-                player.Wait(0.8f);
-                if (!half && s.Horde.HordeActive && s.Horde.Cycle.Defeated > 0) { half = true; Expect(ForestSky.Clock > before + 0.2f, "cada zombi que cae acerca el amanecer"); Shoot("dia_24_luna"); }
+                s.Movement.Teleport(camp);
+                GoToHour(hour);
+                player.Wait(0.4f);
+                Expect(ForestDay.PartOf(ForestSky.Clock) == part && Player.Reads(ForestDay.NameOf(part)), "a las " + hour + " el reloj dice " + ForestDay.NameOf(part));
+                Shoot("dia_" + name);
             }
-            Until(29.5f); Shoot("dia_29_alba");
-            Until(30.4f); Shoot("dia_30_amanece");
-            Expect(Player.Reads("Día 2") && Player.Reads("Amanecer"), "amanece otro día");
-            player.Wait(2f);
+            // The fog of the horde leaves little by little.
+            Live(27f, () => HoldHorde(s, 170f));
+            See(19.3f, "19_rojo", DayPart.Dusk);
+            See(20.15f, "20_azul", DayPart.Night);
+            Live(3.5f, () => HoldHorde(s, 170f));
+            Expect(Player.Reads("Cae la noche"), "se avisa de que cae la noche");
+            Shoot("dia_20_cae_la_noche");
+            See(21.5f, "21_noche", DayPart.Night);
+            Expect(ForestSky.Night > 0.99f, "es noche cerrada");
+            See(24f, "24_luna", DayPart.Night);
+            See(27.6f, "27_la_mas_oscura", DayPart.Night);
+            See(29.3f, "29_alba", DayPart.Night);
+            Expect(Player.Reads("Día 1"), "la noche es del día que cierra");
+            See(30.4f, "30_amanece", DayPart.Dawn);
+            Expect(Player.Reads("Día 2"), "amanece otro día");
+            Live(3.5f, () => HoldHorde(s, 170f));
             string[] loops = Object.FindObjectsByType<AudioSource>().Where(a => a.loop && a.isPlaying && a.clip).Select(a => a.clip.name).ToArray();
             Expect(loops.Any(n => n.EndsWith(BerneoxSound.DawnAmbience)), "al amanecer cantan los pájaros, y suena " + string.Join(", ", loops));
             const string Views = "Toca el ojo: primera persona";
-            for (float t = 0f; t < 12f && !Player.Reads(Views); t += 0.2f) player.Wait(0.2f);
-            Expect(Player.Reads(Views) && BerneoxPreferences.KnowsViews, "en el primer amanecer se cuenta que hay otra vista");
-            player.Wait(0.3f); Shoot("dia_30_otra_vista");
-            Until(33f); Shoot("dia_33_manana");
-            // Whoever does not want to wait sees the day go by quickly.
-            float hours = ForestSky.Clock;
-            if (Player.Shows("Start Horde")) player.Tap("Start Horde");
-            else s.Horde.StartNow();
-            player.Wait(1.2f); Shoot("dia_x_deprisa");
-            Expect(ForestSky.Clock > hours + 2f && ForestSky.Clock < 24f + 20f, "llamar a la horda hace correr el día");
-            player.Wait(7f);
-            Expect(ForestSky.Night > 0.99f, "y enseguida es de noche");
-            // Whoever falls when the dawn was nearly there is told so.
+            for (float t = 0f; t < 14f && !Player.Reads(Views); t += 0.2f) { HoldHorde(s, 170f); player.Wait(0.2f); }
+            Expect(Player.Reads(Views) && BerneoxPreferences.KnowsViews, "tras la primera horda se cuenta que hay otra vista");
+            See(33f, "33_manana", DayPart.Morning);
+            See(36.6f, "36_mediodia", DayPart.Noon);
+            See(40f, "40_tarde", DayPart.Afternoon);
+
+            // A guardian by day darkens it, and does not take the sun away.
+            typeof(HordeCycle).GetProperty(nameof(HordeCycle.Round)).GetSetMethod(true).Invoke(s.Horde.Cycle, new object[] { 4 });
+            s.Horde.StartNow();
+            GoToHour(36.6f);
+            Live(16f); Shoot("dia_x_guardian_de_dia");
+            Expect(s.Horde.Boss != null && ForestSky.Night > 0.6f && ForestSky.Night < 0.95f, "el guardián trae su propia oscuridad");
+            Expect(most < 1f && jump < 0.05f, $"tampoco aquí cambia nada de golpe: {most:0.00} grados y {jump:0.000}");
+
+            // Whoever falls when the horde was nearly done is told so.
             for (float t = 0f; t < 90f && s.Horde.Cycle.Remaining > 1; t += 0.5f)
             {
-                foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies.Take(s.Horde.Cycle.Remaining - 1).ToArray()) z.TakeDamage(1000f, s.Player.transform.position, 0f);
+                foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies.Take(s.Horde.Cycle.Remaining - 1).ToArray()) z.TakeDamage(100000f, s.Player.transform.position, 0f);
                 s.Player.Heal(100f);
                 player.Wait(0.5f);
             }
             while (s.Player.IsAlive) { s.Player.TakeDamage(1000f); player.Wait(0.1f); }
             for (float t = 0f; t < 6f && !Player.Shows("Jugar otra vez"); t += 0.2f) { if (Player.Shows("No, gracias")) player.Tap("No, gracias"); player.Wait(0.2f); }
+            float fell = ForestSky.Clock;
             player.Wait(3f); Shoot("dia_y_casi");
-            Expect(Player.Reads("¡A 1 zombi del amanecer!"), "se dice lo cerca que quedó el amanecer");
+            Expect(ForestSky.Clock - fell < 0.001f, "con la partida acabada el cielo se queda quieto");
+            Expect(Player.Reads("¡A 1 zombi de superar la horda!"), "se dice lo cerca que quedó");
         }
     }
 }

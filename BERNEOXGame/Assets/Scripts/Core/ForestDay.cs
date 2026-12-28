@@ -13,37 +13,28 @@ namespace Berneox.Survival
     }
 
     /// <summary>
-    /// What time it is in the forest. A day goes from one dawn to the next: it is light while the survivor gets ready,
-    /// and the sun sets when the horde comes. At night the clock is moved by those who fall, not by the seconds: the
-    /// last zombie brings the dawn.
+    /// What time it is in the forest. The clock only knows about the time that somebody has been playing: it always runs
+    /// at the same pace, as slowly as a real sky, and no horde can hurry it or stop it. They come by day and by night.
     /// </summary>
     public static class ForestDay
     {
         public const float Length = 24f;
         public const float Dawn = 6f, Sunset = 20f, Nightfall = 21f;
-        /// <summary>The first run begins with the morning already on its way.</summary>
-        public const float FirstHour = 9f;
-        /// <summary>When the last one falls it is still dark. The light comes afterwards.</summary>
-        private const float LastDark = 28.4f;
+        /// <summary>A whole day lasts twenty minutes.</summary>
+        public const float SecondsPerHour = 50f;
+        /// <summary>A run begins with the evening on its way: the first horde comes when the sky turns red, and then it is night.</summary>
+        public const float FirstHour = 17f;
 
-        /// <summary>Hours since the midnight before the first day. It never goes back.</summary>
-        public static float Hours(HordeCycle cycle)
-        {
-            if (cycle.Phase == HordePhase.Horde)
-            {
-                float left = Math.Min(1f, cycle.Remaining / (float)Math.Max(1, cycle.Plan.Total));
-                return (cycle.Round - 1) * Length + Nightfall + (LastDark - Nightfall) * (1f - left);
-            }
-            float passed = Math.Max(0f, Math.Min(1f, 1f - cycle.TimeToNextHorde / cycle.PhaseDuration));
-            float from = cycle.Round == 0 ? FirstHour : Dawn;
-            return cycle.Round * Length + from + (Sunset - from) * passed;
-        }
+        /// <summary>Hours since the midnight before the first day, after so many seconds of play.</summary>
+        public static float Hours(float seconds) => FirstHour + Math.Max(0f, seconds) / SecondsPerHour;
 
         /// <summary>From 0 to 24.</summary>
         public static float HourOf(float hours) => hours - (float)Math.Floor(hours / Length) * Length;
 
         /// <summary>The first one is number 1. A night belongs to the day that it closes.</summary>
         public static int NumberOf(float hours) => 1 + Math.Max(0, (int)Math.Floor((hours - Dawn + 0.5f) / Length));
+
+        public static bool IsDark(float hours) => PartOf(hours) == DayPart.Night;
 
         public static DayPart PartOf(float hours)
         {
@@ -91,26 +82,6 @@ namespace Berneox.Survival
             float way = WayOf(hours);
             return Share(Math.Min(way, 1f - way), 0f, 0.035f);
         }
-
-        /// <summary>
-        /// The clock that is seen runs after the real one: slowly as the day goes by, and like a film played fast when
-        /// somebody calls the horde before its time.
-        /// </summary>
-        public static float Follow(float shown, float hours, float seconds)
-        {
-            float left = hours - shown;
-            if (left <= 0f) return hours;
-            return shown + Math.Min(left, Math.Max(SlowestRun, Math.Min(FastestRun, left / RunSeconds)) * seconds);
-        }
-
-        /// <summary>How many were left for the dawn, when they were so few that it was nearly there; otherwise zero.</summary>
-        public static int LeftForDawn(HordeCycle cycle)
-        {
-            if (cycle.Phase != HordePhase.Horde) return 0;
-            return cycle.Remaining <= Math.Max(2, cycle.Plan.Total / 5) && cycle.Defeated > 0 ? cycle.Remaining : 0;
-        }
-
-        private const float RunSeconds = 1.5f, SlowestRun = 0.24f, FastestRun = 4f;
 
         private static float Share(float value, float from, float to) => Math.Max(0f, Math.Min(1f, (value - from) / (to - from)));
     }

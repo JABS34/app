@@ -178,6 +178,8 @@ namespace Berneox.Survival
         public int Active { get; private set; }
         public int Defeated { get; private set; }
         public int Remaining => Phase == HordePhase.Horde ? plan.Total - released + Active : 0;
+        /// <summary>How many were left to get through the horde, when they were so few that it was nearly done; otherwise zero.</summary>
+        public int NearlyCleared => Phase == HordePhase.Horde && Defeated > 0 && Remaining <= Math.Max(2, plan.Total / 5) ? Remaining : 0;
         public int CompletedRounds => Phase == HordePhase.Horde ? Round - 1 : Round;
         public RoundStrength Strength => plan.Strength;
         /// <summary>Who takes part in the horde that is running, or in the last one.</summary>

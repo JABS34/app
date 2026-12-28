@@ -6,80 +6,70 @@ public sealed class ForestDayTests
 {
     private static HordeCycle NewCycle() => new HordeCycle(120f, 180f);
 
-    private static void Fight(HordeCycle cycle, System.Action each = null)
-    {
-        while (cycle.Phase == HordePhase.Horde)
-        {
-            cycle.Tick(1f);
-            if (!cycle.TryReleaseZombie(out _) && cycle.Active == 0) continue;
-            cycle.ReportDefeated();
-            each?.Invoke();
-        }
-    }
-
     [Test]
-    public void TheClockNeverGoesBack()
+    public void TheClockAlwaysRunsAtTheSameSlowPace()
     {
-        HordeCycle cycle = NewCycle();
-        float last = ForestDay.Hours(cycle);
-        void Check()
+        const float Step = 1f / 30f;
+        float last = ForestDay.Hours(0f);
+        Assert.AreEqual(ForestDay.FirstHour, last);
+        // Two whole days: twenty minutes each.
+        for (int frame = 1; frame <= 2 * 20 * 60 * 30; frame++)
         {
-            float now = ForestDay.Hours(cycle);
-            Assert.GreaterOrEqual(now, last, "round " + cycle.Round);
+            float now = ForestDay.Hours(frame * Step);
+            Assert.GreaterOrEqual(now, last);
+            // Slower than the eye notices, and never in a hurry.
+            Assert.Less((now - last) / Step, 1f / ForestDay.SecondsPerHour + 0.001f, "at " + frame * Step + " seconds");
             last = now;
         }
-        for (int round = 0; round < 8; round++)
-        {
-            while (cycle.Phase == HordePhase.Preparation) { cycle.Tick(1f); Check(); }
-            Fight(cycle, Check);
-            Check();
-            Assert.AreEqual(cycle.Round + 1, ForestDay.NumberOf(last));
-        }
+        Assert.AreEqual(ForestDay.FirstHour + 2f * ForestDay.Length, last, 0.01f);
+        Assert.AreEqual(ForestDay.FirstHour, ForestDay.Hours(-5f), "there is no time before the run");
     }
 
     [Test]
-    public void ARunSeesEveryPartOfTheDayInItsOrder()
+    public void NoHordeHurriesTheClockNorStopsIt()
     {
-        HordeCycle cycle = NewCycle();
-        cycle.SkipPreparation();
-        Fight(cycle);
+        // The same seconds of play, for somebody who calls every horde and for somebody who waits.
+        float[] hours = new float[2];
+        for (int who = 0; who < 2; who++)
+        {
+            HordeCycle cycle = NewCycle();
+            float played = 0f;
+            while (played < 900f)
+            {
+                if (who == 0) cycle.SkipPreparation();
+                cycle.Tick(1f);
+                played += 1f;
+                if (cycle.TryReleaseZombie(out _)) cycle.ReportDefeated();
+            }
+            hours[who] = ForestDay.Hours(played);
+        }
+        Assert.AreEqual(hours[0], hours[1]);
+    }
+
+    [Test]
+    public void ARunBeginsInTheEveningAndTheFirstHordeComesUnderARedSky()
+    {
+        Assert.AreEqual(DayPart.Afternoon, ForestDay.PartOf(ForestDay.Hours(0f)));
+        Assert.AreEqual(DayPart.Dusk, ForestDay.PartOf(ForestDay.Hours(120f)));
+        Assert.IsTrue(ForestDay.IsDark(ForestDay.Hours(240f)), "after four minutes it is night");
+        Assert.AreEqual(1, ForestDay.NumberOf(ForestDay.Hours(240f)));
+    }
+
+    [Test]
+    public void EveryPartOfTheDayComesInItsOrderAndLastsLongEnoughToBeLivedIn()
+    {
         var parts = new List<DayPart>();
-        void See()
+        var lasts = new List<float>();
+        for (float seconds = 0f; seconds < 26f * 60f; seconds += 0.5f)
         {
-            DayPart part = ForestDay.PartOf(ForestDay.Hours(cycle));
-            if (parts.Count == 0 || parts[parts.Count - 1] != part) parts.Add(part);
+            DayPart part = ForestDay.PartOf(ForestDay.Hours(seconds));
+            if (parts.Count == 0 || parts[parts.Count - 1] != part) { parts.Add(part); lasts.Add(0f); }
+            lasts[lasts.Count - 1] += 0.5f;
         }
-        while (cycle.Phase == HordePhase.Preparation) { See(); cycle.Tick(0.5f); }
-        See();
-        CollectionAssert.AreEqual(new[] { DayPart.Dawn, DayPart.Morning, DayPart.Noon, DayPart.Afternoon, DayPart.Dusk, DayPart.Night }, parts);
-    }
-
-    [Test]
-    public void TheNightMovesWithThoseWhoFallAndEndsWithTheLastOne()
-    {
-        HordeCycle cycle = NewCycle();
-        cycle.SkipPreparation();
-        float begins = ForestDay.Hours(cycle);
-        Assert.AreEqual(ForestDay.Nightfall, begins, 0.001f);
-        cycle.Tick(30f);
-        Assert.AreEqual(begins, ForestDay.Hours(cycle), 0.001f, "waiting does not bring the dawn");
-        Assert.IsTrue(cycle.TryReleaseZombie(out _));
-        cycle.ReportDefeated();
-        Assert.Greater(ForestDay.Hours(cycle), begins + 1f);
-        Assert.AreEqual(DayPart.Night, ForestDay.PartOf(ForestDay.Hours(cycle)));
-        Fight(cycle);
-        Assert.AreEqual(DayPart.Dawn, ForestDay.PartOf(ForestDay.Hours(cycle)));
-        Assert.AreEqual(2, ForestDay.NumberOf(ForestDay.Hours(cycle)));
-    }
-
-    [Test]
-    public void AScreamThatCallsMoreDoesNotTakeTheMoonBackBeforeItsRise()
-    {
-        HordeCycle cycle = NewCycle();
-        cycle.SkipPreparation();
-        cycle.TryReleaseZombie(out _);
-        for (int i = 0; i < 6; i++) cycle.TryReinforce();
-        Assert.AreEqual(ForestDay.Nightfall, ForestDay.Hours(cycle), 0.001f);
+        CollectionAssert.AreEqual(new[] { DayPart.Afternoon, DayPart.Dusk, DayPart.Night, DayPart.Dawn, DayPart.Morning, DayPart.Noon, DayPart.Afternoon, DayPart.Dusk, DayPart.Night }, parts);
+        for (int i = 1; i < parts.Count - 1; i++) Assert.GreaterOrEqual(lasts[i], 95f, parts[i] + " is over too soon");
+        Assert.Greater(lasts[2], 6f * 60f, "a night is long");
+        Assert.AreEqual(2, ForestDay.NumberOf(ForestDay.Hours(26f * 60f)), "and only one dawn has been seen");
     }
 
     [Test]
@@ -104,48 +94,28 @@ public sealed class ForestDayTests
     }
 
     [Test]
-    public void TheClockThatIsSeenAlwaysCatchesUp()
-    {
-        foreach (float gap in new[] { 0.01f, 1f, 12f, 40f })
-        {
-            float shown = 10f, seconds = 0f;
-            while (shown < 10f + gap && seconds < 60f)
-            {
-                float next = ForestDay.Follow(shown, 10f + gap, 1f / 30f);
-                Assert.Greater(next, shown);
-                shown = next;
-                seconds += 1f / 30f;
-            }
-            Assert.AreEqual(10f + gap, shown, 0.001f);
-            Assert.Less(seconds, 18f, "a gap of " + gap);
-        }
-        // An ordinary day is not left behind.
-        Assert.AreEqual(10.1f, ForestDay.Follow(10f, 10.1f, 1f));
-    }
-
-    [Test]
-    public void ItOnlySaysThatTheDawnWasNearWhenItWas()
+    public void ItOnlySaysThatTheHordeWasNearlyDoneWhenItWas()
     {
         HordeCycle cycle = NewCycle();
-        Assert.AreEqual(0, ForestDay.LeftForDawn(cycle), "nobody has come yet");
+        Assert.AreEqual(0, cycle.NearlyCleared, "nobody has come yet");
         for (int round = 1; round < 12; round++)
         {
             cycle.SkipPreparation();
-            Assert.AreEqual(0, ForestDay.LeftForDawn(cycle), "the horde has just come");
+            Assert.AreEqual(0, cycle.NearlyCleared, "the horde has just come");
             bool said = false;
             while (cycle.Phase == HordePhase.Horde)
             {
                 cycle.Tick(1f);
                 if (!cycle.TryReleaseZombie(out _)) continue;
                 cycle.ReportDefeated();
-                int left = ForestDay.LeftForDawn(cycle);
+                int left = cycle.NearlyCleared;
                 if (left == 0) continue;
                 said = true;
                 Assert.AreEqual(cycle.Remaining, left);
                 Assert.LessOrEqual(left, System.Math.Max(2, cycle.Plan.Total / 5));
             }
             Assert.IsTrue(said, "round " + round);
-            Assert.AreEqual(0, ForestDay.LeftForDawn(cycle));
+            Assert.AreEqual(0, cycle.NearlyCleared);
         }
     }
 

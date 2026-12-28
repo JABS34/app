@@ -15,6 +15,14 @@ Pidió el 23 de diciembre de 2026 que se tengan presentes siempre, en este proye
 - **Medir**: OpenTelemetry para las peticiones lentas y velocidad de los usuarios reales.
 - **Antes de lanzar**: prueba de carga con tráfico simulado hasta que algo falle, y agentes que busquen errores.
 
+### Imagen de juegos y paisajes
+
+Pedido el 28 de diciembre de 2026, para siempre y para cualquier juego o paisaje: repasar esta lista cada vez y usar **solo lo que haga falta**, porque el juego tiene que ir **fluido, sin tirones**. Lo caro va solo en el nivel alto de calidad y se apaga solo si el teléfono no puede. Cuáles usa BERNEOX y por qué no las demás: `docs/IMAGEN.md`.
+
+- **Superficies**: ruido procedural (un plano liso se vuelve arena), mapa de normales (abre grietas en las rocas), mapa de rugosidad, oclusión ambiental.
+- **Luz**: sombras direccionales suaves, luz que rebota (global illumination), dispersión subsuperficial, luz de borde Fresnel, reflejo planar, cáusticas del agua, niebla volumétrica, resplandor emisivo (bloom), tonos ACES.
+- **Acción**: destello al disparar, marcas de impacto, objetos que se rompen, partículas, trazadoras y estelas, retroceso y temblor de cámara, profundidad de campo y desenfoque de movimiento.
+
 ## Cómo se trabaja aquí
 
 - Se juega desde los 13 años: sin sangre, sin cajas sorpresa, sin cuentas atrás para comprar y con «No, gracias» siempre a la vista.

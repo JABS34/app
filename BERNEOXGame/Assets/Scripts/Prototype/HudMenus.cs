@@ -100,8 +100,8 @@ public sealed class HudMenus
         resultsAt = Time.unscaledTime + ResultsDelay;
 
         int survived = run.hordesCleared;
-        int left = ForestDay.LeftForDawn(session.Horde.Cycle);
-        string title = left > 0 ? "¡A " + left + (left == 1 ? " zombi" : " zombis") + " del amanecer!" : survived == 0 ? "La primera horda pudo contigo" : survived == 1 ? "Superaste 1 horda" : "Superaste " + survived + " hordas";
+        int left = session.Horde.Cycle.NearlyCleared;
+        string title = left > 0 ? "¡A " + left + (left == 1 ? " zombi" : " zombis") + " de superar la horda!" : survived == 0 ? "La primera horda pudo contigo" : survived == 1 ? "Superaste 1 horda" : "Superaste " + survived + " hordas";
         BerneoxUi.CreateText(card, "Title", title, 50, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 60f, 40f, 170f);
         BerneoxUi.CreateText(card, "Score", run.Score + (run.bestStreak >= KillStreak.First ? " puntos, con una racha de " + run.bestStreak : " puntos"), 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(84f, 40f, 40f, 40f);
 

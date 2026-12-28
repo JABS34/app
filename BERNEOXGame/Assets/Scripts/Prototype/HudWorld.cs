@@ -46,7 +46,7 @@ public sealed class HudWorld : IDisposable
     private float bannerUntil;
     private int nextNumber;
     private float nextMapRefresh;
-    private bool warned;
+    private bool warned, wasDark;
     private readonly bool[] met = new bool[ZombieCatalog.Kinds];
     private float shownBoss;
     private Camera view;
@@ -232,8 +232,20 @@ public sealed class HudWorld : IDisposable
         HordeCycle cycle = session.Horde.Cycle;
         bool close = cycle.Phase == HordePhase.Preparation && cycle.TimeToNextHorde <= WarningSeconds;
         if (close && !warned)
-            Announce(HordePlan.HasBoss(cycle.Round + 1) ? "El guardián despierta" : "Cae la noche", "La horda llega en " + Mathf.CeilToInt(cycle.TimeToNextHorde) + " segundos", BerneoxPalette.Lantern);
+            Announce(HordePlan.HasBoss(cycle.Round + 1) ? "El guardián despierta" : ForestSky.Night < 0.5f ? "Baja la niebla" : "El bosque calla", "La horda llega en " + Mathf.CeilToInt(cycle.TimeToNextHorde) + " segundos", BerneoxPalette.Lantern);
         warned = close;
+        TellHour(cycle);
+    }
+
+    /// <summary>The two moments of the day that change the forest. They wait until there is nothing more urgent to say.</summary>
+    private void TellHour(HordeCycle cycle)
+    {
+        float hours = ForestSky.Clock;
+        bool dark = ForestDay.IsDark(hours);
+        if (dark == wasDark || Time.unscaledTime < bannerUntil || cycle.Phase == HordePhase.Horde || cycle.TimeToNextHorde <= WarningSeconds + BannerSeconds) return;
+        wasDark = dark;
+        if (dark) Announce("Cae la noche", "El bosque abre los ojos", BerneoxPalette.Lantern);
+        else Announce("Amanece", "Empieza el día " + ForestDay.NumberOf(hours), BerneoxPalette.Moss);
     }
 
     private void OnHordeStarted(int round)
@@ -266,7 +278,7 @@ public sealed class HudWorld : IDisposable
         Announce(char.ToUpperInvariant(name[0]) + name.Substring(1), ZombieCatalog.Advice(kind), BerneoxPalette.Lantern);
     }
 
-    private void OnHordeCleared(int round) => Announce("Amanece", "Superaste la horda " + round, BerneoxPalette.Moss);
+    private void OnHordeCleared(int round) => Announce("Horda superada", "Ya van " + round + ". Prepárate para la siguiente", BerneoxPalette.Moss);
     private void OnBossArrived(PrototypeZombieEnemy boss) => Announce("El Coloso del bosque", "Sal del círculo rojo antes de que golpee", BerneoxPalette.Ember);
 
     private void OnPlaceFound(Landmark place)
