@@ -104,7 +104,7 @@ public sealed class SurvivalSounds : MonoBehaviour
         nextVoice = Time.time + Random.Range(QuietestVoice, BusiestVoice) / Mathf.Sqrt(Mathf.Min(zombies.Count, 6));
         // Heard from its place, a groan warns of the side a zombie comes from.
         PrototypeZombieEnemy speaker = zombies[Random.Range(0, zombies.Count)];
-        if (speaker.IsLying || speaker.IsScreaming || speaker.Swelling > 0f) return;
+        if (speaker.IsHidden || speaker.IsScreaming || speaker.Swelling > 0f) return;
         BerneoxSound.PlayAt(VoiceOf(speaker), speaker.transform.position, speaker.Kind == ZombieKind.Brute || speaker.Kind == ZombieKind.Colossus ? 0.95f : 0.75f, 0.15f);
     }
 
@@ -118,6 +118,11 @@ public sealed class SurvivalSounds : MonoBehaviour
             case ZombieKind.Bloater: return Sfx.BloaterVoice;
             case ZombieKind.Armed: return Sfx.ArmedVoice;
             case ZombieKind.Screamer: return Sfx.ScreamerVoice;
+            case ZombieKind.Leaper: return Sfx.RunnerVoice;
+            case ZombieKind.Spitter: return Sfx.BloaterVoice;
+            case ZombieKind.Shielded: return Sfx.ArmedVoice;
+            case ZombieKind.Burrower: return Sfx.CrawlerVoice;
+            case ZombieKind.Shade: return Sfx.ShadeVoice;
             default: return Sfx.Zombie;
         }
     }

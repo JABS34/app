@@ -241,7 +241,7 @@ public sealed class SurvivorModelView : MonoBehaviour
         nextThreat = Time.time + ThreatInterval;
         threatened = false;
         foreach (PrototypeZombieEnemy zombie in session.Horde.ActiveZombies)
-            threatened |= !zombie.IsLying && (zombie.transform.position - transform.position).sqrMagnitude < ThreatDistance * ThreatDistance;
+            threatened |= !zombie.IsHidden && (zombie.transform.position - transform.position).sqrMagnitude < ThreatDistance * ThreatDistance;
         return threatened;
     }
 

@@ -10,9 +10,9 @@ public sealed class CharacterModelView : MonoBehaviour
     // Moment of the clip in which the fists touch the ground.
     private const float BruteSlamContact = 0.4f, ColossusSlamContact = 0.52f;
     private const float DirtInterval = 0.16f;
-    private static readonly string[] Loops = { "Idle", "Walk", "Run", "Crawl", "CrawlIdle", "Lie" };
+    private static readonly string[] Loops = { "Idle", "Walk", "Run", "Crawl", "CrawlIdle", "Lie", "Dizzy" };
     // Gestures of the whole body. The rest move from the waist up, so the legs keep walking underneath.
-    private static readonly string[] WholeGestures = { "Rise", "Roar", "Swell", "Pounce", "GetUp", "LoseLeg", "CrawlAttack", "CrawlHit" };
+    private static readonly string[] WholeGestures = { "Rise", "Roar", "Swell", "Pounce", "GetUp", "LoseLeg", "CrawlAttack", "CrawlHit", "Emerge", "Dive" };
 
     // Every kind has several bodies, so a horde is not a crowd of twins.
     private static readonly Dictionary<ZombieKind, string[]> Looks = new Dictionary<ZombieKind, string[]>
@@ -25,7 +25,12 @@ public sealed class CharacterModelView : MonoBehaviour
         { ZombieKind.Bloater, new[] { "Zombie_Bloater" } },
         { ZombieKind.Armed, new[] { "Zombie_Armed", "Zombie_Armed_B" } },
         { ZombieKind.Fallen, new[] { "Zombie_Walker_D", "Zombie_Walker_C", "Zombie_Walker_B", "Zombie_Walker" } },
-        { ZombieKind.Screamer, new[] { "Zombie_Screamer" } }
+        { ZombieKind.Screamer, new[] { "Zombie_Screamer" } },
+        { ZombieKind.Leaper, new[] { "Zombie_Leaper" } },
+        { ZombieKind.Spitter, new[] { "Zombie_Spitter" } },
+        { ZombieKind.Shielded, new[] { "Zombie_Shielded" } },
+        { ZombieKind.Burrower, new[] { "Zombie_Burrower" } },
+        { ZombieKind.Shade, new[] { "Zombie_Shade" } }
     };
     private static int nextLook;
 
@@ -51,6 +56,11 @@ public sealed class CharacterModelView : MonoBehaviour
     private bool secondSwing;
     private readonly BodyFlash flash = new BodyFlash();
     private float nextDirt;
+    private bool buried;
+    private Transform mound;
+    // It glides, so its head is always in the same place of the body, and by the time it strikes it is in the light.
+    private const float EyeHeight = 0.75f, EyeDepth = 0.31f, EyeGap = 0.062f;
+    private static readonly Color DarkTone = BerneoxPalette.Hex(0x0B0A10);
     // Bones of what has come off, folded into the joint after the clips have posed the body.
     private readonly List<Transform> missing = new List<Transform>();
     private static readonly string[] LimbBones = { null, "Head", "UpperArmL", "UpperArmR", "ShinR" };
@@ -85,6 +95,11 @@ public sealed class CharacterModelView : MonoBehaviour
         zombie.Woke += PlayGetUp;
         zombie.LimbLost += OnLimbLost;
         zombie.Lunged += PlayPounce;
+        zombie.Crouched += PlayPounce;
+        zombie.SpitStarted += PlaySpit;
+        zombie.DoorBroken += DropDoor;
+        zombie.Dived += PlayDive;
+        zombie.Emerged += PlayEmerge;
     }
 
     private void OnActivated()
@@ -107,6 +122,8 @@ public sealed class CharacterModelView : MonoBehaviour
         body = ZombieBodies.Take(model, transform);
         body.Stop();
         gait = null;
+        buried = false;
+        if (mound != null) mound.gameObject.SetActive(false);
         flash.Wear(body);
     }
 
@@ -117,6 +134,8 @@ public sealed class CharacterModelView : MonoBehaviour
         flash.End();
         foreach (Transform bone in missing) bone.localScale = Vector3.one;
         missing.Clear();
+        // Somebody else may need it above the ground.
+        body.transform.parent.gameObject.SetActive(true);
         ZombieBodies.Return(look, body);
         body = null;
     }
@@ -157,8 +176,15 @@ public sealed class CharacterModelView : MonoBehaviour
     private void Update()
     {
         if (body == null) return;
+        if (zombie.IsUnder != buried) Bury(zombie.IsUnder);
+        if (buried)
+        {
+            MoveMound();
+            return;
+        }
         // It gets brighter without blinking until it bursts.
-        if (zombie.Swelling > 0f) flash.Hold(BerneoxPalette.Hex(0xB9E04A), zombie.Swelling * 0.45f);
+        if (zombie.Darkness > 0f && zombie.IsInSight) Darken(zombie.Darkness);
+        else if (zombie.Swelling > 0f) flash.Hold(BerneoxPalette.Hex(0xB9E04A), zombie.Swelling * 0.45f);
         else flash.Tick();
         // Nobody poses for an empty room: the clip is chosen again as soon as it is looked at.
         if (down || !zombie.IsInSight) return;
@@ -172,6 +198,7 @@ public sealed class CharacterModelView : MonoBehaviour
         float speed = zombie.Pace / transform.localScale.x;
         string next = speed < 0.2f ? "Idle" : speed < 2f ? "Walk" : "Run";
         if (zombie.IsLying) next = "Lie";
+        else if (zombie.IsDizzy && body["Dizzy"] != null) next = "Dizzy";
         else if (zombie.IsLow) next = next == "Idle" ? "CrawlIdle" : "Crawl";
         if (next != gait)
         {
@@ -182,7 +209,7 @@ public sealed class CharacterModelView : MonoBehaviour
             body.CrossFade(next, Fade);
         }
         float reference = next == "Crawl" ? 0.85f : next == "Walk" ? 1.2f : zombie.Kind == ZombieKind.Runner ? 3.4f : 2.8f;
-        motion.speed = next == "Idle" || next == "CrawlIdle" || next == "Lie" ? 1f : Mathf.Clamp(speed / reference, 0.6f, 1.8f);
+        motion.speed = next == "Idle" || next == "CrawlIdle" || next == "Lie" || next == "Dizzy" ? 1f : Mathf.Clamp(speed / reference, 0.6f, 1.8f);
     }
 
     /// <summary>After the clips have posed the skeleton: the trousers end where the leg does.</summary>
@@ -224,6 +251,55 @@ public sealed class CharacterModelView : MonoBehaviour
     private void PlayRoar() => PlayGesture("Roar");
     private void PlaySwell() => PlayGesture("Swell");
     private void PlayPounce() => PlayGesture("Pounce");
+    private void PlaySpit() => PlayGesture("Spit");
+    private void PlayDive() => PlayGesture("Dive");
+
+    private void PlayEmerge()
+    {
+        Bury(false);
+        PlayGesture("Emerge");
+    }
+
+    /// <summary>Under the ground there is nothing to draw but the earth that moves.</summary>
+    private void Bury(bool under)
+    {
+        buried = under;
+        body.transform.parent.gameObject.SetActive(!under);
+        if (under && mound == null && BerneoxModels.TrySpawn("Dirt_Mound", transform, out GameObject heap)) mound = heap.transform;
+        if (mound != null) mound.gameObject.SetActive(under);
+        if (under) MoveMound();
+        // A body that comes back to the light begins its clips again.
+        gait = null;
+    }
+
+    /// <summary>The heap of earth that gives it away: it heaves while it comes and swells before it opens.</summary>
+    private void MoveMound()
+    {
+        if (mound == null) return;
+        Vector3 place = transform.position;
+        // It is never over a pond, because there is no earth to move.
+        place.y = ForestPlan.IsWater(place.x, place.z) ? -2f : 0f;
+        float shake = Mathf.Sin(Time.time * (zombie.Pace > 0.1f ? 11f : 34f)), size = 1f + zombie.Rise * 0.35f;
+        mound.SetPositionAndRotation(place, transform.rotation * Quaternion.Euler(0f, 0f, shake * 4f));
+        mound.localScale = new Vector3(size, size * (1f + shake * 0.12f), size);
+    }
+
+    private void DropDoor()
+    {
+        Transform cover = FindBone(body.transform, "Shield");
+        if (cover != null && !missing.Contains(cover)) missing.Add(cover);
+        flash.Begin(Color.white);
+    }
+
+    /// <summary>Everything but the eyes goes into the dark.</summary>
+    private void Darken(float amount)
+    {
+        flash.Hold(DarkTone, amount);
+        if (SurvivalParticles.Current == null) return;
+        Vector3 at = transform.position + transform.up * EyeHeight + transform.forward * EyeDepth, side = transform.right * EyeGap;
+        SurvivalParticles.Current.Eye(at - side, 0.055f, BerneoxPalette.Flame, amount);
+        SurvivalParticles.Current.Eye(at + side, 0.055f, BerneoxPalette.Flame, amount);
+    }
     private void PlayGetUp() => PlayGesture("GetUp");
     private void StopRoar() => body.Stop("Roar");
 

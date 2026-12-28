@@ -236,7 +236,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     private void Release(ZombieKind kind)
     {
         // Who has no legs to climb with, or pretends to be dead, was already there.
-        bool canRise = kind != ZombieKind.Colossus && kind != ZombieKind.Crawler && kind != ZombieKind.Fallen;
+        bool canRise = kind != ZombieKind.Colossus && kind != ZombieKind.Crawler && kind != ZombieKind.Fallen && kind != ZombieKind.Burrower && kind != ZombieKind.Shade;
         PrototypeZombieEnemy zombie = Spawn(kind, canRise && UnityEngine.Random.value < RisingShare);
         if (kind != ZombieKind.Colossus) return;
         Boss = zombie;

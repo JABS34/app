@@ -15,7 +15,8 @@ public enum Sfx
     Howl, Knock, MusicBox, Sting, Caw,
     Ticket, GoOn, Gift, Streak1, Streak2, Streak3,
     Ember, Boon, BoonTaken, Fury, Perfect, Zap, Pop, Bite, Leap,
-    Jump, Land, Slide, Zip
+    Jump, Land, Slide, Zip,
+    Spit, Splat, Clang, ShadeVoice
 }
 
 /// <summary>

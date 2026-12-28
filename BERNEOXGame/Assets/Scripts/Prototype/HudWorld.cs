@@ -195,8 +195,8 @@ public sealed class HudWorld : IDisposable
         int shown = 0;
         for (int i = 0; i < zombies.Count && shown < dots.Length; i++)
         {
-            // Whoever plays dead would not fool anybody with a red dot on top.
-            if (zombies[i].IsLying) continue;
+            // Whoever plays dead would not fool anybody with a red dot on top, and nobody knows where a shade is.
+            if (zombies[i].IsLying || zombies[i].Darkness > 0.5f) continue;
             Vector3 at = zombies[i].transform.position;
             if ((at - center).sqrMagnitude < MeetingDistance * MeetingDistance) Meet(zombies[i].Kind);
             RectTransform dot = dots[shown++];

@@ -111,10 +111,10 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
-        public void EveryRoundUpToTheSixthBringsSomebodyNew()
+        public void EveryRoundUpToTheEleventhBringsSomebodyNew()
         {
             var known = new HashSet<ZombieKind>();
-            for (int round = 1; round <= 6; round++)
+            for (int round = 1; round <= 11; round++)
             {
                 HordePlan plan = HordePlan.ForRound(round);
                 int before = known.Count;
@@ -122,6 +122,24 @@ namespace Berneox.Survival.Tests
                 Assert.That(known.Count, Is.GreaterThan(before), "round " + round);
             }
             Assert.That(known.Count, Is.EqualTo(ZombieCatalog.Kinds));
+        }
+
+        [Test]
+        public void NoTwoHordesInARowAreTheSame()
+        {
+            ZombieKind[] last = { ZombieKind.Leaper, ZombieKind.Spitter, ZombieKind.Shielded, ZombieKind.Burrower, ZombieKind.Shade };
+            for (int round = 12; round <= 60; round++)
+            {
+                HordePlan plan = HordePlan.ForRound(round), before = HordePlan.ForRound(round - 1);
+                int here = 0, changed = 0;
+                foreach (ZombieKind kind in last)
+                {
+                    if (plan.Count(kind) > 0) here++;
+                    if (plan.Count(kind) > 0 != before.Count(kind) > 0) changed++;
+                }
+                Assert.That(here, Is.EqualTo(3), "round " + round);
+                Assert.That(changed, Is.EqualTo(2), "one goes and another one comes, round " + round);
+            }
         }
 
         [Test]
@@ -167,6 +185,11 @@ namespace Berneox.Survival.Tests
                 Assert.That(ZombieCatalog.Advice(kind), Is.Not.Empty);
             }
             Assert.That(ZombieStats.For(ZombieKind.Crawler).Speed, Is.LessThan(walking * Grab.Pace));
+            // From the moment in which the ring stops following.
+            Assert.That((Pounce.Warning - Pounce.Follows + Pounce.Flight) * walking, Is.GreaterThan(Pounce.Radius * 1.5f));
+            Assert.That(Spit.FlightSeconds * walking * Spit.PuddlePace, Is.GreaterThan(Spit.Radius), "even with the feet in the mud");
+            Assert.That(Burrow.Warning * walking, Is.GreaterThan(Burrow.Radius * 1.5f));
+            Assert.That(Burrow.Speed, Is.LessThan(walking));
         }
 
         [Test]

@@ -60,6 +60,7 @@ namespace Berneox.Playtest
                 else if (session == "choices") Choices();
                 else if (session == "zombies") Zombies();
                 else if (session == "limbs") Limbs();
+                else if (session == "nuevos") Newcomers();
                 else if (session == "moves") Moves();
                 else if (session == "saltos") LeapsAll(seed);
                 else if (session == "trepar") Climbs(seed);

@@ -135,18 +135,18 @@ public sealed partial class PrototypeZombieEnemy
 
     // ---- The one that calls ---------------------------------------------------------------------
 
-    /// <summary>Keeps its distance while it still has a scream left. Zero means that it stays where it is.</summary>
+    /// <summary>The one that calls and the one that spits keep their distance. Zero means that it stays where it is.</summary>
     private Vector3 KeepAway(Vector3 direction, float gap)
     {
-        if (gap >= Scream.Farthest) return direction;
-        if (gap > Scream.Nearest) return Vector3.zero;
+        if (gap >= (Kind == ZombieKind.Spitter ? Spit.Farthest : Scream.Farthest)) return direction;
+        if (gap > (Kind == ZombieKind.Spitter ? Spit.Nearest : Scream.Nearest)) return Vector3.zero;
         Vector3 away = -direction;
         Vector3 ahead = transform.position + away * FleeProbe;
         // Against a wall or the edge of the forest it turns to one side.
         return SurvivalWorld.IsInside(ahead) && IsClear(away) ? away : Quaternion.Euler(0f, 90f * detourSide, 0f) * direction;
     }
 
-    private bool KeepsAway => Kind == ZombieKind.Screamer && screams < Scream.Limit;
+    private bool KeepsAway => Kind == ZombieKind.Screamer && screams < Scream.Limit || Kind == ZombieKind.Spitter;
 
     /// <summary>True while it does nothing else.</summary>
     private bool UpdateScream(float gap)
@@ -180,7 +180,7 @@ public sealed partial class PrototypeZombieEnemy
 
     public void Enrage(float seconds)
     {
-        if (IsDefeated || IsLying) return;
+        if (IsDefeated || IsHidden) return;
         furyUntil = Time.time + seconds;
     }
 

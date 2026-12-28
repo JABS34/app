@@ -15,8 +15,8 @@ namespace Berneox.Survival
         /// <summary>Share of the damage that is kept with one arm, and by whoever loses its tool.</summary>
         public const float OneArmDamage = 0.65f, DisarmedDamage = 0.5f;
 
-        /// <summary>The one that bursts leaves nothing behind, and the guardian is all one trunk.</summary>
-        public static bool ComesApart(ZombieKind kind) => kind != ZombieKind.Bloater && kind != ZombieKind.Colossus;
+        /// <summary>The one that bursts leaves nothing behind, the guardian is all one trunk and a shade is only smoke.</summary>
+        public static bool ComesApart(ZombieKind kind) => kind != ZombieKind.Bloater && kind != ZombieKind.Colossus && kind != ZombieKind.Shade;
 
         /// <summary>The arm that a heavy blow takes off whoever survives it.</summary>
         /// <param name="roll">A number from 0 to 1.</param>

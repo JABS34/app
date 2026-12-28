@@ -160,6 +160,8 @@ public sealed partial class PrototypePlayerController
             // Aside, out of the way, instead of ahead where they would stop the slide.
             Vector3 side = Vector3.Cross(Vector3.up, dodgeWay);
             if (Vector3.Dot(offset, side) < 0f) side = -side;
+            if (zombie.IsHidden || zombie.IsFlying) continue;
+            zombie.Trip();
             zombie.TakeDamage(Leaps.TripDamage * session.Boons.Power, zombie.transform.position - side - dodgeWay * 0.4f, Leaps.TripPush, true);
         }
     }

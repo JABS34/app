@@ -233,7 +233,7 @@ public sealed class HudStatus : IDisposable
         {
             PrototypeZombieEnemy zombie = zombies[i];
             Vector3 place = zombie.transform.position;
-            if (zombie.IsLying || IsVisible(view, place)) continue;
+            if (zombie.IsHidden || zombie.Darkness > 0.5f || IsVisible(view, place)) continue;
             // Only the nearest ones have a place, in order.
             float away = (place - origin).sqrMagnitude;
             int at = found;

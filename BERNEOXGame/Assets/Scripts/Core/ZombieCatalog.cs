@@ -16,7 +16,17 @@ namespace Berneox.Survival
         /// <summary>Lies on the ground as if it were dead until somebody comes near.</summary>
         Fallen,
         /// <summary>It does not look for a fight: it calls the others.</summary>
-        Screamer
+        Screamer,
+        /// <summary>Crosses the clearing in one jump, and does not know where it is if it misses.</summary>
+        Leaper,
+        /// <summary>Throws mud that sticks to the ground.</summary>
+        Spitter,
+        /// <summary>Behind the door of a car.</summary>
+        Shielded,
+        /// <summary>Comes under the ground and under the walls.</summary>
+        Burrower,
+        /// <summary>Only its eyes are seen until some light reaches it.</summary>
+        Shade
     }
 
     /// <summary>Provisional figures, from table 4.4 of the master document and from the simulated runs.</summary>
@@ -54,7 +64,13 @@ namespace Berneox.Survival
             new ZombieStats { Health = 45f, Damage = 0f, Speed = 1.1f },
             new ZombieStats { Health = 45f, Damage = 14f, Speed = 1.15f, StructureDamageMultiplier = 2.5f, Reach = 1.1f },
             new ZombieStats { Health = 28f, Damage = 10f, Speed = 1.7f },
-            new ZombieStats { Health = 26f, Damage = 4f, Speed = 1.8f }
+            new ZombieStats { Health = 26f, Damage = 4f, Speed = 1.8f },
+            // The five that take turns hit alike, so that a horde is never easier for the ones that it brings.
+            new ZombieStats { Health = 34f, Damage = 12f, Speed = 2.1f },
+            new ZombieStats { Health = 32f, Damage = 12f, Speed = 1.5f },
+            new ZombieStats { Health = 38f, Damage = 12f, Speed = 1.15f, StructureDamageMultiplier = 2f },
+            new ZombieStats { Health = 40f, Damage = 12f, Speed = 1.5f, StructureDamageMultiplier = 1.5f },
+            new ZombieStats { Health = 32f, Damage = 12f, Speed = 2.5f }
         };
 
         public static ZombieStats For(ZombieKind kind) => All[(int)kind];
@@ -126,7 +142,7 @@ namespace Berneox.Survival
     /// <summary>Names and advice, for the first time each one appears.</summary>
     public static class ZombieCatalog
     {
-        public const int Kinds = 9;
+        public const int Kinds = 14;
 
         private static readonly (string One, string Many, string Advice)[] Words =
         {
@@ -138,7 +154,12 @@ namespace Berneox.Survival
             ("hinchado", "hinchados", "Estalla al llegar a ti. Usa el arco o llévalo hacia los demás."),
             ("armado", "armados", "Llega más lejos que los otros. Golpea después de su golpe."),
             ("caído", "caídos", "Parece muerto. Si un cuerpo se mueve, no te acerques."),
-            ("gritón", "gritones", "Su grito llama a más. Golpéalo antes de que termine.")
+            ("gritón", "gritones", "Su grito llama a más. Golpéalo antes de que termine."),
+            ("saltador", "saltadores", "Salta desde lejos. Sal del círculo y golpéalo mareado."),
+            ("escupidor", "escupidores", "Su barro te frena. Sáltalo, o devuélveselo de un golpe."),
+            ("acorazado", "acorazados", "Rodéalo, deslízate entre sus piernas o rompe la puerta."),
+            ("excavador", "excavadores", "Viene bajo tierra. Aléjate de donde el suelo se mueve."),
+            ("sombra", "sombras", "Solo se ven sus ojos. La luz del fuego la descubre.")
         };
 
         public static string Name(ZombieKind kind, int amount = 1) => amount == 1 ? Words[(int)kind].One : Words[(int)kind].Many;

@@ -69,8 +69,9 @@ namespace Berneox.Survival
         public int Count(ZombieKind kind) => counts[(int)kind];
 
         /// <summary>
-        /// Round one stays at three walkers so the player can learn. Every round up to the sixth brings
-        /// somebody new and a Colossus closes every fifth one. Health, blows, pace and hurry grow in all of them.
+        /// Round one stays at three walkers so the player can learn. Every round up to the eleventh brings
+        /// somebody new and a Colossus closes every fifth one. From there on, three of the five that came last take
+        /// turns, so no two hordes in a row are the same. Health, blows, pace and hurry grow in all of them.
         /// </summary>
         public static HordePlan ForRound(int round)
         {
@@ -88,12 +89,23 @@ namespace Berneox.Survival
             // The Colossus takes the place of a brute, and the round after it brings one more: without its
             // guardian it would be easier than the one before.
             int brutes = Math.Max(0, Share(total, 0.08) - bosses) + (HasBoss(round - 1) ? 1 : 0);
-            int runners = Share(total, 0.20), armed = Share(total, 0.11), bloaters = Share(total, 0.08), crawlers = Share(total, 0.07), fallen = Share(total, 0.08);
+            bool crowded = round > FirstNewcomer;
+            int runners = Share(total, crowded ? 0.16 : 0.20), armed = Share(total, crowded ? 0.07 : 0.11), bloaters = Share(total, crowded ? 0.06 : 0.08);
+            int crawlers = Share(total, crowded ? 0.05 : 0.07), fallen = Share(total, crowded ? 0.05 : 0.08);
             int screamers = 1 + (round - 6) / 5;
-            int walkers = total - bosses - brutes - runners - armed - bloaters - crawlers - fallen - screamers;
+            var last = new int[Newcomers.Length];
+            int came = 0;
+            for (int i = 0; i < NewAtOnce && round - FirstNewcomer - i >= 0; i++) came += last[(round - FirstNewcomer - i) % last.Length] = Share(total, NewcomerShare);
+            int walkers = total - bosses - brutes - runners - armed - bloaters - crawlers - fallen - screamers - came;
             return new HordePlan(round, (ZombieKind.Walker, walkers), (ZombieKind.Runner, runners), (ZombieKind.Brute, brutes), (ZombieKind.Crawler, crawlers),
-                (ZombieKind.Bloater, bloaters), (ZombieKind.Armed, armed), (ZombieKind.Fallen, fallen), (ZombieKind.Screamer, screamers), (ZombieKind.Colossus, bosses));
+                (ZombieKind.Bloater, bloaters), (ZombieKind.Armed, armed), (ZombieKind.Fallen, fallen), (ZombieKind.Screamer, screamers), (ZombieKind.Colossus, bosses),
+                (Newcomers[0], last[0]), (Newcomers[1], last[1]), (Newcomers[2], last[2]), (Newcomers[3], last[3]), (Newcomers[4], last[4]));
         }
+
+        // One in each round from the seventh.
+        private const int FirstNewcomer = 7, NewAtOnce = 3;
+        private const double NewcomerShare = 0.065;
+        private static readonly ZombieKind[] Newcomers = { ZombieKind.Leaper, ZombieKind.Spitter, ZombieKind.Shielded, ZombieKind.Burrower, ZombieKind.Shade };
 
         private static int Share(int total, double share) => Math.Max(1, (int)Math.Round(total * share, MidpointRounding.AwayFromZero));
 

@@ -73,6 +73,7 @@ public sealed class SurvivalSession : MonoBehaviour
         isFirstNight = LoadRecords().runsPlayed == 0;
         if (!isFirstNight) Boons.Grant();
         gameObject.AddComponent<SurvivalSounds>();
+        gameObject.AddComponent<MudBalls>();
         FramePace.Begin(false, true);
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
     }

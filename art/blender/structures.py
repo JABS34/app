@@ -1329,6 +1329,49 @@ def zip_handle(b, rng):
     b.tube((-.24, 0, -.34), (.24, 0, -.34), .024, .024, "wood_light", 7, cap_tile="wood_end")
 
 
+def mud_ball(b, rng):
+    """What a spitter throws: mud and moss that shine a little, so that it is seen at night."""
+    b.smooth = True
+    b.blob((0, 0, 0), .15, ["moss", "sac", "sac"], rng, .14, 1)
+    for x, y, z, size in ((.1, .05, .06, .07), (-.09, .04, .09, .06), (.02, -.12, -.03, .07), (-.05, .1, -.08, .06)):
+        b.blob((x, y, z), size, "sac", rng, .1, 0)
+    b.smooth = False
+
+
+def dirt_mound(b, rng):
+    """The earth that a burrower pushes up as it comes. It goes ahead with its nose, towards -Y."""
+    b.smooth = True
+    b.blob((0, .05, -.04), (.56, .74, .4), ["bark_dark", "wood_dark", "wood_dark"], rng, .1, 2, floor=-.02)
+    b.blob((0, -.42, -.03), (.36, .36, .25), ["bark_dark", "wood_dark"], rng, .12, 1, floor=-.02)
+    b.smooth = False
+    for i in range(11):      # clods with grass, and stones that roll down
+        a, r = rng.uniform(0, math.tau), rng.uniform(.42, .72)
+        size = rng.uniform(.06, .13)
+        b.blob((math.cos(a) * r * .85, math.sin(a) * r + .03, size * .5), size, ["wood_dark", ("moss", "stone_mid", "bark_dark")[i % 3]], rng, .24, 0, floor=-.01)
+    for i in range(4):
+        a = i * 1.7 + .4
+        b.tube((math.cos(a) * .2, math.sin(a) * .25, .3), (math.cos(a) * .42, math.sin(a) * .5, .42 - (i % 2) * .16), .022, .006, "wood_light", 5)
+
+
+def mud_puddle(b, rng):
+    """The same on the ground: a flat stain with a border and some bubbles. One metre and a half around."""
+    sides = 18
+    reach = [1.36 + rng.uniform(-.2, .14) for _ in range(sides)]
+    def around(share, z):
+        return [b.vert((math.cos(math.tau * i / sides) * r * share, math.sin(math.tau * i / sides) * r * share, z)) for i, r in enumerate(reach)]
+    out, edge, inside, middle = around(1, .004), around(.9, .035), around(.72, .022), b.vert((0, 0, .022))
+    for i in range(sides):
+        k = (i + 1) % sides
+        b.face([out[i], out[k], edge[k], edge[i]], "moss")
+        b.face([edge[i], edge[k], inside[k], inside[i]], "sac")
+        b.face([inside[i], inside[k], middle], "moss")
+    b.smooth = True
+    for _ in range(6):
+        a, r, size = rng.uniform(0, math.tau), rng.uniform(.15, .95), rng.uniform(.05, .12)
+        b.blob((math.cos(a) * r, math.sin(a) * r, .02), (size, size, size * .6), "sac", rng, .06, 0, floor=.004)
+    b.smooth = False
+
+
 PLACES = {
     "Place_Cabin": cabin, "Place_Barn": barn, "Place_Farmhouse": farmhouse, "Place_Chapel": chapel, "Place_Graveyard": graveyard, "Place_Shop": shop,
     "Place_Lookout": lookout, "Place_Windmill": windmill, "Place_Windmill_Sails": sails, "Place_Treehouse": treehouse, "Place_Camper": camper, "Place_Bus": bus,
@@ -1336,6 +1379,6 @@ PLACES = {
     "Prop_Campfire": campfire, "Prop_Flame": flame, "Prop_Seat": seat, "Prop_Tent_A": lambda b, r: tent(b, r, "scarf", "canvas"),
     "Prop_Tent_B": lambda b, r: tent(b, r, "paint_teal", "canvas_dark"), "Prop_Signpost": signpost, "Prop_Lamppost": lamppost, "Prop_Scarecrow": scarecrow,
     "Prop_Cart": cart, "Prop_Supplies": supplies, "Prop_Fence": fence_piece, "Prop_HayBale": hay_bale,
-    "Zip_Mast": zip_mast, "Zip_Post": zip_post, "Zip_Handle": zip_handle,
+    "Zip_Mast": zip_mast, "Zip_Post": zip_post, "Zip_Handle": zip_handle, "Mud_Ball": mud_ball, "Dirt_Mound": dirt_mound, "Mud_Puddle": mud_puddle,
 }
 PLACES.update(OMENS)

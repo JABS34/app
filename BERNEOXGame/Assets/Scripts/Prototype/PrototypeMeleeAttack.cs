@@ -146,11 +146,12 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         if (Style == BlowStyle.Drop) ShowRing(reach);
         else ShowSlash(session, reach, heavy);
         int hits = 0;
+        if (MudBalls.Current != null) MudBalls.Current.TryReturn(transform.position, transform.forward);
         // Backwards: a defeated zombie leaves the list while we walk it.
         for (int i = zombies.Count - 1; i >= 0; i--)
         {
             PrototypeZombieEnemy zombie = zombies[i];
-            if (!IsWithin(zombie, reach, arc)) continue;
+            if (zombie.IsUnder || !IsWithin(zombie, reach, arc)) continue;
             zombie.TakeDamage(damage, transform.position, push, heavy);
             hits++;
         }
@@ -285,7 +286,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
             offset.y = 0f;
             float distance = offset.magnitude;
             float gap = distance - zombies[i].BodyRadius - body.radius;
-            if (distance < 0.05f || gap > best || Vector3.Dot(transform.forward, offset / distance) < minimumFacing) continue;
+            if (zombies[i].IsUnder || distance < 0.05f || gap > best || Vector3.Dot(transform.forward, offset / distance) < minimumFacing) continue;
             best = gap;
             facing = offset;
             aimed = zombies[i];
@@ -317,7 +318,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
             offset.y = 0f;
             float distance = Mathf.Max(0.05f, offset.magnitude), gap = distance - zombies[i].BodyRadius - body.radius;
             float facing = Vector3.Dot(transform.forward, offset / distance), score = FirstPerson.AimScore(facing, gap);
-            if (gap > most || facing < 0.5f || score >= best) continue;
+            if (zombies[i].IsUnder || gap > most || facing < 0.5f || score >= best) continue;
             best = score;
             aimed = zombies[i];
         }

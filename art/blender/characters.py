@@ -59,6 +59,10 @@ def skeleton(name, body):
     # Weapons are attached here: their long axis follows the bone and their edge its Z axis.
     grip = Vector(data.edit_bones["HandR"].head).lerp(data.edit_bones["HandR"].tail, .75)
     bone("Grip", grip, grip + Vector((0, -.12, .02)), "HandR", (0, 0, -1))
+    if "Shielded" in name:      # what it covers itself with, on a bone of its own: it can be broken
+        elbow, wrist = Vector(data.edit_bones["ForearmL"].head), Vector(data.edit_bones["ForearmL"].tail)
+        middle = elbow.lerp(wrist, .6)
+        bone("Shield", middle, middle + Vector((0, -.12, 0)), "ForearmL", (0, 0, 1))
     if name.startswith("Survivor"):     # the bow goes in the other hand
         grip = Vector((-grip.x, grip.y, grip.z))
         bone("GripL", grip, grip + Vector((0, -.12, .02)), "HandL", (0, 0, -1))
@@ -269,12 +273,16 @@ def cap(b, r, z, w, rng):
     tufts(7, "hair", .7)(b, r, z - r * .24, w, rng)
 
 
-def hood(b, r, z, w, rng):
+def hood_of(tile):
+    return lambda b, r, z, w, rng: hood(b, r, z, w, rng, tile)
+
+
+def hood(b, r, z, w, rng, tile="rag_red"):
     b.smooth = True
-    b.loft([((0, .03, z - r * 1.0), r * .98, r * .92, {"Neck": .5, "Head": .5}), ((0, .06, z - r * .4), r * 1.12, r * .94, w), ((0, .075, z + r * .3), r * 1.14, r * .98, w), ((0, .08, z + r * .86), r * .9, r * .84, w), ((0, .09, z + r * 1.2), r * .34, r * .4, w)], "rag_red", 12)
+    b.loft([((0, .03, z - r * 1.0), r * .98, r * .92, {"Neck": .5, "Head": .5}), ((0, .06, z - r * .4), r * 1.12, r * .94, w), ((0, .075, z + r * .3), r * 1.14, r * .98, w), ((0, .08, z + r * .86), r * .9, r * .84, w), ((0, .09, z + r * 1.2), r * .34, r * .4, w)], tile, 12)
     # Rim of the hood, with the face in its shadow.
     rim = [((math.cos(t) * r * 1.02, -r * .5 + r * .1 * math.cos(2 * t), z + r * .12 + math.sin(t) * r * 1.02), r * .15, r * .15, w) for t in (-.9, -.4, .1, .6, 1.1, 1.571, 2.04, 2.54, 3.04, 3.54, 4.04)]
-    b.loft(rim, "rag_red", 6)
+    b.loft(rim, tile, 6)
     b.smooth = False
 
 
@@ -494,6 +502,71 @@ def great_axe(b, at, on):
             b.face(face if way > 0 else face[::-1], tile)
 
 
+def car_door(b, body, rng):
+    """The door of a car on the left forearm. It hangs in front of the body once the arm is lifted."""
+    _, elbow, wrist = limb(body, "L")
+    centre, on = elbow.lerp(wrist, .6) + Vector((0, -.1, 0)), {"Shield": 1}
+    # In the rest pose the arm hangs, so the height of the door goes along the depth of the body.
+    at = lambda x, up, out=0.0: centre + Vector((x, up, -out))
+    b.box(at(-.12, .16), (.68, .56, .07), "paint_teal", weight=on)
+    b.box(at(-.12, .17, .045), (.52, .3, .03), "rust", weight=on)
+    b.box(at(-.12, -.09, .042), (.66, .05, .03), "metal_mid", weight=on)
+    for x in (-.43, .19):       # window frame
+        b.box(at(x, -.28), (.05, .36, .05), "paint_teal", weight=on)
+    b.box(at(-.12, -.46), (.67, .05, .05), "paint_teal", weight=on)
+    b.box(at(-.28, -.29), (.26, .3, .015), "glass", (0, 0, 12), .7, on)
+    b.box(at(.1, -.02, .06), (.14, .035, .04), "metal_dark", weight=on)
+    for x, y in ((-.34, .33), (-.02, .3), (.12, .08)):       # dents
+        b.blob(at(x, y, .035), (.07, .06, .02), "metal_dark", rng, .2, 1, on)
+    _, _, hand = limb(body, "R")
+    b.box((-body.shoulders * 1.05, 0, body.chest + .09), (.2, .22, .09), "rubber", (0, 14, 0), .8, {"Spine": .5, "UpperArmR": .5})
+    b.tube((0, -.14 * body.bulk, body.chest - .02), (0, -.17 * body.bulk, body.chest - .02), .11, .11, "metal_dark", 10, {"Spine": 1}, "rust")
+
+
+def throat(b, body, rng):
+    """A throat full of mud and moss, that shines from inside before it spits."""
+    c, n, k = body.chest, body.neck, body.bulk
+    b.smooth = True
+    b.blob((0, -.1, n - .01), (.13, .12, .13), "flesh_dark", rng, .06, 2, {"Neck": .6, "Spine": .4})
+    for x, y, z, size in ((-.07, -.18, .0, .06), (.075, -.17, .03, .065), (0, -.2, -.055, .07), (-.03, -.19, .07, .045), (.12, -.06, -.03, .05), (-.125, -.06, -.02, .05)):
+        b.blob((x, y, n + z), size, "sac", rng, .05, 1, {"Neck": .6, "Spine": .4})
+    for i in range(6):      # what drips from it
+        x = rng.uniform(-.13, .13)
+        b.loft([((x, -.13 * k - .03, c - .02), .022, .012, {"Spine": 1}), ((x + .01, -.15 * k - .02, c - rng.uniform(.12, .26)), .005, .005, {"Spine": 1})], "moss", 5)
+    b.smooth = False
+
+
+def buried(b, body, rng):
+    """Earth on the back, roots in the hair and hands like shovels."""
+    c, k, on = body.chest, body.bulk, {"Spine": 1}
+    for x, y, z, size in ((-.12, .15, .02, .14), (.12, .17, -.02, .16), (0, .2, -.17, .15), (.02, .1, .1, .12), (-.2, .08, .06, .1), (.21, .06, .05, .1)):
+        b.blob((x * k, y * k, c + z), size, ["bark_dark", "wood_dark", "moss"], rng, .22, 1, on)
+    for side, x in (("L", 1), ("R", -1)):
+        _, elbow, wrist = limb(body, side)
+        on_hand = {"Hand" + side: 1}
+        b.smooth = True
+        b.blob(wrist + Vector((0, -.02, -.09)), (.1, .06, .12), "bark_dark", rng, .1, 1, on_hand)
+        for i in range(4):
+            y = -.07 + i * .035
+            b.loft([(wrist + Vector((x * .01, y, -.15)), .024, .02, on_hand), (wrist + Vector((x * .03, y * 1.4 - .03, -.27)), .02, .014, on_hand), (wrist + Vector((-x * .02, y * 1.5 - .08, -.36)), .003, .003, on_hand)], "bone", 5)
+        b.smooth = False
+        b.box(elbow + Vector((0, -.05, 0)), (.13, .08, .16), "leather_dark", weight={"Forearm" + side: .5, "UpperArm" + side: .5})
+
+
+def springs(b, body, rng):
+    """Shins wrapped in roots that pull like the string of a bow."""
+    for side, x in (("L", 1), ("R", -1)):
+        knee, ankle = Vector((x * .11 * body.bulk ** .5, -.012, body.leg * .5)), Vector((x * .115 * body.bulk ** .5, .02, .09))
+        b.smooth = True
+        for i in range(3):
+            t = i * 2.1
+            out = Vector((math.cos(t) * .062, math.sin(t) * .062, 0))
+            b.loft([(knee + out + Vector((0, 0, .1)), .008, .008, {"Thigh" + side: 1}), (knee + out * 1.25, .017, .017, {"Shin" + side: .6, "Thigh" + side: .4}), (knee.lerp(ankle, .5) + out * 1.1, .015, .015, {"Shin" + side: 1}), (ankle + out * .8, .006, .006, {"Shin" + side: 1})], "bark_dark", 5)
+        b.smooth = False
+        b.box(knee + Vector((0, -.07, .01)), (.11, .04, .13), "leather", (6, 0, 0), .7, {"Shin" + side: .6, "Thigh" + side: .4})
+    b.box((0, -.132 * body.bulk, body.chest - .1), (.14, .012, .15), "bandage", (4, 0, 0), weight={"Spine": 1})     # the number of a race
+
+
 def rags(b, body, tile, rng, long=.6, count=12):
     """A torn gown from the waist almost to the ground."""
     k, h = body.bulk, body.hip
@@ -691,6 +764,21 @@ CHARACTERS = {
     # The voice of the horde.
     "Zombie_Screamer": (Body(1.98, .7, .175, .94, .98, .15, .74), undead(skin="flesh_pale", hand="flesh_pale", hips="bandage", torso_low="bandage", torso="bandage", collar="flesh_pale", hair=long_hair, brow="hair", sleeve_L="flesh_pale", sleeve_R="flesh_pale",
                                                                          short_L="bandage", short_R="bandage", leg_L="flesh_pale", leg_R="flesh_pale", shoe_L=None, shoe_R=None, claw=.09, jaw=.85, teeth=8), dressed(gown("bandage", .72), hollow, veins(7))),
+    # It leaps from far away: a runner of races whose legs never stopped growing.
+    "Zombie_Leaper": (Body(1.84, .84, .19, .74, 1.04, .148, .88), undead(skin="flesh_blue", hand="flesh_blue", hips="scarf", torso_low="scarf", torso="plaid_green", collar="flesh_blue", hair=headband, brow="hair", sleeve_L="flesh_blue", sleeve_R="flesh_blue",
+                                                                         leg_L="flesh_blue", leg_R="flesh_blue", shoe_L="paint", shoe_R="paint", claw=.05, jaw=.5), dressed(strips("scarf", 9), springs, hollow, veins(6))),
+    # It spits what the swamp left in its throat: a fisherman in a green raincoat.
+    "Zombie_Spitter": (Body(1.72, 1.06, .21, .68, .78, .154, 1.0, .05), undead(skin="flesh_pale", hand="flesh_dark", hips="rubber", torso_low="paint_teal", torso="paint_teal", collar="moss", hair=long_hair, eye="eye_green", sleeve_L="paint_teal", sleeve_R="paint_teal",
+                                                                               leg_L="rubber", leg_R="rubber", shoe_L="rubber", shoe_R="rubber", jaw=.95, teeth=7), dressed(throat, strips("moss", 10), veins(7), moss(1))),
+    # Behind the door of a car.
+    "Zombie_Shielded": (Body(1.86, 1.28, .26, .7, .84, .154, 1.38), undead(hips="canvas_dark", torso_low="rag_brown", torso="leather_dark", collar="rubber", hair=helmet, sleeve_L="rag_brown", sleeve_R="flesh", short_R="rag_brown", cuff="leather",
+                                                                           leg_L="canvas_dark", leg_R="canvas_dark", shoe_L="leather_dark", shoe_R="leather_dark", belt="metal_dark", gap=1), dressed(car_door, strips("rag_brown", 7), veins(6))),
+    # It comes under the ground.
+    "Zombie_Burrower": (Body(1.62, 1.18, .25, .86, .66, .154, 1.34), undead(skin="flesh_dark", hand="bark_dark", hips="wood_dark", torso_low="wood_dark", torso="flesh_dark", collar="bark_dark", hair=bald, eye="lantern", sleeve_L="flesh_dark", sleeve_R="flesh_dark",
+                                                                            leg_L="wood_dark", leg_R="wood_dark", torn_L=True, torn_R=True, shoe_L=None, shoe_R=None, jaw=.5), dressed(buried, strips("bark_dark", 9), veins(8), moss(1))),
+    # Only its eyes, until some light reaches it.
+    "Zombie_Shade": (Body(1.96, .72, .18, .92, .96, .148, .72), undead(skin="paint_burnt", hand="paint_burnt", hips="rubber", torso_low="rubber", torso="rubber", collar="rubber", hair=hood_of("rubber"), sleeve_L="rubber", sleeve_R="rubber",
+                                                                       leg_L="rubber", leg_R="rubber", shoe_L=None, shoe_R=None, claw=.11, jaw=.4), dressed(gown("rubber", .95), gown("paint_burnt", .7), strips("rubber", 9))),
     # The guardian of the forest, every few hordes.
     "Zombie_Colossus": (Body(1.94, 1.66, .36, .92, .74, .15, 1.95, .1), undead(skin="bark_grey", hand="bark_dark", hips="bark_dark", torso_low="bark_dark", torso="bark_grey", collar="moss", hair=antlers, brow="bark_dark", eye="eye_green", socket="rubber", mouth="rubber", sinew="bark_dark",
                                                                                sleeve_L="bark_dark", sleeve_R="bark_dark", leg_L="bark_dark", leg_R="bark_dark", shoe_L=None, shoe_R=None, frown=26), dressed(ancient_body)),
@@ -699,6 +787,9 @@ CHARACTERS = {
 
 # ---- Animation: rotations are given in the character's space (degrees), so +X always bends forward ---
 def pose(rig, frame, turns, lift=0.0, forward=0.0):
+    # Whoever stands on bent knees is nearer to the ground.
+    if -.3 < lift < .1:
+        lift -= rig.get("bent", 0)
     for bone in rig.pose.bones:
         bone.rotation_mode = "QUATERNION"
         # A fourth number is the size of the bone: feathers that open are longer than folded ones.
@@ -782,7 +873,8 @@ def zombie_clips(rig, name):
     boss = "Colossus" in name
     brute = "Brute" in name or boss
     walker = "Walker" in name
-    slump = 26 if runner else 12 if brute else 6 if bloater else 10 if armed else 30 if screamer else 27
+    leaper, spitter, shielded, burrower, shade = ("Leaper" in name, "Spitter" in name, "Shielded" in name, "Burrower" in name, "Shade" in name)
+    slump = 34 if leaper else 20 if spitter else 9 if shielded else 40 if burrower else 14 if shade else 26 if runner else 12 if brute else 6 if bloater else 10 if armed else 30 if screamer else 27
     tilt = 6 if brute or armed else 24 if screamer else 17
     base = {"Spine": (slump, 0, 5), "Neck": (slump * .12, 0, 0), "Head": (-slump * .62, tilt, 0), "UpperArmL": (-46 if not brute else -16, -7 if not brute else -16, 0), "ForearmL": (-26, 0, 0),
             "UpperArmR": (-24 if not brute else -12, 9 if not brute else 17, 0), "ForearmR": (-34, 0, 0), "ThighL": (-12, -2, 0), "ThighR": (-4, 3, 0), "ShinL": (22, 0, 0), "ShinR": (14, 0, 0)}
@@ -792,13 +884,24 @@ def zombie_clips(rig, name):
         base.update({"Spine": (-7, 0, 3), "Head": (6, tilt, 0), "UpperArmL": (-14, -38, 0), "UpperArmR": (-8, 40, 0), "ForearmL": (-30, 0, 0), "ForearmR": (-38, 0, 0), "ThighL": (-6, -9, 0), "ThighR": (-2, 9, 0)})
     if screamer:    # arms that hang almost to the knees
         base.update({"UpperArmL": (-38, -4, 0), "UpperArmR": (-32, 5, 0), "ForearmL": (-14, 0, 0), "ForearmR": (-8, 0, 0), "Head": (-14, tilt, 0)})
+    rig["bent"] = .185 if leaper else .075 if burrower else 0
+    if leaper:      # always about to jump: knees bent and arms behind
+        base.update({"UpperArmL": (24, -12, 0), "UpperArmR": (30, 12, 0), "ForearmL": (-58, 0, 0), "ForearmR": (-52, 0, 0), "ThighL": (-46, -6, 0), "ThighR": (-40, 6, 0), "ShinL": (74, 0, 0), "ShinR": (68, 0, 0), "FootL": (-24, 0, 0), "FootR": (-24, 0, 0)})
+    if spitter:
+        base.update({"UpperArmL": (-22, -14, 0), "UpperArmR": (-18, 14, 0), "ForearmL": (-52, 0, 0), "ForearmR": (-60, 0, 0), "Head": (-26, 8, 0)})
+    if shielded:    # the arm across the body, with the door ahead of everything
+        base.update({"UpperArmL": (-40, 26, 0), "ForearmL": (-56, 0, 0), "UpperArmR": (6, 14, 0), "ForearmR": (-44, 0, 0), "Head": (-4, 0, 0)})
+    if burrower:
+        base.update({"UpperArmL": (-54, -16, 0), "UpperArmR": (-46, 18, 0), "ForearmL": (-36, 0, 0), "ForearmR": (-44, 0, 0), "ThighL": (-34, -8, 0), "ThighR": (-26, 8, 0), "ShinL": (48, 0, 0), "ShinR": (40, 0, 0)})
+    if shade:
+        base.update({"UpperArmL": (-30, -10, 0), "UpperArmR": (-26, 12, 0), "ForearmL": (-30, 0, 0), "ForearmR": (-36, 0, 0), "Head": (-6, 16, 0)})
     sway = {"Spine": (3, 5, -6), "Head": (4, -9, 8), "UpperArmL": (7, 0, 0), "UpperArmR": (-9, 0, 0)}
     # A shudder of the head, too quick to be alive.
     jerk = {"Head": (6, -tilt * 1.7, 16), "Neck": (0, 0, 8)}
     action(rig, "Idle", [(0, base, -.02), (1.1, merged(base, sway), -.03), (1.6, merged(base, sway, {"Head": (0, 3, 0)}), -.03), (1.68, merged(base, sway, jerk), -.03), (1.76, merged(base, sway), -.03), (1.84, merged(base, sway, jerk), -.03),
                          (2.2, merged(base, {"Head": (-5, 4, -10), "Hips": (0, -3, 0)}), -.02), (3.2, base, -.02)])
     upper = {k: v for k, v in base.items() if "Thigh" not in k and "Shin" not in k}
-    if screamer:    # it glides with short steps while the rest hardly moves
+    if screamer or shade:    # it glides with short steps while the rest hardly moves
         action(rig, "Walk", gait(upper, 1.0, 15, 18, 4, 0, .008, 0, sway=2, floor=.015))
         action(rig, "Run", gait(upper, .7, 26, 34, 8, 0, .015, 4, sway=3, floor=.015))
     elif bloater:
@@ -816,6 +919,16 @@ def zombie_clips(rig, name):
     if walker:
         ground(rig, tall, base)
     strike(rig, base, brute, boss, armed)
+    if shielded:
+        behind_the_door(rig, base)
+    if leaper or shielded:
+        dizzy(rig, base)
+    if leaper:
+        spring(rig, tall, base)
+    if spitter:
+        spit(rig, base)
+    if burrower:
+        dive(rig, tall, base)
     buried = merged(base, {"Spine": (-30, 0, 0), "UpperArmL": (-128, 0, 0), "UpperArmR": (-150, 0, 0), "ForearmL": (6, 0, 0), "ForearmR": (10, 0, 0), "Head": (-20, 0, 0)})
     push = merged(base, {"Spine": (30, 0, 12), "UpperArmL": (-10, -26, 0), "UpperArmR": (-26, 26, 0), "ForearmL": (-30, 0, 0), "ForearmR": (-26, 0, 0), "Head": (-30, 0, 0)})
     kneel = merged(base, {"Spine": (22, 0, -8), "ThighL": (-86, 0, 0), "ShinL": (92, 0, 0), "ThighR": (8, 0, 0), "ShinR": (66, 0, 0), "UpperArmL": (-22, 0, 0)})
@@ -860,6 +973,52 @@ def strike(rig, base, brute, boss, armed):
     open_arms = merged(base, {"Spine": (-14, 0, 0), "UpperArmL": (-30, -52, 0), "UpperArmR": (-52, 50, 0), "ForearmL": (-10, 0, 0), "ForearmR": (-12, 0, 0), "Head": (-16, 0, 0)})
     grab = merged(base, {"Spine": (22, 0, 0), "UpperArmL": (-36, 20, 0), "UpperArmR": (-58, -20, 0), "ForearmL": (-24, 0, 0), "ForearmR": (-20, 0, 0), "Head": (12, 0, 0)})
     action(rig, "Attack2", [(0, base, -.02), (.26, open_arms, 0), (.4, grab, -.05), (.52, grab, -.05), (.85, base, -.02)])
+
+
+def behind_the_door(rig, base):
+    """The right hand goes around the door, and the door itself is the second blow."""
+    cocked = merged(base, {"Spine": (-14, 0, -30), "UpperArmR": (-116, 20, 0), "ForearmR": (-30, 0, 0), "Head": (0, 0, 24)})
+    over = merged(base, {"Spine": (26, 0, 26), "UpperArmR": (-66, -14, 0), "ForearmR": (22, 0, 0), "Head": (-14, 0, -18)})
+    action(rig, "Attack", [(0, base, -.02), (.26, cocked, 0), (.4, over, -.05), (.52, over, -.05), (.85, base, -.02)])
+    pulled = merged(base, {"Spine": (-10, 0, 24), "UpperArmL": (26, 0, 0), "ForearmL": (-16, 0, 0), "ThighL": (-10, 0, 0)})
+    pushed = merged(base, {"Spine": (20, 0, -22), "UpperArmL": (-34, -8, 0), "ForearmL": (24, 0, 0), "ThighL": (-24, 0, 0), "ShinL": (20, 0, 0)})
+    action(rig, "Attack2", [(0, base, -.02), (.26, pulled, 0), (.4, pushed, -.05, .1), (.52, pushed, -.05, .1), (.85, base, -.02)])
+
+
+def dizzy(rig, base):
+    """It does not know where it is: the moment to hit it."""
+    lost = merged(base, {"Spine": (4, 0, 0), "Head": (18, 0, 0), "UpperArmL": (26, -10, 0), "UpperArmR": (22, 10, 0)})
+    turn = lambda t: merged(lost, {"Spine": (8 * math.sin(t), 0, 14 * math.cos(t)), "Head": (12 * math.cos(t), 0, 22 * math.sin(t)), "Hips": (0, 5 * math.sin(t), 0)})
+    action(rig, "Dizzy", [(i * .2, turn(i * math.pi / 3), -.05) for i in range(7)])
+
+
+def spring(rig, tall, base):
+    """Down almost to the ground, up like an arrow, and both feet first."""
+    ready = merged(base, {"Spine": (18, 0, 0), "UpperArmL": (34, 0, 0), "UpperArmR": (30, 0, 0), "ThighL": (-56, 0, 0), "ThighR": (-60, 0, 0), "ShinL": (52, 0, 0), "ShinR": (56, 0, 0), "Head": (-16, 0, 0)})
+    shot = merged(base, {"Spine": (-30, 0, 0), "UpperArmL": (-176, 0, 0), "UpperArmR": (-184, 0, 0), "ForearmL": (40, 0, 0), "ForearmR": (36, 0, 0), "ThighL": (44, 0, 0), "ThighR": (54, 0, 0), "ShinL": (-46, 0, 0), "ShinR": (-52, 0, 0)})
+    above = merged(base, {"Spine": (6, 0, 0), "UpperArmL": (-120, -30, 0), "UpperArmR": (-126, 30, 0), "ForearmL": (10, 0, 0), "ForearmR": (6, 0, 0), "ThighL": (-50, 0, 0), "ThighR": (-40, 0, 0)})
+    landed = merged(ready, {"Spine": (14, 0, 0), "UpperArmL": (-70, -20, 0), "UpperArmR": (-74, 20, 0)})
+    low = -tall * .4
+    action(rig, "Pounce", [(0, base, -.02), (.18, ready, low), (.62, merged(ready, {"Spine": (5, 0, 0), "Head": (-6, 0, 0)}), low - .05), (.72, shot, .04), (.92, above, .02), (1.18, merged(above, {"ThighL": (-18, 0, 0), "ThighR": (-26, 0, 0)}), .02), (1.28, landed, low), (1.5, landed, low), (1.8, base, -.02)])
+
+
+def spit(rig, base):
+    """It fills its throat with the head back, and throws the whole body forwards."""
+    fill = merged(base, {"Spine": (-38, 0, 0), "Neck": (-10, 0, 0), "Head": (-22, 0, 0), "UpperArmL": (22, -22, 0), "UpperArmR": (20, 22, 0), "ThighL": (-6, 0, 0)})
+    gulp = lambda x: merged(fill, {"Neck": (0, 0, x), "Head": (0, 0, -x)})
+    out = merged(base, {"Spine": (30, 0, 0), "Neck": (10, 0, 0), "Head": (-24, 0, 0), "UpperArmL": (44, -16, 0), "UpperArmR": (42, 16, 0), "ThighL": (-18, 0, 0), "ShinL": (16, 0, 0)})
+    action(rig, "Spit", [(0, base, -.02), (.3, fill, 0), (.42, gulp(7), 0), (.54, gulp(-7), 0), (.64, fill, 0), (.72, out, -.06), (.9, out, -.06), (1.25, base, -.02)])
+
+
+def dive(rig, tall, base):
+    """Out of the ground all at once with both hands up, and head first into it again."""
+    under = merged(base, {"Spine": (-44, 0, 0), "Head": (-10, 0, 0), "UpperArmL": (-120, 0, 0), "UpperArmR": (-128, 0, 0), "ForearmL": (20, 0, 0), "ForearmR": (24, 0, 0), "ThighL": (34, 0, 0), "ThighR": (26, 0, 0), "ShinL": (-44, 0, 0), "ShinR": (-36, 0, 0)})
+    out = merged(under, {"Spine": (-8, 0, 0), "UpperArmL": (20, -34, 0), "UpperArmR": (24, 34, 0)})
+    claw = merged(base, {"Spine": (22, 0, 0), "UpperArmL": (-30, 16, 0), "UpperArmR": (-36, -16, 0), "Head": (-10, 0, 0)})
+    action(rig, "Emerge", [(0, under, -tall * 2.4), (.16, out, .22), (.3, out, .16), (.42, claw, -.16), (.62, claw, -.16), (.95, base, -.02)])
+    reach = merged(base, {"Spine": (34, 0, 0), "Head": (20, 0, 0), "UpperArmL": (-60, 20, 0), "UpperArmR": (-70, -20, 0), "ForearmL": (20, 0, 0), "ForearmR": (26, 0, 0)})
+    head_first = merged(reach, {"Hips": (74, 0, 0), "UpperArmL": (-40, 0, 0), "UpperArmR": (-34, 0, 0), "ThighL": (30, 0, 0), "ThighR": (22, 0, 0), "ShinL": (-20, 0, 0)})
+    action(rig, "Dive", [(0, base, -.02), (.22, merged(base, {"Spine": (-26, 0, 0), "UpperArmL": (-70, 0, 0), "UpperArmR": (-76, 0, 0)}), .05), (.4, reach, -tall * .45), (.62, head_first, -tall * 1.1), (.95, head_first, -tall * 2.4)])
 
 
 def hunt(rig, tall):
@@ -958,8 +1117,8 @@ def parts(name, material):
     return pieces
 
 
-# The one that bursts leaves nothing behind, and the guardian is all one trunk.
-COMES_APART = [name for name in CHARACTERS if name not in ("Survivor", "Zombie_Bloater", "Zombie_Colossus")]
+# The one that bursts leaves nothing behind, the guardian is all one trunk and a shade is only smoke.
+COMES_APART = [name for name in CHARACTERS if name not in ("Survivor", "Zombie_Bloater", "Zombie_Colossus", "Zombie_Shade")]
 
 
 def skin(name, material, rig, title, low=False):

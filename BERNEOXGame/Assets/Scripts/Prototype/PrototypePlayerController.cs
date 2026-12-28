@@ -70,13 +70,25 @@ public sealed partial class PrototypePlayerController : MonoBehaviour
         : SurvivalSession.Current.Boons.PaceShare * (SurvivalSession.Current.Skills.Fury.IsActive ? FuryMeter.Pace : 1f);
 
     /// <summary>Metres per second over the ground, as the steps are asked for.</summary>
-    public float Speed => currentPlanarSpeed * (combat != null && combat.IsStriking && !airborne ? StrikingPace : 1f) * (IsGrabbed ? Grab.Pace : 1f);
+    public float Speed => currentPlanarSpeed * (combat != null && combat.IsStriking && !airborne ? StrikingPace : 1f) * Freedom;
     /// <summary>How much of a roll has passed, from 0 to 1, and where it goes.</summary>
     public float RollShare => Mathf.Clamp01((Time.time - dodgeStarted) / RollSeconds);
     public Vector3 RollWay => dodgeWay;
 
     /// <summary>True while somebody on the ground holds an ankle.</summary>
     public bool IsGrabbed => Time.time < grabbedUntil;
+    /// <summary>The boots are in something that sticks.</summary>
+    public bool IsMired => Time.time < miredUntil;
+    private float miredUntil, mirePace = 1f;
+    private float Freedom => IsGrabbed ? Grab.Pace : IsMired ? mirePace : 1f;
+
+    /// <param name="pace">Share of the speed that is left.</param>
+    public void Mire(float pace, float seconds)
+    {
+        mirePace = pace;
+        miredUntil = Time.time + seconds;
+    }
+
 
     public event Action Dodged;
     /// <summary>The roll began when a blow was about to land.</summary>
@@ -213,7 +225,7 @@ public sealed partial class PrototypePlayerController : MonoBehaviour
 
         if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = -2f;
         else verticalSpeed -= Leaps.Gravity * Time.deltaTime;
-        float stride = currentPlanarSpeed * (striking ? StrikingPace : 1f) * (IsGrabbed ? Grab.Pace : 1f);
+        float stride = currentPlanarSpeed * (striking ? StrikingPace : 1f) * Freedom;
         Vector3 velocity = (hasMoveInput ? move * stride : Vector3.zero) + Vector3.up * verticalSpeed;
         controller.Move(velocity * Time.deltaTime);
         FeelGround();

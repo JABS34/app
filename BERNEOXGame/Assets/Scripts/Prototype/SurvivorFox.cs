@@ -80,7 +80,7 @@ public sealed class SurvivorFox : MonoBehaviour
         for (int i = 0; i < zombies.Count; i++)
         {
             // It does not wake whoever plays dead, nor goes near somebody who is about to burst.
-            if (zombies[i].IsLying || zombies[i].IsRising || zombies[i].Swelling > 0f) continue;
+            if (zombies[i].IsHidden || zombies[i].IsFlying || zombies[i].IsRising || zombies[i].Swelling > 0f) continue;
             Vector3 at = zombies[i].transform.position;
             at.y = 0f;
             if ((at - home).sqrMagnitude > WatchRadius * WatchRadius) continue;

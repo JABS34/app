@@ -210,7 +210,7 @@ public sealed class SurvivorBoons : MonoBehaviour
         for (int i = 0; i < zombies.Count; i++)
         {
             float away = (zombies[i].transform.position - from).sqrMagnitude;
-            if (away >= nearest || zombies[i].IsLying || struck.Contains(zombies[i])) continue;
+            if (away >= nearest || zombies[i].IsHidden || struck.Contains(zombies[i])) continue;
             nearest = away;
             best = zombies[i];
         }
@@ -382,7 +382,7 @@ public sealed class SurvivorBoons : MonoBehaviour
             {
                 if (z >= zombies.Count) continue;
                 PrototypeZombieEnemy zombie = zombies[z];
-                if (time < zombie.StungUntil || zombie.IsLying) continue;
+                if (time < zombie.StungUntil || zombie.IsHidden) continue;
                 Vector3 offset = zombie.transform.position - place;
                 offset.y = 0f;
                 if (offset.magnitude > FireflyReach + zombie.BodyRadius) continue;

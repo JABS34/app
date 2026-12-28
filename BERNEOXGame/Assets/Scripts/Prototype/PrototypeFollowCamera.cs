@@ -223,7 +223,7 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
             PrototypeZombieEnemy zombie = session.Horde.ActiveZombies[i];
             Vector3 offset = zombie.transform.position - target.position;
             offset.y = 0f;
-            if (offset.sqrMagnitude > 9f || zombie.IsLying || Vector3.Dot(offset, ahead) < 0f) continue;
+            if (offset.sqrMagnitude > 9f || zombie.IsHidden || Vector3.Dot(offset, ahead) < 0f) continue;
             nearest = Mathf.Min(nearest, offset.magnitude - zombie.BodyRadius - 0.38f);
         }
         return 1f - Mathf.Clamp01(nearest / CrowdGap);

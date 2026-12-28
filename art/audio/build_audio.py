@@ -567,6 +567,25 @@ def boons():
     phase = np.cumsum(260 + 620 * speed) / RATE
     wheel = (np.sin(TAU * phase) + .5 * np.sin(TAU * 2.02 * phase) + .3 * np.sin(TAU * 3.1 * phase)) * (.7 + .3 * np.sin(TAU * np.cumsum(18 + 30 * speed) / RATE))
     yield "Zip_1", at(2.6, (0, (.45 * wheel + .8 * noise(len(t), 700, 6500, -2, dice=dice)) * speed * np.interp(t, [0, .08, 2.1, 2.5], [0, 1, 1, 0])), (0, .6 * knock(620, .12, .8)))
+    # The five that come last: a throat that spits, the mud when it falls, the door of a car, and whoever is only eyes.
+    dice = np.random.default_rng(91)
+    for i, f in enumerate((150, 176), 1):
+        t = span(.3)
+        yield f"Spit_{i}", at(.46, (0, .7 * zombie(f, .26, [([(420, 90, 1), (980, 160, .6)], ([0, 1], [1, .3]))], dice)), (.1, .8 * noise(len(t), 700, 5200, dice=dice) * decay(t, .05, .004)), (.12, .6 * glide(t, f * 3.4, f * 1.2, .05) * decay(t, .06, .002)))
+    for i, f in enumerate((130, 112), 1):
+        t = span(.5)
+        drops = [(start, dice.uniform(.15, .35) * glide(span(.06), dice.uniform(500, 1100), dice.uniform(900, 1700), .03) * decay(span(.06), .015, .001)) for start in np.sort(dice.uniform(.06, .4, 9))]
+        yield f"Splat_{i}", at(.62, (0, .9 * thud(f, .16)), (0, noise(len(t), 260, 3400, -3, dice=dice) * decay(t, .08, .002)), (.03, .5 * noise(len(t), 1200, 6500, dice=dice) * decay(t, .04, .002)), *drops)
+    for i, f in enumerate((296, 340), 1):
+        t = span(.9)
+        sheet = modes(t, [(f, 1, .16), (f * 1.52, .8, .12), (f * 2.41, .7, .1), (f * 3.17, .5, .07), (f * 4.66, .4, .05), (f * 6.9, .25, .03)])
+        rattle = [(start, .22 * noise(int(.03 * RATE), 1800, 7000, dice=dice) * decay(span(.03), .008, .0004)) for start in (.05, .09, .15, .22)]
+        yield f"Clang_{i}", at(.95, (0, sheet), (0, .7 * thud(96, .2)), (0, .6 * noise(int(.05 * RATE), 1500, 9000, dice=dice) * decay(span(.05), .01, .0004)), *rattle)
+    for i, f in enumerate((74, 82), 1):
+        t = span(1.5)
+        air = sum(noise(len(t), low, low * 1.5, dice=dice) * level for low, level in ((480, 1), (1250, .7), (2600, .4)))
+        breath = air * (.6 + .4 * np.sin(TAU * (3.1 + i * .5) * t)) * np.interp(t, [0, .35, .8, 1.5], [0, 1, .7, 0])
+        yield f"ShadeVoice_{i}", at(1.6, (0, .9 * breath), (.1, .35 * zombie(f, 1.3, [([(330, 80, 1), (760, 120, .4)], ([0, .5, 1], [.4, 1, .2]))], dice)))
 
 
 # ---- Files -----------------------------------------------------------------------------------

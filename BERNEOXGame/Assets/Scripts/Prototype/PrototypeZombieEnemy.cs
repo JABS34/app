@@ -130,6 +130,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         transform.localScale = Vector3.one * SizeOf(kind);
         ResetTricks(lies);
         MoveTo(position);
+        ResetNewcomers(rises);
         Vector3 facing = player.transform.position - position;
         facing.y = 0f;
         if (facing.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(facing);
@@ -165,6 +166,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     {
         if (Time.timeScale <= 0f || target == null) return;
         if (burstAt >= 0f) UpdateFuse();
+        FadeShade();
         if (IsDefeated)
         {
             if (director != null && burstAt < 0f && Time.time >= recycleAt) director.Recycle(this);
@@ -175,7 +177,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         towardPlayer.y = 0f;
         waited += Time.deltaTime;
         // A blow, given or taken, is always seen through to its end.
-        bool acts = strikeAt >= 0f || slamAt >= 0f || hitImpulse != Vector3.zero;
+        bool acts = strikeAt >= 0f || slamAt >= 0f || pounceAt >= 0f || comesOutAt >= 0f || hitImpulse != Vector3.zero;
         if (!acts && !Attention.IsTurn(Time.frameCount, turn, Attention.FramesApart(IsInSight, towardPlayer.magnitude))) return;
         float step = waited;
         waited = 0f;
@@ -189,6 +191,12 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         bool canReachPlayer = gap <= Reach && target.IsAlive;
         bool busy = Time.time < busyUntil;
         if (IsRising && !busy) IsRising = false;
+        if (UpdateNewcomers(step, gap, direction, busy))
+        {
+            progressPoint = transform.position;
+            progressTime = Time.time;
+            return;
+        }
 
         if (Time.time >= nextSense)
         {
@@ -216,7 +224,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(heading, Vector3.up), 8f * step);
 
         verticalSpeed = controller.isGrounded && verticalSpeed < 0f ? -2f : verticalSpeed + Physics.gravity.y * step;
-        float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.SpeedAt(strength.Pace, IsFurious) * (IsChilled ? chillPace : 1f) : 0f;
+        float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.SpeedAt(strength.Pace, IsFurious) * (IsChilled ? chillPace : 1f) * ShadePace : 0f;
         Vector3 velocity = heading * pace + hitImpulse + Vector3.up * verticalSpeed;
         Vector3 before = transform.position;
         controller.Move(velocity * step);
@@ -427,7 +435,9 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
 
     public void TakeDamage(float damage, Vector3 hitOrigin, float push, bool heavy = false)
     {
-        if (IsDefeated || damage <= 0f) return;
+        if (IsDefeated || damage <= 0f || under) return;
+        damage = PassTheDoor(damage, hitOrigin, heavy) * (IsDizzy ? Dizzy.DamageTaken : 1f);
+        markedUntil = Time.time + Shade.MarkedSeconds;
         // Whoever strikes first at a body on the ground does not get surprised.
         if (IsLying) Wake();
         Health -= damage;
@@ -445,11 +455,12 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         InterruptScream();
         if (Health > 0f)
         {
-            if (heavy && !isHeavyBody && !IsRising)
+            if (heavy && !isHeavyBody && !IsRising && !HasDoor)
             {
                 // A heavy blow interrupts whatever it was about to do.
-                busyUntil = Time.time + StaggerSeconds;
+                busyUntil = Mathf.Max(IsDizzy ? dizzyUntil : 0f, Time.time + StaggerSeconds);
                 strikeAt = lungeFrom = -1f;
+                StopNewcomers();
             }
             Hurt?.Invoke();
             if (heavy) TryLoseArm();
@@ -482,6 +493,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         float gap = offset.magnitude - BodyRadius - targetBody.radius;
         if (burstAt >= 0f) return burstAt - Time.time <= seconds && offset.magnitude <= Burst.Radius;
         if (IsDefeated) return false;
+        if (flies) return pounceAt + Pounce.Warning + Pounce.Flight - Time.time <= seconds && Reaches(pounceTo, Pounce.Radius);
+        if (under) return comesOutAt >= 0f && comesOutAt - Time.time <= seconds && Reaches(transform.position, Burrow.Radius);
         if (strikeAt >= 0f) return obstacle == null && strikeAt - Time.time <= seconds && gap <= Reach + 0.25f;
         if (slamAt < 0f) return lungeFrom >= 0f && gap <= LungeNearest && Time.time - lungeFrom >= LungeWarning * 0.5f;
         Vector3 fromSlam = target.transform.position - SlamPoint;
@@ -489,10 +502,18 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         return slamAt - Time.time <= seconds && fromSlam.magnitude <= stats.SlamRadius + targetBody.radius * 0.5f;
     }
 
+    private bool Reaches(Vector3 point, float radius)
+    {
+        Vector3 offset = target.transform.position - point;
+        offset.y = 0f;
+        return offset.magnitude <= radius + targetBody.radius * 0.5f;
+    }
+
     /// <summary>Goes back without being hurt and forgets the blow that it was preparing.</summary>
     public void Repel(Vector3 point)
     {
-        if (IsDefeated || IsLying || IsRising) return;
+        if (IsDefeated || IsHidden || IsRising) return;
+        StopNewcomers();
         Vector3 away = transform.position - point;
         away.y = 0f;
         strikeAt = slamAt = lungeFrom = -1f;
@@ -504,6 +525,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
 
     private void Collapse()
     {
+        StopNewcomers();
         IsDefeated = true;
         IsRising = false;
         controller.enabled = false;
