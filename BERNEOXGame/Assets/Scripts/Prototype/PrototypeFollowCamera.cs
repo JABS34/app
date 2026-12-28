@@ -76,7 +76,11 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     }
 
     /// <summary>From one view to the other. It is remembered for the next run.</summary>
-    public static void Swap() => BerneoxPreferences.FirstPerson = !BerneoxPreferences.FirstPerson;
+    public static void Swap()
+    {
+        BerneoxPreferences.FirstPerson = !BerneoxPreferences.FirstPerson;
+        BerneoxPreferences.KnowsViews = true;
+    }
 
     public void SetTarget(Transform newTarget)
     {

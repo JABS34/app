@@ -11,6 +11,8 @@ using UnityEngine.UI;
 public sealed class HudSight : IDisposable
 {
     private const float LookInterval = 0.1f, HurtSeconds = 1.1f;
+    // Seconds of calm after the first horde.
+    private const float TellAfter = 7f;
     private const float TickNear = 13f, TickFar = 24f, HurtRadius = 168f;
 
     private readonly SurvivalSession session;
@@ -25,6 +27,7 @@ public sealed class HudSight : IDisposable
     private readonly Button button;
     private bool? shownInside;
     private int nextHurt;
+    private float calmSince = -1f;
     private float nextLook;
 
     /// <summary>What the mark says now.</summary>
@@ -93,6 +96,7 @@ public sealed class HudSight : IDisposable
             // It shows where it leads, not where one is.
             icon.SetIcon(chosen ? "view_back" : "view_eyes");
         }
+        if (!BerneoxPreferences.KnowsViews) Tell();
         bool inside = PrototypeFollowCamera.ShowsHands && PrototypeFollowCamera.IsFirstPerson && session.Player.IsAlive;
         if (mark.gameObject.activeSelf != inside) mark.gameObject.SetActive(inside);
         TickHurts(inside);
@@ -106,6 +110,18 @@ public sealed class HudSight : IDisposable
         // They close as the arm gets ready again.
         float away = Mathf.Lerp(TickFar, TickNear, combat.Readiness);
         for (int i = 0; i < tick.Length; i++) tick[i].anchoredPosition = tick[i].localRotation * Vector3.up * away;
+    }
+
+    /// <summary>Only once in a life, and in the first dawn: before it there is already enough to learn.</summary>
+    private void Tell()
+    {
+        HordeCycle cycle = session.Horde.Cycle;
+        if (cycle.CompletedRounds < 1 || cycle.Phase == HordePhase.Horde) { calmSince = -1f; return; }
+        if (calmSince < 0f) calmSince = Time.time;
+        if (Time.time - calmSince < TellAfter) return;
+        BerneoxPreferences.KnowsViews = true;
+        session.ShowMessage("Toca el ojo: primera persona");
+        UiMotion.Beat((RectTransform)button.transform, 0.5f, 0.5f);
     }
 
     private void Show(Sight next)

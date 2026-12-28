@@ -36,7 +36,7 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje o a trav�
 
 ### Dos maneras de verlo
 
-Un botón junto al mapa cambia entre **desde atrás** y **primera persona**, cuando se quiera y sin parar la partida. También está en la pausa y en la tecla V. Se recuerda para la próxima vez.
+Un botón junto al mapa cambia entre **desde atrás** y **primera persona**, cuando se quiera y sin parar la partida. También está en la pausa y en la tecla V. Se recuerda para la próxima vez. En el primer amanecer se avisa una sola vez de que existe; quien ya lo haya tocado no recibe el aviso.
 
 - En primera persona se ven las manos con la chaqueta que lleve el superviviente y el arma que tenga. Cada arma tiene su forma de sostenerla, sus golpes y su trabajo: talar, picar, cortar, construir, comer.
 - **El daño, el alcance y el ángulo de los golpes son los mismos en las dos vistas** (`FirstPerson`, con pruebas): nadie juega con ventaja por elegir una.

@@ -64,6 +64,10 @@ namespace Berneox.Playtest
             player.Wait(2f);
             string[] loops = Object.FindObjectsByType<AudioSource>().Where(a => a.loop && a.isPlaying && a.clip).Select(a => a.clip.name).ToArray();
             Expect(loops.Any(n => n.EndsWith(BerneoxSound.DawnAmbience)), "al amanecer cantan los pájaros, y suena " + string.Join(", ", loops));
+            const string Views = "Toca el ojo: primera persona";
+            for (float t = 0f; t < 12f && !Player.Reads(Views); t += 0.2f) player.Wait(0.2f);
+            Expect(Player.Reads(Views) && BerneoxPreferences.KnowsViews, "en el primer amanecer se cuenta que hay otra vista");
+            player.Wait(0.3f); Shoot("dia_30_otra_vista");
             Until(33f); Shoot("dia_33_manana");
             // Whoever does not want to wait sees the day go by quickly.
             float hours = ForestSky.Clock;
