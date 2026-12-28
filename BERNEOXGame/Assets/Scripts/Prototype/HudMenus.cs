@@ -108,7 +108,7 @@ public sealed class HudMenus
         BerneoxUi.CreateText(card, "Note", note + goneOn + (prize.Length > 0 ? prize : "Esta partida no da COINS: llegarán cuando el servidor pueda validar los resultados."), 22, prize.Length > 0 ? BerneoxPalette.Lantern : BerneoxPalette.Dim, TextAnchor.UpperLeft)
             .rectTransform.Row(408f, 64f, 40f, 40f);
         ShowBoons(card);
-        Button again = BerneoxUi.CreateButton(card, "Jugar otra vez", BerneoxPalette.Flame, BerneoxPalette.Night, restart, 28);
+        Button again = BerneoxUi.CreateButton(card, "Jugar otra vez", BerneoxPalette.Flame, BerneoxPalette.Night, restart, 34);
         ((RectTransform)again.transform).Place(0f, 0f, 40f, 36f, 360f, 88f);
         ButtonShine.Add(again);
         BerneoxUi.CreatePicture(card, beaten == RecordKind.None ? "zombie" : "crown", true).rectTransform.Place(1f, 1f, -30f, -6f, 132f, 132f);
@@ -154,7 +154,7 @@ public sealed class HudMenus
 
     private static Button AddButton(RectTransform card, float top, string label, Color color, Action action)
     {
-        Button button = BerneoxUi.CreateButton(card, label, color, color == BerneoxPalette.Flame ? BerneoxPalette.Night : BerneoxPalette.Mist, action);
+        Button button = BerneoxUi.CreateButton(card, label, color, color == BerneoxPalette.Flame ? BerneoxPalette.Night : BerneoxPalette.Mist, action, color == BerneoxPalette.Flame ? 34 : 26);
         ((RectTransform)button.transform).Row(top, 76f, 34f, 34f);
         return button;
     }

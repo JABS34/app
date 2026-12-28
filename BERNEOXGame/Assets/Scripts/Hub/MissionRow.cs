@@ -74,7 +74,7 @@ public sealed class MissionRow : MonoBehaviour
         BerneoxUi.CreateImage(token, "Rim", BerneoxUi.Ring, theme.Selected).rectTransform.Fill();
         mark.Picture = BerneoxUi.CreatePicture(token, BerneoxCatalog.Find(each.Mission.Game).Picture);
         mark.Picture.rectTransform.Fill(16f, 16f, 16f, 16f);
-        mark.Ring = BerneoxUi.CreateImage(token, "Done", BerneoxUi.Ring, theme.Highlight);
+        mark.Ring = BerneoxUi.CreateImage(token, "Done", BerneoxUi.Ring, theme.Gold);
         mark.Ring.rectTransform.Fill();
         mark.Ring.type = Image.Type.Filled;
         mark.Ring.fillMethod = Image.FillMethod.Radial360;

@@ -52,11 +52,11 @@ public sealed partial class BerneoxHubController
             BerneoxSound.Play(Sfx.Ember, 0.55f, 0.05f);
             if (passPicture == null) return;
             UiMotion.Beat(passPicture, 0.3f, 0.3f);
-            sparks.BurstOver(passPicture, theme.Highlight, 12, 460f);
+            sparks.BurstOver(passPicture, theme.Gold, 12, 460f);
         });
         // With the last one, the whole row answers.
         if (!last || !daily.IsDone) return;
-        sparks.BurstOver((RectTransform)missions.transform, theme.Highlight, 36, 1000f);
+        sparks.BurstOver((RectTransform)missions.transform, theme.Gold, 36, 1000f);
         BerneoxSound.Play(Sfx.LevelWon, 0.5f, 0f);
     }
 

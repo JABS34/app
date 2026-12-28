@@ -52,7 +52,7 @@ public sealed partial class BerneoxHubController
         Image track = BerneoxUi.CreatePanel(surface.transform, "Track", theme.Selected, 6f);
         track.raycastTarget = false;
         track.rectTransform.Row(77f, 12f, 110f, 34f);
-        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", theme.Highlight, 6f);
+        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", theme.Gold, 6f);
         fill.raycastTarget = false;
         passFill = fill.rectTransform.Fill();
         ShowPass();
@@ -94,7 +94,7 @@ public sealed partial class BerneoxHubController
         {
             ShowPass();
             UiMotion.Beat(passPicture, 0.3f, 0.3f);
-            sparks.BurstOver(passPicture, theme.Highlight, 16, 560f);
+            sparks.BurstOver(passPicture, theme.Gold, 16, 560f);
         }
     }
 
@@ -157,7 +157,7 @@ public sealed partial class BerneoxHubController
         BerneoxSound.Play(Sfx.Gift, 0.8f, 0f);
         // That layer and this canvas measure the screen in the same units.
         Vector2 from = sparks.PlaceOf(source);
-        sparks.Burst(from, looks.Count > 0 ? BerneoxPass.Sample(looks[0]) : theme.Highlight, 40, 1050f);
+        sparks.Burst(from, looks.Count > 0 ? BerneoxPass.Sample(looks[0]) : theme.Gold, 40, 1050f);
         if (more == 0)
         {
             counting = null;
@@ -170,7 +170,7 @@ public sealed partial class BerneoxHubController
             if (chip != null)
             {
                 UiMotion.Beat(chip, 0.16f, 0.2f);
-                sparks.BurstOver(chip, theme.Highlight, 7, 420f);
+                sparks.BurstOver(chip, theme.Gold, 7, 420f);
             }
             if (share < 1f) return;
             counting = null;
@@ -205,7 +205,7 @@ public sealed partial class BerneoxHubController
             panel.rays.SetSiblingIndex(0);
             for (int i = 0; i < Rays; i++)
             {
-                RectTransform ray = BerneoxUi.CreateImage(panel.rays, "Ray", BerneoxUi.Soft, theme.Highlight.WithAlpha(i % 2 == 0 ? 0.5f : 0.3f)).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 90f, 1100f);
+                RectTransform ray = BerneoxUi.CreateImage(panel.rays, "Ray", BerneoxUi.Soft, theme.Gold.WithAlpha(i % 2 == 0 ? 0.5f : 0.3f)).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 90f, 1100f);
                 ray.localRotation = Quaternion.Euler(0f, 0f, i * 180f / Rays);
             }
             Image drawn = BerneoxUi.CreatePicture(card, total >= 3 ? "ticket_pile" : total > 0 ? "ticket" : BerneoxPass.PictureOf(looks[0].Kind), true);

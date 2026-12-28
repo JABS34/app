@@ -205,7 +205,7 @@ public sealed partial class ChoicesScreen
         for (int i = 0; i < steps.Length; i++)
         {
             bool hit = i < seen && pair.Results[i].IsHit;
-            steps[i].color = hit ? Theme.Highlight : i < seen ? Theme.Dim : i == pair.Index ? Theme.Selected : Theme.Raised;
+            steps[i].color = hit ? Theme.Gold : i < seen ? Theme.Dim : i == pair.Index ? Theme.Selected : Theme.Raised;
             // A miss is also thinner: colour alone would not be enough.
             steps[i].rectTransform.offsetMin = new Vector2(steps[i].rectTransform.offsetMin.x, i < seen && !hit ? 8f : 0f);
         }

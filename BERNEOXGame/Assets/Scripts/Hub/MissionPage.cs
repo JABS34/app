@@ -117,7 +117,7 @@ public sealed class MissionPage : MonoBehaviour
         Image track = BerneoxUi.CreatePanel(row.transform, "Track", theme.Selected, 8f);
         track.raycastTarget = false;
         track.rectTransform.Row(inside + 94f, 16f, left, right);
-        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", mark.done ? theme.Good : theme.Highlight, 8f);
+        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", mark.done ? theme.Good : theme.Gold, 8f);
         fill.raycastTarget = false;
         fill.rectTransform.Fill().anchorMax = new Vector2(Mathf.Clamp(mark.Share(records), 0.025f, 1f), 1f);
         BerneoxUi.CreateText(row.transform, "Count", mark.done ? "Cumplida" : mark.Progress(records) + " de " + mission.Target, 38, mark.done ? theme.Good : theme.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold)
@@ -159,7 +159,7 @@ public sealed class MissionPage : MonoBehaviour
             RectTransform cell = BerneoxUi.CreateRect(panel.transform, "Step").Place(at, 1f, Mathf.Lerp(36f, -36f, at), -100f, 136f, 136f);
             if (i > 0) BerneoxUi.CreateImage(cell, "Path", null, step <= walked ? theme.Good.WithAlpha(0.6f) : theme.Selected).rectTransform.Place(0f, 0.5f, -54f, 0f, 54f, 10f);
             BerneoxUi.CreateImage(cell, "Disc", BerneoxUi.Circle, done ? theme.Good.WithAlpha(0.24f) : theme.Selected.WithAlpha(0.8f)).rectTransform.Fill();
-            if (next) BerneoxUi.CreateImage(cell, "Next", BerneoxUi.Ring, theme.Highlight).rectTransform.Fill();
+            if (next) BerneoxUi.CreateImage(cell, "Next", BerneoxUi.Ring, theme.Gold).rectTransform.Fill();
             Image prize = BerneoxUi.CreatePicture(cell, look != null ? BerneoxPass.PictureOf(look.Kind) : TicketGifts.Worth(step) > 1 ? "ticket_pile" : "ticket", next);
             prize.color = (look != null ? BerneoxPass.Sample(look) : Color.white).WithAlpha(done ? 0.35f : 1f);
             prize.rectTransform.Fill(22f, 22f, 22f, 22f);

@@ -167,7 +167,7 @@ public sealed class PassPage : MonoBehaviour
         Image track = BerneoxUi.CreatePanel(panel.transform, "Track", theme.Selected, 8f);
         track.raycastTarget = false;
         track.rectTransform.Row(156f, 16f, 204f, 36f);
-        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", theme.Highlight, 8f);
+        Image fill = BerneoxUi.CreatePanel(track.transform, "Fill", theme.Gold, 8f);
         fill.raycastTarget = false;
         bar = fill.rectTransform.Fill();
         bar.anchorMax = new Vector2(Mathf.Clamp(level == SeasonPass.Levels ? 1f : SeasonPass.ShareAt(pass.points), 0.02f, 1f), 1f);
@@ -184,7 +184,7 @@ public sealed class PassPage : MonoBehaviour
             Image chip = BerneoxUi.CreatePanel(row, names[i], active ? theme.Selected : theme.Raised.WithAlpha(0.7f), 63f);
             chip.rectTransform.Column(i, names.Length, 16f);
             BerneoxUi.CreateText(chip.transform, "Name", names[i], 42, active ? theme.Text : theme.Dim, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
-            if (active) BerneoxUi.CreatePanel(chip.transform, "Here", theme.Highlight, 4f).rectTransform.Place(0.5f, 0f, 0f, 8f, 56f, 8f);
+            if (active) BerneoxUi.CreatePanel(chip.transform, "Here", theme.Gold, 4f).rectTransform.Place(0.5f, 0f, 0f, 8f, 56f, 8f);
             BerneoxUi.MakeButton(chip, () =>
             {
                 if (each == tab) return;
@@ -340,11 +340,11 @@ public sealed class PassPage : MonoBehaviour
             Color tint = reward.Look != null ? BerneoxPass.Sample(reward.Look) : Color.white;
             picture.color = tint.WithAlpha(taken ? 0.45f : 1f);
             panel.color = waits ? theme.Selected : theme.Raised.WithAlpha(taken ? 0.5f : 0.9f);
-            glow.color = waits ? theme.Highlight.WithAlpha(0.22f) : Color.clear;
+            glow.color = waits ? theme.Gold.WithAlpha(0.12f) : Color.clear;
             name.text = reward.Name;
             name.color = taken ? theme.Dim : theme.Text;
             state.text = taken ? "Recogido" : waits ? "Toca y es tuyo" : reward.IsGold && !owns ? "Dorado" : "Nivel " + reward.Level;
-            state.color = waits ? theme.Highlight : taken ? theme.Good : theme.Dim;
+            state.color = waits ? theme.Text : taken ? theme.Good : theme.Dim;
             // The mark says the same as the colour, for whoever does not tell them apart.
             mark.SetIcon(taken ? "check" : waits ? "hand" : "lock");
             mark.color = waits ? theme.Highlight : taken ? theme.Good : theme.Dim;
@@ -364,7 +364,7 @@ public sealed class PassPage : MonoBehaviour
     {
         if (BerneoxPass.Collect(reward).Count == 0) return;
         BerneoxSound.Play(Sfx.Gift, 0.7f, 0.06f);
-        Color light = reward.Look != null ? BerneoxPass.Sample(reward.Look) : theme.Highlight;
+        Color light = reward.Look != null ? BerneoxPass.Sample(reward.Look) : theme.Gold;
         if (sparks != null) sparks.BurstOver(from, light, 30, 880f);
         ShowCollected();
     }
@@ -391,7 +391,7 @@ public sealed class PassPage : MonoBehaviour
             foreach (PassReward reward in rewards.Take(6))
             {
                 RectTransform row = list == null ? null : list.Find(reward.Level - 1);
-                if (row != null) sparks.BurstOver(row, reward.Look != null ? BerneoxPass.Sample(reward.Look) : theme.Highlight, 22, 900f);
+                if (row != null) sparks.BurstOver(row, reward.Look != null ? BerneoxPass.Sample(reward.Look) : theme.Gold, 22, 900f);
             }
         ShowCollected();
     }
@@ -535,7 +535,7 @@ public sealed class PassPage : MonoBehaviour
         list = null;
         Draw();
         BerneoxSound.Play(Sfx.Gift, 0.9f, 0f);
-        if (sparks != null) sparks.Burst(Vector2.zero, theme.Highlight, 60, 1300f);
+        if (sparks != null) sparks.Burst(Vector2.zero, theme.Gold, 60, 1300f);
     }
 
     // ---- What is worn --------------------------------------------------------------------
@@ -563,7 +563,7 @@ public sealed class PassPage : MonoBehaviour
             Image disc = BerneoxUi.CreateImage(cell, look.Name, BerneoxUi.Circle, look == worn ? theme.Selected : theme.Raised.WithAlpha(owned ? 0.85f : 0.45f));
             disc.raycastTarget = true;
             disc.rectTransform.Fill();
-            if (look == worn) BerneoxUi.CreateImage(disc.transform, "Rim", BerneoxUi.Ring, theme.Highlight).rectTransform.Fill();
+            if (look == worn) BerneoxUi.CreateImage(disc.transform, "Rim", BerneoxUi.Ring, theme.Gold).rectTransform.Fill();
             Image picture = BerneoxUi.CreatePicture(disc.transform, BerneoxPass.PictureOf(kind), look == worn);
             picture.color = BerneoxPass.Sample(look).WithAlpha(owned ? 1f : 0.55f);
             picture.rectTransform.Fill(22f, 22f, 22f, 22f);

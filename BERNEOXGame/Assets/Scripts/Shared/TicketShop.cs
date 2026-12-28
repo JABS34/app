@@ -96,8 +96,8 @@ public sealed class TicketShop : MonoBehaviour
             int worth = TicketGifts.Worth(i + 1);
             bool done = i < stamps;
             RectTransform cell = BerneoxUi.CreateRect(panel.transform, "Square").Place(i / (TicketGifts.CardSize - 1f), 1f, Mathf.Lerp(36f, -36f, i / (TicketGifts.CardSize - 1f)), -98f, 140f, 140f);
-            BerneoxUi.CreateImage(cell, "Disc", BerneoxUi.Circle, done ? theme.Highlight.WithAlpha(0.28f) : theme.Selected.WithAlpha(0.7f)).rectTransform.Fill();
-            if (i == stamps) BerneoxUi.CreateImage(cell, "Next", BerneoxUi.Ring, theme.Highlight).rectTransform.Fill();
+            BerneoxUi.CreateImage(cell, "Disc", BerneoxUi.Circle, done ? theme.Gold.WithAlpha(0.28f) : theme.Selected.WithAlpha(0.7f)).rectTransform.Fill();
+            if (i == stamps) BerneoxUi.CreateImage(cell, "Next", BerneoxUi.Ring, theme.Gold).rectTransform.Fill();
             BerneoxUi.CreatePicture(cell, worth > 1 ? "ticket_pile" : "ticket", i == stamps, done ? 0.35f : 1f).rectTransform.Fill(22f, 22f, 22f, 22f);
             if (done) BerneoxUi.CreateIcon(cell, "check", theme.Good).rectTransform.Fill(36f, 36f, 36f, 36f);
             BerneoxUi.CreateText(cell, "Worth", "+" + worth, 36, done ? theme.Dim : theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Place(0.5f, 0f, 0f, -50f, 120f, 44f);
@@ -158,7 +158,7 @@ public sealed class TicketShop : MonoBehaviour
         UiMotion.Count(balance, BerneoxWallet.Current.Balance);
         UiMotion.Beat(balance.rectTransform, 0.5f, 0.5f);
         BerneoxSound.Play(Sfx.Gift, 0.8f, 0f);
-        if (sparks != null) sparks.BurstOver(balance.rectTransform, theme.Highlight, 40, 1000f);
+        if (sparks != null) sparks.BurstOver(balance.rectTransform, theme.Gold, 40, 1000f);
     }
 
     private void AddHeading(float top, string text) =>

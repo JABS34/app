@@ -82,7 +82,7 @@ public abstract class CasualGameScreen : MonoBehaviour
         lens.backgroundColor = Theme.Background;
 
         Vector2 reference = new Vector2(1080f, 1920f);
-        float light = BerneoxPreferences.DarkTheme ? 0.2f : 0.34f;
+        float light = BerneoxPreferences.DarkTheme ? 0.16f : 0.2f;
         LivingBackdrop.Create("Backdrop", 1, null, UpperLight.WithAlpha(light), LowerLight.WithAlpha(light), Theme.Text, Floating);
         UiSparks.Create("Motes", reference, 2).SetMotes(0.42f, true, UpperLight.WithAlpha(0.6f), LowerLight.WithAlpha(0.6f));
         RectTransform canvas = BerneoxUi.CreateCanvas(Title, reference, 10);
@@ -275,7 +275,7 @@ public abstract class CasualGameScreen : MonoBehaviour
 
     private static Button AddCardButton(RectTransform card, float top, string label, Color fill, Color ink, Action action)
     {
-        Button button = BerneoxUi.CreateButton(card, label, fill, ink, action, 44, 36f);
+        Button button = BerneoxUi.CreateButton(card, label, fill, ink, action, 50, 36f);
         ((RectTransform)button.transform).Row(top, 130f, 48f, 48f);
         return button;
     }
@@ -354,7 +354,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     private IEnumerator Celebrate(RectTransform tile)
     {
         yield return new WaitForSecondsRealtime(0.6f);
-        if (tile != null) Sparks.BurstOver(tile, Theme.Highlight, 26, 760f);
+        if (tile != null) Sparks.BurstOver(tile, Theme.Gold, 26, 760f);
     }
 
     /// <summary>What the game has given: billetes that wait on the start screen, or why there are no COINS.</summary>
