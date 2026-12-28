@@ -19,6 +19,11 @@ public sealed class StreakCheer : MonoBehaviour
     private float flare;
     private int level;
 
+    /// <summary>How strong the light of the edges is. Less where there is a landscape to be seen through it.</summary>
+    public float Strength { get; set; } = 1f;
+    /// <summary>The word is on the screen.</summary>
+    public bool IsTalking => wordGroup.alpha > 0f;
+
     /// <param name="top">Where the word appears, from the upper edge of the page.</param>
     public static StreakCheer Create(RectTransform page, UiSparks sparks, float top)
     {
@@ -63,7 +68,7 @@ public sealed class StreakCheer : MonoBehaviour
         float step = Time.unscaledDeltaTime;
         if (wordGroup.alpha > 0f && Time.unscaledTime >= until) wordGroup.alpha = Mathf.MoveTowards(wordGroup.alpha, 0f, step * 4f);
         flare = Mathf.MoveTowards(flare, 0f, step * 1.6f);
-        float target = 0.13f * level + (BerneoxPreferences.ReducedMotion ? 0f : 0.45f * flare * flare);
+        float target = 0.13f * Strength * level + (BerneoxPreferences.ReducedMotion ? 0f : 0.45f * Strength * flare * flare);
         Color now = light.color;
         if (target <= 0f && now.a <= 0f) return;
         Color wanted = Colors[level].WithAlpha(Mathf.MoveTowards(now.a, target, step * 2.4f));

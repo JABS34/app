@@ -12,6 +12,7 @@ Shader "BERNEOX/Sky"
         _Stars ("Stars", Range(0, 1)) = 0
         _Clouds ("Clouds", Range(0, 1)) = 0.5
         _CloudColor ("Cloud colour", Color) = (1, 0.98, 0.95, 1)
+        _Aurora ("Lights of the north", Range(0, 1)) = 0
         _FarHills ("Far hills", Color) = (0.52, 0.62, 0.74, 1)
         _NearHills ("Near hills", Color) = (0.33, 0.45, 0.47, 1)
     }
@@ -43,6 +44,7 @@ Shader "BERNEOX/Sky"
                 half _Halo;
                 half _Stars;
                 half _Clouds;
+                half _Aurora;
             CBUFFER_END
 
             struct Attributes
@@ -106,6 +108,16 @@ Shader "BERNEOX/Sky"
                 float puff = Noise(drift) * 0.62 + Noise(drift * 2.3 + 5.0) * 0.38;
                 half cloud = (half)(smoothstep(0.52, 0.80, puff) * smoothstep(0.03, 0.20, height)) * _Clouds;
                 color = lerp(color, _CloudColor.rgb + _Sun.rgb * halo * 0.6h, cloud * 0.8h);
+
+                // A curtain of light that folds slowly over the north, green below and violet above.
+                if (_Aurora > 0.0h && way.z > 0.0)
+                {
+                    float sway = _BerneoxWind.z, across = way.x / max(way.z, 0.2);
+                    float low = 0.075 + 0.03 * sin(across * 4.0 + sway * 0.21) + 0.012 * sin(across * 11.0 - sway * 0.4);
+                    float folds = Noise(float2((across * 5.0 + sin(across * 7.0 + sway * 0.35) * 0.5) * 3.0 + sway * 0.12, height * 3.0));
+                    half curtain = (half)(smoothstep(low, low + 0.03, height) * (1.0 - smoothstep(low + 0.04, low + 0.30, height)) * (0.45 + 0.55 * folds));
+                    color += lerp(half3(0.10h, 0.95h, 0.52h), half3(0.55h, 0.22h, 0.95h), (half)smoothstep(0.0, 0.17, height - low)) * (curtain * _Aurora * 0.75h);
+                }
 
                 // Distant hills, and in front of them the tips of an endless forest.
                 float angle = atan2(way.x, way.z);

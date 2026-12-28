@@ -24,6 +24,7 @@ import build  # noqa: E402
 import characters  # noqa: E402
 import props  # noqa: E402
 import hub  # noqa: E402
+import road  # noqa: E402
 import structures  # noqa: E402
 
 SCALE = float(os.environ.get("VIEW_SCALE", "0.5"))
@@ -122,6 +123,7 @@ class Stage:
     def __init__(self, data):
         self.data, self.materials, self.meshes, self.models = data, {}, {}, {}
         self.atlas = build.reset()
+        self.road = build.paint("Road", build.ROAD_ATLAS, build.ROAD_GLOW) if any(m["model"].startswith("Road_") for m in data["models"]) else None
         self.globals = data["globals"]
         self.sun = Vector(TO_BLENDER @ np.array(self.globals["_BerneoxSunWay"][:3])) if "_BerneoxSunWay" in self.globals else None
 
@@ -391,6 +393,12 @@ class Stage:
             function = props.SHELTER[name[8:]]
         elif name in structures.PLACES or name in hub.PLACES:
             function = structures.PLACES.get(name) or hub.PLACES[name]
+        elif name in road.PLACES:
+            if (name,) not in self.models:
+                item = road.make(name, self.road)
+                self.models[(name,)] = item.data
+                bpy.data.objects.remove(item)
+            return self.models[(name,)]
         elif name.startswith("Parts_"):
             whole = name[6:name.rindex("_")]
             if (name,) not in self.models:
@@ -425,18 +433,24 @@ class Stage:
         gap = matrix.translation - self.eye
         return gap.length < SEEN and (gap.length < 25 or gap.dot(self.look) > -margin)
 
+    def light_up(self, material, strength):
+        """What Stylized.shader adds to a sheet of colours: what has withered, the lights that wake up at night and the haze."""
+        nodes = material.node_tree.nodes
+        nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0
+        night = self.globals.get("_BerneoxFog", (0, 0, 0, 1))[3]
+        nodes["Principled BSDF"].inputs["Emission Strength"].default_value = strength * (.45 + .55 * night)
+        glowing = nodes["Principled BSDF"].inputs["Emission Color"].links
+        base = nodes["Principled BSDF"].inputs["Base Color"]
+        p = Paint(material)
+        p.links.new(self.withered(p, base.links[0].from_socket), base)
+        self.finish(material, nodes["Principled BSDF"].outputs[0], glowing[0].from_socket if glowing else None, 2.6 * .55 * night * night)
+
     def build(self):
         data = self.data
         self.eye, self.look = (Vector(TO_BLENDER @ np.array(data["camera"][k])) for k in ("position", "forward"))
-        nodes = self.atlas.node_tree.nodes
-        nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = 0
-        night = self.globals.get("_BerneoxFog", (0, 0, 0, 1))[3]
-        nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 2.2 * (.45 + .55 * night)
-        glowing = nodes["Principled BSDF"].inputs["Emission Color"].links
-        base = nodes["Principled BSDF"].inputs["Base Color"]
-        p = Paint(self.atlas)
-        p.links.new(self.withered(p, base.links[0].from_socket), base)
-        self.finish(self.atlas, nodes["Principled BSDF"].outputs[0], glowing[0].from_socket if glowing else None, 2.6 * .55 * night * night)
+        self.light_up(self.atlas, 2.2)
+        if self.road:
+            self.light_up(self.road, next(m["material"]["glow"] for m in data["models"] if m["model"].startswith("Road_")))
         for info in data["meshes"]:
             parts = data["shapes"].get(info["shape"], {}).get("parts")
             if parts:
@@ -453,7 +467,8 @@ class Stage:
             if info["heldBy"] is not None:
                 continue
             matrix = place(info["matrix"], True)
-            if not self.is_seen(matrix, 14):
+            along_the_road = info["model"].startswith("Road_")
+            if not along_the_road and not self.is_seen(matrix, 14):
                 continue
             flash = info["material"]["flash"] if info["material"] else (0, 0, 0, 0)
             if info["model"] in characters.CHARACTERS or info["model"] in animals.ANIMALS:
@@ -472,6 +487,8 @@ class Stage:
                     rig.pose.bones[bone].scale = (.001,) * 3
                 rig.matrix_world = matrix
                 rigs[tuple(round(v, 3) for v in info["matrix"])] = rig
+            elif along_the_road:
+                self.add(self.model(info["model"], 0), matrix, self.road)
             else:
                 distance = (matrix.translation - self.eye).length
                 special = info["material"] and info["material"]["name"] not in ("Props", "Leaves", "Body", "Dyed")
@@ -536,6 +553,14 @@ class Stage:
         puff = noise(a, b) * .62 + noise(a * 2.3 + 5, b * 2.3 + 5) * .38
         cloud = smooth(.52, .80, puff) * smooth(.03, .20, height) * info["_Clouds"]
         color = lerp(color, c["_CloudColor"] + c["_Sun"] * halo[..., None] * .6, cloud * .8)
+        if info.get("_Aurora"):
+            sway = self.globals["_BerneoxWind"][2]
+            way_x = x / np.maximum(z, .2)
+            fold = way_x * 5 + np.sin(way_x * 7 + sway * .35) * .5
+            low = .075 + .03 * np.sin(way_x * 4 + sway * .21) + .012 * np.sin(way_x * 11 - sway * .4)
+            curtain = smooth(low, low + .03, height) * (1 - smooth(low + .04, low + .30, height)) * (.45 + .55 * noise(fold * 3 + sway * .12, height * 3))
+            tint = lerp(np.array([.10, .95, .52]), np.array([.55, .22, .95]), smooth(0, .17, height - low))
+            color = color + tint * (curtain * info["_Aurora"] * .75 * (z > 0))[..., None]
         angle = np.arctan2(x, z)
         far = .055 + np.sin(angle * 3 + .6) * .022 + np.sin(angle * 7 + 2.1) * .012 + np.sin(angle * 17) * .004
         color = lerp(color, c["_Horizon"] * .25 + c["_FarHills"] * .75, 1 - smooth(far - .003, far + .003, height))

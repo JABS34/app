@@ -1,4 +1,4 @@
-"""Paints the shared colour atlas used by every BERNEOX model (original, procedural)."""
+"""Paints the shared colour atlas used by every BERNEOX model, and that of the road of the piano (original, procedural)."""
 import math
 import numpy as np
 from PIL import Image, ImageFilter
@@ -49,9 +49,44 @@ TILES = [
     ("ember", "#FF7A33", "stone", .40), ("flame", "#FFB13D", "soft", .20), ("apple", "#D23A3F", "soft", .08), ("apple_green", "#9CC24E", "soft", .10),
     ("sac", "#8FA82C", "dots", .30), ("fire", "#FFA336", "fire", .06),
 ]
-assert len(TILES) <= COLUMNS * ROWS, len(TILES)
-INDEX = {name: i for i, (name, *_rest) in enumerate(TILES)}
-EMISSIVE = {"lantern": 1.0, "eye_glow": 1.0, "eye_green": 1.0, "window": .8, "ember": 1.0, "flame": 1.0, "spore": .8, "sac": .5, "fire": 1.0}
+
+# The road of the piano has a sheet of its own: it is only read when somebody plays, and its colours are livelier.
+AGAIN = ("bark_pine", "bark_dark", "pine_dark", "pine_mid", "pine_light", "pine_tip", "leaf_dark", "leaf_mid", "leaf_light", "leaf_tip", "grass_dark", "grass_mid", "grass_light",
+         "fern", "stone_dark", "stone_mid", "stone_light", "moss", "wood_dark", "wood_mid", "metal_dark", "metal_light", "lantern", "cap_red", "stem")
+ROAD_TILES = [tile for tile in TILES if tile[0] in AGAIN] + [
+    # The city
+    ("asphalt", "#30344A", "stone", .14), ("pavement", "#7C7F92", "cobble", .16), ("facade_blue", "#3A4A78", "facade", .10), ("facade_plum", "#5B3E70", "facade", .10),
+    ("facade_teal", "#2C5F70", "facade", .10), ("neon_pink", "#FF5AA8", "soft", .03), ("neon_cyan", "#46E3FF", "soft", .03), ("roof", "#454C68", "plaster", .14),
+    # The mountains
+    ("snow", "#F2F7FF", "soft", .05), ("snow_shade", "#BCD0EC", "soft", .08), ("ice", "#8AD2F2", "glass", .16),
+    # The trees in bloom
+    ("bloom_dark", "#D98E10", "leaves", .13), ("bloom_mid", "#F5B916", "leaves", .13), ("bloom_light", "#FFD63C", "leaves", .12), ("bloom_tip", "#FFEE86", "leaves", .10),
+    ("meadow", "#93BF56", "needles", .16),
+    # The canyon
+    ("sand", "#E3A569", "stone", .10), ("sand_light", "#F5CB92", "stone", .08), ("rock_red", "#B34C2C", "stone", .18), ("rock_orange", "#DB7A40", "stone", .16),
+    ("rock_cream", "#F0BA82", "stone", .14), ("cactus", "#4E9158", "blade", .20),
+    # The sea, over it and under it
+    ("bridge", "#DB4A38", "plaster", .10), ("white", "#F6F3EC", "plaster", .06), ("seabed", "#7FC4B4", "stone", .12), ("coral_pink", "#FF6E92", "dots", .10),
+    ("coral_orange", "#FF9A4A", "dots", .10), ("coral_violet", "#9E70FF", "dots", .10), ("kelp", "#2E9C72", "blade", .18), ("glow_aqua", "#74FFE8", "soft", .03), ("fish_blue", "#2F80FF", "soft", .08),
+    # The stars
+    ("cloud", "#BFA8FF", "soft", .06), ("cloud_light", "#FFDDF6", "soft", .04), ("crystal", "#8CE6FF", "glass", .10), ("star_gold", "#FFE07A", "soft", .03),
+    ("planet", "#F08C6C", "bands", .16), ("isle", "#5D4B96", "stone", .18),
+    # The gates between one landscape and the next
+    ("ivory", "#FFF6E2", "soft", .03), ("ebony", "#1B1724", "soft", .10),
+]
+
+
+class Sheet:
+    """A picture divided into tiles, and where each one is."""
+
+    def __init__(self, tiles, columns, rows):
+        assert len(tiles) <= columns * rows, len(tiles)
+        self.tiles, self.columns, self.rows = tiles, columns, rows
+        self.index = {name: i for i, (name, *_rest) in enumerate(tiles)}
+
+
+PROPS, ROAD = Sheet(TILES, COLUMNS, ROWS), Sheet(ROAD_TILES, 8, 8)
+EMISSIVE = {"neon_pink": 1.0, "neon_cyan": 1.0, "glow_aqua": 1.0, "crystal": .55, "star_gold": 1.0, "lantern": 1.0, "eye_glow": 1.0, "eye_green": 1.0, "window": .8, "ember": 1.0, "flame": 1.0, "spore": .8, "sac": .5, "fire": 1.0}
 # From the root of a tongue of fire to its tip.
 FIRE = ("#FFF2BC", "#FFD863", "#FFA636", "#F76A2B", "#C93C20")
 
@@ -143,24 +178,42 @@ def pattern(kind, rng):
     return noise(rng, (5, 5)) + fine * .3
 
 
-def build(color_path, emission_path):
-    color = np.zeros((HEIGHT, WIDTH, 3))
-    glow = np.zeros((HEIGHT, WIDTH, 3))
-    for i, (name, base, kind, contrast) in enumerate(TILES):
+def facade(rgb, rng):
+    """A wall of windows at night: some lit, warm or cold, and the rest dark. Returns its colour and its light."""
+    y, x = np.mgrid[0:TILE, 0:TILE] / TILE
+    color = np.clip(rgb * (1 + noise(rng, (6, 20))[..., None] * .16), 0, 1)
+    glow = np.zeros_like(color)
+    tones = np.array([[1, .78, .42], [1, .88, .62], [.62, .86, 1]])
+    for row in range(5):
+        for column in range(5):
+            inside = (np.abs((x * 5) % 1 - .5) < .29) & (np.abs((y * 5) % 1 - .5) < .33) & (np.floor(x * 5) == column) & (np.floor(y * 5) == row)
+            lit, tone = rng.random() < .52, tones[rng.choice(3, p=(.55, .3, .15))]
+            color[inside] = tone * .92 if lit else rgb * .42
+            if lit:
+                glow[inside] = tone * rng.uniform(.45, 1)
+    return color, glow
+
+
+def build(color_path, emission_path, sheet=PROPS):
+    color = np.zeros((sheet.rows * TILE, sheet.columns * TILE, 3))
+    glow = np.zeros_like(color)
+    for i, (name, base, kind, contrast) in enumerate(sheet.tiles):
         rng = np.random.default_rng(1000 + i)
         rgb = np.array([int(base[j:j + 2], 16) for j in (1, 3, 5)]) / 255
         if kind == "fire":
             stops = np.array([[int(tone[j:j + 2], 16) / 255 for j in (1, 3, 5)] for tone in FIRE])
             along = np.linspace(1, 0, TILE)
             rgb = np.stack([np.interp(along, np.linspace(0, 1, len(FIRE)), stops[:, c]) for c in range(3)], axis=1)[:, None, :]
-        tile = np.clip(rgb * (1 + pattern(kind, rng)[..., None] * contrast * 2), 0, 1)
-        row, column = divmod(i, COLUMNS)
+        row, column = divmod(i, sheet.columns)
         area = np.s_[row * TILE:(row + 1) * TILE, column * TILE:(column + 1) * TILE]
-        color[area] = tile
+        if kind == "facade":
+            color[area], glow[area] = facade(rgb, rng)
+            continue
+        color[area] = tile = np.clip(rgb * (1 + pattern(kind, rng)[..., None] * contrast * 2), 0, 1)
         glow[area] = tile * EMISSIVE.get(name, 0)
     Image.fromarray((color * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(.5)).save(color_path)
     # The glow map only needs flat tiles, so a small file is enough.
-    Image.fromarray((glow * 255).astype("uint8")).resize((512, 256), Image.BOX).save(emission_path)
+    Image.fromarray((glow * 255).astype("uint8")).resize((sheet.columns * 32, sheet.rows * 32) if sheet is PROPS else (512, 512), Image.BOX).save(emission_path)
 
 
 def seamless(rng, size, roughness, coarsest):
@@ -223,7 +276,7 @@ def ground_grain(path, size=512):
     Image.fromarray((picture * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(.6)).save(path)
 
 
-def tile_rect(name, inset=.06):
-    """UV corner and size of a tile, inset so that mipmaps do not bleed from its neighbours."""
-    row, column = divmod(INDEX[name], COLUMNS)
-    return ((column + inset) / COLUMNS, 1 - (row + 1 - inset) / ROWS, (1 - 2 * inset) / COLUMNS, (1 - 2 * inset) / ROWS)
+def tile_rect(name, sheet=PROPS, inset=.06):
+    """UV corner and size of a tile of a sheet, inset so that mipmaps do not bleed from its neighbours."""
+    row, column = divmod(sheet.index[name], sheet.columns)
+    return ((column + inset) / sheet.columns, 1 - (row + 1 - inset) / sheet.rows, (1 - 2 * inset) / sheet.columns, (1 - 2 * inset) / sheet.rows)

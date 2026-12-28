@@ -254,6 +254,7 @@ public sealed partial class BerneoxHubController
                 AddRecord(page, ref top, "Teclas", records.Piano.totalKeys.ToString(), string.Empty, theme.Text);
                 AddRecord(page, ref top, "Canciones", PianoSongs.All.Count(records.Piano.IsOpen) + " de " + PianoSongs.All.Count, string.Empty, theme.Text);
                 AddRecord(page, ref top, "Coronas", records.Piano.Crowns.ToString(), string.Empty, theme.Text);
+                AddRecord(page, ref top, "Paisajes", records.Piano.landscapes + " de " + PianoRoute.Places, string.Empty, theme.Text);
                 AddRecord(page, ref top, "Puntos", PianoScreen.Name(PianoMode.Normal), PianoScreen.Name(PianoMode.Calm), theme.Dim);
                 foreach (PianoSongRecord best in records.Piano.songs.OrderByDescending(s => s.bestScore).Take(4))
                     AddRecord(page, ref top, PianoSongs.Find(best.id).Title, Measured(best.bestScore, string.Empty), Measured(best.bestCalmScore, string.Empty), theme.Text);

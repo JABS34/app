@@ -153,6 +153,7 @@ namespace UnityEngine
         public void EnableKeyword(string keyword) => emits |= keyword == "_EMISSION";
         public void SetColor(string property, Color value) => values[property == "_Color" ? "_BaseColor" : property] = value;
         public void SetColor(int id, Color value) => SetColor(Shader.NameOf(id), value);
+        public bool HasProperty(int id) => HasProperty(Shader.NameOf(id));
         public void SetFloat(string property, float value) => values[property] = value;
         public void SetFloat(int id, float value) => values[Shader.NameOf(id)] = value;
         public void SetTexture(string property, Texture value) => values[property] = value;

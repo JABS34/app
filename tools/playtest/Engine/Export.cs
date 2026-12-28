@@ -278,7 +278,7 @@ namespace UnityEngine
                     lights.Add(new { type = light.type.ToString(), color = C(light.color), light.intensity, light.range, position = V(light.transform.position), forward = V(light.transform.forward) });
                 if (!o.TryGetComponent(out Renderer renderer) || !renderer.enabled) continue;
                 Material m = renderer.sharedMaterial;
-                object material = m is null ? null : new { onlyShadow = renderer.shadowCastingMode == Rendering.ShadowCastingMode.ShadowsOnly, m.name, color = C(m.color), emission = C(m.emission), m.texture, m.tiling, dye = m.name == "Dyed" ? C((Color)m.values["_Dye"]) : null, flash = C(renderer.block?.GetValueOrDefault("_Flash") ?? Color.clear) };
+                object material = m is null ? null : new { onlyShadow = renderer.shadowCastingMode == Rendering.ShadowCastingMode.ShadowsOnly, m.name, color = C(m.color), emission = C(m.emission), m.texture, m.tiling, dye = m.name == "Dyed" ? C((Color)m.values["_Dye"]) : null, glow = m.values.TryGetValue("_GlowStrength", out object shine) ? shine : 0f, flash = C(renderer.block?.GetValueOrDefault("_Flash") ?? Color.clear) };
                 if (renderer.model != null)
                 {
                     Transform grip = o.transform.parent;

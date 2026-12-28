@@ -9,7 +9,7 @@ import math
 import random
 import bpy
 from mathutils import Matrix, Vector
-from atlas import tile_rect
+from atlas import PROPS, tile_rect
 
 
 # Pieces smaller than this are not seen from where the simple version is used.
@@ -17,7 +17,9 @@ TINY, THIN = .07, .045
 
 
 class Builder:
-    def __init__(self, low=False):
+    def __init__(self, low=False, sheet=PROPS):
+        self.sheet = sheet      # the atlas that its faces are painted with
+        self.swap = {}          # tiles that are painted as another, such as the leaves of a pine under the snow
         self.low = low          # the version for far away: rounder things have fewer sides and details are left out
         self.verts, self.faces, self.uvs, self.weights = [], [], [], []
         self.wind, self.light, self.tremble = [], [], []
@@ -90,7 +92,7 @@ class Builder:
 
     def face(self, indices, tile, uv=None):
         """Adds a face. Without explicit coordinates it is fitted to the tile along its longest side."""
-        u0, v0, wide, tall = tile_rect(tile)
+        u0, v0, wide, tall = tile_rect(self.swap.get(tile, tile), self.sheet)
         points = [self.verts[i] for i in indices]
         if uv is None:
             edge = max((points[(i + 1) % len(points)] - points[i] for i in range(len(points))), key=lambda e: e.length)
@@ -212,6 +214,18 @@ class Builder:
             self.face((rim[n], rim[i], middle), tiles[0], [(0, 0), (.3, 0), (.15, 1)])
 
     # -- result ------------------------------------------------------------------------
+    def merge(self, other, position, turn=0, scale=1.0):
+        """Adds another builder where it is wanted. What grows is drawn apart, because it shades and bends itself whole."""
+        first, spin = len(self.verts), euler((0, 0, turn))
+        for i, p in enumerate(other.verts):
+            self.vert(Vector(position) + spin @ (p * scale))
+            self.wind[-1], self.light[-1], self.tremble[-1] = other.wind[i], other.light[i], other.tremble[i]
+            if i in other.normals:
+                self.normals[first + i] = (self.frame.to_3x3() @ (spin.to_3x3() @ other.normals[i])).normalized()
+        self.faces += [[first + i for i in face] for face in other.faces]
+        self.uvs += other.uvs
+        self.rounded += other.rounded
+
     def cut(self, bones, centre):
         """A copy of the faces that follow some bones, moved so that `centre` becomes its origin."""
         share = [sum(value for bone, value in weights.items() if bone in bones) / max(sum(weights.values()), 1e-6) for weights in self.weights]

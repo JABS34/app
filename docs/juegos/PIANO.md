@@ -29,6 +29,29 @@ Puntos: 10 por tecla, 10 más si se toca justo en la línea (a menos de 0,11 s) 
 - **Teclas doradas**: una en cada trozo de la melodía, siempre en su nota más alta. Tocada justo en la línea da 30 puntos, mucha luz, y alarga la Fiebre un compás. Nunca salen por suerte: quien aprende una canción aprende dónde está su oro.
 - Las estrellas y las coronas solo cuentan vueltas: la Fiebre da puntos, no las acerca.
 
+### El camino
+
+El propietario lo pidió el 28 de diciembre de 2026: el piano se toca en un camino en 3D que cruza ocho paisajes.
+
+| Orden | Paisaje | Qué se ve |
+| --- | --- | --- |
+| 1 | La ciudad | Noche de neones, toldos, árboles con luces y guirnaldas de lado a lado |
+| 2 | El bosque | Pinos, helechos y setas que brillan entre la niebla |
+| 3 | El puente | Un puente rojo sobre el mar al atardecer, con barcos |
+| 4 | La nieve | Pinos nevados, faroles, montañas y aurora boreal |
+| 5 | Los guayacanes | Un valle de árboles amarillos en flor, como los del sur de Ecuador, con globos |
+| 6 | El cañón | Roca roja, arcos de piedra y cactus |
+| 7 | El arrecife | El fondo del mar, con corales, peces y medusas |
+| 8 | Las estrellas | Nubes, planetas, islas que flotan y arcos de luz |
+
+- Cada paisaje dura entre 8 y 23 segundos y **empieza siempre en un compás de la música**, al cruzar una puerta. Después del octavo se vuelve a la ciudad.
+- Las piezas se levantan del suelo al acercarse, como un libro desplegable, y se mueven un poco con el pulso de la canción. El siguiente paisaje ya se ve al fondo antes de llegar.
+- Un letrero dice el nombre. Los paisajes vistos quedan apuntados y se cuentan en el perfil. Al terminar se dice cuántas teclas faltaron para ver el siguiente si es uno nuevo.
+- Los paisajes **no se compran ni cambian la dificultad**: se ven tocando.
+- El dedo acierta donde ve la tecla: la perspectiva del dibujo y la del toque salen de la misma cuenta (`PianoLens`), con pruebas. La tecla más lejana que se puede tocar mide más de 48 dp de ancho.
+- Con **Reducir movimiento** la cámara se queda quieta y se pasa de un paisaje a otro con un cambio de niebla.
+- Solo existe el trozo de camino que se ve. Las piezas se hacen con `art/blender/road.py` y comparten un único dibujo de 1024 × 1024.
+
 ## Progresión
 
 - Cada vuelta da una estrella. A partir de la tercera, en Normal, cada vuelta cambia una estrella por una corona, hasta tres.
@@ -135,6 +158,7 @@ Una canción actual necesita licencia del autor y, si se usa una grabación, tam
 | Las 52 canciones cuadran con sus compases y ninguna pide lo imposible: dos teclas seguidas nunca caen en el mismo carril ni más cerca de lo que un dedo puede seguir | Con pruebas |
 | Un fotograma lento no hace perder una tecla: la música avanza 0,1 s como mucho en cada uno | Escrito así; falta verlo en un teléfono |
 | La pausa detiene la música y al volver se espera al dedo | Con pruebas y simulado |
+| Se recorren los ocho paisajes en los dos temas y con menos movimiento, y el dedo toca lo que ve | Con pruebas y simulado; **falta medir la velocidad en un teléfono** |
 | Se distingue una tecla fallada sin ver el rojo: lleva una cruz | Simulado |
 | La nota se oye menos de 100 ms después de tocar | **Falta medirlo en un teléfono** |
 | Las canciones se reconocen y gustan | **Nadie las ha oído todavía** |

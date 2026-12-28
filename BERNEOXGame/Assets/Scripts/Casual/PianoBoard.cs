@@ -8,14 +8,20 @@ using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// The four lanes and the keys that come down them, in a single mesh that is drawn again in every frame.
-/// It covers the whole screen and tells which lane each finger touches, at the moment of the touch.
+/// The road with its four lanes and the keys that come along it, in a single mesh that is drawn again in every frame.
+/// Everything is thought flat, as if the road were seen from above, and laid down at the end with the same lens as the
+/// camera of the landscape. It covers the whole screen and tells which lane each finger touches, at the moment of the touch.
 /// </summary>
 public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerUpHandler
 {
     /// <summary>From the lower edge of a key to its mark, which is what has to meet the line.</summary>
     private const float Inset = 0.2f;
-    private const float Feather = 2f;
+    /// <summary>Metres that a key stands over the road, and what is left of them when a finger has sunk it.</summary>
+    private const float Thick = 0.42f, Sunk = 0.05f;
+    /// <summary>Keys away at which one begins to come out of the haze, and at which it is seen whole.</summary>
+    private const float Dawn = 9.2f, Day = 7.4f;
+    /// <summary>The road below the line, until it has left the screen.</summary>
+    private const float Near = 1.3f;
     private const int CornerSteps = 4;
     private const float SinkSeconds = 0.3f, BeamSeconds = 0.34f;
     /// <summary>What the fire takes to climb the board, to go back to the line by itself, and to go out with a slip.</summary>
@@ -45,9 +51,17 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         public Color Tone;
     }
 
+    /// <summary>What the landscape lends to the road: its colours and its haze.</summary>
+    public struct Ground
+    {
+        /// <summary>The road, the lights of its edges and the haze that it goes into.</summary>
+        public Color Road, Light, Haze;
+        public float HazeStart, HazeLength, HazeMost;
+    }
+
     private struct Paint
     {
-        public Color Lane, Edge, Top, Bottom, Lip, Mark, Shine;
+        public Color Edge, Top, Bottom, Lip, Mark, Shine;
         /// <summary>The board on fire, below and above, and the light with which the line fills.</summary>
         public Color HotLow, HotHigh, Charge;
 
@@ -66,7 +80,13 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     private readonly Dictionary<int, int> fingers = new Dictionary<int, int>();
     private readonly Dictionary<FallingKey, float> struck = new Dictionary<FallingKey, float>();
     private readonly Vector2[] outline = new Vector2[(CornerSteps + 1) * 4];
+    /// <summary>Rows of the road, in keys from the line: closer where it is near, because that is where it bends the most on the screen.</summary>
+    private static readonly float[] Rows = { -Near, -0.6f, 0f, 0.7f, 1.5f, 2.4f, 3.4f, 4.7f, 6.4f, 9f, 13f, 20f, 36f, 90f };
     private PianoGame game;
+    private PianoLens lens;
+    /// <summary>What is being drawn lies on the road, this high over it, or stands straight on the glass.</summary>
+    private bool laid;
+    private float lift, feather = 2f;
     private BerneoxTheme theme;
     private Paint paint;
     private float shade;
@@ -97,23 +117,44 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         board.game = game;
         board.theme = theme;
         board.shade = shade + (Screen.height - safe.yMax) / unit;
+        board.lens = new PianoLens((double)Screen.width / Screen.height);
         for (int i = 0; i < board.beams.Length; i++) board.beams[i].At = -9f;
         for (int i = 0; i < board.waves.Length; i++) board.waves[i].At = -9f;
         board.paint = BerneoxPreferences.DarkTheme
             // Ivory that comes out of the night, or black lacquer over ivory in daylight.
-            ? new Paint { Lane = theme.Background.WithAlpha(0.62f), Edge = theme.Text.WithAlpha(0.13f), Top = BerneoxPalette.Hex(0xFFF9EC), Bottom = BerneoxPalette.Hex(0xE4D3B4), Lip = BerneoxPalette.Hex(0xA88D69), Mark = BerneoxPalette.Flame, Shine = Color.white.WithAlpha(0.55f), HotLow = BerneoxPalette.Hex(0xA8321C), HotHigh = BerneoxPalette.Hex(0x3B1460), Charge = BerneoxPalette.Lantern }
-            : new Paint { Lane = BerneoxPalette.Hex(0xFFFBF2).WithAlpha(0.74f), Edge = theme.Text.WithAlpha(0.16f), Top = BerneoxPalette.Hex(0x4A3F55), Bottom = BerneoxPalette.Hex(0x1D1722), Lip = BerneoxPalette.Hex(0x0C090F), Mark = BerneoxPalette.Lantern, Shine = Color.white.WithAlpha(0.2f), HotLow = BerneoxPalette.Hex(0xFFB24A), HotHigh = BerneoxPalette.Hex(0xF07FA6), Charge = BerneoxPalette.Flame };
+            ? new Paint { Edge = theme.Text.WithAlpha(0.13f), Top = BerneoxPalette.Hex(0xFFF9EC), Bottom = BerneoxPalette.Hex(0xE4D3B4), Lip = BerneoxPalette.Hex(0xA88D69), Mark = BerneoxPalette.Flame, Shine = Color.white.WithAlpha(0.55f), HotLow = BerneoxPalette.Hex(0xA8321C), HotHigh = BerneoxPalette.Hex(0x3B1460), Charge = BerneoxPalette.Lantern }
+            : new Paint { Edge = theme.Text.WithAlpha(0.16f), Top = BerneoxPalette.Hex(0x4A3F55), Bottom = BerneoxPalette.Hex(0x1D1722), Lip = BerneoxPalette.Hex(0x0C090F), Mark = BerneoxPalette.Lantern, Shine = Color.white.WithAlpha(0.2f), HotLow = BerneoxPalette.Hex(0xFFB24A), HotHigh = BerneoxPalette.Hex(0xF07FA6), Charge = BerneoxPalette.Flame };
         Look worn = BerneoxPass.Worn(LookKind.Keys);
         if (worn != null) board.paint.Wear(worn);
         return board;
     }
 
+    /// <summary>Of the landscape that is being crossed now.</summary>
+    public Ground Land { get; set; }
+    /// <summary>The place of the music that is drawn on the line: that of the game, but for what a jump has still to catch up.</summary>
+    public float Place => (float)game.Place + lag;
+    /// <summary>How much of the road is on fire.</summary>
+    public float Heat => heat;
+
+    // The road seen from above, where it is drawn. A key is as tall there as it was before there was a landscape.
     private float Unit => rectTransform.rect.height / (float)(PianoGame.Above + PianoGame.Below);
     private float Line => rectTransform.rect.yMin + Unit * (float)PianoGame.Below;
     private float LaneWidth => rectTransform.rect.width / PianoGame.Lanes;
 
     /// <summary>Where the line crosses a lane, from the middle of the screen.</summary>
-    public Vector2 Target(int lane) => new Vector2(rectTransform.rect.xMin + LaneWidth * (lane + 0.5f), Line);
+    public Vector2 Target(int lane) => Lay(Flat(lane));
+    private Vector2 Flat(int lane) => new Vector2(rectTransform.rect.xMin + LaneWidth * (lane + 0.5f), Line);
+
+    /// <summary>From the road seen from above to where the camera sees that point.</summary>
+    private Vector2 Lay(Vector2 at, float up = 0f)
+    {
+        Rect area = rectTransform.rect;
+        lens.Project((at.x - area.center.x) / area.width * 2.0 * lens.HalfRoad, (at.y - Line) / Unit * PianoLens.KeyMetres, up, out double x, out double y);
+        return new Vector2(area.xMin + (float)x * area.width, area.yMin + (float)y * area.height);
+    }
+
+    /// <summary>How small things are seen there, compared with those that are on the line.</summary>
+    private static float SizeAt(float keys) => (float)(PianoLens.DepthOf(0, 0) / PianoLens.DepthOf(keys * PianoLens.KeyMetres, 0));
 
     /// <summary>The music has jumped by that many keys and the drawing gets there little by little.</summary>
     public void Jump(double keys) => lag += (float)keys;
@@ -161,7 +202,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     private void Spread(int lane, float reach, Color tone)
     {
         if (BerneoxPreferences.ReducedMotion) return;
-        waves[nextWave] = new Wave { From = Target(lane), At = Time.unscaledTime, Reach = reach, Tone = tone };
+        waves[nextWave] = new Wave { From = Flat(lane), At = Time.unscaledTime, Reach = reach, Tone = tone };
         nextWave = (nextWave + 1) % waves.Length;
     }
 
@@ -176,9 +217,24 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     public void OnPointerDown(PointerEventData data)
     {
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, data.position, data.pressEventCamera, out Vector2 at)) return;
-        int lane = Mathf.Clamp(Mathf.FloorToInt((at.x - rectTransform.rect.xMin) / LaneWidth), 0, PianoGame.Lanes - 1);
+        Rect area = rectTransform.rect;
+        // The landscape is not a key: a finger on it is neither a touch nor a mistake.
+        if (!lens.Touch((at.x - area.xMin) / area.width, (at.y - area.yMin) / area.height, out double across, out double along) || along > PianoGame.Above * PianoLens.KeyMetres) return;
+        int lane = lens.LaneAt(across);
         fingers[data.pointerId] = lane;
-        Pressed?.Invoke(lane, (at.y - Line) / Unit + lag);
+        Pressed?.Invoke(lane, (float)(along / PianoLens.KeyMetres) + lag);
+    }
+
+    /// <summary>The phone may never say that a finger went up if the game is left with it down.</summary>
+    private void OnApplicationPause(bool paused) { if (paused) LiftAll(); }
+
+    private void OnApplicationFocus(bool focused) { if (!focused) LiftAll(); }
+
+    private void LiftAll()
+    {
+        if (fingers.Count == 0) return;
+        fingers.Clear();
+        for (int lane = 0; lane < PianoGame.Lanes; lane++) Lifted?.Invoke(lane);
     }
 
     public void OnPointerUp(PointerEventData data)
@@ -221,46 +277,73 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
 
     // ---- The fever -----------------------------------------------------------------------
 
-    /// <summary>Whether the fire has got to a height of the board. With reduced motion all of it changes at once.</summary>
-    private float HeatAt(float y, Rect area, float line)
+    /// <summary>Whether the fire has got to a part of the road, in keys from the line. With reduced motion all of it changes at once.</summary>
+    private float HeatAt(float keys)
     {
         if (heat <= 0f || heat >= 1f || BerneoxPreferences.ReducedMotion) return heat;
-        float far = y >= line ? (y - line) / (area.yMax - line) : (line - y) / (line - area.yMin);
+        // Measured as it is seen, so that it does not take longer where the road goes away.
+        float far = keys >= 0f ? 1f - SizeAt(keys) : -keys / Near;
         return Mathf.Clamp01((heat * 1.2f - far) / 0.2f);
     }
 
-    private Color Hot(float y, Rect area) => Color.Lerp(paint.HotLow, paint.HotHigh, Mathf.InverseLerp(area.yMin, area.yMax, y));
+    private Color Hot(float keys) => Color.Lerp(paint.HotLow, paint.HotHigh, keys <= 0f ? 0f : 1f - SizeAt(keys));
 
-    /// <summary>The fire climbs from the line to both ends of the board, with a bright edge, and goes back the same way.</summary>
-    private void DrawFire(VertexHelper mesh, Rect area, float line, float wide, float now)
+    /// <summary>The colour of the road there, with its haze and its fire.</summary>
+    private Color RoadAt(float keys)
+    {
+        float gone = Mathf.Min(Mathf.Clamp01(((float)PianoLens.DepthOf(keys * PianoLens.KeyMetres, 0) - Land.HazeStart) / Mathf.Max(1f, Land.HazeLength)), Land.HazeMost);
+        return Color.Lerp(Color.Lerp(Land.Road, Hot(keys), 0.92f * HeatAt(keys)), Land.Haze, gone * gone * (3f - 2f * gone));
+    }
+
+    /// <summary>The road from under the hands to the horizon, with a mark in each key, a stronger one in each bar, and lights along its edges.</summary>
+    private void DrawRoad(VertexHelper mesh, Rect area, float unit, float line, float wide, float place)
+    {
+        for (int i = 1; i < Rows.Length; i++) Quad(mesh, area.xMin, line + Rows[i - 1] * unit, area.xMax, line + Rows[i] * unit, RoadAt(Rows[i - 1]), RoadAt(Rows[i]));
+        PianoSong song = game.Song;
+        for (int key = Mathf.CeilToInt(place - Near); key < place + Dawn + 3f; key++)
+        {
+            float at = key - place, seen = Mathf.InverseLerp(Dawn + 3f, 4f, at);
+            double inside = (key - song.Pickup) % song.Bar;
+            bool bar = key >= song.Pickup && (inside < 0.01 || inside > song.Bar - 0.01);
+            Color mark = paint.Edge.WithAlpha(paint.Edge.a * (bar ? 2.2f : 0.8f) * seen);
+            Quad(mesh, area.xMin, line + at * unit - (bar ? 6f : 3f), area.xMax, line + at * unit + (bar ? 6f : 3f), mark, mark);
+            // They run with the music, and say how fast it goes without anybody having to look at them.
+            Color light = Color.Lerp(Land.Light, BerneoxPalette.Lantern, HeatAt(at)).WithAlpha(0.95f * seen);
+            for (int side = 0; side < 2; side++)
+            {
+                float edge = side == 0 ? area.xMin : area.xMax - 13f;
+                Quad(mesh, edge, line + (at + 0.12f) * unit, edge + 13f, line + (at + 0.62f) * unit, light, light);
+            }
+        }
+        for (int lane = 0; lane <= PianoGame.Lanes; lane++)
+        {
+            float x = area.xMin + wide * lane, half = lane % PianoGame.Lanes == 0 ? 3f : 2f;
+            Quad(mesh, x - half, line - Near * unit, x + half, line + Dawn * unit, paint.Edge.WithAlpha(paint.Edge.a * 1.5f), paint.Edge.WithAlpha(0f));
+        }
+    }
+
+    /// <summary>The fire runs from the line to both ends of the road, with a bright edge, and goes back the same way.</summary>
+    private void DrawFire(VertexHelper mesh, Rect area, float unit, float line, float wide, float now)
     {
         if (heat <= 0f) return;
         bool still = BerneoxPreferences.ReducedMotion;
-        float spread = still ? 1f : Mathf.Min(1f, heat * 1.1f), alpha = still ? heat : 1f;
-        float low = Mathf.Lerp(line, area.yMin, spread), high = Mathf.Lerp(line, area.yMax, spread);
-        Quad(mesh, area.xMin, low, area.xMax, high, Hot(low, area).WithAlpha(0.94f * alpha), Hot(high, area).WithAlpha(0.94f * alpha));
+        float spread = still ? 1f : Mathf.Min(1f, heat * 1.1f), alpha = still ? heat : 1f, front = line + unit * Dawn * spread * spread;
         // Lights of a stage that sway slowly: never a flicker, that some eyes cannot stand.
         for (int lane = 0; lane < PianoGame.Lanes; lane++)
         {
             float glow = (still ? 0.1f : 0.1f + 0.07f * Mathf.Sin(now * 1.7f + lane * 1.9f)) * alpha, left = area.xMin + wide * lane;
-            Quad(mesh, left, low, left + wide, Mathf.Lerp(line, high, 0.8f), Color.white.WithAlpha(glow), Color.white.WithAlpha(0f));
-        }
-        if (!still)
-        {
-            Tongue(mesh, area, line, 0.95f, 0f, now, BerneoxPalette.Ember.WithAlpha(0.6f));
-            Tongue(mesh, area, line, 0.62f, 0.5f, now * 1.25f + 7f, BerneoxPalette.Lantern.WithAlpha(0.72f));
+            Quad(mesh, left, line - Near * unit * spread, left + wide, Mathf.Lerp(line, front, 0.8f), Color.white.WithAlpha(glow), Color.white.WithAlpha(0f));
         }
         if (spread >= 1f) return;
         Color edge = Color.Lerp(BerneoxPalette.Lantern, Color.white, 0.5f);
-        Quad(mesh, area.xMin, high - 90f, area.xMax, high, edge.WithAlpha(0f), edge.WithAlpha(0.85f));
-        Quad(mesh, area.xMin, high, area.xMax, high + 26f, edge.WithAlpha(0.85f), edge.WithAlpha(0f));
-        Quad(mesh, area.xMin, low, area.xMax, low + 60f, edge.WithAlpha(0.7f), edge.WithAlpha(0f));
+        Quad(mesh, area.xMin, front - unit * 0.3f, area.xMax, front, edge.WithAlpha(0f), edge.WithAlpha(0.85f));
+        Quad(mesh, area.xMin, front, area.xMax, front + unit * 0.1f, edge.WithAlpha(0.85f), edge.WithAlpha(0f));
     }
 
     /// <summary>A row of flames on the lower edge of the screen, under the hands.</summary>
-    private void Tongue(VertexHelper mesh, Rect area, float line, float tall, float turn, float now, Color tone)
+    private void Tongue(VertexHelper mesh, Rect area, float tall, float turn, float now, Color tone)
     {
-        float gap = area.width / (Tongues - 1), room = (line - area.yMin) * tall * heat;
+        float gap = area.width / (Tongues - 1), room = (Target(0).y - area.yMin) * tall * heat;
         for (int i = 0; i < Tongues; i++)
         {
             float phase = i * 2.4f + turn * 5f;
@@ -269,7 +352,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     }
 
     /// <summary>One flame: wide below, thin and leaning above, and gone at its tip.</summary>
-    private static void Flame(VertexHelper mesh, float x, float low, float half, float tall, float lean, Color tone)
+    private void Flame(VertexHelper mesh, float x, float low, float half, float tall, float lean, Color tone)
     {
         const int Steps = 5;
         int first = mesh.currentVertCount;
@@ -342,95 +425,146 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         mesh.Clear();
         if (game == null) return;
         Rect area = rectTransform.rect;
-        float unit = Unit, line = Line, wide = LaneWidth, now = Time.unscaledTime, place = (float)game.Place + lag;
+        float unit = Unit, line = Line, wide = LaneWidth, now = Time.unscaledTime, place = Place;
 
-        Quad(mesh, area.xMin, area.yMin, area.xMax, area.yMax, paint.Lane, paint.Lane);
-        DrawFire(mesh, area, line, wide, now);
+        laid = true;
+        lift = 0f;
+        DrawRoad(mesh, area, unit, line, wide, place);
+        DrawFire(mesh, area, unit, line, wide, now);
         for (int lane = 0; lane < PianoGame.Lanes; lane++)
         {
             float left = area.xMin + wide * lane, beam = 1f - Mathf.Clamp01((now - beams[lane].At) / BeamSeconds);
-            if (lane > 0) Quad(mesh, left - 1.5f, area.yMin, left + 1.5f, area.yMax, paint.Edge, paint.Edge.WithAlpha(0f));
-            if (beam > 0f) Quad(mesh, left, line, left + wide, line + unit * 2.6f, beams[lane].Tone.WithAlpha(0.42f * beam * beam), beams[lane].Tone.WithAlpha(0f));
-            if (beam > 0f) Quad(mesh, left, area.yMin, left + wide, line, beams[lane].Tone.WithAlpha(0.2f * beam * beam), beams[lane].Tone.WithAlpha(0.42f * beam * beam));
+            if (beam <= 0f) continue;
+            Color tone = beams[lane].Tone;
+            Quad(mesh, left, line, left + wide, line + unit * 4f, tone.WithAlpha(0.5f * beam * beam), tone.WithAlpha(0f));
+            Quad(mesh, left, line - Near * unit, left + wide, line, tone.WithAlpha(0.2f * beam * beam), tone.WithAlpha(0.5f * beam * beam));
         }
 
         // The line: a glow, the stroke, and a ring in each lane where the mark of a key must land.
         Color light = theme.Highlight;
         Quad(mesh, area.xMin, line - unit * 0.1f, area.xMax, line, light.WithAlpha(0f), light.WithAlpha(0.24f));
         Quad(mesh, area.xMin, line, area.xMax, line + unit * 0.1f, light.WithAlpha(0.24f), light.WithAlpha(0f));
-        Quad(mesh, area.xMin, line - 2.5f, area.xMax, line + 2.5f, light.WithAlpha(0.85f), light.WithAlpha(0.85f));
+        Quad(mesh, area.xMin, line - 3.5f, area.xMax, line + 3.5f, light.WithAlpha(0.85f), light.WithAlpha(0.85f));
         DrawLevel(mesh, area, unit, line, now);
 
-        // By number: walking a list through its interface would leave something for the collector in every frame.
-        for (int i = 0; i < game.Falling.Count; i++) DrawKey(mesh, game.Falling[i], area, place, unit, line, wide, now);
+        // From far to near, because each one hides a little of what is behind it. By number: walking a list through its
+        // interface would leave something for the collector in every frame.
+        IReadOnlyList<FallingKey> keys = game.Falling;
+        for (int i = keys.Count - 1; i >= 0; i--)
+        {
+            // Of two that come together, the one that is nearer to the middle goes on top.
+            bool paired = i > 0 && keys[i - 1].Start == keys[i].Start, swapped = paired && FromMiddle(keys[i - 1]) > FromMiddle(keys[i]);
+            DrawKey(mesh, keys[swapped ? i - 1 : i], area, place, unit, line, wide, now);
+            if (!paired) continue;
+            DrawKey(mesh, keys[swapped ? i : i - 1], area, place, unit, line, wide, now);
+            i--;
+        }
 
-        for (int lane = 0; lane < PianoGame.Lanes; lane++) Ring(mesh, Target(lane), wide * 0.13f, 5f, light.WithAlpha(0.9f));
+        lift = 0f;
+        for (int lane = 0; lane < PianoGame.Lanes; lane++) Ring(mesh, Flat(lane), wide * 0.13f, 7f, light.WithAlpha(0.9f));
         DrawWaves(mesh, area, now);
-        DrawEmbers(mesh);
         if (game.Phase == PianoPhase.Waiting) DrawCall(mesh, wide, now);
         if (wrongLane >= 0) DrawWrong(mesh, area, unit, line, wide, now);
 
-        // What is still far comes out of the dark, and the figures are read over it.
-        Color dark = Color.Lerp(theme.Background, Hot(area.yMax, area), 0.5f * HeatAt(area.yMax, area, line));
-        Quad(mesh, area.xMin, area.yMax - shade, area.xMax, area.yMax, dark, dark);
-        Quad(mesh, area.xMin, area.yMax - shade - 170f, area.xMax, area.yMax - shade, dark.WithAlpha(0f), dark);
+        laid = false;
+        if (heat > 0f && !BerneoxPreferences.ReducedMotion)
+        {
+            Tongue(mesh, area, 0.95f, 0f, now, BerneoxPalette.Ember.WithAlpha(0.6f));
+            Tongue(mesh, area, 0.62f, 0.5f, now * 1.25f + 7f, BerneoxPalette.Lantern.WithAlpha(0.72f));
+        }
+        DrawEmbers(mesh);
+        // The figures are read over the sky of any landscape, that is still guessed behind them.
+        Color dark = theme.Background;
+        Quad(mesh, area.xMin, area.yMax - shade, area.xMax, area.yMax, dark.WithAlpha(0.62f), dark.WithAlpha(0.86f));
+        Quad(mesh, area.xMin, area.yMax - shade - 150f, area.xMax, area.yMax - shade, dark.WithAlpha(0f), dark.WithAlpha(0.62f));
     }
+
+    private static float FromMiddle(FallingKey key) => Mathf.Abs(key.Lane - (PianoGame.Lanes - 1) * 0.5f);
 
     private void DrawKey(VertexHelper mesh, FallingKey key, Rect area, float place, float unit, float line, float wide, float now)
     {
-        float low = line + ((float)key.Start - place - Inset) * unit, high = line + ((float)key.End - place - Inset) * unit - 14f;
-        if (low > area.yMax - shade || high < area.yMin) return;
-        float left = area.xMin + wide * key.Lane + 9f, right = left + wide - 18f, sunk = 0f, cover = 1f;
+        float away = (float)key.Start - place;
+        float low = line + (away - Inset) * unit, high = line + ((float)key.End - place - Inset) * unit - 14f;
+        if (away > Dawn || high < line - Near * unit) return;
+        float left = area.xMin + wide * key.Lane + 11f, right = left + wide - 22f, sunk = 0f, cover = Mathf.InverseLerp(Dawn, Day, away), stand = Thick;
+        feather = 2f / SizeAt(Mathf.Max(0f, away));
         if (key.IsTouched && struck.TryGetValue(key, out float since))
         {
             sunk = Mathf.Clamp01((now - since) / SinkSeconds);
-            // A long key stays while it is held; the others sink into the board and go out.
+            // A long key stays while it is held; the others sink into the road, as those of a piano, and go out.
             cover = key.IsLong ? (key.IsHeld ? 1f : Mathf.Lerp(0.62f, 0.3f, sunk)) : 1f - sunk * sunk;
             if (cover <= 0.01f) return;
-            float shrink = (key.IsLong ? 5f : 12f) * Mathf.Min(1f, sunk * 3f);
-            left += shrink; right -= shrink; low += shrink; high -= shrink;
+            stand = Mathf.Lerp(Thick, Sunk, Mathf.Min(1f, sunk * 4f));
         }
         Color top = paint.Top, bottom = paint.Bottom, lip = paint.Lip;
         bool gold = key.IsGolden && (!key.IsTouched || key.IsCaught), spark = key.IsSpark && !key.IsTouched;
         if (gold) { top = GoldTop; bottom = GoldFace; lip = GoldLip; }
         if (spark) { top = BerneoxPalette.Lantern; bottom = BerneoxPalette.Flame; lip = SparkLip; }
-        float hot = key.IsTouched && !key.IsHeld ? 0f : HeatAt((low + high) * 0.5f, area, line);
+        float hot = key.IsTouched && !key.IsHeld ? 0f : HeatAt(away + (float)key.Length * 0.5f);
         if (key.IsTouched && !key.IsLong) { top = Color.Lerp(top, BerneoxPalette.Lantern, 0.75f); bottom = Color.Lerp(bottom, BerneoxPalette.Flame, 0.6f); lip = bottom; }
         if (key.IsMissed && !key.IsTouched)
         {
             float beat = 0.5f + 0.5f * Mathf.Sin(now * 9f);
             top = Color.Lerp(top, BerneoxPalette.Ember, 0.55f + 0.35f * beat); bottom = Color.Lerp(bottom, BerneoxPalette.Ember, 0.7f + 0.3f * beat);
         }
-        float radius = 24f, edge = Mathf.Min(26f, (high - low) * 0.2f);
-        // On fire every key has a rim of light. The one that will bring it has one of its own, and flames over it.
+        const float radius = 26f;
+        lift = 0f;
+        Block(mesh, left - 6f, low - 26f, right + 14f, high - 4f, radius, Color.black.WithAlpha(0.42f * cover), Color.black.WithAlpha(0.24f * cover));
+        // On fire every key has a rim of light on the ground. The one that will bring it has one of its own, and flames over it.
         if (hot > 0f || spark || gold)
         {
             Color rim = gold ? GoldTop : BerneoxPalette.Lantern;
             float strong = cover * (spark || gold ? 0.8f : 0.8f * hot);
-            Block(mesh, left - 7f, low - 7f, right + 7f, high + 7f, radius + 7f, rim.WithAlpha(strong), rim.WithAlpha(strong));
+            Block(mesh, left - 9f, low - 14f, right + 9f, high + 10f, radius + 9f, rim.WithAlpha(strong), rim.WithAlpha(strong));
         }
-        if (spark) DrawSpark(mesh, left, right, high, unit, now);
-        Block(mesh, left + 5f, low - 12f, right + 5f, high - 12f, radius, Color.black.WithAlpha(0.3f * cover), Color.black.WithAlpha(0.18f * cover));
-        Block(mesh, left, low, right, high, radius, lip.WithAlpha(cover), top.WithAlpha(cover));
-        // The face of the key, a little shorter than its body: the strip that is left under it is its front.
-        Block(mesh, left, low + edge, right, high, radius, bottom.WithAlpha(cover), top.WithAlpha(cover));
-        if (key.IsLong && key.IsTouched) DrawHeld(mesh, key, left, right, low + edge, high, place, unit, line, radius, cover);
-        Quad(mesh, left + 16f, low + edge + 24f, left + 24f, high - 22f, paint.Shine.WithAlpha(0f), paint.Shine.WithAlpha(paint.Shine.a * cover));
+        Outline(left, low, right, high, radius);
+        Skirt(mesh, stand, lip.WithAlpha(cover));
+        lift = stand;
+        Block(mesh, left, low, right, high, radius, bottom.WithAlpha(cover), top.WithAlpha(cover));
+        // The light catches the edge that looks at the player.
+        Color shine = paint.Shine.WithAlpha(paint.Shine.a * cover);
+        Quad(mesh, left + radius * 0.8f, low + 3f, right - radius * 0.8f, low + 13f, shine, shine.WithAlpha(0f));
+        if (key.IsLong && key.IsTouched) DrawHeld(mesh, key, left, right, low, high, place, unit, line, radius, cover);
+        Quad(mesh, left + 18f, low + 34f, left + 27f, high - 24f, shine.WithAlpha(0f), shine);
         if (key.IsTouched) return;
 
-        Vector2 mark = new Vector2((left + right) * 0.5f, line + ((float)key.Start - place) * unit);
-        if (gold && !BerneoxPreferences.ReducedMotion) DrawGlint(mesh, left, right, low + edge, high, now + (float)key.Start * 0.37f);
+        Vector2 mark = new Vector2((left + right) * 0.5f, line + away * unit);
+        if (gold && !BerneoxPreferences.ReducedMotion) DrawGlint(mesh, left, right, low, high, now + (float)key.Start * 0.37f);
         // A star and a flame as well as the colours, for whoever does not tell these apart.
-        if (gold) Star(mesh, mark, wide * 0.17f, GoldMark);
-        else if (spark) Drop(mesh, mark, wide * 0.15f, Color.white);
+        if (gold) Star(mesh, mark, wide * 0.19f, GoldMark.WithAlpha(cover));
+        else if (spark) Drop(mesh, mark, wide * 0.17f, Color.white.WithAlpha(cover));
         else Disc(mesh, mark, wide * 0.085f, paint.Mark.WithAlpha(cover));
         if (key.IsLong)
         {
             // A long key carries a thread up to where it can be let go.
             float end = high - 58f;
             Color thread = gold ? GoldMark : spark ? Color.white : paint.Mark;
-            Quad(mesh, mark.x - 5f, mark.y, mark.x + 5f, end, thread.WithAlpha(0.8f * cover), thread.WithAlpha(0.35f * cover));
-            Ring(mesh, new Vector2(mark.x, end), wide * 0.055f, 5f, thread.WithAlpha(0.6f * cover));
+            Quad(mesh, mark.x - 6f, mark.y, mark.x + 6f, end, thread.WithAlpha(0.8f * cover), thread.WithAlpha(0.35f * cover));
+            Ring(mesh, new Vector2(mark.x, end), wide * 0.055f, 6f, thread.WithAlpha(0.6f * cover));
+        }
+        if (spark) DrawSpark(mesh, left, right, high, (high - line) / unit, unit, now, cover);
+    }
+
+    /// <summary>The front and the sides of a key, between the road and its face: only those that the camera sees.</summary>
+    private void Skirt(VertexHelper mesh, float stand, Color tone)
+    {
+        // The camera, in the measures of the flat road.
+        Vector2 eye = new Vector2(rectTransform.rect.center.x, Line - (float)(PianoLens.Back / PianoLens.KeyMetres) * Unit);
+        for (int i = 0; i < outline.Length; i++)
+        {
+            Vector2 a = outline[i], b = outline[(i + 1) % outline.Length], way = b - a, face = new Vector2(way.y, -way.x);
+            if (Vector2.Dot(face, eye - a) <= 0f) continue;
+            // Darker towards the sides, and towards the ground.
+            Color lit = Color.Lerp(tone, Color.black.WithAlpha(tone.a), 0.35f * Mathf.Abs(face.x) / Mathf.Max(0.01f, face.magnitude)), low = Color.Lerp(lit, Color.black.WithAlpha(tone.a), 0.35f);
+            int first = mesh.currentVertCount;
+            lift = 0f;
+            Corner(mesh, a, low);
+            Corner(mesh, b, low);
+            lift = stand;
+            Corner(mesh, b, lit);
+            Corner(mesh, a, lit);
+            mesh.AddTriangle(first, first + 1, first + 2);
+            mesh.AddTriangle(first, first + 2, first + 3);
         }
     }
 
@@ -438,19 +572,23 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     public static readonly Color GoldTop = BerneoxPalette.Hex(0xFFF0A6), GoldFace = BerneoxPalette.Hex(0xF2AC1E), GoldLip = BerneoxPalette.Hex(0x8F5A08), GoldMark = BerneoxPalette.Hex(0x7A4300);
     private static readonly Color SparkLip = BerneoxPalette.Hex(0x7A2414);
 
-    /// <summary>Three flames over the key that will set the board on fire.</summary>
-    private static void DrawSpark(VertexHelper mesh, float left, float right, float high, float unit, float now)
+    /// <summary>Three flames that stand on the key that will set the road on fire.</summary>
+    private void DrawSpark(VertexHelper mesh, float left, float right, float high, float keys, float unit, float now, float cover)
     {
         bool still = BerneoxPreferences.ReducedMotion;
+        float size = SizeAt(keys), half = (right - left) * 0.24f;
         for (int i = 0; i < 3; i++)
         {
-            float wave = still ? 0f : Mathf.Sin(now * 6f + i * 2.1f), half = (right - left) * 0.24f;
-            Flame(mesh, Mathf.Lerp(left + half, right - half, i * 0.5f), high - 34f, half * 1.25f, unit * (i == 1 ? 0.5f : 0.36f) * (1f + 0.16f * wave), half * 0.4f * wave, BerneoxPalette.Lantern.WithAlpha(0.95f));
+            float wave = still ? 0f : Mathf.Sin(now * 6f + i * 2.1f);
+            Vector2 foot = Lay(new Vector2(Mathf.Lerp(left + half, right - half, i * 0.5f), high - 40f), lift);
+            laid = false;
+            Flame(mesh, foot.x, foot.y, half * 1.25f * size, unit * (i == 1 ? 0.6f : 0.42f) * (1f + 0.16f * wave) * size, half * 0.4f * wave * size, BerneoxPalette.Lantern.WithAlpha(0.95f * cover));
+            laid = true;
         }
     }
 
     /// <summary>A light that runs over the gold now and then.</summary>
-    private static void DrawGlint(VertexHelper mesh, float left, float right, float low, float high, float now)
+    private void DrawGlint(VertexHelper mesh, float left, float right, float low, float high, float now)
     {
         float middle = Mathf.LerpUnclamped(low, high, Mathf.Repeat(now * 0.7f, 1.7f) - 0.2f), half = 60f;
         Quad(mesh, left + 10f, Mathf.Clamp(middle - half, low + 14f, high - 14f), right - 10f, Mathf.Clamp(middle, low + 14f, high - 14f), Color.white.WithAlpha(0f), Color.white.WithAlpha(0.6f));
@@ -472,7 +610,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         FallingKey next = game.Next();
         if (next == null) return;
         float wave = BerneoxPreferences.ReducedMotion ? 0.4f : Mathf.Repeat(now * 0.9f, 1f);
-        Ring(mesh, Target(next.Lane), wide * Mathf.Lerp(0.13f, 0.46f, wave), 8f, theme.Accent.WithAlpha(1f - wave));
+        Ring(mesh, Flat(next.Lane), wide * Mathf.Lerp(0.13f, 0.46f, wave), 8f, theme.Accent.WithAlpha(1f - wave));
     }
 
     /// <summary>A cross as well as the colour, for whoever does not tell red apart.</summary>
@@ -494,6 +632,13 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     private void Block(VertexHelper mesh, float left, float low, float right, float high, float radius, Color bottom, Color top)
     {
         if (high - low < 2f || right - left < 2f) return;
+        Outline(left, low, right, high, radius);
+        Fan(mesh, new Vector2((left + right) * 0.5f, (low + high) * 0.5f), outline.Length, low, high, bottom, top);
+    }
+
+    /// <summary>The edge of a rounded block, against the clock from its right side.</summary>
+    private void Outline(float left, float low, float right, float high, float radius)
+    {
         radius = Mathf.Min(radius, Mathf.Min(right - left, high - low) * 0.5f);
         for (int corner = 0, n = 0; corner < 4; corner++)
         {
@@ -504,7 +649,6 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
                 outline[n] = heart + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
             }
         }
-        Fan(mesh, new Vector2((left + right) * 0.5f, (low + high) * 0.5f), outline.Length, low, high, bottom, top);
     }
 
     private void Disc(VertexHelper mesh, Vector2 at, float radius, Color tone)
@@ -539,7 +683,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
     }
 
     /// <summary>A point of light that dies towards its four corners.</summary>
-    private static void Glow(VertexHelper mesh, Vector2 at, float radius, Color tone)
+    private void Glow(VertexHelper mesh, Vector2 at, float radius, Color tone)
     {
         int first = mesh.currentVertCount;
         Corner(mesh, at, tone);
@@ -560,7 +704,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
             Vector2 point = outline[i];
             Color tone = Color.Lerp(bottom, top, Mathf.InverseLerp(low, high, point.y));
             Corner(mesh, point, tone);
-            Corner(mesh, point + (point - heart).normalized * Feather, tone.WithAlpha(0f));
+            Corner(mesh, point + (point - heart).normalized * feather, tone.WithAlpha(0f));
         }
         for (int i = 0; i < count; i++)
         {
@@ -571,7 +715,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         }
     }
 
-    private static void Ring(VertexHelper mesh, Vector2 at, float radius, float width, Color tone)
+    private void Ring(VertexHelper mesh, Vector2 at, float radius, float width, Color tone)
     {
         const int Steps = 28;
         int first = mesh.currentVertCount;
@@ -579,10 +723,10 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         {
             float angle = i * Mathf.PI * 2f / Steps;
             Vector2 way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            Corner(mesh, at + way * (radius - width * 0.5f - Feather), tone.WithAlpha(0f));
+            Corner(mesh, at + way * (radius - width * 0.5f - feather), tone.WithAlpha(0f));
             Corner(mesh, at + way * (radius - width * 0.5f), tone);
             Corner(mesh, at + way * (radius + width * 0.5f), tone);
-            Corner(mesh, at + way * (radius + width * 0.5f + Feather), tone.WithAlpha(0f));
+            Corner(mesh, at + way * (radius + width * 0.5f + feather), tone.WithAlpha(0f));
             if (i == 0) continue;
             for (int k = 0; k < 3; k++)
             {
@@ -593,7 +737,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         }
     }
 
-    private static void Stroke(VertexHelper mesh, Vector2 from, Vector2 to, float half, Color tone)
+    private void Stroke(VertexHelper mesh, Vector2 from, Vector2 to, float half, Color tone)
     {
         Vector2 way = (to - from).normalized, side = new Vector2(-way.y, way.x) * half;
         int first = mesh.currentVertCount;
@@ -605,7 +749,7 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         mesh.AddTriangle(first, first + 2, first + 3);
     }
 
-    private static void Quad(VertexHelper mesh, float left, float low, float right, float high, Color bottom, Color top)
+    private void Quad(VertexHelper mesh, float left, float low, float right, float high, Color bottom, Color top)
     {
         if (high <= low) return;
         int first = mesh.currentVertCount;
@@ -617,10 +761,10 @@ public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerU
         mesh.AddTriangle(first, first + 2, first + 3);
     }
 
-    private static void Corner(VertexHelper mesh, Vector2 at, Color tone)
+    private void Corner(VertexHelper mesh, Vector2 at, Color tone)
     {
         UIVertex corner = UIVertex.simpleVert;
-        corner.position = at;
+        corner.position = laid ? Lay(at, lift) : at;
         corner.color = tone;
         mesh.AddVert(corner);
     }

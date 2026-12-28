@@ -39,6 +39,10 @@ public sealed class PianoScreen : CasualGameScreen
     private PianoAlbum album;
     private PianoVoices voices;
     private PianoBoard board;
+    private PianoWorld world;
+    private PianoSign sign;
+    /// <summary>Landscapes seen in the games before this one.</summary>
+    private int known;
     private Coroutine preview;
     private PianoSong heard;
     private RectTransform bar;
@@ -63,6 +67,7 @@ public sealed class PianoScreen : CasualGameScreen
     protected override string[] Floating => new[] { "piano_note", "moon", "memory_star", "fire" };
     // What comes down must be seen at once and without jumps.
     protected override bool Rests => false;
+    protected override bool HasScenery => true;
 
     public static PianoRecords LoadRecords() => BerneoxStorage.Load<PianoRecords>(RecordsKey);
 
@@ -83,6 +88,7 @@ public sealed class PianoScreen : CasualGameScreen
         album = song.Album;
         voices = PianoVoices.Create();
         base.Awake();
+        world = PianoWorld.Create(View, Theme);
         // Here the only music is the one of the piano.
         BerneoxSound.SetLoops(null, 0f);
     }
@@ -91,6 +97,8 @@ public sealed class PianoScreen : CasualGameScreen
 
     protected override void BuildStart(RectTransform page)
     {
+        if (world != null) world.Hide();
+        ShowBackdrop(true);
         PianoRecords records = LoadRecords();
         Text won = BerneoxUi.CreateText(page, "Stars", records.Stars.ToString(), 54, Theme.Highlight, TextAnchor.MiddleRight, UiWeight.SemiBold);
         won.rectTransform.Row(38f, 96f, 700f, Margin + 76f);
@@ -258,12 +266,16 @@ public sealed class PianoScreen : CasualGameScreen
         game.RoundEnded += OnRoundEnded;
         game.FeverStarted += OnFeverStarted;
         game.FeverEnded += OnFeverEnded;
+        game.Arrived += OnArrived;
+        known = LoadRecords().landscapes;
         shownScore = shownStreak = shownPace = cheered = -1;
 
         board = PianoBoard.Create(page, game, Theme, Shade);
         board.rectTransform.SetAsFirstSibling();
         board.Pressed += Press;
         board.Lifted += game.Lift;
+        ShowBackdrop(false);
+        world.Begin(game, board);
 
         for (int i = 0; i < hearts.Length; i++)
         {
@@ -300,7 +312,10 @@ public sealed class PianoScreen : CasualGameScreen
         hintText.rectTransform.Fill(20f, 0f, 20f, 0f);
         hint = pill.gameObject;
         cheer = StreakCheer.Create(page, Sparks, 330f);
+        cheer.Strength = 0.45f;
         fever = PianoFeverShow.Create(page, voices, Sparks, 330f);
+        sign = PianoSign.Create(page, Theme, 312f);
+        sign.Tell(0, false);
         Ask("Toca la tecla para empezar");
         RefreshFigures();
     }
@@ -336,6 +351,7 @@ public sealed class PianoScreen : CasualGameScreen
     {
         bool perfect = key.Touch == PianoTouch.Perfect;
         board.Strike(key, perfect);
+        world.Pulse(perfect ? 1f : 0.5f);
         int pitch = key.Notes[0].Pitch;
         if (key.IsCaught)
         {
@@ -352,6 +368,14 @@ public sealed class PianoScreen : CasualGameScreen
             return;
         }
         if (perfect) Sparks.Burst(board.Target(key.Lane), Theme.Highlight, game.Streak >= 10 ? 12 : 7, 420f);
+    }
+
+    /// <summary>The road goes through a gate into another landscape.</summary>
+    private void OnArrived(int number)
+    {
+        world.Arrive(number);
+        sign.Tell(number, number >= known);
+        BerneoxSound.Play(Sfx.PianoStar, 0.3f, 0f);
     }
 
     private void OnHeld(FallingKey key) => Sparks.Burst(board.Target(key.Lane), BerneoxPalette.Flame, 14, 560f);
@@ -473,6 +497,7 @@ public sealed class PianoScreen : CasualGameScreen
             cheered = game.Streak;
             cheer.Follow(cheered, Streaks.Piano);
         }
+        sign.Follow(!fever.IsTalking && !cheer.IsTalking);
         if (game.Streak == shownStreak) return;
         shownStreak = game.Streak;
         streak.text = shownStreak >= 5 ? shownStreak + " perfectas seguidas" : string.Empty;
@@ -492,8 +517,11 @@ public sealed class PianoScreen : CasualGameScreen
     protected override void BuildResults(RectTransform page)
     {
         PianoResult result = game.Result;
+        // The landscape where the song stopped stays behind the results, far enough to read them.
+        BerneoxUi.CreateImage(page, "Veil", null, Theme.Background.WithAlpha(0.86f)).rectTransform.Fill(-400f, -400f, -400f, -400f);
         BerneoxUi.CreateText(page, "Title", result.score + (result.score == 1 ? " punto" : " puntos"), 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(84f, 124f, Margin, Margin);
-        BerneoxUi.CreateText(page, "Song", song.Title, 48, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
+        string reached = song.Title + (game.Landscape < PianoRoute.Places ? ", hasta " + PianoRoute.InPhrase(PianoRoute.PlaceOf(game.Landscape)) : ", por los ocho paisajes");
+        BerneoxUi.CreateText(page, "Song", reached, reached.Length > 38 ? 34 : 42, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
         BerneoxUi.CreateText(page, "Ending", GoneOn + (beaten.HasFlag(PianoRecordKind.Score) ? "Es tu mejor puntuación con esta canción." : ending), 38, Theme.Text).rectTransform.Row(272f, 56f, Margin, Margin);
 
         RectTransform row = BerneoxUi.CreateRect(page, "Won").Row(338f, 206f, Margin, Margin);
@@ -571,6 +599,8 @@ public sealed class PianoScreen : CasualGameScreen
     /// <summary>What was missing for the next star: the reason to try once more.</summary>
     private string WhatIsLeft(PianoResult result, bool withGifts)
     {
+        string way = WhatOfTheRoad(result, withGifts);
+        if (way != null) return way;
         if (withGifts && opened.Length == 1) return "Canción nueva: " + opened[0].Title;
         if (withGifts && opened.Length > 1) return opened.Length + " canciones nuevas: " + string.Join(" y ", opened.Take(2).Select(s => s.Title)) + (opened.Length > 2 ? "…" : string.Empty);
         int most = result.mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars;
@@ -579,6 +609,15 @@ public sealed class PianoScreen : CasualGameScreen
         string prize = result.rounds >= PianoGame.StarRounds ? new[] { "la primera corona", "la segunda corona", "la tercera corona" }[result.rounds - PianoGame.StarRounds]
             : new[] { "la primera estrella", "la segunda estrella", "la tercera estrella" }[result.rounds];
         return left == 1 ? "Te faltó 1 tecla para " + prize : "Te faltaron " + left + " teclas para " + prize;
+    }
+
+    /// <summary>A landscape that nobody has seen yet is nearer than any star, and a better reason to try again.</summary>
+    private string WhatOfTheRoad(PianoResult result, bool withGifts)
+    {
+        // The first landscape of a time round comes with its star, that says it already.
+        if (withGifts && opened.Length > 0 || result.landscapes < LoadRecords().landscapes || result.landscapes >= PianoRoute.Places || result.landscapes % game.Route.PerRound == 0) return null;
+        int left = Mathf.Max(1, game.Route.KeysBefore(result.landscapes) - result.keysOfRound);
+        return (left == 1 ? "Te faltó 1 tecla para ver " : "Te faltaron " + left + " teclas para ver ") + PianoRoute.InPhrase(PianoRoute.PlaceOf(result.landscapes));
     }
 
     private IEnumerator Celebrate(RectTransform row, int won, Image[] flames)

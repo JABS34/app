@@ -24,6 +24,8 @@ namespace Berneox.Piano
         public int golden, goldenSeen;
         /// <summary>How near to a fever the line got, from 0 to 100.</summary>
         public int nearest;
+        /// <summary>Landscapes that the road went through, the first one included.</summary>
+        public int landscapes;
 
         /// <summary>Three stars, and after them three crowns that only the normal pace gives.</summary>
         public int Stars => Math.Min(mode == PianoMode.Calm ? PianoGame.StarRounds : PianoGame.MaximumStars, rounds);
@@ -73,6 +75,8 @@ namespace Berneox.Piano
         public int gamesPlayed;
         public int totalKeys;
         public int bestStreak;
+        /// <summary>Landscapes seen in any game. They always come in the same order, so their number says which ones.</summary>
+        public int landscapes;
         public List<PianoSongRecord> songs = new List<PianoSongRecord>();
 
         /// <summary>Crowns do not count: songs open with stars, that both paces give.</summary>
@@ -102,6 +106,7 @@ namespace Berneox.Piano
                 song.stars = game.Stars;
                 beaten |= PianoRecordKind.Stars;
             }
+            landscapes = Math.Max(landscapes, Math.Min(PianoRoute.Places, game.landscapes));
             song.plays++;
             gamesPlayed++;
             totalKeys += game.keys;
@@ -113,6 +118,7 @@ namespace Berneox.Piano
             gamesPlayed = Saved.Count(gamesPlayed);
             totalKeys = Saved.Count(totalKeys);
             bestStreak = Saved.Count(bestStreak);
+            landscapes = Saved.Count(landscapes, PianoRoute.Places);
             songs = (songs ?? new List<PianoSongRecord>()).Where(s => s != null && PianoSongs.Find(s.id) != null).GroupBy(s => s.id).Select(g => g.First()).ToList();
             foreach (PianoSongRecord song in songs)
             {

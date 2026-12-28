@@ -20,7 +20,7 @@ public static class BerneoxModels
     // What each painted material becomes on a device, or in an editor, that cannot run its shader.
     private static readonly Dictionary<string, string> PlainMaterials = new Dictionary<string, string>
     {
-        { "Props", "Props_Basic" }, { "Body", "Props_Basic" }, { "Dyed", "Props_Basic" }, { "Leaves", "Leaves_Basic" }, { "Ground", "ForestFloor" },
+        { "Props", "Props_Basic" }, { "Body", "Props_Basic" }, { "Dyed", "Props_Basic" }, { "Leaves", "Leaves_Basic" }, { "Road", "Road_Basic" }, { "Ground", "ForestFloor" },
         { "Water", "HubMatte" }, { "Sky", null }, { "Spark", null }
     };
 
@@ -164,6 +164,7 @@ public static class BerneoxModels
 
     private static string MaterialFor(string model)
     {
+        if (model.StartsWith("Road_", System.StringComparison.Ordinal)) return "Road";
         if (model.StartsWith("Tree_", System.StringComparison.Ordinal) || model.StartsWith("Plant_", System.StringComparison.Ordinal)
             || model.StartsWith("Bush_", System.StringComparison.Ordinal)) return "Leaves";
         return model == "Survivor" || model.StartsWith("Zombie_", System.StringComparison.Ordinal)

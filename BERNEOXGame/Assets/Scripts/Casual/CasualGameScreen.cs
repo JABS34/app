@@ -66,11 +66,15 @@ public abstract class CasualGameScreen : MonoBehaviour
 
     /// <summary>Whether it may be drawn less often while nobody touches it.</summary>
     protected virtual bool Rests => true;
+    /// <summary>Whether there is a landscape behind the game, and not only interface.</summary>
+    protected virtual bool HasScenery => false;
+    protected Camera View { get; private set; }
+    private GameObject backdrop, motes;
 
     protected virtual void Awake()
     {
         Screen.orientation = ScreenOrientation.Portrait;
-        FramePace.Begin(Rests, false);
+        FramePace.Begin(Rests, HasScenery);
         Time.timeScale = 1f;
         Theme = BerneoxTheme.Current;
         BerneoxSound.SetLoops(BerneoxSound.HubMusic, 0.22f);
@@ -80,16 +84,26 @@ public abstract class CasualGameScreen : MonoBehaviour
         Camera lens = view.GetComponent<Camera>();
         lens.clearFlags = CameraClearFlags.SolidColor;
         lens.backgroundColor = Theme.Background;
+        View = lens;
 
         Vector2 reference = new Vector2(1080f, 1920f);
         float light = BerneoxPreferences.DarkTheme ? 0.2f : 0.34f;
-        LivingBackdrop.Create("Backdrop", 1, null, UpperLight.WithAlpha(light), LowerLight.WithAlpha(light), Theme.Text, Floating);
-        UiSparks.Create("Motes", reference, 2).SetMotes(0.42f, true, UpperLight.WithAlpha(0.6f), LowerLight.WithAlpha(0.6f));
+        backdrop = LivingBackdrop.Create("Backdrop", 1, null, UpperLight.WithAlpha(light), LowerLight.WithAlpha(light), Theme.Text, Floating).gameObject;
+        UiSparks air = UiSparks.Create("Motes", reference, 2);
+        motes = air.gameObject;
+        air.SetMotes(0.42f, true, UpperLight.WithAlpha(0.6f), LowerLight.WithAlpha(0.6f));
         RectTransform canvas = BerneoxUi.CreateCanvas(Title, reference, 10);
         Sparks = UiSparks.Create("Bursts", reference, 20);
         safe = BerneoxUi.CreateSafeArea(canvas);
         BuildDialogs();
         ShowStart(true);
+    }
+
+    /// <summary>A landscape takes the place of the drawings that float behind the pages.</summary>
+    protected void ShowBackdrop(bool shown)
+    {
+        backdrop.SetActive(shown);
+        motes.SetActive(shown);
     }
 
     private void Update()

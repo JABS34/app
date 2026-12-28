@@ -3,6 +3,8 @@ using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.Rendering;
 
+public enum DriftKind { Light, Petal, Flake, Bubble }
+
 /// <summary>
 /// Smoke, embers, fireflies, falling leaves, chips and dust. All of them are squares of a single mesh,
 /// which is one draw call however many there are. Only those that the camera sees are written, and only
@@ -262,6 +264,10 @@ public sealed class SurvivalParticles : MonoBehaviour
             0.045f, 0.015f, Ember, 0f, Soft, -0.3f);
         if (Random.value < 0.4f) Add(fire + Vector3.up * 0.7f, new Vector3(0.25f, 0.9f, 0.2f), 2.6f, 0.3f, 1.3f, Smoke * 0.55f, 0.22f, Soft, -0.05f);
     }
+
+    /// <summary>Something that floats in the air of a landscape: a light, a petal, a flake or a bubble.</summary>
+    public void Drift(Vector3 at, Vector3 speed, float life, float size, Color color, DriftKind kind) =>
+        Add(at, speed, life, size, size, color.linear * (kind == DriftKind.Light ? 1.5f : 1f), kind == DriftKind.Petal ? 1f : kind == DriftKind.Flake ? 0.9f : 0f, kind == DriftKind.Petal ? Leaf : kind == DriftKind.Bubble ? Ring : Soft, 0f);
 
     public void AddFirefly(Vector3 at) =>
         Add(at, new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(-0.1f, 0.2f), Random.Range(-0.35f, 0.35f)), Random.Range(2.5f, 4.5f), 0.05f, 0.05f, Firefly, 0f, Soft, 0f);

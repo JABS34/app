@@ -24,11 +24,14 @@ import atlas  # noqa: E402
 import characters  # noqa: E402
 import hub  # noqa: E402
 import props  # noqa: E402
+import road  # noqa: E402
 import structures  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, "../../BERNEOXGame/Assets/Resources/BERNEOX"))
 ATLAS = os.path.join(OUT, "Materials", "Props_Atlas.png")
 GLOW = os.path.join(OUT, "Materials", "Props_Glow.png")
+ROAD_ATLAS = os.path.join(OUT, "Materials", "Road_Atlas.png")
+ROAD_GLOW = os.path.join(OUT, "Materials", "Road_Glow.png")
 FACTS = os.path.join(OUT, "World", "Places.json")
 FLOOR = os.path.join(OUT, "Materials", "ForestFloor.png")
 GRAIN = os.path.join(OUT, "Materials", "Ground_Grain.png")
@@ -38,13 +41,18 @@ FLOOR_NORMAL = os.path.join(OUT, "Materials", "ForestFloor_Normal.png")
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = characters.FPS
-    material = bpy.data.materials.new("Props")
+    return paint("Props", ATLAS, GLOW)
+
+
+def paint(name, atlas_path, glow_path):
+    """The material of everything that is painted with a sheet."""
+    material = bpy.data.materials.new(name)
     material.use_nodes = True
     nodes, links = material.node_tree.nodes, material.node_tree.links
     shader = nodes["Principled BSDF"]
     shader.inputs["Roughness"].default_value = .85
     color, glow = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeTexImage")
-    color.image, glow.image = bpy.data.images.load(ATLAS), bpy.data.images.load(GLOW)
+    color.image, glow.image = bpy.data.images.load(atlas_path), bpy.data.images.load(glow_path)
     # The green channel of the vertices darkens what is close to the ground or inside a crown.
     data, split, shade = nodes.new("ShaderNodeVertexColor"), nodes.new("ShaderNodeSeparateColor"), nodes.new("ShaderNodeMix")
     data.layer_name, shade.data_type, shade.blend_type = "Data", "RGBA", "MULTIPLY"
@@ -110,6 +118,14 @@ def jobs():
             return triangles(item), props.facts_of(item)
         return run
 
+    def along_the_road(name):
+        def run():
+            reset()
+            item = road.make(name, paint("Road", ROAD_ATLAS, ROAD_GLOW))
+            export(name, [item])
+            return triangles(item), None
+        return run
+
     def scenery(name, function, levels):
         def run():
             material = reset()
@@ -146,6 +162,7 @@ def jobs():
     work += [(k, rigged(k, lambda material, k=k: characters.make(k, material))) for k in characters.CHARACTERS]
     work += [("Parts_" + k, pieces(k)) for k in characters.COMES_APART]
     work += [(k, rigged(k, f)) for k, f in animals.ANIMALS.items()]
+    work += [(k, along_the_road(k)) for k in road.PLACES]
     return work
 
 
@@ -242,6 +259,7 @@ if __name__ == "__main__":
         os.makedirs(os.path.join(OUT, folder), exist_ok=True)
     if task in ("all", "textures"):
         atlas.build(ATLAS, GLOW)
+        atlas.build(ROAD_ATLAS, ROAD_GLOW, atlas.ROAD)
         atlas.forest_floor(FLOOR, FLOOR_NORMAL)
         atlas.ground_grain(GRAIN)
     everything = jobs()

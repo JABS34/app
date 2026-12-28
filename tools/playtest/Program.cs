@@ -37,7 +37,7 @@ namespace Berneox.Playtest
             try
             {
                 // Even seeds of the portrait sessions use a short phone and the light theme.
-                bool small = seed % 2 == 0 && (session == "catalog" || session == "billetes" || session == "pase" || session == "misiones" || session == "legal" || session == "piano" || session == "memory" || session == "trivia" || session == "choices");
+                bool small = seed % 2 == 0 && (session == "catalog" || session == "billetes" || session == "pase" || session == "misiones" || session == "legal" || session == "piano" || session == "camino" || session == "memory" || session == "trivia" || session == "choices");
                 Tall = small ? 1920 : 2340;
                 Screen.Resize(1080, Tall, small ? 0f : 90f);
                 BerneoxPreferences.DarkTheme = !small;
@@ -49,6 +49,7 @@ namespace Berneox.Playtest
                 else if (session == "run") Run();
                 else if (session == "cases") Cases();
                 else if (session == "piano") Piano(seed);
+                else if (session == "camino") Road(seed);
                 else if (session == "memory") Memory();
                 else if (session == "billetes") Billetes(seed);
                 else if (session == "pase") Pase(seed);
@@ -1214,7 +1215,9 @@ namespace Berneox.Playtest
         private static void Finger(int lane, double height)
         {
             if (Fingers.IsDown(Keyboard + lane)) Fingers.Lift(Keyboard + lane);
-            Fingers.Press(Keyboard + lane, new Vector2((lane + 0.5f) / PianoGame.Lanes * Screen.width, (float)((PianoGame.Below + height) / (PianoGame.Below + PianoGame.Above)) * Screen.height));
+            PianoLens lens = new PianoLens((double)Screen.width / Screen.height);
+            lens.Project((lane + 0.5 - PianoGame.Lanes * 0.5) * lens.Lane, height * PianoLens.KeyMetres, 0, out double x, out double y);
+            Fingers.Press(Keyboard + lane, new Vector2((float)x * Screen.width, (float)y * Screen.height));
         }
         private static int Strings() => AudioSource.Played.Where(p => p.Key.StartsWith("Piano_")).Sum(p => p.Value);
 

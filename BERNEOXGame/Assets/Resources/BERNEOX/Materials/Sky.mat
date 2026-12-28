@@ -25,6 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Aurora: 0
     - _Clouds: 0.5
     - _Halo: 0.5
     - _Stars: 0

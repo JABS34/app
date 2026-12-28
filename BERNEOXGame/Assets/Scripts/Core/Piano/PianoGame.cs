@@ -130,6 +130,8 @@ namespace Berneox.Piano
         public event Action<FallingKey, int> Slipped;
         /// <summary>The piece has been played once more, and now it goes faster.</summary>
         public event Action<int> RoundEnded;
+        /// <summary>The road has come into another landscape, with its number.</summary>
+        public event Action<int> Arrived;
         /// <summary>The key that set the board on fire has just been touched.</summary>
         public event Action<FallingKey> FeverStarted;
         /// <summary>The fever has gone out: whether by itself, or because of a slip that it has forgiven.</summary>
@@ -142,6 +144,7 @@ namespace Berneox.Piano
             random = new Random(seed);
             golden = PianoGold.Of(song);
             Fever = new PianoFever(song.Bar);
+            Route = new PianoRoute(song);
             Lives = mode == PianoMode.Calm ? CalmLives : 1;
             Extend();
         }
@@ -163,6 +166,9 @@ namespace Berneox.Piano
         public int KeysOfRound { get; private set; }
         public IReadOnlyList<FallingKey> Falling => keys;
         public PianoFever Fever { get; }
+        public PianoRoute Route { get; }
+        /// <summary>Landscapes left behind. A slip never takes anybody back to the one before.</summary>
+        public int Landscape { get; private set; }
         /// <summary>Golden keys touched right on the line, and all those that have been touched.</summary>
         public int Golden { get; private set; }
         public int GoldenSeen { get; private set; }
@@ -188,7 +194,7 @@ namespace Berneox.Piano
         public PianoResult Result => new PianoResult
         {
             song = Song.Id, mode = Mode, score = Score, keys = Keys, perfects = Perfects, bestStreak = BestStreak, rounds = Rounds, keysOfRound = KeysOfRound,
-            fevers = Fever.Count, wholeFevers = Fever.Whole, golden = Golden, goldenSeen = GoldenSeen, nearest = (int)(Fever.Nearest * 100)
+            fevers = Fever.Count, wholeFevers = Fever.Whole, golden = Golden, goldenSeen = GoldenSeen, nearest = (int)(Fever.Nearest * 100), landscapes = Landscape + 1
         };
 
         /// <summary>The first keys that nobody has touched yet: one, or two that come together.</summary>
@@ -238,6 +244,12 @@ namespace Berneox.Piano
                 Played?.Invoke(note.Pitch, true);
             }
             Accompany();
+            int landscape = Route.IndexAt(Place);
+            if (landscape > Landscape)
+            {
+                Landscape = landscape;
+                Arrived?.Invoke(landscape);
+            }
             foreach (FallingKey key in keys)
             {
                 if (!key.IsHeld) continue;
