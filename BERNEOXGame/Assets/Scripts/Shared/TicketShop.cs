@@ -12,6 +12,7 @@ using UnityEngine.UI;
 public sealed class TicketShop : MonoBehaviour
 {
     private const float Margin = 56f;
+    private const float PackHeight = 128f, PackGap = 18f;
     private static readonly string[] Pictures = { "ticket", "tickets", "ticket_pile" };
 
     private static TicketShop open;
@@ -104,6 +105,7 @@ public sealed class TicketShop : MonoBehaviour
         }
     }
 
+    /// <summary>One under another, all alike: what it is and what it costs are read on the same line, and the whole line is the button.</summary>
     private void AddPacks(float top)
     {
         AddHeading(top, "Se compran");
@@ -113,13 +115,13 @@ public sealed class TicketShop : MonoBehaviour
         for (int i = 0; i < TicketPacks.All.Count; i++)
         {
             TicketPack pack = TicketPacks.All[i];
-            Image tile = BerneoxUi.CreatePanel(row, pack.Tickets + " billetes", theme.Raised.WithAlpha(0.9f), 40f);
-            tile.rectTransform.Column(i, TicketPacks.All.Count, 20f);
-            BerneoxUi.CreatePicture(tile.transform, Pictures[Mathf.Min(i, Pictures.Length - 1)], true).rectTransform.Place(0.5f, 1f, 0f, -20f, 190f, 190f);
-            BerneoxUi.CreateText(tile.transform, "Tickets", pack.Tickets.ToString(), 76, theme.Text, TextAnchor.MiddleCenter, UiWeight.Display).rectTransform.Row(206f, 84f);
+            Image tile = BerneoxUi.CreatePanel(row, pack.Tickets + " billetes", theme.Raised.WithAlpha(0.9f), 36f);
+            tile.rectTransform.Row(i * (PackHeight + PackGap), PackHeight);
+            BerneoxUi.CreatePicture(tile.transform, Pictures[Mathf.Min(i, Pictures.Length - 1)]).rectTransform.Place(0f, 0.5f, 26f, 0f, 112f, 112f);
+            BerneoxUi.CreateText(tile.transform, "Tickets", pack.Tickets + " billetes", 48, theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Fill(166f, 0f, 320f, 0f);
             Image price = BerneoxUi.CreatePanel(tile.transform, "Price", theme.Selected, 28f);
             price.raycastTarget = false;
-            price.rectTransform.Row(308f, 88f, 20f, 20f);
+            price.rectTransform.Place(1f, 0.5f, -22f, 0f, 270f, 84f);
             BerneoxUi.CreateText(price.transform, "Label", TicketStore.LabelOf(pack), 42, theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Fill();
             Button buy = BerneoxUi.MakeButton(tile, () => TicketStore.Buy(pack));
             buy.interactable = !guest && !TicketStore.IsBusy;
