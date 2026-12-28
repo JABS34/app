@@ -36,7 +36,7 @@ namespace Berneox.Pass
         /// <summary>The same as the product in Google Play and in the server.</summary>
         public const string Id = "pase_1";
         public const string Name = "Noches de hoguera";
-        /// <summary>What to write in Google Play to begin with, in cents of euro. Only whoever develops sees it.</summary>
+        /// <summary>What to write in Google Play to begin with, in cents of a dollar. Only whoever develops sees it.</summary>
         public const int SuggestedCents = 399;
         public const int Levels = 20;
 

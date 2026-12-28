@@ -8,7 +8,7 @@ El primero se llama **Noches de hoguera** (`pase_1`). Se abre desde la insignia 
 
 - 20 niveles. El primero cuesta 100 puntos y cada uno 25 más que el anterior: 6750 en total.
 - Los puntos se suman solos al terminar cada partida, en cualquier juego. Los resultados dicen cuántos fueron.
-- Hay un camino **para todos** y otro **dorado**, que se compra una vez con dinero real. Precio propuesto: 3,99 €.
+- Hay un camino **para todos** y otro **dorado**, que se compra una vez con dinero real. Precio propuesto: $3,99.
 - Los premios se recogen con un toque, o todos a la vez con el botón de abajo.
 - Quien compra el dorado tarde recoge al momento los premios de los niveles que ya tiene.
 

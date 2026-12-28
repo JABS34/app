@@ -55,7 +55,7 @@ Actualizado: 2026-12-28
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords. La Fiebre: tocar bien enciende el teclado y todo vale el doble; teclas doradas en la nota más alta de cada trozo | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
 | Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande. Cuatro comodines (50 y 50, Otra pregunta, Segunda oportunidad y Vale doble), dos libros para elegir el tema de la siguiente y un búho que dice qué repasar | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
-| ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen. «¿Cuánto me conoces?»: dos personas con un solo móvil, una elige en secreto y la otra adivina. Ni los nombres ni lo elegido se guardan | Simulado y con pruebas; decisiones **sin revisar por una persona** |
+| ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen. «¿Cuánto me conoces?»: dos personas con un solo teléfono, una elige en secreto y la otra adivina. Ni los nombres ni lo elegido se guardan | Simulado y con pruebas; decisiones **sin revisar por una persona** |
 
 ## Comprobaciones del 28 de diciembre
 
@@ -160,7 +160,7 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 
 ## Qué falta, por prioridad
 
-1. Abrir en Unity la rama `claude/gifted-goldberg-6wjvsr`, no `main`, que está más de 40 cambios por detrás. Dejar que importe los recursos y mirar si la consola muestra errores en los sombreadores. Comprobar también que el icono aparece en `Project Settings > Player > Icon` y que cada `Zombie_` tiene un `LOD Group` con dos niveles. Es el mayor riesgo de lo que hay hoy.
+1. Abrir en Unity la rama `claude/gifted-goldberg-6wjvsr`, no `main`, que está más de 140 cambios por detrás. Dejar que importe los recursos y mirar si la consola muestra errores en los sombreadores. Comprobar también que el icono aparece en `Project Settings > Player > Icon` y que cada `Zombie_` tiene un `LOD Group` con dos niveles. Es el mayor riesgo de lo que hay hoy.
 2. Generar un APK, instalarlo en un teléfono real y medir el rendimiento del bosque y del inicio.
 3. Conectar la entrada con Google ([pasos](CUENTA.md)), los anuncios y la tienda, y subir el servidor ([pasos](MONETIZACION.md#ponerlo-en-marcha)). Después, repetir la prueba de carga contra una copia en la nube, nunca contra la que usen los jugadores.
 4. Revisar las 56 preguntas de Trivia y las 150 decisiones de ¿Qué prefieres?. Sin eso, los dos juegos no aparecen en la versión final.

@@ -28,7 +28,7 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 2. **El misterio del Acechador**: páginas de un diario escondidas en el bosque, una por noche superada, que cuentan quién es.
 3. **Compartir las misiones de hoy**: ya existen y son las mismas para todos. Falta una imagen bonita con el resultado para mandarla a los amigos: es publicidad gratis.
 4. ~~**Un solo anuncio con premio por partida**~~: hecho. Falta conectarlo con tu cuenta de AdMob.
-5. **Medir** con Firebase Analytics antes de gastar un euro en publicidad.
+5. **Medir** con Firebase Analytics antes de gastar un dólar en publicidad.
 
 ## Que enganche
 
@@ -101,7 +101,7 @@ Un grupo para cada público, porque a quien le gusta el terror no siempre le gus
 
 Todos con imágenes reales del juego: enseñar algo que no existe trae malas notas y rechazos.
 
-## Camino hasta el primer euro
+## Camino hasta el primer dólar
 
 1. Abrir el proyecto en Unity, probarlo en un teléfono y corregir lo que salga.
 2. Revisar las 56 preguntas de Trivia y las 150 decisiones.

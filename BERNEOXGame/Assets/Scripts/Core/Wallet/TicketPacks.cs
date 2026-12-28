@@ -11,11 +11,11 @@ namespace Berneox.Wallet
         /// <summary>The same as in Google Play and in the server. Once published it cannot be used for something else.</summary>
         public readonly string Id;
         public readonly int Tickets;
-        /// <summary>What to write in Google Play to begin with, in cents of euro. Only whoever develops sees it.</summary>
+        /// <summary>What to write in Google Play to begin with, in cents of a dollar. Only whoever develops sees it.</summary>
         public readonly int SuggestedCents;
 
         /// <summary>The suggested price, marked as an example.</summary>
-        public string Example => SuggestedCents / 100 + "," + (SuggestedCents % 100).ToString("00") + " € (ej.)";
+        public string Example => "$" + SuggestedCents / 100 + "," + (SuggestedCents % 100).ToString("00") + " (ej.)";
 
         public TicketPack(string id, int tickets, int suggestedCents)
         {

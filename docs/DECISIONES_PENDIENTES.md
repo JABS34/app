@@ -27,7 +27,7 @@ Los códigos D13, D14, D15, D16 y D17 son los del documento maestro.
 | Consentimiento y privacidad | Hace falta antes de recoger cualquier dato. Empezar en 13 años no lo resuelve del todo: la edad para dar permiso sobre los propios datos cambia según el país (en España son 14 años y en la Unión Europea puede llegar a 16). | Los textos están escritos como borrador. Falta decidir en qué países se publica, rellenar los datos y que los revise una persona: `docs/PUBLICAR.md`. |
 | Entrar con Google | El botón no aparece en la versión final hasta conectarlo. | Crear los identificadores en Google Cloud y elegir la política de privacidad. Pasos en `docs/CUENTA.md`. |
 | Conectar AdMob, Google Play y el servidor (D13) | Sin ello no hay anuncios ni se venden billetes. El servidor está escrito para la región `europe-west1`. | Abrir las cuentas y aceptar el pago por uso de Firebase. Pasos en `docs/MONETIZACION.md`. |
-| Precios de los billetes y del pase | 0,99, 2,49 y 4,99 € los billetes y 3,99 € el pase son una propuesta. | Confirmarlos al crear los productos en Play Console. |
+| Precios de los billetes y del pase | $0,99, $2,49 y $4,99 los billetes y $3,99 el pase son una propuesta. | Confirmarlos al crear los productos en Play Console. |
 | Si COINS sigue haciendo falta | Ya hay billetes, y las autoridades europeas piden no mezclar varias monedas en un juego. Recomendación: quitar COINS. | Decidirlo antes de publicar. |
 | Cuánto vale una partida en COINS | Condiciona toda la economía. | Medir antes partidas reales. |
 | Guardar a mitad de partida | Hoy una partida de Zombie Survival no se puede continuar otro día. | Decidirlo tras las pruebas con personas. |

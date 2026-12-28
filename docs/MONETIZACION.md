@@ -26,15 +26,15 @@ Se ganan jugando: 3 de bienvenida, 1 por cada día con las tres misiones cumplid
 
 | Producto en Google Play | Billetes | Precio de partida |
 | --- | --- | --- |
-| `billetes_5` | 5 | 0,99 € |
-| `billetes_15` | 15 | 2,49 € |
-| `billetes_40` | 40 | 4,99 € |
+| `billetes_5` | 5 | $0,99 |
+| `billetes_15` | 15 | $2,49 |
+| `billetes_40` | 40 | $4,99 |
 
 Y el pase dorado, que se paga una vez: qué da y por qué no tiene fecha de fin está en [PASE.md](PASE.md).
 
 | Producto en Google Play | Qué da | Precio de partida |
 | --- | --- | --- |
-| `pase_1` | El camino dorado de «Noches de hoguera» | 3,99 € |
+| `pase_1` | El camino dorado de «Noches de hoguera» | $3,99 |
 
 Los precios son una propuesta. El de verdad se pone en Play Console y la app enseña el que diga Google, en la moneda de cada país.
 
