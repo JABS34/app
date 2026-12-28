@@ -13,12 +13,13 @@ public static class BerneoxPreferences
     private static readonly Switch Large = new Switch("berneox.text.large", false);
     private static readonly Switch Sounds = new Switch("berneox.sound.effects", true);
     private static readonly Switch Loops = new Switch("berneox.sound.music", true);
+    private static readonly Switch Eyes = new Switch("berneox.camera.firstperson", false);
     private static float? camera;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Forget()
     {
-        foreach (Switch each in new[] { Dark, Still, Large, Sounds, Loops }) each.Forget();
+        foreach (Switch each in new[] { Dark, Still, Large, Sounds, Loops, Eyes }) each.Forget();
         camera = null;
     }
 
@@ -29,6 +30,9 @@ public static class BerneoxPreferences
     public static bool Effects { get => Sounds.Value; set => Sounds.Value = value; }
     /// <summary>Music and the sounds of the surroundings.</summary>
     public static bool Music { get => Loops.Value; set => Loops.Value = value; }
+
+    /// <summary>Zombie Survival through the eyes of the survivor instead of from behind.</summary>
+    public static bool FirstPerson { get => Eyes.Value; set => Eyes.Value = value; }
 
     /// <summary>1 is the default speed; the settings offer 0.6, 1 and 1.5.</summary>
     public static float CameraSensitivity

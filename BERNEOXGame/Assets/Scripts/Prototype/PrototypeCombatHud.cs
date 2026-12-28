@@ -32,6 +32,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     private HudBackpack backpack;
     private HudMenus menus;
     private HudBoons boons;
+    private HudSight sight;
     private UiSparks sparks;
     private BoonPanel choosing;
     private float chooseAt;
@@ -59,6 +60,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         status = new HudStatus(safe, session, vignette);
         controls = new HudControls(safe, session, OpenBackpack, ToggleBuilding);
         boons = new HudBoons(safe, controls.Actions, session, world);
+        sight = new HudSight(safe, session);
         buildBar = new HudBuildBar(safe, session, () => session.Shelter.End());
         backpack = new HudBackpack(safe, session, CloseOverlay);
         menus = new HudMenus(safe, session, CloseOverlay, Restart, ReturnToHub);
@@ -84,6 +86,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (session != null && session.Player != null) session.Player.Defeated -= OnDefeated;
         controls?.Dispose();
         boons?.Dispose();
+        sight?.Dispose();
         status?.Dispose();
         world?.Dispose();
         backpack?.Dispose();
@@ -97,6 +100,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         status.Tick();
         world.Tick();
         boons.Tick();
+        sight.Tick();
         menus.Tick();
         if (offerAt >= 0f && Time.unscaledTime >= offerAt) Offer();
         if (!IsPaused)
@@ -111,6 +115,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (keyboard.escapeKey.wasPressedThisFrame) GoBack();
         if (keyboard.iKey.wasPressedThisFrame && !IsPaused) OpenBackpack();
         if (keyboard.bKey.wasPressedThisFrame && !IsPaused) ToggleBuilding();
+        if (keyboard.vKey.wasPressedThisFrame && !IsPaused) PrototypeFollowCamera.Swap();
     }
 
     private void OnApplicationPause(bool paused)

@@ -20,6 +20,9 @@ const glyphs = {
   hand: '<path fill="#fff" d="M20 34V15a4 4 0 0 1 8 0v14h2V9a4 4 0 0 1 8 0v20h2V13a4 4 0 0 1 8 0v18h2v-9a4 4 0 0 1 8 0v18c0 12-8 19-19 19-9 0-14-4-18-11L10 38c-2-4 3-7 6-4z"/>',
   build: `<path fill="#fff" d="M12 10h26c8 0 13 4 15 11l-9-2v7H12z"/><path fill="#fff" fill-opacity=".6" d="M22 30h10v28H22z"/>`,
   pause: '<rect x="15" y="11" width="12" height="42" rx="4" fill="#fff"/><rect x="37" y="11" width="12" height="42" rx="4" fill="#fff"/>',
+  // The two views of Zombie Survival: through the eyes, and somebody seen from behind.
+  view_eyes: `<path fill="#fff" fill-opacity=".34" d="M5 32c7-12 16-18 27-18s20 6 27 18c-7 12-16 18-27 18S12 44 5 32z"/><path ${line} d="M5 32c7-12 16-18 27-18s20 6 27 18c-7 12-16 18-27 18S12 44 5 32z"/><circle cx="32" cy="32" r="9" fill="#fff"/>`,
+  view_back: `<circle cx="32" cy="21" r="9" fill="#fff"/><path fill="#fff" fill-opacity=".72" d="M16 55c0-14 6-22 16-22s16 8 16 22z"/><path ${line} stroke-width="5" d="M7 18V8h10M47 8h10v10M7 46v10M57 46v10"/>`,
   backpack: `<path ${line} d="M22 16v-3a10 8 0 0 1 20 0v3"/><path fill="#fff" fill-opacity=".6" d="M12 30c0-9 6-15 14-15h12c8 0 14 6 14 15v6H12z"/><path fill="#fff" d="M12 41h11v5h18v-5h11v11c0 4-3 7-7 7H19c-4 0-7-3-7-7z"/>`,
   rotate: `<path ${line} d="M51 20A22 22 0 1 0 54 36"/><path fill="#fff" d="M56 7v19H37z"/>`,
   check: `<path ${line} stroke-width="9" d="M11 34l14 14 28-32"/>`,

@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 import animals  # noqa: E402
 import build  # noqa: E402
 import characters  # noqa: E402
+import hands  # noqa: E402
 import props  # noqa: E402
 import hub  # noqa: E402
 import road  # noqa: E402
@@ -404,6 +405,8 @@ class Stage:
         extra = ()
         if name.startswith("Item_"):
             function = props.ITEMS[name[5:]]
+        elif name in hands.HANDS:
+            function = hands.HANDS[name]
         elif name.startswith("Shelter_"):
             function = props.SHELTER[name[8:]]
         elif name in structures.PLACES or name in hub.PLACES:
@@ -501,6 +504,8 @@ class Stage:
                 for bone in info.get("missing") or ():
                     rig.pose.bones[bone].scale = (.001,) * 3
                 rig.matrix_world = matrix
+                # In first person the body is only its shadow.
+                mesh.visible_camera = not (info["material"] and info["material"]["onlyShadow"])
                 rigs[tuple(round(v, 3) for v in info["matrix"])] = rig
             elif along_the_road:
                 self.add(self.model(info["model"], 0), matrix, self.road)
@@ -518,7 +523,8 @@ class Stage:
             x, y, z = bone.to_3x3().transposed()
             turn = Matrix((x, -z, y)).transposed().to_4x4()
             turn.translation = bone.translation
-            self.add(self.model(info["model"], 0), turn, self.atlas)
+            item = self.add(self.model(info["model"], 0), turn, self.atlas)
+            item.visible_camera = not (info["material"] and info["material"]["onlyShadow"])
 
     # -- the picture --------------------------------------------------------------------------
     def sky(self, nodes, links):
@@ -599,6 +605,7 @@ class Stage:
         camera.location = eye
         camera.data.sensor_fit = "VERTICAL"
         camera.data.angle = math.radians(data["camera"]["fieldOfView"])
+        camera.data.clip_start = data["camera"].get("near", .3)
         for info in data["lights"]:
             lamp = bpy.data.lights.new("Light", "SUN" if info["type"] == "Directional" else "POINT")
             lamp.color = linear(info["color"])[:3]

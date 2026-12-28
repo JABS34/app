@@ -127,7 +127,7 @@ public sealed partial class PrototypeZombieEnemy
         Vector3 offset = target.transform.position - point;
         offset.y = 0f;
         PrototypeFollowCamera.Shake(Mathf.Clamp01(1.2f - offset.magnitude / 14f) * 0.3f);
-        if (offset.magnitude <= Burst.Radius + targetBody.radius * 0.5f) target.TakeDamage(Burst.DamageToPlayer);
+        if (offset.magnitude <= Burst.Radius + targetBody.radius * 0.5f) target.TakeDamage(Burst.DamageToPlayer, point);
         DamageShelter(point, Burst.Radius, Burst.DamageToShelter);
         director.Blast(this, point);
         if (stood) director.ReportDefeated(this);

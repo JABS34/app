@@ -1,4 +1,5 @@
 using System;
+using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,6 +7,8 @@ using UnityEngine.InputSystem;
 public sealed class PrototypePickupInteractor : MonoBehaviour
 {
     private const float SearchInterval = 0.1f;
+    // Cosine of the widest angle at which something is still on the screen.
+    private const float LooksAt = 0.5f;
 
     private float nextSearch;
     private float nextAction;
@@ -50,7 +53,7 @@ public sealed class PrototypePickupInteractor : MonoBehaviour
 
         SurvivalInteractable target = Target;
         nextAction = Time.time + Mathf.Max(0.25f, target.RepeatSeconds);
-        FaceTowards(target.InteractionPoint);
+        if (!PrototypeFollowCamera.IsFirstPerson) FaceTowards(target.InteractionPoint);
         Interacted?.Invoke(target);
         worked = target;
         landsAt = Time.time + target.ContactSeconds;
@@ -79,6 +82,7 @@ public sealed class PrototypePickupInteractor : MonoBehaviour
         float bestScore = float.MaxValue;
         Vector3 origin = transform.position;
         Vector3 forward = transform.forward;
+        bool looks = PrototypeFollowCamera.IsFirstPerson;
         for (int i = 0; i < SurvivalInteractable.All.Count; i++)
         {
             SurvivalInteractable candidate = SurvivalInteractable.All[i];
@@ -88,7 +92,9 @@ public sealed class PrototypePickupInteractor : MonoBehaviour
             if (distance > candidate.InteractionRange) continue;
             // Prefer what the character is looking at when two options are about as close.
             float facing = distance > 0.01f ? Vector3.Dot(forward, offset / distance) : 1f;
-            float score = distance - facing * 0.6f;
+            float score = looks ? FirstPerson.TakeScore(facing, distance) : distance - facing * 0.6f;
+            // Through its eyes, nobody takes what is behind their back, unless they are standing on it.
+            if (looks && facing < LooksAt && distance > FirstPerson.AtTheFeet) continue;
             if (score >= bestScore || !candidate.IsAvailable(session)) continue;
             bestScore = score;
             best = candidate;

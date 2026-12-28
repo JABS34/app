@@ -1,5 +1,6 @@
 using Berneox.Survival;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Moves the body of the survivor: steps for each speed and load, blows for each weapon, and work.
@@ -49,6 +50,39 @@ public sealed class SurvivorModelView : MonoBehaviour
     private const float SpinSeconds = 0.34f;
     private float spunSince = -10f;
 
+    /// <summary>A movement begins, with its name. The hands of the first person follow it.</summary>
+    public event System.Action<string> Gestured;
+    /// <summary>Somebody is near, or there has just been a blow: the weapon is held in front.</summary>
+    public bool IsOnGuard => threatened || Time.time < guardUntil;
+
+    // What casts the shadow of the survivor, and how it was drawn before leaving the screen.
+    private Renderer[] skins = System.Array.Empty<Renderer>(), heldSkins = System.Array.Empty<Renderer>();
+    private ShadowCastingMode[] skinModes = System.Array.Empty<ShadowCastingMode>(), heldModes = System.Array.Empty<ShadowCastingMode>();
+    private bool seen = true;
+
+    /// <summary>In first person the body is not on the screen, but its shadow still walks beside the player.</summary>
+    public void SetSeen(bool value)
+    {
+        if (seen == value) return;
+        seen = value;
+        Cast(skins, skinModes);
+        Cast(heldSkins, heldModes);
+    }
+
+    private void Cast(Renderer[] items, ShadowCastingMode[] modes)
+    {
+        for (int i = 0; i < items.Length; i++)
+            if (items[i] != null) items[i].shadowCastingMode = seen ? modes[i] : ShadowCastingMode.ShadowsOnly;
+    }
+
+    private static Renderer[] Remember(Component of, out ShadowCastingMode[] modes)
+    {
+        Renderer[] items = of.GetComponentsInChildren<Renderer>(true);
+        modes = new ShadowCastingMode[items.Length];
+        for (int i = 0; i < items.Length; i++) modes[i] = items[i].shadowCastingMode;
+        return items;
+    }
+
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
@@ -63,6 +97,7 @@ public sealed class SurvivorModelView : MonoBehaviour
         SortClips();
         BerneoxPass.DressSurvivor(body);
         flash.Wear(body);
+        skins = Remember(body, out skinModes);
         lastYaw = transform.eulerAngles.y;
 
         combat.Attacked += OnAttacked;
@@ -158,11 +193,12 @@ public sealed class SurvivorModelView : MonoBehaviour
     private void UpdateSteps(float speed)
     {
         ItemId? weapon = combat.Equipped;
+        bool guards = IsThreatened();
         float rate = 1f;
         bool moves = speed >= SurvivorMoves.Still;
         string next = movement.IsGrabbed ? "Struggle"
             : moves ? SurvivorMoves.Step(speed, weapon, out rate)
-            : IsThreatened() ? SurvivorMoves.Guard(weapon)
+            : guards ? SurvivorMoves.Guard(weapon)
             : IsTired() ? "Tired"
             : SurvivorMoves.Rest(weapon);
         moves &= !movement.IsGrabbed;
@@ -219,6 +255,7 @@ public sealed class SurvivorModelView : MonoBehaviour
         if (down || body[clip] == null) return;
         // The same movement asked for again before its middle goes on instead of starting over.
         if (gesture == clip && Time.time - gestureSince < body[clip].length * 0.45f) return;
+        Gestured?.Invoke(clip);
         if (gesture != clip) Release(GestureIn);
         gesture = clip;
         gestureSince = Time.time;
@@ -357,9 +394,12 @@ public sealed class SurvivorModelView : MonoBehaviour
     {
         if (heldItem != null) Destroy(heldItem);
         heldItem = null;
+        heldSkins = System.Array.Empty<Renderer>();
         if (!combat.Equipped.HasValue) return;
         ItemId weapon = combat.Equipped.Value;
         Transform grip = SurvivorMoves.IsLeftHanded(weapon) && leftGrip != null ? leftGrip : rightGrip;
-        if (grip != null) BerneoxModels.TrySpawn("Item_" + weapon, grip, out heldItem);
+        if (grip == null || !BerneoxModels.TrySpawn("Item_" + weapon, grip, out heldItem)) return;
+        heldSkins = Remember(heldItem.transform, out heldModes);
+        Cast(heldSkins, heldModes);
     }
 }

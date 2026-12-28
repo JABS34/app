@@ -317,7 +317,7 @@ namespace UnityEngine
             object data = new
             {
                 width = Screen.width, height = Screen.height,
-                camera = camera is null ? null : new { camera.fieldOfView, position = V(camera.transform.position), forward = V(camera.transform.forward), up = V(camera.transform.up), background = C(camera.backgroundColor) },
+                camera = camera is null ? null : new { camera.fieldOfView, near = camera.nearClipPlane, position = V(camera.transform.position), forward = V(camera.transform.forward), up = V(camera.transform.up), background = C(camera.backgroundColor) },
                 fog = new { on = RenderSettings.fog, color = C(RenderSettings.fogColor), start = RenderSettings.fogStartDistance, end = RenderSettings.fogEndDistance },
                 ambient = RenderSettings.ambientMode == Rendering.AmbientMode.Trilight ? new[] { C(RenderSettings.ambientLight), C(RenderSettings.ambientEquatorColor), C(RenderSettings.ambientGroundColor) } : new[] { C(RenderSettings.ambientLight), C(RenderSettings.ambientLight), C(RenderSettings.ambientLight) },
                 shapes = shapeData, meshes, models, lights,

@@ -107,7 +107,8 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         strikeAt = Time.time + (Style == BlowStyle.Chain ? Stats.WindUp : Special.WindUp);
         if (Stats.IsRanged || Style != BlowStyle.Chain) combo.Break();
         else combo.Next(Time.time, lastCooldown);
-        FaceNearestZombie(session);
+        if (PrototypeFollowCamera.IsFirstPerson) AimWhereItLooks(session);
+        else FaceNearestZombie(session);
         if (Style == BlowStyle.Charge) movement.Charge(LeapTo());
         Attacked?.Invoke();
     }
@@ -135,13 +136,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         for (int i = zombies.Count - 1; i >= 0; i--)
         {
             PrototypeZombieEnemy zombie = zombies[i];
-            Vector3 offset = zombie.transform.position - transform.position;
-            offset.y = 0f;
-            float distance = offset.magnitude;
-            // Reach is measured between bodies, not between their centres.
-            if (distance - zombie.BodyRadius - body.radius > reach) continue;
-            if (distance > 0.05f && Vector3.Dot(transform.forward, offset / distance) < arc) continue;
-            if (IsBehindShelter(offset, distance)) continue;
+            if (!IsWithin(zombie, reach, arc)) continue;
             zombie.TakeDamage(damage, transform.position, push, heavy);
             hits++;
         }
@@ -149,6 +144,30 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         PrototypeFollowCamera.Shake(counters ? 0.2f : heavy ? 0.11f : 0.045f);
         HitConfirmed?.Invoke(hits);
         Wear(session);
+    }
+
+    private bool IsWithin(PrototypeZombieEnemy zombie, float reach, float arc)
+    {
+        Vector3 offset = zombie.transform.position - transform.position;
+        offset.y = 0f;
+        float distance = offset.magnitude;
+        // Reach is measured between bodies, not between their centres.
+        if (distance - zombie.BodyRadius - body.radius > reach) return false;
+        if (distance > 0.05f && Vector3.Dot(transform.forward, offset / distance) < arc) return false;
+        return !IsBehindShelter(offset, distance);
+    }
+
+    /// <summary>A plain blow, or an arrow, given now would find somebody.</summary>
+    public bool WouldLand()
+    {
+        SurvivalSession session = SurvivalSession.Current;
+        if (session == null || !enabled) return false;
+        IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
+        if (Stats.IsRanged) return session.Backpack.GetAmount(ItemId.Arrow) > 0 && FindInSight(zombies) != null;
+        float reach = Stats.Reach + session.Boons.ExtraReach;
+        for (int i = 0; i < zombies.Count; i++)
+            if (!zombies[i].IsDefeated && IsWithin(zombies[i], reach, ArcThreshold)) return true;
+        return false;
     }
 
     /// <summary>What boons, fury and a good answer add to any weapon.</summary>
@@ -181,7 +200,8 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         BerneoxSound.Play(Sfx.Arrow, 0.8f);
         Vector3 origin = transform.position + Vector3.up * 0.35f;
         // Whoever crawls is under a level shot, so the arrow goes down to it.
-        Vector3 direction = aimed != null && !aimed.IsDefeated ? (aimed.AimPoint - origin).normalized : transform.forward;
+        Vector3 direction = aimed != null && !aimed.IsDefeated ? (aimed.AimPoint - origin).normalized
+            : PrototypeFollowCamera.IsFirstPerson ? (Eyes + PrototypeFollowCamera.Current.Look * Stats.Reach - origin).normalized : transform.forward;
         int count = Physics.SphereCastNonAlloc(origin, 0.18f, direction, Hits, Stats.Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         float nearest = Stats.Reach;
         PrototypeZombieEnemy target = null;
@@ -244,6 +264,58 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
             aimed = zombies[i];
         }
         if (facing.sqrMagnitude > 0f) transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
+    }
+
+    // ---- Through its eyes -----------------------------------------------------------------------
+
+    private Vector3 Eyes => transform.position + Vector3.up * FirstPerson.EyeHeight;
+
+    /// <summary>
+    /// The look is already the aim, so nothing turns the survivor. It only finds out who is in the middle of the
+    /// screen, for a leap to stop in front of them and an arrow to correct a small error.
+    /// </summary>
+    private void AimWhereItLooks(SurvivalSession session)
+    {
+        IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
+        if (Stats.IsRanged)
+        {
+            aimed = FindInSight(zombies);
+            return;
+        }
+        aimed = null;
+        float best = float.MaxValue, most = ReachNow + (Style == BlowStyle.Charge ? LongestLeap : 0f);
+        for (int i = 0; i < zombies.Count; i++)
+        {
+            Vector3 offset = zombies[i].transform.position - transform.position;
+            offset.y = 0f;
+            float distance = Mathf.Max(0.05f, offset.magnitude), gap = distance - zombies[i].BodyRadius - body.radius;
+            float facing = Vector3.Dot(transform.forward, offset / distance), score = FirstPerson.AimScore(facing, gap);
+            if (gap > most || facing < 0.5f || score >= best) continue;
+            best = score;
+            aimed = zombies[i];
+        }
+    }
+
+    /// <summary>Whoever is nearest the middle of the screen, within the reach of an arrow.</summary>
+    private PrototypeZombieEnemy FindInSight(IReadOnlyList<PrototypeZombieEnemy> zombies)
+    {
+        if (!PrototypeFollowCamera.IsFirstPerson) return null;
+        Vector3 look = PrototypeFollowCamera.Current.Look, eyes = Eyes;
+        float best = float.MaxValue;
+        PrototypeZombieEnemy found = null;
+        for (int i = 0; i < zombies.Count; i++)
+        {
+            if (zombies[i].IsDefeated) continue;
+            Vector3 offset = zombies[i].AimPoint - eyes;
+            float distance = Mathf.Max(0.05f, offset.magnitude), facing = Vector3.Dot(look, offset / distance);
+            // Somebody very near is wide: what counts is that the middle of the screen touches them.
+            float cone = Mathf.Min(FirstPerson.BowCone, distance / Mathf.Sqrt(distance * distance + 0.36f));
+            float score = FirstPerson.AimScore(facing, distance * 0.1f);
+            if (distance > Stats.Reach || facing < cone || score >= best) continue;
+            best = score;
+            found = zombies[i];
+        }
+        return found;
     }
 
     private void OnDisable()

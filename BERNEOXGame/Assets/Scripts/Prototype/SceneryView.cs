@@ -160,12 +160,14 @@ public sealed class SceneryView : MonoBehaviour
         float length = path.magnitude;
         path = length > 0.01f ? path / length : Vector3.forward;
         length = Mathf.Max(0f, length - ClearBeforePlayer);
+        // From the eyes of the survivor there is nobody behind the trees to be uncovered.
+        bool outside = !PrototypeFollowCamera.ShowsHands;
         foreach (Tree tree in trees)
         {
             Vector3 offset = tree.Place - from;
             offset.y = 0f;
             bool covers = false;
-            if (offset.sqrMagnitude < ClearReach * ClearReach)
+            if (outside && offset.sqrMagnitude < ClearReach * ClearReach)
             {
                 Vector3 nearest = path * Mathf.Clamp(Vector3.Dot(offset, path), 0f, length);
                 covers = (offset - nearest).sqrMagnitude < ClearRadius * ClearRadius;
