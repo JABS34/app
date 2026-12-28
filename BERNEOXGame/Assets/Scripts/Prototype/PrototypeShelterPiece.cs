@@ -109,6 +109,7 @@ public sealed class PrototypeShelterPiece : SurvivalInteractable
         shaking = true;
         RefreshBar();
         BerneoxSound.PlayAt(CurrentHealth > 0f ? Sfx.WoodHit : Sfx.WoodBreak, transform.position, 0.9f);
+        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Planks(transform.position + Vector3.up, transform.right, CurrentHealth <= 0f);
         if (CurrentHealth <= 0f) owner.Demolish(this);
     }
 

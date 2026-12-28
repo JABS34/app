@@ -58,7 +58,7 @@ De una lista de 18 técnicas usadas en juegos de consola, estas son las que llev
 | Desenfoque de fondo | No: estorba para ver lo que se acerca |
 | Desenfoque de movimiento | No: marea en una pantalla pequeña |
 
-`python tools/shaders/check.py` lee todos los sombreadores con un compilador y encuentra lo que está mal escrito. No sustituye a abrirlos en Unity.
+Las fórmulas se leen con un compilador (`tools/shaders/check.py`), que no sustituye a abrirlas en Unity.
 
 ## Una partida
 

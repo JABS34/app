@@ -27,6 +27,7 @@ float4 TransformWorldToHClip(float3 positionWS) { return mul(stubCamera, float4(
 float4 TransformWorldToShadowCoord(float3 positionWS) { return float4(positionWS, 1); }
 float3 ApplyShadowBias(float3 positionWS, float3 normalWS, float3 lightDirection) { return positionWS + normalWS * 0.01 + lightDirection * 0.01; }
 half3 SampleSH(half3 normalWS) { return stubColor.rgb * normalWS.y; }
+Light GetMainLight();
 Light GetMainLight(float4 shadowCoord, float3 positionWS, half4 shadowMask) { Light light = (Light)0; light.color = stubColor.rgb; light.shadowAttenuation = (half)shadowCoord.x; return light; }
 int GetAdditionalLightsCount() { return stubLights; }
 Light GetAdditionalLight(uint i, float3 positionWS) { Light light = (Light)0; light.color = stubColor.rgb * (half)i; return light; }

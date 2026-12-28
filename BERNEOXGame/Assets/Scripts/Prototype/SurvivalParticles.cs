@@ -113,6 +113,17 @@ public sealed class SurvivalParticles : MonoBehaviour
         for (int i = 0; i < 3; i++) Add(at, away * 0.5f + Random.insideUnitSphere * 0.5f, 0.6f, 0.18f * size, 0.6f * size, Spore * 0.7f, 0.5f, Soft, -0.5f);
     }
 
+    /// <summary>A wall that is hit loses splinters, and one that gives way flies to pieces along its whole width.</summary>
+    public void Planks(Vector3 at, Vector3 along, bool gone)
+    {
+        int count = gone ? 26 : 5;
+        for (int i = 0; i < count; i++)
+            Add(at + along * Random.Range(-1f, 1f) + Vector3.up * Random.Range(-0.7f, 0.9f), Random.insideUnitSphere * (gone ? 3.2f : 1.8f) + Vector3.up * (gone ? 2.6f : 1.2f),
+                Random.Range(0.5f, gone ? 1.5f : 0.8f), gone ? Random.Range(0.08f, 0.2f) : 0.07f, 0.06f, i % 3 == 0 ? Splinter : Bark, 1f, Leaf, 8f);
+        if (!gone) return;
+        for (int i = 0; i < 5; i++) Add(at + along * (i * 0.4f - 0.8f) - Vector3.up * 0.7f, Random.insideUnitSphere * 0.6f + Vector3.up * 0.4f, Random.Range(0.7f, 1.2f), 0.4f, 1.3f, Dirt, 0.4f, Soft, -0.1f);
+    }
+
     /// <summary>The light that a weapon leaves behind, from one side to the other or from above.</summary>
     /// <param name="side">1 from right to left, -1 the other way, 0 straight down and 2 all the way round.</param>
     public void Slash(Vector3 center, Vector3 forward, float reach, float side, Color color, float level)

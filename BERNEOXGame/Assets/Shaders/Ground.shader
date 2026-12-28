@@ -118,7 +118,7 @@ Shader "BERNEOX/Ground"
                 half3 middle = normalize((half3)normalize(_WorldSpaceCameraPos.xyz - input.positionWS) + (half3)_BerneoxSunWay.xyz);
                 half shine = saturate(dot(normalize(normalWS + half3(relief, 0.0h, -relief) * 0.35h), middle));
                 shine *= shine; shine *= shine; shine *= shine; shine *= shine;
-                color += _MainLightColor.rgb * (shine * shine * (path * 0.7h + litter * 0.2h) * saturate(grain.g * 1.6h - 0.3h) * _Damp * (half)_BerneoxMist.y * saturate(light.g * 1.6h));
+                color += GetMainLight().color * (shine * shine * (path * 0.7h + litter * 0.2h) * saturate(grain.g * 1.6h - 0.3h) * _Damp * (half)_BerneoxMist.y * saturate(light.g * 1.6h));
                 return half4(BerneoxEdges(BerneoxHaze(color, input.positionWS), input.positionCS), 1.0h);
             }
             ENDHLSL
