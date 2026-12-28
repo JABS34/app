@@ -41,6 +41,8 @@ public sealed class GoOnPanel : MonoBehaviour
     private Vector2 flyFrom, flyTo;
     private Text detail;
     private float opened, accepted = -1f;
+    /// <summary>The player has preferred to leave it there.</summary>
+    private bool refused;
 
     /// <summary>Said in the results, because it is part of how they were reached. Empty if it did not happen.</summary>
     public static string Told(SecondChance chance) => chance.Used == 0 ? string.Empty : chance.Used == 1 ? "Seguiste 1 vez. " : "Seguiste " + chance.Used + " veces. ";
@@ -146,7 +148,7 @@ public sealed class GoOnPanel : MonoBehaviour
     private void WatchAd() => RewardedAds.Show(result =>
     {
         // The answer comes from another application: this page may no longer be there.
-        if (this == null || accepted >= 0f) return;
+        if (this == null || accepted >= 0f || refused) return;
         if (result == RewardedAds.Result.Seen && chance.TakeAd())
         {
             Accept(null);
@@ -162,7 +164,7 @@ public sealed class GoOnPanel : MonoBehaviour
     private void UseTicket()
     {
         Transform source = choices.Find("Usar " + BerneoxWallet.Count(SecondChance.Price));
-        if (accepted >= 0f || !chance.TakeTicket(BerneoxWallet.Current)) return;
+        if (accepted >= 0f || refused || !chance.TakeTicket(BerneoxWallet.Current)) return;
         BerneoxSound.Play(Sfx.Ticket, 0.7f, 0f);
         Accept(source);
         BerneoxWallet.Save();
@@ -196,7 +198,10 @@ public sealed class GoOnPanel : MonoBehaviour
     /// <summary>The game ends here. Also the back gesture of the phone.</summary>
     public void GiveUp()
     {
-        if (accepted >= 0f) return;
+        if (accepted >= 0f || refused) return;
+        // It is still there until the frame ends, and a second finger must neither pay nor say no again.
+        refused = true;
+        touches.interactable = false;
         Destroy(gameObject);
         offer.GiveUp();
     }

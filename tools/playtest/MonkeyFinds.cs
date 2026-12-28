@@ -65,7 +65,7 @@ namespace Berneox.Playtest
         /// <returns>What has gone wrong, or nothing.</returns>
         public string All()
         {
-            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, TwoFingersOnTheResults, TwoFingersOnLeaving, OpenFoldable, ComeAndGo })
+            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, OpenFoldable, ComeAndGo })
                 try { each(); } catch (InvalidOperationException e) { back++; Console.WriteLine("SIN COMPROBAR " + each.Method.Name + ": " + e.Message); shoot("sin_comprobar_" + each.Method.Name); }
             return back > 0 ? back + " fallos han vuelto" : null;
         }
@@ -145,6 +145,23 @@ namespace Berneox.Playtest
             BothFingers("Aceptar"); player.Wait(3f);
             PianoRecords records = PianoScreen.LoadRecords();
             Tell("dos dedos en «Sí, salir» apuntan la partida de Piano dos veces", records.gamesPlayed != 1 || records.totalKeys != keys, $"{records.gamesPlayed} partidas, {records.totalKeys} teclas de {keys}");
+        }
+
+        /// <summary>Whoever says no is not charged, and the forest shows one page of results, with what has been won.</summary>
+        private void TwoFingersOnTheOffer()
+        {
+            string ticket = "Usar " + BerneoxWallet.Count(Berneox.Wallet.SecondChance.Price);
+            Start(); LosePiano();
+            int before = BerneoxWallet.Current.Balance;
+            BothFingers("No, gracias", ticket); player.Wait(2f);
+            Tell("se cobra un billete a quien dice «No, gracias» con otro dedo encima", BerneoxWallet.Current.Balance != before, $"billetes de {before} a {BerneoxWallet.Current.Balance}");
+            Start(); LoseForest();
+            Vector2 no = UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == "No, gracias").rectTransform.OnScreen.center;
+            Fingers.Press(2, no); World.Tick(1f / 60f);
+            Fingers.Lift(2); Fingers.PressBack(); World.Tick(1f / 60f); player.Wait(2f);
+            int pages = UnityEngine.Object.FindObjectsByType<Graphic>().Count(g => g.name == "Volver al catálogo");
+            shoot("no_gracias_y_atras");
+            Tell("«No, gracias» y «atrás» a la vez enseñan dos veces los resultados del bosque", pages != 1, pages + " páginas de resultados");
         }
 
         private void PointsAfterDeleting()
