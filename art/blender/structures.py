@@ -1280,6 +1280,55 @@ def hay_bale(b, rng):
     b.solid((0, 0, .66), (1.25, 1.3, 1.3))
 
 
+def zip_mast(b, rng):
+    """A trunk with a ladder behind it and an arm for the cable, which goes towards the front."""
+    b.tube((0, 0, 0), (0, 0, 5.85), .19, .13, "bark_pine", 9, cap_tile="wood_end")
+    # Three struts, because a cable pulls a lot.
+    for x, y in ((-1.05, .5), (1.05, .5), (0, -1.0)):
+        b.tube((x, y, 0), (x * .06, y * .06, 2.7), .08, .06, "bark_pine", 6, cap_tile="wood_end")
+        b.blob((x, y, .05), (.2, .2, .12), ["stone_dark", "stone_mid"], rng, .12, 0)
+    for x in (-.2, .2):
+        b.tube((x, .42, 0), (x, .26, 4.5), .035, .03, "wood_dark", 6, cap_tile="wood_end")
+    for k in range(13):
+        z = .3 + k * .33
+        b.box((0, .41 - z * .035, z), (.44, .045, .045), "wood_light", ends="wood_end")
+    b.box((0, -.02, 5.5), (.62, .12, .14), "wood_dark", ends="wood_end")
+    for z in (5.36, 5.5, 5.64):
+        b.tube((0, 0, z - .03), (0, 0, z + .03), .17, .17, "rope", 9)
+    # A red rag that moves says from afar where it is.
+    start = b.here()
+    b.box((0, .32, 5.72), (.02, .6, .3), "scarf")
+    b.breeze(start, .16, 5.2, 5.9, 1, .5)
+    lantern(b, .5, .1, 2.35)
+    b.box((.28, .1, 2.42), (.56, .06, .06), "wood_dark", ends="wood_end")
+    b.lamp((.5, .1, 2.2), "warm", 6, 1.3)
+    b.solid((0, 0, 2.9), (.4, .4, 5.8))
+
+
+def zip_post(b, rng):
+    """Where the cable ends: a post with a sack of hay for whoever arrives too fast."""
+    b.tube((0, 0, 0), (0, 0, 3.4), .16, .12, "bark_pine", 8, cap_tile="wood_end")
+    for x in (-.8, .8):
+        b.tube((x, -.7, 0), (x * .06, -.04, 2.1), .07, .055, "bark_pine", 6, cap_tile="wood_end")
+    for z in (3.02, 3.14):
+        b.tube((0, 0, z - .03), (0, 0, z + .03), .15, .15, "rope", 8)
+    b.smooth = True
+    b.blob((0, .2, 1.35), (.3, .2, .62), "canvas", rng, .05, 1)
+    b.smooth = False
+    for z in (1.0, 1.7):
+        b.loft([((0, .1, z - .025), .3, .32, None), ((0, .1, z + .025), .3, .32, None)], "rope", 10, caps=False)
+    b.solid((0, .05, 1.6), (.5, .55, 3.2))
+
+
+def zip_handle(b, rng):
+    """The wheel on the cable and the bar for both hands. Its origin is the cable."""
+    b.tube((-.03, 0, 0), (.03, 0, 0), .075, .075, "metal_dark", 10)
+    for x in (-.045, .045):
+        b.box((x, 0, -.1), (.016, .06, .26), "metal_dark")
+    b.tube((0, 0, -.2), (0, 0, -.32), .014, .014, "metal_dark", 5)
+    b.tube((-.24, 0, -.34), (.24, 0, -.34), .024, .024, "wood_light", 7, cap_tile="wood_end")
+
+
 PLACES = {
     "Place_Cabin": cabin, "Place_Barn": barn, "Place_Farmhouse": farmhouse, "Place_Chapel": chapel, "Place_Graveyard": graveyard, "Place_Shop": shop,
     "Place_Lookout": lookout, "Place_Windmill": windmill, "Place_Windmill_Sails": sails, "Place_Treehouse": treehouse, "Place_Camper": camper, "Place_Bus": bus,
@@ -1287,5 +1336,6 @@ PLACES = {
     "Prop_Campfire": campfire, "Prop_Flame": flame, "Prop_Seat": seat, "Prop_Tent_A": lambda b, r: tent(b, r, "scarf", "canvas"),
     "Prop_Tent_B": lambda b, r: tent(b, r, "paint_teal", "canvas_dark"), "Prop_Signpost": signpost, "Prop_Lamppost": lamppost, "Prop_Scarecrow": scarecrow,
     "Prop_Cart": cart, "Prop_Supplies": supplies, "Prop_Fence": fence_piece, "Prop_HayBale": hay_bale,
+    "Zip_Mast": zip_mast, "Zip_Post": zip_post, "Zip_Handle": zip_handle,
 }
 PLACES.update(OMENS)

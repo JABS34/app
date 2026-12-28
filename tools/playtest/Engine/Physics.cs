@@ -101,6 +101,7 @@ namespace UnityEngine
         public float skinWidth { get; set; } = 0.08f;
         public bool isGrounded { get; private set; }
         public Vector3 velocity { get; private set; }
+        public CollisionFlags collisionFlags { get; private set; }
 
         public CollisionFlags Move(Vector3 motion)
         {
@@ -118,7 +119,7 @@ namespace UnityEngine
             }
             transform.position = at;
             if (Time.deltaTime > 0f) velocity = (at - start) / Time.deltaTime;
-            return flags;
+            return collisionFlags = flags;
         }
         private bool Separate(ref Vector3 at, ref CollisionFlags flags)
         {
@@ -140,7 +141,7 @@ namespace UnityEngine
                 }
                 if (depth <= 0f) continue;
                 if (best.y > 0.7f) { isGrounded = true; flags |= CollisionFlags.Below; }
-                else { flags |= CollisionFlags.Sides; if (best.y > -0.7f && best.y < 0.7f) best = new Vector3(best.x, 0f, best.z).normalized; }
+                else { flags |= best.y < -0.7f ? CollisionFlags.Above : CollisionFlags.Sides; if (best.y > -0.7f && best.y < 0.7f) best = new Vector3(best.x, 0f, best.z).normalized; }
                 Vector3 push = best * (depth + 0.0005f);
                 at += push; low += push; high += push;
                 moved = true;

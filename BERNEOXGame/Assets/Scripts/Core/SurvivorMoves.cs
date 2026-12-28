@@ -53,6 +53,8 @@ namespace Berneox.Survival
 
         /// <summary>The blows that begin from a run or from a roll. Tools for two hands have their own.</summary>
         public static string Special(BlowStyle style, ItemId? weapon) => style + CarryOf(weapon);
+        /// <summary>The end of a falling blow, which begins when the feet touch the ground.</summary>
+        public static string Slam(ItemId? weapon) => "Slam" + CarryOf(weapon);
 
         /// <summary>One stroke of work on a tree, a rock, a wreck or a bush, with what is in the hand.</summary>
         public static string Work(ItemId resource, ItemId? tool)

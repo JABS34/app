@@ -5,7 +5,7 @@ using System.Numerics;
 namespace Berneox.Survival
 {
     /// <summary>What the hands do while nothing else asks for them.</summary>
-    public enum HandMood { Calm, Ready, Running, Struggling, Rolling }
+    public enum HandMood { Calm, Ready, Running, Struggling, Rolling, Hanging }
 
     /// <summary>One movement of the hands: from wherever they are, through its poses, and back to rest.</summary>
     public sealed class HandTrack
@@ -75,7 +75,7 @@ namespace Berneox.Survival
     public static class HandMoves
     {
         private static readonly Dictionary<string, HandTrack>[] Works = new Dictionary<string, HandTrack>[Grips];
-        private static readonly HandTrack[,] Blows = new HandTrack[Grips, StrikeCombo.Length + 2];
+        private static readonly HandTrack[,] Blows = new HandTrack[Grips, StrikeCombo.Length + 3];
         private const int Grips = (int)HandGrip.Bow + 1;
         /// <summary>Seconds that the hand takes to go through whatever it hit, and to come back.</summary>
         private const float Through = 0.1f, Back = 0.3f;
@@ -89,6 +89,7 @@ namespace Berneox.Survival
                 for (int step = 1; step <= StrikeCombo.Length; step++) Blows[g, step - 1] = Chain(grip, step, windUp);
                 Blows[g, StrikeCombo.Length] = Special(grip, BlowStyle.Charge);
                 Blows[g, StrikeCombo.Length + 1] = Special(grip, BlowStyle.Spin);
+                Blows[g, StrikeCombo.Length + 2] = Falling(grip);
                 Works[g] = AllWorks(grip);
             }
         }
@@ -122,7 +123,7 @@ namespace Berneox.Survival
         /// <param name="step">Position of the blow in its chain, from 1 to 3.</param>
         public static HandTrack Blow(HandGrip grip, BlowStyle style, int step)
         {
-            int index = style == BlowStyle.Charge ? StrikeCombo.Length : style == BlowStyle.Spin ? StrikeCombo.Length + 1 : Math.Max(0, Math.Min(StrikeCombo.Length, step) - 1);
+            int index = style == BlowStyle.Charge ? StrikeCombo.Length : style == BlowStyle.Spin ? StrikeCombo.Length + 1 : style == BlowStyle.Drop ? StrikeCombo.Length + 2 : Math.Max(0, Math.Min(StrikeCombo.Length, step) - 1);
             return Blows[(int)grip, index];
         }
 
@@ -135,6 +136,8 @@ namespace Berneox.Survival
         /// <param name="arrows">With the bow: there is an arrow for the string.</param>
         public static HandPose Rest(HandGrip grip, HandMood mood, bool arrows = true)
         {
+            // Both hands around the bar of a cable, over the eyes. Whatever they had is put away before.
+            if (mood == HandMood.Hanging) return Bare(.15f, .13f, .50f, -.95f, .15f, .05f).Raise(.06f, .02f, 0f).Fist(-.15f, .13f, .50f, .95f, .15f, .05f).RaiseLeft(-.06f, .02f, 0f);
             switch (grip)
             {
                 case HandGrip.Knife:
@@ -420,6 +423,33 @@ namespace Berneox.Survival
             return Swing(windUp, above, Centred(.06f, -.21f, length, -.05f, -.95f, .3f), down, .38f, .14f);
         }
 
+        /// <summary>Over the head for as long as a fall can last.</summary>
+        private static HandPose Lifted(HandGrip grip)
+        {
+            if (grip == HandGrip.Fists) return Bare(.15f, .02f, .44f, -.50f, .80f, -.30f).Fist(-.17f, -.06f, .46f, .55f, .80f, .10f);
+            if (grip == HandGrip.Knife) return Hold(.16f, .02f, .43f, .06f, .80f, -.55f, 0f, .55f, .80f).Raise(.05f, .06f, 0f).Fist(-.18f, -.12f, .48f, .55f, .8f, .2f);
+            return Hold(.12f, .05f, .40f, .10f, .72f, -.68f, 0f, .68f, .72f).Raise(.06f, .06f, 0f).RaiseLeft(-.04f, .04f, 0f);
+        }
+
+        private static HandTrack Falling(HandGrip grip)
+        {
+            if (grip == HandGrip.Bow) return Shot(SpecialBlow.Spin.WindUp);
+            HandPose up = Lifted(grip);
+            return Track(.16f, Leaps.LongestDrop + .3f, To(.16f, up, HandTrack.Way.Leaving), To(Leaps.LongestDrop, up));
+        }
+
+        /// <summary>The end of a falling blow: it begins when the feet touch the ground.</summary>
+        private static HandTrack Slam(HandGrip grip)
+        {
+            float length = HandLayout.LengthOf(grip) + .03f;
+            HandPose down = grip == HandGrip.Fists ? Bare(.05f, -.20f, .62f, -.70f, .20f, -.65f).Fist(-.21f, -.26f, .42f, .55f, .8f, .15f)
+                : grip == HandGrip.Knife ? Centred(.05f, -.22f, length, 0f, -.95f, .3f).Fist(-.24f, -.28f, .42f, .55f, .8f, .2f) : Centred(.06f, -.21f, length, -.05f, -.95f, .3f);
+            HandPose rest = down;
+            rest.Right += new Vector3(0f, -.05f, -.02f);
+            if (HandLayout.NeedsBoth(grip)) rest = Hold(.05f, -.34f, .54f, -.03f, -.05f, .97f, 0f, -.95f, 0f).Raise(-.02f, .16f, -.04f).RaiseLeft(.02f, .16f, -.04f);
+            return Track(.07f, .56f, To(.07f, down, HandTrack.Way.Arriving), To(.20f, rest, HandTrack.Way.Leaving));
+        }
+
         // ---- Work and the rest ------------------------------------------------------------------------
 
         private static Dictionary<string, HandTrack> AllWorks(HandGrip grip)
@@ -492,6 +522,17 @@ namespace Berneox.Survival
                 opened.Left += new Vector3(-.07f, .11f, .02f);
             }
             closed.Arrow = opened.Arrow = HandArrow.None;
+            // Off the ground: the arms go up with the body, and one hand leans on whatever is gone over.
+            HandPose risen = rest, sunk = rest;
+            risen.Right += new Vector3(.02f, .06f, .01f);
+            risen.Left += new Vector3(-.02f, bow ? .05f : .06f, .01f);
+            sunk.Right += new Vector3(.01f, -.05f, -.02f);
+            sunk.Left += new Vector3(-.01f, -.05f, -.02f);
+            all["Jump"] = Track(.12f, .82f, To(.12f, risen, HandTrack.Way.Leaving), To(.40f, risen), To(.62f, rest), To(.70f, sunk));
+            all["Land"] = Track(.07f, .34f, To(.07f, sunk, HandTrack.Way.Leaving));
+            HandPose lean = Other(.17f, -.25f, .56f, -.92f, .2f, 0f, -.1f, .1f, 1f), pushed = Other(.22f, -.36f, .40f, -.92f, .2f, 0f, -.1f, .0f, 1f);
+            all["Vault"] = Track(.10f, .56f, To(.10f, lean, HandTrack.Way.Leaving), To(.30f, pushed));
+            if (!bow) all["Slam"] = Slam(grip);
             all["Fury"] = Track(.26f, .84f, To(.13f, closed), To(.26f, opened, HandTrack.Way.Leaving), To(.40f, opened), To(.55f, opened));
             return all;
         }

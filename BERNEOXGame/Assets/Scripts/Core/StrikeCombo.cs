@@ -38,7 +38,9 @@ namespace Berneox.Survival
         /// <summary>Running: a leap that ends in a heavy blow.</summary>
         Charge,
         /// <summary>Coming out of a roll: all the way round.</summary>
-        Spin
+        Spin,
+        /// <summary>In the air: down with the whole weight, and a ring that throws back whoever is around.</summary>
+        Drop
     }
 
     /// <summary>Figures of the blows that begin from a movement, compared with a plain one.</summary>
@@ -69,5 +71,9 @@ namespace Berneox.Survival
 
         public static readonly SpecialBlow Charge = new SpecialBlow(1.5f, 2.6f, 0.55f, 0.28f, 0f);
         public static readonly SpecialBlow Spin = new SpecialBlow(1.15f, 2f, 0.3f, 0.17f, -1f);
+        /// <summary>Its wind-up is only the longest that it can take: it lands when the feet do.</summary>
+        public static readonly SpecialBlow Drop = new SpecialBlow(1.35f, 3f, 0.75f, Leaps.LongestDrop, -1f);
+
+        public static SpecialBlow Of(BlowStyle style) => style == BlowStyle.Charge ? Charge : style == BlowStyle.Drop ? Drop : Spin;
     }
 }

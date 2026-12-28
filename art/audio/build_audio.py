@@ -549,6 +549,24 @@ def boons():
     for i, f in enumerate((340, 400), 1):
         t = span(.5)
         yield f"Leap_{i}", at(.62, (0, noise(len(t), f * .6, f * 7, dice=dice) * np.interp(t, [0, .12, .24, .5], [0, .55, 1, 0]) ** 1.6), (.26, .7 * thud(74, .16)))
+    # The legs of the survivor: off the ground, back on it, along it, and under a cable.
+    dice = np.random.default_rng(87)
+    for i, f in enumerate((300, 350), 1):
+        t = span(.3)
+        yield f"Jump_{i}", at(.34, (0, noise(len(t), f, f * 7, dice=dice) * np.interp(t, [0, .05, .13, .3], [0, 1, .4, 0]) ** 1.5), (0, .45 * thud(120, .1)))
+    for i, f in enumerate((92, 104), 1):
+        t = span(.2)
+        yield f"Land_{i}", at(.32, (0, thud(f, .18)), (.012, .5 * noise(len(t), 500, 4200, dice=dice) * decay(t, .035, .003)), (.05, .3 * thud(f * 1.3, .12)))
+    for i in (1, 2):
+        t = span(.62)
+        grit = [(start, dice.uniform(.1, .3) * noise(int(.02 * RATE), 1400, 7000, dice=dice) * decay(span(.02), .005, .0004)) for start in np.sort(dice.uniform(.04, .5, 22))]
+        yield f"Slide_{i}", at(.72, (0, noise(len(t), 420, 4600, -2, dice=dice) * np.interp(t, [0, .05, .3, .62], [0, 1, .7, 0]) ** 1.3), (0, .5 * thud(88, .16)), *grit)
+    t = span(2.5)
+    # A small wheel on a cable: it sings higher the faster it goes.
+    speed = np.interp(t, [0, .4, 1.6, 2.2, 2.5], [.25, .7, 1, .75, .5])
+    phase = np.cumsum(260 + 620 * speed) / RATE
+    wheel = (np.sin(TAU * phase) + .5 * np.sin(TAU * 2.02 * phase) + .3 * np.sin(TAU * 3.1 * phase)) * (.7 + .3 * np.sin(TAU * np.cumsum(18 + 30 * speed) / RATE))
+    yield "Zip_1", at(2.6, (0, (.45 * wheel + .8 * noise(len(t), 700, 6500, -2, dice=dice)) * speed * np.interp(t, [0, .08, 2.1, 2.5], [0, 1, 1, 0])), (0, .6 * knock(620, .12, .8)))
 
 
 # ---- Files -----------------------------------------------------------------------------------

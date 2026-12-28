@@ -37,6 +37,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     private PrototypeHordeDirector director;
     private PrototypePlayerHealth target;
     private CharacterController targetBody;
+    private PrototypePlayerController legs;
     private PrototypeShelterPiece obstacle;
     private ZombieStats stats;
     private RoundStrength strength;
@@ -108,6 +109,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         chillUntil = StungUntil = 0f;
         target = player;
         targetBody = player.GetComponent<CharacterController>();
+        legs = player.GetComponent<PrototypePlayerController>();
         Kind = kind;
         stats = ZombieStats.For(kind);
         Health = MaximumHealth = stats.Health * round.Health;
@@ -243,7 +245,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
             strikeAt = -1f;
             // The blow lands a moment after the gesture, so stepping back in time avoids it.
             if (obstacle != null) obstacle.TakeDamage(stats.Damage * stats.StructureDamageMultiplier * Strength);
-            else if (gap <= Reach + 0.25f)
+            // Hands on the ground find nothing under whoever is in the air.
+            else if (gap <= Reach + 0.25f && !(IsLow && legs.IsOverLow))
             {
                 // The bark of the survivor may bring it down, or take its leg, with this same blow.
                 bool grabs = IsLow;
@@ -286,7 +289,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         Vector3 point = SlamPoint;
         Vector3 offset = target.transform.position - point;
         offset.y = 0f;
-        if (offset.magnitude <= stats.SlamRadius + targetBody.radius * 0.5f && obstacle == null) target.TakeDamage(stats.SlamDamage * Strength, transform.position);
+        if (offset.magnitude <= stats.SlamRadius + targetBody.radius * 0.5f && obstacle == null && !legs.IsOverLow) target.TakeDamage(stats.SlamDamage * Strength, transform.position);
         DamageShelter(point, stats.SlamRadius, stats.SlamDamage * stats.StructureDamageMultiplier * SlamOnShelter * Strength);
         if (SurvivalParticles.Current != null) SurvivalParticles.Current.Shock(point, stats.SlamRadius);
         BerneoxSound.PlayAt(Sfx.Slam, point, Kind == ZombieKind.Colossus ? 1f : 0.75f);

@@ -20,7 +20,9 @@ public sealed class SurvivorModelView : MonoBehaviour
     // The hand stops for an instant when a blow lands.
     private const float StopSeconds = 0.045f, HeavyStopSeconds = 0.09f;
     private const float CheerDelay = 0.5f;
-    private static readonly string[] Loops = { "Idle", "Guard", "Tired", "Walk", "Jog", "Run", "Struggle" };
+    private static readonly string[] Loops = { "Idle", "Guard", "Tired", "Walk", "Jog", "Run", "Struggle", "Climb", "Hang" };
+    // With the whole body: the steps never show under them.
+    private static readonly string[] Whole = { "Dodge", "Jump", "Land", "Vault", "Slide", "Drop", "Slam" };
 
     private CharacterController controller;
     private PrototypeMeleeAttack combat;
@@ -108,6 +110,12 @@ public sealed class SurvivorModelView : MonoBehaviour
         health.Defeated += OnDefeated;
         health.Revived += OnRevived;
         movement.Dodged += OnDodged;
+        movement.Slid += OnSlid;
+        movement.Jumped += OnJumped;
+        movement.Landed += OnLanded;
+        movement.Vaulted += OnVaulted;
+        movement.RideStarted += OnRideStarted;
+        movement.RideEnded += OnRideEnded;
         skills = GetComponent<SurvivorSkills>();
         if (skills != null)
         {
@@ -131,10 +139,10 @@ public sealed class SurvivorModelView : MonoBehaviour
         foreach ((AnimationClip clip, string title) in BerneoxModels.GetClips("Survivor"))
         {
             AnimationState state = body[title];
-            if (IsLoop(title)) { state.wrapMode = WrapMode.Loop; continue; }
+            if (IsAny(title, Loops)) { state.wrapMode = WrapMode.Loop; continue; }
             // They wait in their last pose until the steps take over again.
             state.wrapMode = WrapMode.ClampForever;
-            state.layer = title == "Die" ? 4 : title == "Dodge" ? 3 : 2;
+            state.layer = title == "Die" ? 4 : IsAny(title, Whole) ? 3 : 2;
             if (state.layer != 2) continue;
             if (spine != null) state.AddMixingTransform(spine, true);
             body.AddClip(clip, title + Legs);
@@ -143,10 +151,10 @@ public sealed class SurvivorModelView : MonoBehaviour
         }
     }
 
-    private static bool IsLoop(string clip)
+    private static bool IsAny(string clip, string[] families)
     {
-        foreach (string loop in Loops)
-            if (clip.StartsWith(loop, System.StringComparison.Ordinal)) return true;
+        foreach (string family in families)
+            if (clip.StartsWith(family, System.StringComparison.Ordinal)) return true;
         return false;
     }
 
@@ -158,7 +166,16 @@ public sealed class SurvivorModelView : MonoBehaviour
             combat.HitConfirmed -= OnHitConfirmed;
             combat.EquipmentChanged -= OnEquipmentChanged;
         }
-        if (movement != null) movement.Dodged -= OnDodged;
+        if (movement != null)
+        {
+            movement.Dodged -= OnDodged;
+            movement.Slid -= OnSlid;
+            movement.Jumped -= OnJumped;
+            movement.Landed -= OnLanded;
+            movement.Vaulted -= OnVaulted;
+            movement.RideStarted -= OnRideStarted;
+            movement.RideEnded -= OnRideEnded;
+        }
         if (skills != null)
         {
             skills.FuryStarted -= OnFuryStarted;
@@ -196,12 +213,13 @@ public sealed class SurvivorModelView : MonoBehaviour
         bool guards = IsThreatened();
         float rate = 1f;
         bool moves = speed >= SurvivorMoves.Still;
-        string next = movement.IsGrabbed ? "Struggle"
+        string next = movement.IsRiding ? movement.IsClimbing ? "Climb" : "Hang"
+            : movement.IsGrabbed ? "Struggle"
             : moves ? SurvivorMoves.Step(speed, weapon, out rate)
             : guards ? SurvivorMoves.Guard(weapon)
             : IsTired() ? "Tired"
             : SurvivorMoves.Rest(weapon);
-        moves &= !movement.IsGrabbed;
+        moves &= !movement.IsGrabbed && !movement.IsRiding;
         AnimationState state = body[next];
         if (state == null) return;
         if (next != gait)
@@ -241,7 +259,7 @@ public sealed class SurvivorModelView : MonoBehaviour
         float push = (speed - lastSpeed) / time;
         lastYaw = yaw;
         lastSpeed = speed;
-        bool free = !movement.IsDodging && !combat.IsStriking;
+        bool free = !movement.IsBusy && !combat.IsStriking;
         float ease = 1f - Mathf.Exp(-LeanSharpness * Time.deltaTime);
         bank = Mathf.Lerp(bank, free ? Mathf.Clamp(turn * speed * 0.006f, -MostBank, MostBank) : 0f, ease);
         pitch = Mathf.Lerp(pitch, free ? Mathf.Clamp(push * 0.35f, -MostPitch, MostPitch) : 0f, ease);
@@ -340,6 +358,38 @@ public sealed class SurvivorModelView : MonoBehaviour
 
     private void OnInteracted(SurvivalInteractable target) => Play(target.GestureWith(combat.Equipped));
     private void OnDodged() => Play("Dodge");
+    private void OnSlid() => Play("Slide");
+    private void OnJumped() => Play("Jump");
+    private void OnVaulted() => Play("Vault");
+
+    private void OnLanded(float weight)
+    {
+        if (combat.IsStriking && combat.Style == BlowStyle.Drop) Play(SurvivorMoves.Slam(combat.Equipped));
+        // Whoever jumped comes back with the end of that same movement.
+        else if (weight > 0f && gesture != "Jump" && !combat.IsStriking) Play("Land");
+    }
+
+    /// <summary>Both hands are needed: the weapon waits at the back.</summary>
+    private void OnRideStarted()
+    {
+        Release(GestureIn);
+        if (heldItem != null) heldItem.SetActive(false);
+    }
+
+    private void OnRideEnded()
+    {
+        if (heldItem != null) heldItem.SetActive(true);
+        Play("Jump");
+        // It is already in the air: only the way down is left.
+        if (gesture == "Jump") Skip(0.42f);
+    }
+
+    private void Skip(float seconds)
+    {
+        body[gesture].time = seconds;
+        gestureEnds -= seconds;
+        gestureSince -= seconds;
+    }
     private void OnAte() => Play("Eat");
     private void OnPiecePlaced() => Play("Repair");
 
@@ -353,7 +403,7 @@ public sealed class SurvivorModelView : MonoBehaviour
     private void OnEquipmentChanged()
     {
         Hold();
-        if (!movement.IsDodging) Play("Draw");
+        if (!movement.IsBusy) Play("Draw");
     }
 
     private void OnDamaged()
@@ -362,7 +412,7 @@ public sealed class SurvivorModelView : MonoBehaviour
         if (skills == null || !skills.Fury.IsActive) flash.Begin(BerneoxPalette.Ember);
         guardUntil = Time.time + GuardSeconds;
         // A blow that is on its way, or a roll, goes on.
-        if (combat.IsStriking || movement.IsDodging) return;
+        if (combat.IsStriking || movement.IsBusy || movement.IsAirborne) return;
         otherHit = !otherHit;
         Play(otherHit ? "Hit_2" : "Hit");
     }

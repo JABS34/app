@@ -81,6 +81,8 @@ public sealed class FirstPersonHands : MonoBehaviour
         combat.EquipmentChanged += OnEquipmentChanged;
         health.Damaged += OnDamaged;
         body.Gestured += OnGestured;
+        movement.RideStarted += OnRideChanged;
+        movement.RideEnded += OnRideChanged;
         BerneoxPass.Dressed += Dress;
         if (skills == null) return;
         skills.FuryStarted += OnFuryStarted;
@@ -99,6 +101,11 @@ public sealed class FirstPersonHands : MonoBehaviour
         }
         if (health != null) health.Damaged -= OnDamaged;
         if (body != null) body.Gestured -= OnGestured;
+        if (movement != null)
+        {
+            movement.RideStarted -= OnRideChanged;
+            movement.RideEnded -= OnRideChanged;
+        }
         if (skills == null) return;
         skills.FuryStarted -= OnFuryStarted;
         skills.FuryEnded -= OnFuryEnded;
@@ -209,20 +216,24 @@ public sealed class FirstPersonHands : MonoBehaviour
     private void OnGestured(string clip)
     {
         // Blows have their own way in, and another weapon too.
-        if (root == null || combat.IsStriking || clip == "Draw") return;
+        if (root == null || combat.IsStriking && !clip.StartsWith("Slam", StringComparison.Ordinal) || clip == "Draw") return;
+        if (clip.StartsWith("Slam", StringComparison.Ordinal)) clip = "Slam";
         motion.Play(HandMoves.Work(grip, clip), Time.time);
     }
 
     private void OnEquipmentChanged()
     {
         if (root == null) return;
-        wanted = HandMoves.GripOf(combat.Equipped);
+        // Under a cable both hands are busy, and what is chosen meanwhile waits.
+        wanted = movement.IsRiding ? HandGrip.Fists : HandMoves.GripOf(combat.Equipped);
         if (wanted == grip) { swapsAt = -1f; return; }
         // The old one goes down, and the new one comes up from the same place.
         HandTrack draw = HandMoves.Work(grip, "Draw");
         motion.Play(draw, Time.time);
         swapsAt = Time.time + draw.Contact;
     }
+
+    private void OnRideChanged() => OnEquipmentChanged();
 
     private void Swap()
     {
@@ -257,6 +268,16 @@ public sealed class FirstPersonHands : MonoBehaviour
 
     private HandPose Rest()
     {
+        if (movement.IsRiding)
+        {
+            HandPose pose = HandMoves.Rest(grip, HandMood.Hanging);
+            if (!movement.IsClimbing) return pose;
+            // One hand after the other up the ladder.
+            float reach = Mathf.Sin(Time.time * Mathf.PI * 4f) * 0.09f;
+            pose.Right += new System.Numerics.Vector3(0f, reach - 0.06f, 0f);
+            pose.Left += new System.Numerics.Vector3(0f, -reach - 0.06f, 0f);
+            return pose;
+        }
         HandMood mood = movement.IsGrabbed ? HandMood.Struggling : movement.IsDodging ? HandMood.Rolling : movement.IsSprinting ? HandMood.Running
             : body.IsOnGuard ? HandMood.Ready : HandMood.Calm;
         return HandMoves.Rest(grip, mood, grip != HandGrip.Bow || HasArrows());

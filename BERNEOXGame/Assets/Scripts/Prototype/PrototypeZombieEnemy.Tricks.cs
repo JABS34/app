@@ -187,7 +187,8 @@ public sealed partial class PrototypeZombieEnemy
     // ---- Coming apart ---------------------------------------------------------------------------
 
     private float Strength => LostLimb.DamageWithout(MissingArm) * strength.Damage;
-    private float Reach => MissingArm == Limb.RightArm ? ZombieStats.For(ZombieKind.Walker).Reach : stats.Reach;
+    // Whoever stands on a car or a bale is no safer there: they lean on it and stretch their arms.
+    private float Reach => (MissingArm == Limb.RightArm ? ZombieStats.For(ZombieKind.Walker).Reach : stats.Reach) + (legs.IsPerched ? Leaps.PerchReach : 0f);
 
     /// <summary>With one arm it goes on, but hits less. The one with the tool loses it too.</summary>
     private void TryLoseArm()
@@ -225,7 +226,7 @@ public sealed partial class PrototypeZombieEnemy
 
     private void GrabAnkle()
     {
-        if (!target.TryGetComponent(out PrototypePlayerController legs) || !legs.TryGrab(Grab.Seconds)) return;
+        if (!legs.TryGrab(Grab.Seconds)) return;
         BerneoxSound.PlayAt(Sfx.Grab, target.transform.position, 0.9f);
         SurvivalSession session = SurvivalSession.Current;
         if (session != null) session.ShowMessage("Te agarra el tobillo: esquiva para soltarte");

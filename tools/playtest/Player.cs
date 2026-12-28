@@ -86,7 +86,7 @@ namespace Berneox.Playtest
         public void Tap(string name)
         {
             RectTransform target = Find(name);
-            if (target is null) throw new InvalidOperationException("No está en pantalla: " + name);
+            if (target is null) throw new InvalidOperationException("No está en pantalla: " + name + (Session ? $" (vida {Session.Player.CurrentHealth:0}, construyendo {Session.Shelter.IsBuilding}, pausa {Time.timeScale <= 0f})" : ""));
             Vector2 at = target.OnScreen.center;
             string hit = Fingers.Press(Right, at);
             Wait(0.08f);
@@ -346,10 +346,18 @@ namespace Berneox.Playtest
                 away.y = 0f;
                 Steer(Clear(away.normalized));
                 Advance();
-                if (Session.Movement.CanDodge) { Tap("Dodge"); Count("esquivas"); }
+                if (Session.Player.IsAlive && Session.Movement.CanDodge) { Tap("Dodge"); Count("esquivas"); }
                 return;
             }
             if (Session.Movement.IsGrabbed && Session.Movement.CanDodge) { Release(); Steer(Clear(-gap.normalized)); Tap("Dodge"); Count("tobillos sueltos"); return; }
+            // Surrounded, and with strength for it: up, and down on all of them.
+            if (Session.Movement.CanJump && Session.Movement.CurrentStamina > Leaps.JumpCost + Leaps.DropCost + 6f && Session.Horde.ActiveZombies.Count(z => (z.transform.position - Here).magnitude < 2.4f) >= 3)
+            {
+                Release();
+                Tap("Jump");
+                if (Session.Player.IsAlive && Session.Movement.CanDrop) { Tap("Attack"); Count("golpes en caída"); }
+                return;
+            }
             if (distance > reach * 0.85f) { Release(); Steer(Clear(gap.normalized)); }
             else if (Session.Combat.Readiness > 0.85f) { Steer(gap); Hold("Attack"); }
             else { Release(); Steer(Clear(-gap.normalized)); }

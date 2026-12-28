@@ -6,7 +6,7 @@ public static class BerneoxPreferences
 {
     public const float SlowestCamera = 0.3f, FastestCamera = 3f;
 
-    private const string CameraSensitivityKey = "berneox.camera.sensitivity", PictureKey = "berneox.picture.chosen", LearnedKey = "berneox.picture.learned";
+    private const string CameraSensitivityKey = "berneox.camera.sensitivity", PictureKey = "berneox.picture.chosen", LearnedKey = "berneox.picture.learned", MovesKey = "berneox.survival.moves";
 
     // Read once: some of them are looked at every frame.
     private static readonly Switch Dark = new Switch("berneox.theme.dark", true);
@@ -37,6 +37,17 @@ public static class BerneoxPreferences
     public static bool FirstPerson { get => Eyes.Value; set => Eyes.Value = value; }
     /// <summary>The player already knows that there are two ways of seeing the forest: it is said only once.</summary>
     public static bool KnowsViews { get => Views.Value; set => Views.Value = value; }
+
+    /// <summary>Movements of Zombie Survival that the player has used or has been told about, one bit each.</summary>
+    public static int KnownMoves
+    {
+        get => PlayerPrefs.GetInt(MovesKey, 0);
+        set
+        {
+            PlayerPrefs.SetInt(MovesKey, value);
+            PlayerPrefs.Save();
+        }
+    }
 
     /// <summary>How much detail the player wants, or null to let the phone decide.</summary>
     public static PictureDetail? Picture { get => ReadDetail(PictureKey); set => KeepDetail(PictureKey, value); }

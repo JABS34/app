@@ -124,8 +124,7 @@ namespace Berneox.Survival
         };
 
         /// <summary>Camp furniture, signs, wrecks and other things that are always in the same place.</summary>
-        public static readonly Spot[] Furniture =
-        {
+        public static readonly Spot[] Furniture = WithCables(
             new Spot("Prop_Campfire", FireX, FireZ),
             new Spot("Prop_Seat", FireX - 2.1f, FireZ + 0.6f, 100f),
             new Spot("Prop_Seat", FireX + 0.5f, FireZ + 2.2f, 190f),
@@ -165,7 +164,19 @@ namespace Berneox.Survival
             new Spot("Omen_Swing", 31.2f, 1.2f, 160f),
             new Spot("Prop_Scarecrow", 25.6f, -11.2f, 250f), new Spot("Prop_Scarecrow", -16.4f, -15.6f, 140f), new Spot("Prop_Scarecrow", 8.7f, 19.5f, 270f),
             new Spot("Prop_Scarecrow", -28f, -7f, 160f)
-        };
+        );
+
+        /// <summary>The mast and the post of every cable stand among the rest.</summary>
+        private static Spot[] WithCables(params Spot[] camp)
+        {
+            var all = new List<Spot>(camp);
+            foreach (ZipRoute route in ZipRoute.All)
+            {
+                all.Add(new Spot(ZipRoute.Mast, route.FromX, route.FromZ, route.Turn));
+                all.Add(new Spot(ZipRoute.Post, route.ToX, route.ToZ, route.Turn));
+            }
+            return all.ToArray();
+        }
 
         private static readonly Spot[] Wrecks =
         {
@@ -237,7 +248,7 @@ namespace Berneox.Survival
             foreach (Landmark place in Landmarks) if (place.Spot.DistanceTo(x, z) < place.Radius + margin) return false;
             foreach (Spot item in Furniture) if (item.DistanceTo(x, z) < 1.7f * item.Scale + margin) return false;
             foreach (Spot car in Wrecks) if (car.DistanceTo(x, z) < 2.6f + margin) return false;
-            return true;
+            return ZipRoute.DistanceToNearest(x, z) >= ZipRoute.Clear + margin - 0.8f;
         }
 
         /// <summary>The structure whose ground contains a place, the nearest if there are two, or null in the open forest.</summary>

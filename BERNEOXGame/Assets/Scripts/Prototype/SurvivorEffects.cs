@@ -36,6 +36,10 @@ public sealed class SurvivorEffects : MonoBehaviour
         combat.Attacked += OnAttacked;
         movement = GetComponent<PrototypePlayerController>();
         movement.Dodged += OnDodged;
+        movement.Slid += OnDodged;
+        movement.Jumped += OnJumped;
+        movement.Vaulted += OnJumped;
+        movement.Landed += OnLanded;
     }
 
     private void OnDestroy()
@@ -45,7 +49,12 @@ public sealed class SurvivorEffects : MonoBehaviour
             combat.ArrowShot -= OnArrowShot;
             combat.Attacked -= OnAttacked;
         }
-        if (movement != null) movement.Dodged -= OnDodged;
+        if (movement == null) return;
+        movement.Dodged -= OnDodged;
+        movement.Slid -= OnDodged;
+        movement.Jumped -= OnJumped;
+        movement.Vaulted -= OnJumped;
+        movement.Landed -= OnLanded;
     }
 
     private void Update()
@@ -53,13 +62,19 @@ public sealed class SurvivorEffects : MonoBehaviour
         // By day it would only cost battery.
         lantern.intensity = LanternPower * Mathf.InverseLerp(0.1f, 0.8f, ForestSky.Night) * Mathf.Lerp(0.45f, 1f, ForestDread.LampPower);
         lantern.enabled = lantern.intensity > 0f;
-        if (Time.time >= nextDust && (movement.IsSprinting || movement.IsDodging)) Dust(1, 0.8f);
+        if (Time.time >= nextDust && (movement.IsSprinting || movement.IsDodging)) Dust(movement.IsSliding ? 2 : 1, movement.IsSliding ? 1.2f : 0.8f);
         if (!arrow.gameObject.activeSelf) return;
         arrow.position = Vector3.MoveTowards(arrow.position, arrowTarget, ArrowSpeed * Time.deltaTime);
         if ((arrow.position - arrowTarget).sqrMagnitude < 0.01f) arrow.gameObject.SetActive(false);
     }
 
     private void OnDodged() => Dust(4, 1.1f);
+    private void OnJumped() => Dust(2, 0.8f);
+
+    private void OnLanded(float weight)
+    {
+        if (weight > 0f) Dust(2 + Mathf.RoundToInt(weight * 4f), 0.8f + weight * 0.4f);
+    }
 
     private void OnAttacked()
     {

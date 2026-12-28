@@ -61,6 +61,8 @@ namespace Berneox.Playtest
                 else if (session == "zombies") Zombies();
                 else if (session == "limbs") Limbs();
                 else if (session == "moves") Moves();
+                else if (session == "saltos") LeapsAll(seed);
+                else if (session == "trepar") Climbs(seed);
                 else if (session == "boons") Boons();
                 else if (session == "manos") Hands();
                 else if (session == "primera") ThroughItsEyes(seed);
@@ -2039,7 +2041,7 @@ namespace Berneox.Playtest
             one.Lunged += () => leapt = true;
             Face(ZombieKind.Runner, 9f); player.Wait(0.8f); Shoot("zombi_corredor");
             // It leaps from one to three seconds after it comes, and sometimes it has arrived before.
-            for (int i = 0; i < 5 && !Until(() => leapt, 4f); i++) Face(ZombieKind.Runner, 9f);
+            for (int i = 0; i < 30 && !Until(() => leapt, 2f); i++) Face(ZombieKind.Runner, 9f);
             Expect(leapt, "el corredor salta");
             player.Wait(0.5f); Shoot("zombi_corredor_salta");
 

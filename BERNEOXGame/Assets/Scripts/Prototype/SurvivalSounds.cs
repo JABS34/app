@@ -15,6 +15,8 @@ public sealed class SurvivalSounds : MonoBehaviour
     private SurvivalSession session;
     private Vector3 lastPosition;
     private float walked;
+    // When the wheel of a cable begins to sing, or less than zero.
+    private float wheelAt = -1f;
     private float nextVoice;
     private string calm;
     private bool hushed;
@@ -34,6 +36,11 @@ public sealed class SurvivalSounds : MonoBehaviour
         session.Horde.HordeCleared += OnHordeCleared;
         session.Horde.BossArrived += OnBossArrived;
         session.Movement.Dodged += OnDodged;
+        session.Movement.Slid += OnSlid;
+        session.Movement.Jumped += OnJumped;
+        session.Movement.Vaulted += OnVaulted;
+        session.Movement.Landed += OnLanded;
+        session.Movement.RideStarted += OnRideStarted;
         SurvivalWorld.Current.Places.PlaceFound += OnPlaceFound;
         PlayCalm();
     }
@@ -52,7 +59,15 @@ public sealed class SurvivalSounds : MonoBehaviour
             session.Player.Defeated -= OnDefeated;
             session.Player.Revived -= OnRevived;
         }
-        if (session.Movement != null) session.Movement.Dodged -= OnDodged;
+        if (session.Movement != null)
+        {
+            session.Movement.Dodged -= OnDodged;
+            session.Movement.Slid -= OnSlid;
+            session.Movement.Jumped -= OnJumped;
+            session.Movement.Vaulted -= OnVaulted;
+            session.Movement.Landed -= OnLanded;
+            session.Movement.RideStarted -= OnRideStarted;
+        }
         if (session.Horde == null) return;
         session.Horde.HordeStarted -= OnHordeStarted;
         session.Horde.HordeCleared -= OnHordeCleared;
@@ -66,7 +81,14 @@ public sealed class SurvivalSounds : MonoBehaviour
         Vector3 move = position - lastPosition;
         move.y = 0f;
         lastPosition = position;
-        walked += move.magnitude;
+        // Boots that are in the air make no steps.
+        PrototypePlayerController legs = session.Movement;
+        if (!legs.IsAirborne && !legs.IsBusy) walked += move.magnitude;
+        if (wheelAt >= 0f && Time.time >= wheelAt)
+        {
+            wheelAt = -1f;
+            if (legs.IsRiding) BerneoxSound.Play(Sfx.Zip, 0.55f, 0.03f);
+        }
         if (walked >= StepLength)
         {
             walked = 0f;
@@ -117,6 +139,25 @@ public sealed class SurvivalSounds : MonoBehaviour
     }
 
     private static void OnDodged() => BerneoxSound.Play(Sfx.Dodge, 0.6f, 0.08f);
+    private static void OnSlid() => BerneoxSound.Play(Sfx.Slide, 0.7f, 0.08f);
+    private static void OnJumped() => BerneoxSound.Play(Sfx.Jump, 0.5f, 0.08f);
+
+    private static void OnVaulted()
+    {
+        BerneoxSound.Play(Sfx.Jump, 0.4f, 0.08f);
+        BerneoxSound.Play(Sfx.Land, 0.3f, 0.1f);
+    }
+
+    private static void OnLanded(float weight)
+    {
+        if (weight > 0f) BerneoxSound.Play(Sfx.Land, 0.35f + 0.45f * weight, 0.08f);
+    }
+
+    private void OnRideStarted()
+    {
+        BerneoxSound.Play(Sfx.Knock, 0.35f, 0.1f);
+        wheelAt = Time.time + ZipRoute.ClimbSeconds;
+    }
     private static void OnPlaceFound(Landmark place) => BerneoxSound.Play(Sfx.Discover, 0.7f, 0f);
 
     private static void OnBossArrived(PrototypeZombieEnemy boss)

@@ -67,6 +67,7 @@ public sealed class SurvivalSession : MonoBehaviour
         Player.gameObject.AddComponent<SurvivorEffects>();
         Skills = Player.gameObject.AddComponent<SurvivorSkills>();
         Player.gameObject.AddComponent<SurvivorBoons>();
+        Player.gameObject.AddComponent<SurvivorLessons>();
         // Whoever has already played begins with a choice: every run is different from the first second.
         // Whoever has not meets one zombie soon, to learn to fight before three of them come together.
         isFirstNight = LoadRecords().runsPlayed == 0;

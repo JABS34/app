@@ -35,6 +35,12 @@ public sealed class PrototypePickupInteractor : MonoBehaviour
         if (Time.timeScale <= 0f) return;
         SurvivalSession session = SurvivalSession.Current;
         if (session == null) return;
+        if (session.Movement.IsRiding)
+        {
+            Target = worked = null;
+            pressPending = false;
+            return;
+        }
         if (worked != null && Time.time >= landsAt) Land(session);
 
         if (Time.time >= nextSearch || Target == null || !Target.isActiveAndEnabled)

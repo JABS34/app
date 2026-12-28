@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>Responsive camera-relative movement and stamina for the mobile survival prototype.</summary>
 [RequireComponent(typeof(CharacterController))]
-public sealed class PrototypePlayerController : MonoBehaviour
+public sealed partial class PrototypePlayerController : MonoBehaviour
 {
     [SerializeField, Min(0.5f)] private float moveSpeed = 4.5f;
     [SerializeField, Min(1f)] private float sprintMultiplier = 1.55f;
@@ -53,25 +53,26 @@ public sealed class PrototypePlayerController : MonoBehaviour
     public float MovementBlend { get; private set; }
     public float SprintBlend { get; private set; }
     public bool IsSprinting { get; private set; }
-    public bool IsDodging => Time.time - dodgeStarted < DodgeSeconds;
-    public bool CanDodge => stamina >= DodgeStamina && Time.time - dodgeStarted >= DodgeCooldown && controller.enabled && !combat.IsStriking;
+    public bool IsDodging => Time.time - dodgeStarted < RollSeconds;
+    private float RollSeconds => sliding ? Leaps.SlideSeconds : DodgeSeconds;
+    public bool CanDodge => stamina >= DodgeStamina && Time.time - dodgeStarted >= DodgeCooldown && controller.enabled && !combat.IsStriking && !airborne && !IsBusy;
     /// <summary>Strength that a roll takes now.</summary>
     public float DodgeStamina => DodgeCost * Effort;
     /// <summary>True during the leap of a blow that began running.</summary>
     public bool IsCharging => Time.time - chargeStarted < SpecialBlow.ChargeSeconds;
     /// <summary>There is speed and strength for a leap.</summary>
-    public bool CanCharge => Time.time - lastRun < RunMemory && stamina >= SpecialBlow.ChargeCost * Effort && controller.enabled && !IsDodging && !IsGrabbed;
+    public bool CanCharge => Time.time - lastRun < RunMemory && stamina >= SpecialBlow.ChargeCost * Effort && controller.enabled && !IsBusy && !airborne && !IsGrabbed;
     /// <summary>It has just come out of a roll, and has not struck since.</summary>
-    public bool HasJustRolled => !rollSpent && !IsDodging && Time.time - dodgeStarted < DodgeSeconds + SpecialBlow.SpinWindow;
+    public bool HasJustRolled => !rollSpent && !IsDodging && Time.time - dodgeStarted < RollSeconds + SpecialBlow.SpinWindow;
 
     private static float Effort => SurvivalSession.Current != null ? SurvivalSession.Current.Boons.EffortShare : 1f;
     private static float PaceShare => SurvivalSession.Current == null ? 1f
         : SurvivalSession.Current.Boons.PaceShare * (SurvivalSession.Current.Skills.Fury.IsActive ? FuryMeter.Pace : 1f);
 
     /// <summary>Metres per second over the ground, as the steps are asked for.</summary>
-    public float Speed => currentPlanarSpeed * (combat != null && combat.IsStriking ? StrikingPace : 1f) * (IsGrabbed ? Grab.Pace : 1f);
+    public float Speed => currentPlanarSpeed * (combat != null && combat.IsStriking && !airborne ? StrikingPace : 1f) * (IsGrabbed ? Grab.Pace : 1f);
     /// <summary>How much of a roll has passed, from 0 to 1, and where it goes.</summary>
-    public float RollShare => Mathf.Clamp01((Time.time - dodgeStarted) / DodgeSeconds);
+    public float RollShare => Mathf.Clamp01((Time.time - dodgeStarted) / RollSeconds);
     public Vector3 RollWay => dodgeWay;
 
     /// <summary>True while somebody on the ground holds an ankle.</summary>
@@ -94,7 +95,7 @@ public sealed class PrototypePlayerController : MonoBehaviour
     /// <summary>Hands around an ankle. False while a roll keeps the feet away from them.</summary>
     public bool TryGrab(float seconds)
     {
-        if (IsDodging) return false;
+        if (IsDodging || IsOverLow) return false;
         grabbedUntil = Time.time + seconds;
         return true;
     }
@@ -106,6 +107,9 @@ public sealed class PrototypePlayerController : MonoBehaviour
         bool perfect = SurvivalSession.Current != null && SurvivalSession.Current.Horde.IsBlowNear(SpecialBlow.PerfectSeconds);
         Vector3 way = CameraRelativeMove(ReadMovementInput());
         dodgeWay = way.sqrMagnitude > 0.04f ? way.normalized : transform.forward;
+        // At a run there is no time to roll: the boots go first.
+        sliding = !IsGrabbed && Time.time - lastRun < RunMemory;
+        tripped.Clear();
         dodgeStarted = Time.time;
         grabbedUntil = 0f;
         lastSprintTime = Time.time;
@@ -114,8 +118,9 @@ public sealed class PrototypePlayerController : MonoBehaviour
         if (!perfect) stamina -= DodgeStamina;
         // Through its eyes the survivor rolls to any side without taking them off what it was looking at.
         if (!PrototypeFollowCamera.IsFirstPerson) transform.rotation = Quaternion.LookRotation(dodgeWay, Vector3.up);
-        health.Protect(DodgeProtection);
-        Dodged?.Invoke();
+        health.Protect(sliding ? Leaps.SlideProtection : DodgeProtection);
+        if (sliding) Slid?.Invoke();
+        else Dodged?.Invoke();
         if (perfect) PerfectlyDodged?.Invoke();
         return true;
     }
@@ -139,14 +144,31 @@ public sealed class PrototypePlayerController : MonoBehaviour
     {
         controller.enabled = false;
         transform.position = position;
-        controller.enabled = true;
+        Forget();
         verticalSpeed = 0f;
     }
 
     private void Update()
     {
-        if (Time.timeScale <= 0f || !controller.enabled) return;
-        if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame) TryDodge();
+        if (Time.timeScale <= 0f) return;
+        if (route != null)
+        {
+            Ride();
+            return;
+        }
+        if (vaultStarted >= 0f)
+        {
+            Vault();
+            return;
+        }
+        if (!controller.enabled) return;
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.cKey.wasPressedThisFrame) TryDodge();
+            if (Keyboard.current.vKey.wasPressedThisFrame) TryJump();
+        }
+        // Asked for a moment too soon, it is made as soon as it can be.
+        if (Time.time - jumpAskedAt < Leaps.EarlySeconds && Jump() && vaultStarted >= 0f) return;
         Vector2 input = ReadMovementInput();
         Vector3 move = CameraRelativeMove(input);
         if (IsDodging)
@@ -161,20 +183,28 @@ public sealed class PrototypePlayerController : MonoBehaviour
         }
         bool hasMoveInput = move.sqrMagnitude > 0.001f;
         bool keyboardSprint = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
-        IsSprinting = (sprintHeld || keyboardSprint) && hasMoveInput && stamina > 0.1f && controller.isGrounded && !IsGrabbed;
+        IsSprinting = (sprintHeld || keyboardSprint) && hasMoveInput && stamina > 0.1f && !airborne && !IsGrabbed;
 
         if (IsSprinting)
         {
             stamina = Mathf.Max(0f, stamina - sprintDrainPerSecond * Effort * Time.deltaTime);
             lastSprintTime = lastRun = Time.time;
         }
-        else if (Time.time - lastSprintTime >= staminaRecoveryDelay)
+        else if (!airborne && Time.time - lastSprintTime >= staminaRecoveryDelay)
             stamina = Mathf.Min(maximumStamina, stamina + staminaRecoveryPerSecond * Time.deltaTime);
 
-        bool striking = combat != null && combat.IsStriking;
-        float targetSpeed = hasMoveInput ? moveSpeed * PaceShare * (IsSprinting ? sprintMultiplier : 1f) * input.magnitude : 0f;
+        bool striking = combat != null && combat.IsStriking && !airborne;
+        // Whoever jumped running goes on as fast until the ground.
+        bool fast = IsSprinting || airborne && Time.time - lastRun < Leaps.AirSeconds + 0.1f;
+        float targetSpeed = hasMoveInput ? moveSpeed * PaceShare * (fast ? sprintMultiplier : 1f) * input.magnitude : 0f;
         currentPlanarSpeed = Mathf.MoveTowards(currentPlanarSpeed, targetSpeed,
-            (hasMoveInput ? acceleration : braking) * Time.deltaTime);
+            (hasMoveInput ? acceleration : braking) * (airborne ? Leaps.AirControl : 1f) * Time.deltaTime);
+        if (airborne)
+        {
+            if (hasMoveInput) airWay = Vector3.RotateTowards(airWay, move.normalized, 3.2f * Time.deltaTime, 0f);
+            Fly();
+            return;
+        }
         if (hasMoveInput && !striking && !PrototypeFollowCamera.IsFirstPerson)
         {
             Quaternion facing = Quaternion.LookRotation(move, Vector3.up);
@@ -182,23 +212,39 @@ public sealed class PrototypePlayerController : MonoBehaviour
         }
 
         if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = -2f;
-        else verticalSpeed += Physics.gravity.y * Time.deltaTime;
+        else verticalSpeed -= Leaps.Gravity * Time.deltaTime;
         float stride = currentPlanarSpeed * (striking ? StrikingPace : 1f) * (IsGrabbed ? Grab.Pace : 1f);
         Vector3 velocity = (hasMoveInput ? move * stride : Vector3.zero) + Vector3.up * verticalSpeed;
         controller.Move(velocity * Time.deltaTime);
+        FeelGround();
+        VaultRunning(move);
 
         MovementBlend = Mathf.Clamp01(currentPlanarSpeed / (moveSpeed * sprintMultiplier));
         SprintBlend = IsSprinting ? 1f : Mathf.MoveTowards(SprintBlend, 0f, Time.deltaTime * 3f);
         ReportStamina();
     }
 
+    private void Fly()
+    {
+        verticalSpeed = dropping ? Mathf.MoveTowards(verticalSpeed, -Leaps.DropSpeed, Leaps.DropSpeed * 6f * Time.deltaTime) : verticalSpeed - Leaps.Gravity * Time.deltaTime;
+        if (!PrototypeFollowCamera.IsFirstPerson && !combat.IsStriking && airWay.sqrMagnitude > 0.01f)
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(airWay, Vector3.up), turnSpeed * 0.5f * Time.deltaTime);
+        controller.Move((airWay * currentPlanarSpeed * (dropping ? 0.35f : 1f) + Vector3.up * verticalSpeed) * Time.deltaTime);
+        // A head against a branch does not stay stuck to it.
+        if (verticalSpeed > 0f && (controller.collisionFlags & CollisionFlags.Above) != 0) verticalSpeed = 0f;
+        FeelGround();
+        ReportStamina();
+    }
+
     private void Roll()
     {
         IsSprinting = false;
-        float passed = (Time.time - dodgeStarted) / DodgeSeconds;
-        verticalSpeed = controller.isGrounded ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
-        controller.Move((dodgeWay * DodgeSpeed * (1f - passed * passed * passed) + Vector3.up * verticalSpeed) * Time.deltaTime);
+        float passed = (Time.time - dodgeStarted) / RollSeconds;
+        verticalSpeed = controller.isGrounded ? -2f : verticalSpeed - Leaps.Gravity * Time.deltaTime;
+        if (sliding) Slide(passed);
+        controller.Move((dodgeWay * (sliding ? Leaps.SlideSpeedAt(passed) : DodgeSpeed * (1f - passed * passed * passed)) + Vector3.up * verticalSpeed) * Time.deltaTime);
         currentPlanarSpeed = moveSpeed;
+        groundedAt = Time.time;
         ReportStamina();
     }
 
@@ -206,7 +252,8 @@ public sealed class PrototypePlayerController : MonoBehaviour
     {
         IsSprinting = false;
         float passed = (Time.time - chargeStarted) / SpecialBlow.ChargeSeconds;
-        verticalSpeed = controller.isGrounded ? -2f : verticalSpeed + Physics.gravity.y * Time.deltaTime;
+        verticalSpeed = controller.isGrounded ? -2f : verticalSpeed - Leaps.Gravity * Time.deltaTime;
+        groundedAt = Time.time;
         controller.Move((transform.forward * chargeSpeed * (1f - passed * 0.5f) + Vector3.up * verticalSpeed) * Time.deltaTime);
         currentPlanarSpeed = moveSpeed;
         ReportStamina();
@@ -248,5 +295,10 @@ public sealed class PrototypePlayerController : MonoBehaviour
     {
         sprintHeld = false;
         IsSprinting = false;
+        if (controller != null && (route != null || vaultStarted >= 0f))
+        {
+            Forget();
+            airborne = true;
+        }
     }
 }

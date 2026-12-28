@@ -14,7 +14,8 @@ public enum Sfx
     IntroDraw, IntroBolt, Whoosh, Owl, Wings, Creak, Limb,
     Howl, Knock, MusicBox, Sting, Caw,
     Ticket, GoOn, Gift, Streak1, Streak2, Streak3,
-    Ember, Boon, BoonTaken, Fury, Perfect, Zap, Pop, Bite, Leap
+    Ember, Boon, BoonTaken, Fury, Perfect, Zap, Pop, Bite, Leap,
+    Jump, Land, Slide, Zip
 }
 
 /// <summary>

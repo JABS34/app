@@ -4,7 +4,7 @@ using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Everything the thumbs reach: movement, attack, interact, sprint, dodge and the quickbar.</summary>
+/// <summary>Everything the thumbs reach: movement, attack, interact, sprint, dodge, jump and the quickbar.</summary>
 public sealed class HudControls : IDisposable
 {
     private const int QuickSlots = 6;
@@ -30,6 +30,7 @@ public sealed class HudControls : IDisposable
     private readonly Image interactIcon;
     private readonly Image dodgeIcon;
     private readonly Image dodgeWait;
+    private readonly Image jumpIcon;
     private readonly Image sprintLight;
     private readonly QuickSlot[] slots = new QuickSlot[QuickSlots];
     private SurvivalInteractable shownTarget;
@@ -54,7 +55,7 @@ public sealed class HudControls : IDisposable
         knob.rectTransform.Place(0.5f, 0.5f, 0f, 0f, 116f, 116f);
         pad.gameObject.AddComponent<PrototypeJoystick>().Configure(knob.rectTransform, 72f, heading, glow);
 
-        RectTransform cluster = BerneoxUi.CreateRect(area, "Actions").Place(1f, 0f, -24f, 24f, 330f, 300f);
+        RectTransform cluster = BerneoxUi.CreateRect(area, "Actions").Place(1f, 0f, -24f, 24f, 330f, 350f);
         actions = cluster.gameObject;
         Actions = cluster;
         Image attack = CreateAction(cluster, "Attack", "attack", AttackTone, BerneoxPalette.Mist, 0f, 0f, 144f, session.Combat.SetHeld);
@@ -67,6 +68,9 @@ public sealed class HudControls : IDisposable
         Image dodge = CreateAction(cluster, "Dodge", "dodge", Dark, BerneoxPalette.Mist, -2f, 154f, 98f, OnDodge);
         dodgeIcon = Picture(dodge);
         dodgeWait = HudArt.CreateGauge(dodge.transform, "Stamina", BerneoxPalette.Breath);
+
+        Image jump = CreateAction(cluster, "Jump", "jump", Dark, BerneoxPalette.Mist, -1f, 262f, 86f, OnJump);
+        jumpIcon = Picture(jump);
 
         Image interact = CreateAction(cluster, "Interact", "hand", BerneoxPalette.Lantern, BerneoxPalette.Night, -122f, 114f, 116f, session.Interactor.SetHeld);
         interactButton = interact.gameObject;
@@ -136,6 +140,7 @@ public sealed class HudControls : IDisposable
         float strength = Mathf.Clamp01(session.Movement.CurrentStamina / session.Movement.DodgeStamina);
         dodgeWait.fillAmount = strength;
         dodgeIcon.color = BerneoxPalette.Mist.WithAlpha(strength < 1f ? 0.4f : 1f);
+        jumpIcon.color = BerneoxPalette.Mist.WithAlpha(session.Movement.CurrentStamina < session.Movement.JumpStamina ? 0.4f : 1f);
         // Offered only while there is a wait worth skipping.
         bool canSkip = !building && !session.Horde.HordeActive && session.Horde.Cycle.TimeToNextHorde > SkipThreshold;
         if (hordeButton.activeSelf != canSkip) hordeButton.SetActive(canSkip);
@@ -158,6 +163,11 @@ public sealed class HudControls : IDisposable
     private void OnDodge(bool pressed)
     {
         if (pressed) session.Movement.TryDodge();
+    }
+
+    private void OnJump(bool pressed)
+    {
+        if (pressed) session.Movement.TryJump();
     }
 
     private void Use(ItemId item)

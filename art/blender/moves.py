@@ -549,6 +549,52 @@ def feats(puppet):
     puppet.play("Fury", [(0, STAND), (.13, inside), (.27, out), (.36, but(out, chest=(-17, 3, 4), head=(-20, 0, 5))), (.45, but(out, chest=(-20, -3, -4), head=(-24, 0, -5))), (.56, out), (.86, STAND)])
 
 
+def leaps(puppet):
+    """Off the ground. The game takes the body up and ahead, so here it only gathers, opens and lands."""
+    wide = dict(elbowR=(.8, -.2, -.3), elbowL=(-.8, -.2, -.3))
+    push = but(STAND, at=(0, .05, .03), hips=(6, 0, 0), chest=(4, 0, 0), head=(-10, 0, 0), palmR=(.34, .22, .08), aimR=(-.1, .7, .7), palmL=(-.34, .26, .12), aimL=(.1, .7, .7), footR=(.05, -.2, .02, -62, 10), footL=(-.05, -.06, .04, -56, -8), **wide)
+    tucked = but(STAND, at=(0, .04, .06), hips=(16, 0, 4), chest=(16, 0, 0), head=(-14, 0, 0), palmR=(.4, .2, -.08), aimR=(-.05, .8, .6), palmL=(-.42, .18, -.04), aimL=(.05, .8, .6), footR=(.09, -.18, .42, -34, 12), footL=(-.07, .24, .36, -8, -8), **wide)
+    reach = but(STAND, at=(0, .02, .02), hips=(4, 0, 0), chest=(10, 0, 0), head=(4, 0, 0), palmR=(.42, .12, -.2), palmL=(-.42, .14, -.18), footR=(.08, -.04, .03, -26, 12), footL=(-.07, .16, .03, -14, -8), **wide)
+    knees = but(STAND, at=(0, .02, -.26), hips=(16, 0, 0), chest=(24, 0, 0), head=(-8, 0, 0), palmR=(.34, .24, -.4), palmL=(-.34, .26, -.38), footR=(.1, -.08, 0, 0, 16), footL=(-.09, .14, 0, 0, -12), **wide)
+    puppet.play("Jump", [(0, but(STAND, at=(0, 0, -.14), chest=(16, 0, 0), hips=(8, 0, 0), palmR=(.3, -.14, -.46), palmL=(-.3, -.14, -.46))), (.08, push), (.26, tucked), (.42, tucked), (.62, reach), (.74, knees), (.92, STAND)])
+    puppet.play("Land", [(0, reach), (.08, but(knees, at=(0, .03, -.36), chest=(30, 0, 0))), (.2, knees), (.36, STAND)])
+    # The left hand on the edge, and both legs beside it.
+    hand = dict(palmL=(-.2, .3, -.56), aimL=(.95, .2, .1), elbowL=(-.7, -.4, -.3))
+    over = but(STAND, at=(.1, .06, .02), hips=(34, 0, -18), chest=(18, -10, -16), head=(-26, 0, 20), palmR=(.46, .1, -.06), aimR=(.1, .7, .7), footR=(.36, .02, .5, -30, 26), footL=(.2, .2, .56, -22, 14), elbowR=(.8, -.2, -.3), **hand)
+    puppet.play("Vault", [(0, but(STAND, at=(0, .04, -.08), hips=(14, 0, 0), chest=(20, 0, -6), footR=(.06, -.22, .02, -50, 8), footL=(-.05, .16, .1, 0, -6), palmR=(.34, .1, -.3), elbowR=(.8, -.2, -.3), **hand)), (.16, over), (.28, but(over, palmL=(-.3, -.02, -.6), chest=(12, -4, -8), hips=(20, 0, -10))),
+                          (.42, but(reach, elbowL=(-.8, -.2, -.3))), (.52, knees), (.68, STAND)])
+    # On one hip, with a boot ahead that takes the legs from whoever is there.
+    low = but(STAND, at=(.02, -.34, -.66), hips=(-44, 8, 10), chest=(26, 6, -8), head=(18, 0, 0), footR=(.1, .7, .1, 24, 6), footL=(-.1, .2, .06, -6, -30), palmL=(-.42, -.3, -.5), aimL=(.9, .2, 0), palmR=(.36, .36, -.12), aimR=(-.2, .5, .85), **wide)
+    puppet.play("Slide", [(0, but(STAND, at=(0, -.02, -.2), hips=(-8, 0, 0), chest=(20, 0, 0), footR=(.06, .3, .1, 10, 6), footL=(-.06, -.2, 0, -30, -8), palmL=(-.34, .1, -.4), palmR=(.32, .3, -.2), **wide)), (.1, low), (.4, but(low, footR=(.1, .74, .08, 20, 6), chest=(30, 6, -4))),
+                          (.54, but(STAND, at=(0, .02, -.32), hips=(10, 0, 0), chest=(28, 0, 0), footR=(.08, .28, 0, 0, 8), footL=(-.08, -.26, 0, -40, -10), palmL=(-.3, .3, -.4), palmR=(.32, .26, -.3), **wide)), (.7, STAND)])
+    # The blow waits above the head for as long as the fall lasts.
+    legs = dict(footR=(.13, -.3, .34, -50, 18), footL=(-.1, .1, .4, -10, -12))
+    arm = but(BLADE, at=(0, .02, .12), hips=(-10, 0, 10), chest=(-18, 0, 14), head=(16, 0, -4), palmR=(.22, -.02, .5), aimR=(.05, -.5, .85), palmL=(-.36, .36, -.06), aimL=(.5, .6, .4), elbowR=(.9, -.1, .2), elbowL=(-.8, 0, -.4), **legs)
+    puppet.play("Drop", [(0, but(BLADE, at=(0, 0, .02), **legs)), (.12, arm), (.6, arm)])
+    down = but(BLADE, at=(0, .14, -.46), hips=(24, 0, -8), chest=(34, 0, -18), head=(-24, 0, 8), palmR=(.1, .5, -.5), aimR=(-.1, .8, -.5), palmL=(-.44, .02, -.24), aimL=(-.3, .7, .4), footL=(-.12, .36, 0, 0, -10), footR=(.14, -.3, 0, -52, 20), elbowR=(.7, .2, .1), elbowL=(-.8, -.2, -.2))
+    puppet.play("Slam", [(0, arm), (.05, down, True), (.2, but(down, at=(0, .12, -.42))), (.52, BLADE)])
+    lifted = but(TWO_HANDS, at=(0, .02, .14), hips=(-8, 0, 0), chest=(-20, 0, 0), head=(16, 0, 0), palmR=(.1, .06, .46), aimR=(.05, -.84, .34), edgeR=(0, .5, .85), elbowR=(.9, .2, -.2), elbowL=(-.9, .2, -.2), **legs)
+    puppet.play("Drop_Heavy", [(0, but(TWO_HANDS, at=(0, 0, .02), **legs)), (.13, lifted), (.6, lifted)])
+    fallen = but(TWO_HANDS, at=(0, .16, -.44), hips=(24, 0, 0), chest=(38, 0, 0), head=(-14, 0, 0), palmR=(.05, .54, -.44), aimR=(0, .9, -.42), edgeR=(0, -.3, -.95), footL=(-.12, .4, 0, 0, -10), footR=(.14, -.28, 0, -48, 20), elbowR=(.9, .2, -.2), elbowL=(-.9, .2, -.2))
+    puppet.play("Slam_Heavy", [(0, lifted), (.05, fallen, True), (.24, but(fallen, at=(0, .15, -.4))), (.62, TWO_HANDS)])
+
+    # Up a ladder, one hand and the other boot at a time.
+    def climb(t):
+        a = 2 * math.pi * t / .5
+        s = .5 + .5 * math.sin(a)
+        return but(STAND, at=(.03 * math.sin(a), 0, -.02), hips=(4, 0, 5 * math.sin(a)), chest=(6, 0, -7 * math.sin(a)), head=(-20, 0, 0), palmR=(.17, .34, .02 + .34 * s), aimR=(-1, 0, 0), palmL=(-.17, .34, .36 - .34 * s), aimL=(1, 0, 0),
+                   footR=(.03, .24, .42 - .36 * s, 4, 4), footL=(-.03, .24, .06 + .36 * s, 4, -4), elbowR=(.6, -.5, -.6), elbowL=(-.6, -.5, -.6))
+    puppet.record("Climb", .5, climb)
+
+    # Under the cable the legs stay a little behind and swing.
+    def hang(t):
+        a = 2 * math.pi * t / 1.2
+        sway, kick = math.sin(a), math.sin(a + 1.1)
+        return but(STAND, at=(.015 * sway, -.02, .02), hips=(12 + 4 * sway, 2 * sway, 0), chest=(-8 - 2 * sway, -2 * sway, 3 * kick), head=(6, 0, 4 * kick), palmR=(.15, .05, .55), aimR=(-1, 0, 0), palmL=(-.15, .05, .55), aimL=(1, 0, 0),
+                   footR=(.06, -.22 + .06 * kick, .12, -44, 6), footL=(-.05, -.08 - .07 * kick, .06, -40, -5), elbowR=(.9, .2, 0), elbowL=(-.9, .2, 0))
+    puppet.record("Hang", 1.2, hang)
+
+
 def hurts(puppet):
     puppet.play("Hit", [(0, STAND), (.07, but(STAND, at=(.02, -.09, -.05), hips=(-6, 0, 10), chest=(-14, 6, 26), head=(-10, 8, 22), palmR=(.4, .16, -.34), palmL=(-.36, .3, -.16), footR=(.05, -.2, 0, 0, 16))),
                         (.16, but(STAND, at=(.02, -.08, -.08), hips=(2, 0, 8), chest=(10, 4, 16), head=(6, 0, 8), palmR=(.32, .2, -.38), palmL=(-.2, .28, -.24), footR=(.05, -.2, 0, 0, 16))), (.38, STAND)])
@@ -558,5 +604,5 @@ def hurts(puppet):
 
 def survivor(rig):
     puppet = Puppet(rig)
-    for part in (standing, steps, fists, knives, bats, axes, hammers, bows, works, feats, hurts):
+    for part in (standing, steps, fists, knives, bats, axes, hammers, bows, works, feats, leaps, hurts):
         part(puppet)

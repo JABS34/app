@@ -44,7 +44,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     /// <summary>Metres from the middle of the body to the end of the weapon.</summary>
     public float ReachNow => Stats.Reach + SurvivalSession.Current.Boons.ExtraReach + (Style == BlowStyle.Chain ? 0f : Special.ExtraReach);
 
-    private SpecialBlow Special => Style == BlowStyle.Charge ? SpecialBlow.Charge : SpecialBlow.Spin;
+    private SpecialBlow Special => SpecialBlow.Of(Style);
 
     public event Action Attacked;
     public event Action<int> HitConfirmed;
@@ -55,6 +55,18 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     {
         body = GetComponent<CharacterController>();
         movement = GetComponent<PrototypePlayerController>();
+        movement.Landed += OnLanded;
+    }
+
+    private void OnDestroy()
+    {
+        if (movement != null) movement.Landed -= OnLanded;
+    }
+
+    /// <summary>A falling blow lands with the feet.</summary>
+    private void OnLanded(float weight)
+    {
+        if (strikeAt >= 0f && Style == BlowStyle.Drop) strikeAt = Time.time;
     }
 
     public void SetHeld(bool value) => held = value;
@@ -87,7 +99,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     public void Attack()
     {
         SurvivalSession session = SurvivalSession.Current;
-        if (session == null || Time.timeScale <= 0f || Time.time < nextAttackTime || movement.IsDodging) return;
+        if (session == null || Time.timeScale <= 0f || Time.time < nextAttackTime || movement.IsBusy) return;
         if (Stats.IsRanged && session.Backpack.GetAmount(ItemId.Arrow) == 0)
         {
             nextAttackTime = Time.time + 0.6f;
@@ -97,12 +109,12 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
             return;
         }
         lastCooldown = Stats.Cooldown * session.Boons.CooldownShare * (session.Skills.Fury.IsActive ? FuryMeter.Cooldown : 1f);
-        Style = Stats.IsRanged ? BlowStyle.Chain : movement.HasJustRolled ? BlowStyle.Spin : movement.CanCharge ? BlowStyle.Charge : BlowStyle.Chain;
+        Style = Stats.IsRanged ? BlowStyle.Chain : movement.CanDrop ? BlowStyle.Drop : movement.HasJustRolled ? BlowStyle.Spin : movement.CanCharge ? BlowStyle.Charge : BlowStyle.Chain;
         counters = session.Skills.HasCounter;
         session.Skills.SpendCounter();
         movement.SpendRoll();
         // A leap or a turn is not over sooner because the weapon is light.
-        if (Style != BlowStyle.Chain) lastCooldown = Mathf.Max(lastCooldown, Special.WindUp + 0.22f);
+        if (Style != BlowStyle.Chain) lastCooldown = Mathf.Max(lastCooldown, (Style == BlowStyle.Drop ? 0.4f : Special.WindUp) + 0.22f);
         nextAttackTime = Time.time + lastCooldown;
         strikeAt = Time.time + (Style == BlowStyle.Chain ? Stats.WindUp : Special.WindUp);
         if (Stats.IsRanged || Style != BlowStyle.Chain) combo.Break();
@@ -110,6 +122,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         if (PrototypeFollowCamera.IsFirstPerson) AimWhereItLooks(session);
         else FaceNearestZombie(session);
         if (Style == BlowStyle.Charge) movement.Charge(LeapTo());
+        else if (Style == BlowStyle.Drop) movement.Drop();
         Attacked?.Invoke();
     }
 
@@ -130,7 +143,8 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         float arc = chain ? ArcThreshold : Special.Arc, reach = ReachNow;
         float damage = Stats.Damage * (chain ? heavy ? StrikeCombo.HeavyDamage : 1f : Special.Damage) * Strength(session);
         float push = 2.4f * (chain ? heavy ? StrikeCombo.HeavyPush : 1f : Special.Push);
-        ShowSlash(session, reach, heavy);
+        if (Style == BlowStyle.Drop) ShowRing(reach);
+        else ShowSlash(session, reach, heavy);
         int hits = 0;
         // Backwards: a defeated zombie leaves the list while we walk it.
         for (int i = zombies.Count - 1; i >= 0; i--)
@@ -181,6 +195,19 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
         Color tone = counters ? BerneoxPalette.Breath : session.Skills.Fury.IsActive ? BerneoxPalette.Flame : heavy ? BerneoxPalette.Lantern : BerneoxPalette.Mist;
         float side = Style == BlowStyle.Spin ? 2f : Style == BlowStyle.Charge || combo.IsHeavy && Equipped.HasValue ? 0f : combo.Step == 2 ? -1f : 1f;
         SurvivalParticles.Current.Slash(transform.position + Vector3.up * (side == 0f ? -0.25f : 0.05f), transform.forward, reach + body.radius, side, tone, counters || heavy ? 1.1f : 0.5f);
+    }
+
+    /// <summary>The ground takes what is left of a falling blow, and passes it on.</summary>
+    private void ShowRing(float reach)
+    {
+        Vector3 feet = transform.position + Vector3.down * 0.95f;
+        if (SurvivalParticles.Current != null)
+        {
+            SurvivalParticles.Current.Wave(transform.position, reach + body.radius, counters ? BerneoxPalette.Breath : BerneoxPalette.Lantern);
+            SurvivalParticles.Current.Dust(feet, 7, 1.3f);
+        }
+        BerneoxSound.Play(Sfx.Slam, 0.55f, 0.08f);
+        PrototypeFollowCamera.Shake(0.12f);
     }
 
     /// <summary>Walls and closed doors stop a blow. The ray passes over barricades and through doorways.</summary>
@@ -248,7 +275,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     {
         IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
         // A bow only corrects small errors; a blow turns towards whoever is close enough to hurt.
-        float minimumFacing = Stats.IsRanged ? 0.8f : Style == BlowStyle.Charge ? 0.5f : Style == BlowStyle.Spin ? -1f : -0.35f;
+        float minimumFacing = Stats.IsRanged ? 0.8f : Style == BlowStyle.Charge ? 0.5f : Style == BlowStyle.Spin || Style == BlowStyle.Drop ? -1f : -0.35f;
         float best = Stats.IsRanged ? Stats.Reach : ReachNow + (Style == BlowStyle.Charge ? LongestLeap : AssistMargin);
         Vector3 facing = Vector3.zero;
         aimed = null;

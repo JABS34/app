@@ -31,7 +31,7 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
 
     // Whoever stands almost against the face makes the head go back a little, so nobody is ever seen from inside.
     private const float CrowdGap = 0.7f, CrowdStep = 0.24f;
-    private const float EyeSmooth = 30f, DodgePitch = 9f, EyeShake = 0.6f;
+    private const float EyeSmooth = 30f, DodgePitch = 9f, LandPitch = 3.5f, EyeShake = 0.6f;
 
     private Camera lens;
     private PrototypePlayerController movement;
@@ -176,7 +176,7 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
 
     private void CountSteps()
     {
-        float speed = movement != null && movement.enabled && !movement.IsDodging && !movement.IsCharging ? movement.Speed : 0f;
+        float speed = movement != null && movement.enabled && !movement.IsBusy && !movement.IsCharging && !movement.IsAirborne ? movement.Speed : 0f;
         Strides += speed * Time.deltaTime / FirstPerson.Stride;
         if (Strides > 1000f) Strides -= 1000f;
         stepsShare = Mathf.MoveTowards(stepsShare, BerneoxPreferences.ReducedMotion ? 0f : Mathf.Clamp01(speed / 6.5f), Time.deltaTime * 5f);
@@ -195,12 +195,13 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
         {
             bool calm = BerneoxPreferences.ReducedMotion;
             float dip = calm || movement == null ? 0f : FirstPerson.Dip(movement.RollShare);
+            float landing = calm || movement == null ? 0f : movement.LandDip;
             Quaternion ahead = Quaternion.Euler(0f, yaw, 0f);
             Vector3 way = movement != null ? Quaternion.Inverse(ahead) * movement.RollWay : Vector3.zero;
             crowd = Mathf.MoveTowards(crowd, Crowd(), Time.deltaTime * 4f);
-            Vector3 eyes = target.position + Vector3.up * (FirstPerson.EyeHeight - dip * FirstPerson.RollDepth + FirstPerson.StepUp(Strides) * FirstPerson.StepHeight * stepsShare)
+            Vector3 eyes = target.position + Vector3.up * (FirstPerson.EyeHeight - dip * FirstPerson.RollDepth - landing * Leaps.LandDip + FirstPerson.StepUp(Strides) * FirstPerson.StepHeight * stepsShare)
                 + ahead * new Vector3(FirstPerson.StepAside(Strides) * FirstPerson.StepSide * stepsShare, 0f, FirstPerson.EyeAhead - crowd * CrowdStep);
-            Quaternion look = Quaternion.Euler(gaze + way.z * dip * DodgePitch, yaw, -way.x * dip * FirstPerson.RollLean);
+            Quaternion look = Quaternion.Euler(gaze + way.z * dip * DodgePitch * (movement != null && movement.IsSliding ? -0.4f : 1f) + landing * LandPitch, yaw, -way.x * dip * FirstPerson.RollLean);
             place = Vector3.Lerp(behind, eyes, eased);
             turn = Quaternion.Slerp(turn, look, eased);
         }

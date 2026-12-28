@@ -38,5 +38,7 @@
 {"name":"Tree_Bare_A","solids":[],"lamps":[],"marks":[{"name":"perch","position":[-1.055,5.039,-0.047],"turn":0}]},
 {"name":"Tree_Bare_B","solids":[],"lamps":[],"marks":[{"name":"perch","position":[-0.078,3.81,0.536],"turn":0}]},
 {"name":"Tree_Twisted_A","solids":[],"lamps":[],"marks":[{"name":"perch","position":[-0.033,6.256,0.313],"turn":0}]},
-{"name":"Tree_Twisted_B","solids":[],"lamps":[],"marks":[{"name":"perch","position":[0.053,5.068,-0.211],"turn":0}]}
+{"name":"Tree_Twisted_B","solids":[],"lamps":[],"marks":[{"name":"perch","position":[0.053,5.068,-0.211],"turn":0}]},
+{"name":"Zip_Mast","solids":[{"center":[-0.0,2.9,-0.0],"size":[0.4,5.8,0.4],"turn":0}],"lamps":[{"position":[-0.5,2.05,-0.1],"tone":"warm","radius":7,"power":2.0},{"position":[-0.5,2.2,-0.1],"tone":"warm","radius":6,"power":1.3}],"marks":[]},
+{"name":"Zip_Post","solids":[{"center":[-0.0,1.6,-0.05],"size":[0.5,3.2,0.55],"turn":0}],"lamps":[],"marks":[]}
 ]}

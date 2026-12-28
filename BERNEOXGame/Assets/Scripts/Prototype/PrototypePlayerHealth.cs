@@ -37,6 +37,7 @@ public sealed class PrototypePlayerHealth : MonoBehaviour
             SetFree(true);
         }
         SurvivalSession session = SurvivalSession.Current;
+        if (!IsAlive && session != null) session.Movement.Settle();
         IsByTheFire = session != null && !session.Horde.HordeActive && SurvivalWorld.IsByTheFire(transform.position);
         float healing = IsByTheFire ? SurvivorVitals.CampfireHealingInterval
             : session != null && session.Shelter.IsUnderRoof(transform.position) ? SurvivorVitals.ShelterHealingInterval : 0f;

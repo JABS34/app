@@ -108,6 +108,12 @@ public sealed class SurvivalWorld : MonoBehaviour
         ForestDread dread = gameObject.AddComponent<ForestDread>();
         Places = gameObject.AddComponent<ForestPlaces>();
         Places.Build(this, book, lamps, view);
+        foreach (ZipRoute route in ZipRoute.All)
+        {
+            ZipLine cable = new GameObject("Zip Line").AddComponent<ZipLine>();
+            cable.transform.SetParent(transform, false);
+            cable.Configure(route, this, view);
+        }
         foreach (Spot tree in plan.Trees) Places.AddPerches(tree);
         dread.Build(plan.Trees, Places);
         gameObject.AddComponent<ForestWatcher>().Build(this, dread, plan.Trees);

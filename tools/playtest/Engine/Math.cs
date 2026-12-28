@@ -105,6 +105,17 @@ namespace UnityEngine
             Vector3 gap = b - a;
             return gap.sqrMagnitude <= step * step ? b : a + gap.normalized * step;
         }
+        public static Vector3 RotateTowards(Vector3 a, Vector3 b, float radians, float metres)
+        {
+            float size = Mathf.MoveTowards(a.magnitude, b.magnitude, metres);
+            if (a.sqrMagnitude < 1e-10f || b.sqrMagnitude < 1e-10f) return MoveTowards(a, b, metres);
+            Vector3 from = a.normalized, to = b.normalized;
+            float angle = MathF.Acos(Mathf.Clamp(Dot(from, to), -1f, 1f));
+            if (angle <= radians) return to * size;
+            Vector3 axis = Cross(from, to);
+            if (axis.sqrMagnitude < 1e-10f) axis = MathF.Abs(from.y) < 0.9f ? Cross(from, up) : Cross(from, right);
+            return Quaternion.AngleAxis(radians * Mathf.Rad2Deg, axis.normalized) * from * size;
+        }
         public static Vector3 SmoothDamp(Vector3 current, Vector3 target, ref Vector3 velocity, float smoothTime)
         {
             float dt = Time.deltaTime;
