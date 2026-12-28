@@ -103,6 +103,13 @@ namespace Berneox.Survival
             return shown + Math.Min(left, Math.Max(SlowestRun, Math.Min(FastestRun, left / RunSeconds)) * seconds);
         }
 
+        /// <summary>How many were left for the dawn, when they were so few that it was nearly there; otherwise zero.</summary>
+        public static int LeftForDawn(HordeCycle cycle)
+        {
+            if (cycle.Phase != HordePhase.Horde) return 0;
+            return cycle.Remaining <= Math.Max(2, cycle.Plan.Total / 5) && cycle.Defeated > 0 ? cycle.Remaining : 0;
+        }
+
         private const float RunSeconds = 1.5f, SlowestRun = 0.24f, FastestRun = 4f;
 
         private static float Share(float value, float from, float to) => Math.Max(0f, Math.Min(1f, (value - from) / (to - from)));

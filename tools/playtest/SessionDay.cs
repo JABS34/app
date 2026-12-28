@@ -73,6 +73,17 @@ namespace Berneox.Playtest
             Expect(ForestSky.Clock > hours + 2f && ForestSky.Clock < 24f + 20f, "llamar a la horda hace correr el día");
             player.Wait(7f);
             Expect(ForestSky.Night > 0.99f, "y enseguida es de noche");
+            // Whoever falls when the dawn was nearly there is told so.
+            for (float t = 0f; t < 90f && s.Horde.Cycle.Remaining > 1; t += 0.5f)
+            {
+                foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies.Take(s.Horde.Cycle.Remaining - 1).ToArray()) z.TakeDamage(1000f, s.Player.transform.position, 0f);
+                s.Player.Heal(100f);
+                player.Wait(0.5f);
+            }
+            while (s.Player.IsAlive) { s.Player.TakeDamage(1000f); player.Wait(0.1f); }
+            for (float t = 0f; t < 6f && !Player.Shows("Jugar otra vez"); t += 0.2f) { if (Player.Shows("No, gracias")) player.Tap("No, gracias"); player.Wait(0.2f); }
+            player.Wait(3f); Shoot("dia_y_casi");
+            Expect(Player.Reads("¡A 1 zombi del amanecer!"), "se dice lo cerca que quedó el amanecer");
         }
     }
 }

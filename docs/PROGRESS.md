@@ -58,7 +58,7 @@ Actualizado: 2026-12-28
 
 ## Comprobaciones del 28 de diciembre
 
-- Pruebas de reglas: 379 de 379. Pruebas del servidor: 46 de 46, 9 de ellas con el emulador de la base de datos.
+- Pruebas de reglas: 380 de 380. Pruebas del servidor: 46 de 46, 9 de ellas con el emulador de la base de datos.
 - Piano en 3D (sesión `camino`): los ocho paisajes, con 27 objetos y 41 000 triángulos como mucho a la vez.
 - Un día entero del bosque (sesión `dia`): el cielo nunca va hacia atrás, las sombras giran despacio, la noche solo avanza cuando caen zombis y amanece con el último.
 - Sesiones `legal`, `finds`, `damage`, `monkey` (800 pasos), `look` y las de cada juego: sin fallos.

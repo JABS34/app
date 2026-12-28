@@ -1,6 +1,6 @@
 # Ideas para mejorar BERNEOX y ganar dinero con Google
 
-Actualizado: 2026-12-24. Son propuestas para que el propietario elija. **Hecho**: seguir la partida con un anuncio o un billete, sin conectar todavía ([MONETIZACION.md](MONETIZACION.md)), y las 52 canciones de Piano. Lo demás no está hecho. Las normas de Google salen de su ayuda oficial, leída a través de un buscador; conviene abrir cada enlace antes de aplicarlas, porque cambian.
+Actualizado: 2026-12-28. Son propuestas para que el propietario elija. **Hecho**: seguir la partida con un anuncio o un billete, sin conectar todavía ([MONETIZACION.md](MONETIZACION.md)), y las 52 canciones de Piano. Lo demás no está hecho. Las normas de Google salen de su ayuda oficial, leída a través de un buscador; conviene abrir cada enlace antes de aplicarlas, porque cambian.
 
 ## Dos cosas distintas que se llaman parecido
 
@@ -24,7 +24,7 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 
 ## Las cinco que haría primero
 
-1. **«Te faltaron 2 zombis para la horda 6»**: Piano ya dice cuántas teclas faltaron para la siguiente estrella. Llevarlo a todos los juegos, con repetir en un toque.
+1. ~~**«Te faltaron 2 zombis»**~~: hecho. El bosque dice a cuántos zombis quedó el amanecer, Memory cuántas parejas faltaron, y Piano y Trivia ya lo decían.
 2. **El misterio del Acechador**: páginas de un diario escondidas en el bosque, una por noche superada, que cuentan quién es.
 3. **Compartir las misiones de hoy**: ya existen y son las mismas para todos. Falta una imagen bonita con el resultado para mandarla a los amigos: es publicidad gratis.
 4. ~~**Un solo anuncio con premio por partida**~~: hecho. Falta conectarlo con tu cuenta de AdMob.
@@ -34,7 +34,7 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 
 | Idea | Dónde | Por qué funciona | Trabajo |
 | --- | --- | --- | --- |
-| Lo cerca que te quedaste y repetir en un toque | Todos; Piano ya lo dice | El «casi» es lo que más invita a otra partida | Poco |
+| ~~Lo cerca que te quedaste y repetir en un toque~~: hecho | Zombie Survival, Piano, Memory y Trivia | El «casi» es lo que más invita a otra partida | — |
 | ~~Tres misiones al día, de juegos distintos~~: hecho | Inicio | Lleva a probar juegos que no se habrían abierto | — |
 | ~~Racha de días~~: hecho de otra forma, como un camino que no se pierde aunque se falte un mes | Inicio | Crea costumbre sin castigar a nadie | — |
 | Dormir junto a la hoguera: guardar al amanecer y seguir otro día | Zombie Survival | Una partida larga cabe en ratos cortos | Medio |

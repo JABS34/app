@@ -124,6 +124,32 @@ public sealed class ForestDayTests
     }
 
     [Test]
+    public void ItOnlySaysThatTheDawnWasNearWhenItWas()
+    {
+        HordeCycle cycle = NewCycle();
+        Assert.AreEqual(0, ForestDay.LeftForDawn(cycle), "nobody has come yet");
+        for (int round = 1; round < 12; round++)
+        {
+            cycle.SkipPreparation();
+            Assert.AreEqual(0, ForestDay.LeftForDawn(cycle), "the horde has just come");
+            bool said = false;
+            while (cycle.Phase == HordePhase.Horde)
+            {
+                cycle.Tick(1f);
+                if (!cycle.TryReleaseZombie(out _)) continue;
+                cycle.ReportDefeated();
+                int left = ForestDay.LeftForDawn(cycle);
+                if (left == 0) continue;
+                said = true;
+                Assert.AreEqual(cycle.Remaining, left);
+                Assert.LessOrEqual(left, System.Math.Max(2, cycle.Plan.Total / 5));
+            }
+            Assert.IsTrue(said, "round " + round);
+            Assert.AreEqual(0, ForestDay.LeftForDawn(cycle));
+        }
+    }
+
+    [Test]
     public void EveryPartHasItsOwnName()
     {
         var names = new HashSet<string>();

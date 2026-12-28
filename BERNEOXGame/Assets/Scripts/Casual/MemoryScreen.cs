@@ -427,10 +427,13 @@ public sealed class MemoryScreen : CasualGameScreen
     protected override void BuildResults(RectTransform page)
     {
         MemoryResult result = game.Result;
-        BerneoxUi.CreateText(page, "Title", result.won ? "Nivel " + level + " superado" : "Se acabó el tiempo", 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display)
+        int left = game.Size.Pairs - game.PairsFound;
+        bool near = !result.won && left <= 2;
+        BerneoxUi.CreateText(page, "Title", result.won ? "Nivel " + level + " superado" : near ? "¡Casi lo logras!" : "Se acabó el tiempo", 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display)
             .rectTransform.Row(84f, 124f, Margin, Margin);
         string detail = result.won
             ? "Tablero de " + game.Size + (timed ? ", con límite" : ", sin límite")
+            : near ? left == 1 ? "Solo te faltó 1 pareja" : "Solo te faltaron 2 parejas"
             : "Encontraste " + game.PairsFound + " de " + game.Size.Pairs + " parejas";
         if (GoneOn.Length > 0) detail = GoneOn + detail;
         BerneoxUi.CreateText(page, "Detail", detail, 48, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(204f, 64f, Margin, Margin);
