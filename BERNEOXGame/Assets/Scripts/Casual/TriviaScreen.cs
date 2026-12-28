@@ -279,6 +279,8 @@ public sealed partial class TriviaScreen : CasualGameScreen
 
     private void GoOn()
     {
+        // Two fingers may come up at once, and a game is written down once.
+        if (game.Phase != TriviaPhase.Explaining) return;
         game.Next();
         if (game.Phase != TriviaPhase.Finished)
         {

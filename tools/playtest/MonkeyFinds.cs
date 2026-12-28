@@ -65,7 +65,7 @@ namespace Berneox.Playtest
         /// <returns>What has gone wrong, or nothing.</returns>
         public string All()
         {
-            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, OpenFoldable, ComeAndGo })
+            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, TwoFingersOnTheResults, TwoFingersOnLeaving, OpenFoldable, ComeAndGo })
                 try { each(); } catch (InvalidOperationException e) { back++; Console.WriteLine("SIN COMPROBAR " + each.Method.Name + ": " + e.Message); shoot("sin_comprobar_" + each.Method.Name); }
             return back > 0 ? back + " fallos han vuelto" : null;
         }
@@ -107,6 +107,44 @@ namespace Berneox.Playtest
             }
             Screen.Resize(1080, 2340, 90f);
             Tell("controles tapados o fuera en un plegable abierto", faults.Count > 0, faults.Count == 0 ? "ninguno" : string.Join("; ", faults.Take(8)));
+        }
+
+        /// <summary>Two fingers, on the same control or on another one, that come up in the same frame.</summary>
+        private void BothFingers(string name, string other = null)
+        {
+            Vector2 At(string each) => UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == each && g.gameObject.activeInHierarchy).rectTransform.OnScreen.center;
+            Fingers.Press(2, At(name)); Fingers.Press(3, At(other ?? name)); World.Tick(1f / 60f);
+            Fingers.Lift(2); Fingers.Lift(3); World.Tick(1f / 60f);
+        }
+
+        /// <summary>A game is written down once, however many fingers ask for its results.</summary>
+        private void TwoFingersOnTheResults()
+        {
+            Start();
+            Open("Trivia"); player.Tap("Empezar"); player.Wait(0.5f);
+            TriviaGame game = Rules<TriviaGame>();
+            while (game.Index + 1 < game.Count || game.Phase != TriviaPhase.Explaining)
+            {
+                if (game.Phase == TriviaPhase.Choosing) player.Tap("Libro 1");
+                player.Wait(0.2f); player.Tap("Answer " + (game.RightAnswer + 1));
+                if (game.Index + 1 < game.Count) player.Tap("Siguiente");
+            }
+            player.Wait(0.5f);
+            BothFingers("Ver resultados"); player.Wait(1.5f);
+            TriviaRecords records = TriviaScreen.LoadRecords();
+            Tell("dos dedos en «Ver resultados» apuntan la partida dos veces", records.gamesPlayed != 1 || records.asked.Sum() != game.Count, $"{records.gamesPlayed} partidas, {records.asked.Sum()} preguntas, {records.hits.Sum()} aciertos");
+        }
+
+        private void TwoFingersOnLeaving()
+        {
+            Start();
+            Open("Piano"); player.Tap(Player.Shows("Empezar") ? "Empezar" : "Tocar"); player.Wait(0.8f);
+            Keys(12);
+            int keys = Rules<PianoGame>().Keys;
+            player.Tap("Pause"); player.Tap("Salir al catálogo");
+            BothFingers("Aceptar"); player.Wait(3f);
+            PianoRecords records = PianoScreen.LoadRecords();
+            Tell("dos dedos en «Sí, salir» apuntan la partida de Piano dos veces", records.gamesPlayed != 1 || records.totalKeys != keys, $"{records.gamesPlayed} partidas, {records.totalKeys} teclas de {keys}");
         }
 
         private void PointsAfterDeleting()

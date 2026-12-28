@@ -238,6 +238,8 @@ public abstract class CasualGameScreen : MonoBehaviour
         }));
         AddCardButton(card, 468f, "Salir al catálogo", Theme.Raised, Theme.Text, () => Ask("¿Salir de la partida?", "Sí, salir", () =>
         {
+            // Two fingers may come up at once, and a game is written down once.
+            if (SceneCurtain.IsBusy) return;
             Abandon();
             Leave();
         }));
