@@ -53,7 +53,7 @@ public sealed class NamePad : MonoBehaviour
         field.rectTransform.Row(350f, 170f, 90f, 90f);
         label = BerneoxUi.CreateText(field.transform, "Name", string.Empty, 104, theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold);
         label.rectTransform.Fill(20f, 0f, 20f, 0f);
-        BerneoxUi.CreateText(upper, "Note", "Si quieres. Solo sirve para esta partida:\nno se guarda ni sale del móvil.", 40, theme.Dim, TextAnchor.UpperCenter)
+        BerneoxUi.CreateText(upper, "Note", "Si quieres. Solo sirve para esta partida:\nno se guarda ni sale del teléfono.", 40, theme.Dim, TextAnchor.UpperCenter)
             .rectTransform.Row(546f, 110f);
 
         RectTransform board = BerneoxUi.CreateRect(room, "Keys");

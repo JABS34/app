@@ -65,7 +65,7 @@ public sealed partial class ChoicesScreen
             BerneoxUi.CreateText(tile.transform, "Detail", named ? "Cambiar el nombre" : "Poner un nombre", 34, Theme.Dim).rectTransform.Row(90f, 44f, 152f, 10f);
             BerneoxUi.MakeButton(tile, () => WriteName(player));
         }
-        AddParagraph(start, top + 178f, 50f, "Elige en secreto, pasa el móvil y que te adivinen.");
+        AddParagraph(start, top + 178f, 50f, "Elige en secreto, pasa el teléfono y que te adivinen.");
     }
 
     private void WriteName(int player)
@@ -321,12 +321,12 @@ public sealed partial class ChoicesScreen
         // It hangs from a nail.
         BerneoxUi.CreateImage(sign, "Nail", BerneoxUi.Circle, Theme.Selected).rectTransform.Place(0.5f, 1f, 0f, -34f, 34f, 34f);
         BerneoxUi.CreatePicture(sign, Faces[pair.Guessing], true).rectTransform.Place(0.5f, 1f, 0f, -110f, 340f, 340f);
-        BerneoxUi.CreateText(sign, "Pass", "Pásale el móvil a", 54, Theme.Dim, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(480f, 70f, 40f, 40f);
+        BerneoxUi.CreateText(sign, "Pass", "Pásale el teléfono a", 54, Theme.Dim, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(480f, 70f, 40f, 40f);
         BerneoxUi.CreateText(sign, "Name", guessing, Fit(guessing, 800f, 150), Theme.Text, TextAnchor.MiddleCenter, UiWeight.Display).rectTransform.Row(550f, 190f, 40f, 40f);
         BerneoxUi.CreateText(sign, "Secret", answering + " ya ha elegido. ¡Que no se le escape!", 40, Theme.Dim, TextAnchor.MiddleCenter).rectTransform.Row(760f, 110f, 60f, 60f);
         string label = "Soy " + guessing;
         Button take = BerneoxUi.CreateButton(sign, label, Theme.Accent, Theme.OnAccent, Take, Fit(label, 740f, 72), 44f);
-        take.name = "Tomar el móvil";
+        take.name = "Tomar el teléfono";
         RectTransform place = (RectTransform)take.transform;
         place.anchorMin = Vector2.zero;
         place.anchorMax = new Vector2(1f, 0f);

@@ -125,6 +125,7 @@ namespace Berneox.Playtest
             if (TicketShop.IsOpen) over += "+tienda";
             if (PassPage.IsOpen) over += "+pase";
             if (MissionPage.IsOpen) over += "+misiones";
+            if (LegalPage.IsOpen) over += "+documentos";
             if (UnityEngine.Object.FindAnyObjectByType<GoOnPanel>() is object) over += "+seguir";
             if (World.SceneName == "BERNEOXHub")
             {
@@ -488,7 +489,7 @@ namespace Berneox.Playtest
             for (int i = 0; i < most && Stage == "Playing"; i++)
             {
                 if (random.Next(6) == 0) TapNamed(random.Next(2) == 0 ? "Otra decisión" : "Mano en el fuego");
-                foreach (string name in new[] { "Tomar el móvil", "Seguir", random.Next(2) == 0 ? "Upper" : "Lower" }) if (TapNamed(name)) break;
+                foreach (string name in new[] { "Tomar el teléfono", "Seguir", random.Next(2) == 0 ? "Upper" : "Lower" }) if (TapNamed(name)) break;
                 Wait(random.Next(3) == 0 ? 0.1f : 0.8f);
                 Check();
             }
@@ -742,7 +743,7 @@ namespace Berneox.Playtest
             string shown = Field(Game, "shown").ToString();
             bool uncovered = (bool)Field(Game, "uncovered");
             Text[] texts = UnityEngine.Object.FindObjectsByType<Text>().ToArray();
-            if (game.Stage == PairStage.Pass && Field(Game, "sign") is RectTransform sign && sign && texts.Any(t => Player.Plain(t) == game.Upper || Player.Plain(t) == game.Lower)) Broken("mientras el móvil cambia de manos se lee una opción");
+            if (game.Stage == PairStage.Pass && Field(Game, "sign") is RectTransform sign && sign && texts.Any(t => Player.Plain(t) == game.Upper || Player.Plain(t) == game.Lower)) Broken("mientras el teléfono cambia de manos se lee una opción");
             if (game.Stage == PairStage.Pass && shown != "Shut") Broken("la elección está hecha y la puerta no se cierra");
             if (game.Stage == PairStage.Guess && game.Results.Count != game.Index) Broken("hay un resultado antes de adivinar");
             if (game.Stage == PairStage.Guess && texts.Any(t => t.name == "Word" || t.name == "Line")) Broken("se comenta una respuesta que nadie ha dado");

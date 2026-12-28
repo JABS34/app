@@ -142,7 +142,7 @@ public sealed class HudBackpack : IDisposable
             case ItemId.Wood: return "De los árboles. Sirve para casi todo.";
             case ItemId.Stone: return "De las rocas del bosque.";
             case ItemId.Fiber: return "De los arbustos secos.";
-            default: return "Del coche quemado y de algunos zombis.";
+            default: return "Del auto quemado y de algunos zombis.";
         }
     }
 

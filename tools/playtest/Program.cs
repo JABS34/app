@@ -1006,14 +1006,14 @@ namespace Berneox.Playtest
             string upper = game.Upper, lower = game.Lower;
             player.Tap("Upper"); Shoot("choices_e_se_cierra");
             Expect(game.Stage == PairStage.Pass, "la elección queda guardada");
-            for (int i = 0; i < 30 && !Player.Shows("Tomar el móvil"); i++) player.Wait(1f / 30f);
-            player.Tap("Tomar el móvil");
+            for (int i = 0; i < 30 && !Player.Shows("Tomar el teléfono"); i++) player.Wait(1f / 30f);
+            player.Tap("Tomar el teléfono");
             Expect(game.Stage == PairStage.Pass, "un dedo con prisa no abre la puerta que se acaba de cerrar");
             player.Wait(0.8f); Shoot("choices_f_pasa_el_movil");
-            Expect(!Says(upper) && !Says(lower) && !Player.Shows("Upper"), "mientras el móvil cambia de manos no se ve ninguna opción");
+            Expect(!Says(upper) && !Says(lower) && !Player.Shows("Upper"), "mientras el teléfono cambia de manos no se ve ninguna opción");
             Expect(UnityEngine.EventSystems.Ui.Hit(new Vector2(Screen.width * 0.5f, Screen.height * 0.12f)).name.EndsWith("Leaf"), "la puerta cerrada recibe los toques de lo que tapa");
             player.Tap("Pause"); player.Wait(0.5f); player.Tap("Continuar"); player.Wait(0.2f);
-            player.Tap("Tomar el móvil"); player.Wait(0.05f); player.Tap("Lower");
+            player.Tap("Tomar el teléfono"); player.Wait(0.05f); player.Tap("Lower");
             Expect(game.Stage == PairStage.Guess, "el segundo toque de un dedo con prisa no adivina sin haber visto nada");
             player.Wait(0.1f); Shoot("choices_g_se_abre"); player.Wait(0.6f);
             Expect(game.Stage == PairStage.Guess && Says(upper) && Says(lower), "la otra persona ve las dos opciones");
@@ -1035,11 +1035,11 @@ namespace Berneox.Playtest
             player.Tap("Seguir"); player.Tap("Otra decisión");
             Expect(game.SparesLeft == 2, "ni gasta una decisión de repuesto");
             player.Wait(0.7f);
-            Expect(game.Answering == 1 && game.Stage == PairStage.Answer && Player.Reads("Pez, ¿qué prefieres?"), "ahora elige quien adivinaba, sin pasar el móvil otra vez");
+            Expect(game.Answering == 1 && game.Stage == PairStage.Answer && Player.Reads("Pez, ¿qué prefieres?"), "ahora elige quien adivinaba, sin pasar el teléfono otra vez");
             upper = game.Upper;
             player.Swipe("Lower", -340f); player.Wait(1f);
             Expect(game.Stage == PairStage.Pass, "en secreto también se puede tirar de la puerta");
-            player.Tap("Tomar el móvil"); player.Wait(0.8f);
+            player.Tap("Tomar el teléfono"); player.Wait(0.8f);
             player.Tap(game.Upper == upper ? "Upper" : "Lower"); player.Wait(3f);
             Expect(!game.Last.IsHit, "un fallo"); Shoot("choices_l_fallo");
             player.Tap("Seguir"); player.Wait(0.6f);
@@ -1069,8 +1069,8 @@ namespace Berneox.Playtest
             player.Tap("Empezar"); player.Wait(0.2f);
             game = Two();
             upper = game.Upper;
-            player.Tap("Upper"); Expect(Player.Shows("Tomar el móvil") && !Says(upper), "con movimiento reducido la puerta tapa la elección al momento");
-            player.Wait(0.5f); player.Tap("Tomar el móvil"); player.Wait(0.4f); Shoot("choices_p_quieto_adivina");
+            player.Tap("Upper"); Expect(Player.Shows("Tomar el teléfono") && !Says(upper), "con movimiento reducido la puerta tapa la elección al momento");
+            player.Wait(0.5f); player.Tap("Tomar el teléfono"); player.Wait(0.4f); Shoot("choices_p_quieto_adivina");
             player.Tap("Lower"); player.Wait(0.5f); Shoot("choices_p_quieto_resultado");
             Expect(Player.Reads(game.Last.Word) && Player.Shows("Seguir"), "y el resultado no se hace esperar");
             BerneoxPreferences.ReducedMotion = false;
@@ -1086,7 +1086,7 @@ namespace Berneox.Playtest
             {
                 string wanted = game.Index % 3 == 0 ? game.Lower : game.Upper;
                 player.Tap(game.Index % 3 == 0 ? "Lower" : "Upper"); player.Wait(0.8f);
-                player.Tap("Tomar el móvil"); player.Wait(game.Index % 2 == 0 ? 0.5f : 1.7f);
+                player.Tap("Tomar el teléfono"); player.Wait(game.Index % 2 == 0 ? 0.5f : 1.7f);
                 player.Tap(game.Upper == wanted == hit ? "Upper" : "Lower"); player.Wait(2.5f);
                 if (game.Last.IsHit != hit) throw new InvalidOperationException("La decisión " + (game.Index + 1) + " no sale como se esperaba");
                 if (picture != null && game.Last.Streak == 3) Shoot(picture);
@@ -1106,7 +1106,7 @@ namespace Berneox.Playtest
             Expect(game.NameOf(1) == "Maximilian 2", "dos personas con el mismo nombre se distinguen");
             Shoot("choices_q_largo_secreto");
             player.Tap("Upper"); player.Wait(0.8f); Shoot("choices_q_largo_pasa");
-            player.Tap("Tomar el móvil"); player.Wait(0.7f); Shoot("choices_q_largo_adivina");
+            player.Tap("Tomar el teléfono"); player.Wait(0.7f); Shoot("choices_q_largo_adivina");
             player.Tap("Mano en el fuego"); player.Tap("Lower"); player.Wait(3f); Shoot("choices_q_largo_resultado");
             player.Tap("Seguir"); player.Wait(0.6f);
             PlayForTwo(game, new[] { false, false, true, false, false, false, false, false, false });
