@@ -106,6 +106,15 @@ test('without a token of Google there is no answer', async () => {
   for (const player of [null, 'somebody', 'player-1; drop']) assert.deepEqual(await status(here.ask(player, { action: 'balance' })), [401, 'account']);
 });
 
+test('whoever has no account costs nothing: neither the data base nor Google Play hear about it', async () => {
+  const never = new Proxy({}, { get: (_, name) => () => assert.fail(String(name)) });
+  const closed = await pretendServer({ store: never, play: never });
+  try {
+    for (const player of [null, 'somebody'])
+      for (const action of ['balance', 'buy', 'forget']) assert.deepEqual(await status(closed.ask(player, { action, purchase: paid })), [401, 'account']);
+  } finally { await closed.close(); }
+});
+
 test('what does not make sense is refused before asking anybody', async () => {
   const send = body => status(here.ask('player-1', body));
   assert.deepEqual(await send('{'), [400, 'json']);
