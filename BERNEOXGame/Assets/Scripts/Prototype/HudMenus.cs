@@ -46,7 +46,7 @@ public sealed class HudMenus
         AddButton(card, 0, 214f, "Empezar de nuevo", BerneoxPalette.Raised, () => Ask("¿Empezar de nuevo?", "Empezar de nuevo", restart));
         AddButton(card, 0, 298f, "Salir al inicio", BerneoxPalette.Raised, () => Ask("¿Salir de la partida?", "Salir al inicio", leave));
         BerneoxUi.CreateText(card, "Options", "Ajustes", 24, BerneoxPalette.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(90f, 34f, 442f, 34f);
-        viewLabel = AddButton(card, 1, 130f, string.Empty, BerneoxPalette.Raised, ToggleView).GetComponentInChildren<Text>();
+        viewLabel = AddButton(card, 1, 130f, "Vista", BerneoxPalette.Raised, ToggleView).GetComponentInChildren<Text>();
         cameraLabel = AddButton(card, 1, 214f, string.Empty, BerneoxPalette.Raised, CycleCamera).GetComponentInChildren<Text>();
         motionLabel = AddButton(card, 1, 298f, string.Empty, BerneoxPalette.Raised, ToggleMotion).GetComponentInChildren<Text>();
         soundLabel = AddButton(card, 1, 382f, string.Empty, BerneoxPalette.Raised, CycleSound).GetComponentInChildren<Text>();

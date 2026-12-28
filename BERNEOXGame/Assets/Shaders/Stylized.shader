@@ -11,6 +11,7 @@ Shader "BERNEOX/Stylized"
         _GlowStrength ("Glow strength", Range(0, 6)) = 2.2
         _Wrap ("Light around edges", Range(0, 1)) = 0.2
         _Rim ("Rim light", Range(0, 1)) = 0
+        _Shadowed ("Takes the shadow of the sun", Range(0, 1)) = 1
         _Flash ("Flash (alpha is the amount)", Color) = (1, 1, 1, 0)
         _Dye ("Dye (alpha: 0 only what is violet, 1 everything)", Color) = (1, 1, 1, 0)
         [Toggle(_DYED)] _Dyed ("Dyed", Float) = 0
@@ -36,6 +37,7 @@ Shader "BERNEOX/Stylized"
             half _GlowStrength;
             half _Wrap;
             half _Rim;
+            half _Shadowed;
             half _Cull;
             half _Dyed;
         CBUFFER_END
@@ -115,7 +117,7 @@ Shader "BERNEOX/Stylized"
                 #if defined(_DYED)
                 paint = Dyed(paint);
                 #endif
-                half3 light = BerneoxLight(input.positionWS, normalWS, input.positionCS, input.light, _Wrap);
+                half3 light = BerneoxLight(input.positionWS, normalWS, input.positionCS, input.light, _Wrap, _Shadowed);
                 half3 color = paint * light;
 
                 half3 view = (half3)normalize(_WorldSpaceCameraPos.xyz - input.positionWS);

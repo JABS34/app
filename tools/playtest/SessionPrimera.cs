@@ -17,6 +17,8 @@ namespace Berneox.Playtest
             bool calm = seed % 2 == 0;
             BerneoxPreferences.ReducedMotion = calm;
             Enter();
+            // To get up after a fall, as the session «billetes» does.
+            BerneoxWallet.Current.gifts = 1;
             SurvivalSession s = SurvivalSession.Current;
             PrototypeFollowCamera eye = Camera.main.GetComponent<PrototypeFollowCamera>();
             FirstPersonHands hands = eye.GetComponent<FirstPersonHands>();
@@ -273,7 +275,11 @@ namespace Berneox.Playtest
             Expect(!s.Player.IsAlive && !PrototypeFollowCamera.IsFirstPerson && !hands.IsShown, "al caer se ve desde fuera");
             Expect(AsBefore(), "y el cuerpo vuelve a dibujarse como antes");
             Shoot("h1_cae");
-            s.GetUp();
+            player.Wait(1.6f);
+            Expect(Player.Reads("¿Te levantas?"), "el juego pregunta si se levanta");
+            player.Tap("Usar 1 billete");
+            player.Wait(0.4f);
+            Expect(s.Player.IsAlive && !PrototypeFollowCamera.IsFirstPerson, "se levanta visto desde fuera");
             player.Wait(PrototypePlayerHealth.GettingUpSeconds + 0.6f);
             Expect(PrototypeFollowCamera.IsFirstPerson && AtTheEyes() && Hidden(), "al levantarse vuelve a sus ojos");
 
@@ -314,10 +320,11 @@ namespace Berneox.Playtest
             player.Wait(0.6f);
             Expect(PrototypeFollowCamera.IsFirstPerson, "en un ordenador lo hace la tecla V");
             player.Tap("Pause"); player.Wait(0.4f); Shoot("j1_pausa");
-            player.Tap("Vista: primera persona");
+            Expect(Player.Reads("Vista: primera persona"), "la pausa dice qué vista hay");
+            player.Tap("Vista");
             Expect(Player.Reads("Vista: desde atrás") && !BerneoxPreferences.FirstPerson, "y los ajustes de la pausa");
-            player.Tap("Vista: desde atrás");
-            player.Tap("Salir al inicio"); player.Wait(0.3f); player.Tap("Salir al inicio"); player.Wait(3f);
+            player.Tap("Vista");
+            player.Tap("Salir al inicio"); player.Wait(0.3f); player.Tap("Aceptar"); player.Wait(3f); CollectGifts(false);
             player.Tap("Jugar"); player.Wait(3.5f);
             Expect(World.SceneName == "ZombiePrototype" && PrototypeFollowCamera.IsFirstPerson && PrototypeFollowCamera.ShowsHands, "la siguiente partida empieza en la vista que se dejó");
             Shoot("k_otra_partida");
