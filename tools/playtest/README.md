@@ -18,13 +18,19 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `moves` | Las animaciones del superviviente con cada arma y en cada trabajo |
 | `bones` | La pantalla esqueleto de cada juego junto a la de verdad |
 | `piano` | Una canción tocada hasta sus tres estrellas, un fallo, otra a ritmo tranquilo que pierde sus vidas, con pausas y récords |
+| `camino` | El camino en 3D de Piano y sus ocho paisajes, con lo que se dibuja en cada uno |
 | `memory` | Los diez primeros niveles de Memory: los tres poderes ganados y usados con el dedo, pausa, tiempo agotado, comodines, cartas que se cruzan y uno sin límite ni movimiento |
 | `billetes` | Los regalos, la tienda, seguir con un anuncio de prueba y con un billete en Piano, Memory y Zombie Survival, y la versión para jugadores sin nada conectado |
 | `pase` | El pase entero: puntos de una partida, premios, compra confirmada por el servidor, estilos puestos en cada juego y las cartas de Memory que se mueven |
+| `misiones` | Las tres misiones del día, cambiar una y el camino de los días |
+| `legal` | Privacidad, condiciones y borrado de datos en los ajustes |
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
 | `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |
 | `dread` | Provoca los sustos del bosque y comprueba que ninguno hace daño |
 | `dia` | Un día entero del bosque: el reloj, el sol y la luna, las sombras que giran despacio y el sonido de cada hora |
+| `primera` | El bosque en primera persona, del botón que cambia de vista a la partida siguiente. Con número par, con movimiento reducido |
+| `manos` | Todas las posturas de las manos en un archivo, sin el bosque. `hands.py` las dibuja en una lámina |
+| `boons` | Los dones, el golpe cargado, la esquiva perfecta, la furia y las rachas |
 | `tour` | Visita los 17 lugares del bosque, las horas del día y al jefe, y guarda una imagen de cada uno |
 | `monkey` | Alguien que lo toca todo sin leer: dobles toques, dos dedos, pantallas que cambian de forma, pausas y la app cerrada a medias. Tras cada paso comprueba lo que siempre debe cumplirse |
 | `finds` | El camino más corto a cada fallo que encontró `monkey`, para que ninguno vuelva |

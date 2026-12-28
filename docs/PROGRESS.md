@@ -49,6 +49,7 @@ Actualizado: 2026-12-28
 | Servidor que confirma los pagos y el pase, con cola de trabajo, repaso cada 6 horas y aviso de peticiones lentas | Con pruebas, también en los emuladores de Firebase, y [prueba de carga](RENDIMIENTO.md#prueba-de-carga); **sin desplegar** |
 | COINS | No implementadas |
 | 66 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
+| Zombie Survival en primera persona, con un botón para cambiar de vista en cualquier momento: manos con cada arma, marca en el centro y avisos de quien viene por detrás | Simulado y con pruebas; **el tamaño de las manos y el mareo hay que juzgarlos en un teléfono** |
 | Piano en 3D: las teclas bajan por un camino que cruza ocho paisajes, de la ciudad al bosque y más allá, y el perfil recuerda hasta cuál se llegó | Simulado y con pruebas; **los colores no se han visto en un teléfono** |
 | Página legal (condiciones, privacidad, devoluciones, licencias y uso de IA), borrado de cuenta y lista para publicar en [PUBLICAR.md](PUBLICAR.md) | Escrito; **faltan los datos del responsable y la revisión de un abogado** |
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords. La Fiebre: tocar bien enciende el teclado y todo vale el doble; teclas doradas en la nota más alta de cada trozo | Simulado y con pruebas; **nadie lo ha oído todavía** |
@@ -58,9 +59,10 @@ Actualizado: 2026-12-28
 
 ## Comprobaciones del 28 de diciembre
 
-- Pruebas de reglas: 380 de 380. Pruebas del servidor: 46 de 46, 9 de ellas con el emulador de la base de datos.
+- Pruebas de reglas: 393 de 393. Pruebas del servidor: 46 de 46, 9 de ellas con el emulador de la base de datos.
 - Piano en 3D (sesión `camino`): los ocho paisajes, con 27 objetos y 41 000 triángulos como mucho a la vez.
 - Un día entero del bosque (sesión `dia`): el cielo nunca va hacia atrás, las sombras giran despacio, la noche solo avanza cuando caen zombis y amanece con el último.
+- Primera persona (sesión `primera`, también con movimiento reducido): cambiar de vista, mirar, andar, trabajar, golpear con las seis maneras de pelear, rodar, construir, caer y levantarse. Los golpes llegan cuando el arma está en el centro.
 - Sesiones `legal`, `finds`, `damage`, `monkey` (800 pasos), `look` y las de cada juego: sin fallos.
 - Una partida se apunta una sola vez, aunque dos dedos la terminen a la vez, y quien dice «No, gracias» ya no puede perder un billete por otro dedo.
 - En Piano, seguir una partida ya no arriesga lo tocado si se cierra la app.

@@ -1712,6 +1712,12 @@ namespace Berneox.Playtest
             // On the path that leaves the yard there is room to run.
             Vector3 stand = SurvivalWorld.YardCenter + new Vector3(0f, s.Player.transform.position.y, -2f);
             string Now() => body.GestureState?.clip.name.Split('|').Last() ?? body.Main;
+            // Whoever comes ahead of the first horde would put the survivor on guard.
+            void Alone()
+            {
+                List<PrototypeZombieEnemy> active = (List<PrototypeZombieEnemy>)s.Horde.ActiveZombies;
+                foreach (PrototypeZombieEnemy z in active.ToArray()) { active.Remove(z); z.gameObject.SetActive(false); }
+            }
             void Back()
             {
                 s.Movement.Teleport(stand);
@@ -1742,6 +1748,7 @@ namespace Berneox.Playtest
                     s.Combat.RefreshEquipped();
                 }
                 string name = weapon?.ToString() ?? "Manos";
+                Alone();
                 player.Wait(4f);
                 Expect(body.Main == SurvivorMoves.Rest(weapon), name + ": en calma " + body.Main);
                 Shoot("mov_" + name + "_calma");

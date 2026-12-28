@@ -1,6 +1,6 @@
 # Zombie Survival
 
-Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona sin conexión. Todas las cifras son provisionales salvo los 3 minutos entre hordas.
+Supervivencia en 3D y horizontal, con la cámara detrás del personaje o a través de sus ojos. Funciona sin conexión. Todas las cifras son provisionales salvo los 3 minutos entre hordas.
 
 ## Controles
 
@@ -33,6 +33,19 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje. Funciona
 - Quien llama a la horda antes de tiempo ve pasar el día deprisa.
 - Arriba en el centro, una ventana redonda enseña el sol o la luna por donde van, con el número del día y la parte del día escritos.
 - El mapa pequeño muestra senderos, lugares descubiertos, la hoguera y los zombis.
+
+### Dos maneras de verlo
+
+Un botón junto al mapa cambia entre **desde atrás** y **primera persona**, cuando se quiera y sin parar la partida. También está en la pausa y en la tecla V. Se recuerda para la próxima vez.
+
+- En primera persona se ven las manos con la chaqueta que lleve el superviviente y el arma que tenga. Cada arma tiene su forma de sostenerla, sus golpes y su trabajo: talar, picar, cortar, construir, comer.
+- **El daño, el alcance y el ángulo de los golpes son los mismos en las dos vistas** (`FirstPerson`, con pruebas): nadie juega con ventaja por elegir una.
+- Una marca pequeña en el centro cambia de forma: un punto, un círculo si hay algo que recoger y cuatro rayas si un golpe llegaría.
+- Desde dentro nadie se ve la espalda, así que el aviso de quien viene por detrás crece al acercarse, y otro dice de qué lado vino cada golpe.
+- Para construir, la pieza va donde se mira en el suelo.
+- La caída y el momento de levantarse se ven desde fuera.
+- Con «Movimiento reducido» la vista cambia de golpe y la cámara no sube y baja con los pasos ni rueda en las esquivas.
+- Los destellos al golpear son mucho más suaves, porque de cerca un zombi ocupa media pantalla.
 
 ### Realismo que no frena el teléfono
 

@@ -43,7 +43,7 @@ Dentro de Unity, las mismas pruebas de reglas aparecen en `Window > General > Te
 ## Decisiones confirmadas
 
 - Android primero; Unity 6 y C#.
-- Zombie Survival en 3D y horizontal, con cámara detrás del personaje y joystick en pantalla.
+- Zombie Survival en 3D y horizontal, con cámara detrás del personaje o en primera persona y joystick en pantalla.
 - AdMob para los anuncios, Google Play para las compras y un servidor en Firebase (`server/`) que confirma los pagos. Todo escrito y sin conectar.
 - COINS es una moneda interna: no se retira ni se canjea por dinero, tarjetas o criptomonedas.
 - Las recompensas y los resultados críticos se validan en el servidor antes de dar COINS.
