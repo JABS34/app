@@ -65,7 +65,7 @@ namespace Berneox.Playtest
         /// <returns>What has gone wrong, or nothing.</returns>
         public string All()
         {
-            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, OpenFoldable, ComeAndGo })
+            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, CardInTheAir, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, OpenFoldable, ComeAndGo })
                 try { each(); } catch (InvalidOperationException e) { back++; Console.WriteLine("SIN COMPROBAR " + each.Method.Name + ": " + e.Message); shoot("sin_comprobar_" + each.Method.Name); }
             return back > 0 ? back + " fallos han vuelto" : null;
         }
@@ -115,6 +115,33 @@ namespace Berneox.Playtest
             Vector2 At(string each) => UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == each && g.gameObject.activeInHierarchy).rectTransform.OnScreen.center;
             Fingers.Press(2, At(name)); Fingers.Press(3, At(other ?? name)); World.Tick(1f / 60f);
             Fingers.Lift(2); Fingers.Lift(3); World.Tick(1f / 60f);
+        }
+
+        /// <summary>Somebody in a hurry touches two cards while they are still being dealt, and they are not a pair.</summary>
+        private void CardInTheAir()
+        {
+            Start();
+            Open("Memory"); player.Tap("Sin límite"); player.Wait(0.4f);
+            Vector2 start = UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == "Empezar").rectTransform.OnScreen.center;
+            Fingers.Press(2, start); World.Tick(1f / 60f); Fingers.Lift(2); World.Tick(1f / 60f);
+            MemoryGame game = Rules<MemoryGame>();
+            Array cards = (Array)Field(UnityEngine.Object.FindAnyObjectByType<MemoryScreen>(), "cards");
+            RectTransform Place(int i) => (RectTransform)cards.GetValue(i).GetType().GetProperty("Place").GetValue(cards.GetValue(i));
+            bool Flies(int i) => (bool)cards.GetValue(i).GetType().GetProperty("IsTravelling").GetValue(cards.GetValue(i));
+            // The last one is the last to arrive. The other one is any that is not its pair.
+            int last = cards.Length - 1, other = Enumerable.Range(0, last).First(i => game.DrawingOf(i) != game.DrawingOf(last));
+            for (int frame = 0; frame < 120 && game.Phase != MemoryPhase.Comparing; frame++)
+            {
+                int next = game[other] == MemoryCard.Down ? other : last;
+                if (Place(next).OnScreen.center.y > 300f && (next == other || Flies(last))) { Fingers.Press(2, Place(next).OnScreen.center); Fingers.Lift(2); }
+                World.Tick(1f / 60f);
+            }
+            if (game.Phase != MemoryPhase.Comparing) throw new InvalidOperationException("no se pudo fallar con una carta en el aire");
+            player.Wait(2.5f);
+            float side = Place(0).sizeDelta.x, pitch = side + Convert.ToSingle(Field(UnityEngine.Object.FindAnyObjectByType<MemoryScreen>(), "CardGap"));
+            int lost = Enumerable.Range(0, cards.Length).Count(i => Vector2.Distance(Place(i).anchoredPosition + new Vector2(-side * Place(i).pivot.x, side * (1f - Place(i).pivot.y)), new Vector2(i % game.Size.Columns * pitch, -(i / game.Size.Columns) * pitch)) > 2f);
+            shoot("carta_en_el_aire");
+            Tell("carta de Memory que se queda fuera de su sitio", lost > 0, lost + " fuera de " + cards.Length);
         }
 
         /// <summary>A game is written down once, however many fingers ask for its results.</summary>
