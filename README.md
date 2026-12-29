@@ -46,7 +46,9 @@ Dentro de Unity, las mismas pruebas de reglas aparecen en `Window > General > Te
 
 En Unity, con el proyecto `BERNEOXGame/` abierto: menú **BERNEOX > Crear APK de prueba**. Al terminar se abre la carpeta con `BERNEOX-prueba.apk`. Hace falta tener instalado «Android Build Support», que se añade desde Unity Hub.
 
-Es una versión de desarrollo: trae los borradores de Trivia y los anuncios de prueba, y va más lenta que la de los jugadores. No sirve para Google Play.
+Antes, **BERNEOX > Comprobar las escenas** abre cada juego unos segundos dentro de Unity y deja las imágenes y los errores en `BERNEOXGame/Builds/escenas/`.
+
+El .apk es una versión de desarrollo: trae los borradores de Trivia y los anuncios de prueba, y va más lenta que la de los jugadores. No sirve para Google Play.
 
 ## Decisiones confirmadas
 
