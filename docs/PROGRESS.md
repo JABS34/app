@@ -6,13 +6,14 @@ Actualizado: 2026-12-29
 
 - **Simulado**: comprobado con `tools/playtest`, que ejecuta las escenas y los scripts reales sobre un sustituto propio del motor. No es Unity: no mide rendimiento ni reproduce sus gráficos o su física exactos.
 - **Compilado**: el código compila contra las bibliotecas de Unity 6000.6.5f1 sin errores.
-- **Sin comprobar**: necesita el Editor de Unity o un teléfono. Desde el 27 de octubre nada se ha abierto en Unity ni se ha instalado en Android.
+- **Visto en Unity**: abierto en Unity 6000.6.5f1 el 29 de diciembre, en la computadora del propietario. Dice que se abre y se ve; no dice cómo va en un teléfono.
+- **Sin comprobar**: necesita un teléfono. Todavía no se ha probado esta versión en ninguno.
 
 ## Qué hay hecho
 
 | Parte | Estado |
 | --- | --- |
-| Inicio en 3D: un claro con una hoguera y un rincón para cada juego, que se recorre deslizando el dedo. Apertura, tema oscuro (noche) y claro (amanecer), movimiento reducido | Simulado; **los sombreadores no se han compilado en Unity** |
+| Inicio en 3D: un claro con una hoguera y un rincón para cada juego, que se recorre deslizando el dedo. Apertura, tema oscuro (noche) y claro (amanecer), movimiento reducido | Simulado; compilado y visto en Unity; sin probar en un teléfono |
 | Tres misiones al día, camino de los días con estilos propios que nunca castiga por faltar, cinco medallas por juego y perfil con récords | Simulado (sesión `misiones`) y con pruebas |
 | Apertura con el logo del propietario, que se arma desde los bordes, y entrada como invitado | Simulado |
 | Entrada con Google | Código completo; **falta conectarla**: pasos en [CUENTA.md](CUENTA.md). Nunca se ha probado con Google |
@@ -27,7 +28,7 @@ Actualizado: 2026-12-29
 | Icono de la aplicación y color de arranque | Puestos en el proyecto; sin comprobar en un teléfono |
 | Permiso de internet quitado de la versión final mientras no haya anuncios ni tienda | Probado con manifiestos de ejemplo; sin comprobar en una APK del juego |
 | Jugar abre cada juego, y se vuelve al inicio con confirmación | Simulado |
-| Bosque con 17 estructuras distintas para registrar, senderos, lago, árboles que se mecen y cinco clases de animales | Simulado; **los sombreadores no se han compilado en Unity** |
+| Bosque con 17 estructuras distintas para registrar, senderos, lago, árboles que se mecen y cinco clases de animales | Simulado; compilado y visto en Unity; sin probar en un teléfono |
 | Día y noche de 20 minutos que nada acelera, con sol, luna, sombras que giran, reloj del cielo y pájaros al amanecer. Las hordas llegan de día o de noche y traen su propia niebla. La hoguera cura entre hordas | Simulado; **la luz no se ha visto en un teléfono** |
 | Más movimientos en el bosque: saltar, deslizarse, pasar por encima de vallas y coches, golpe en caída y tres tirolesas | Simulado (sesiones `saltos` y `trepar`) y con pruebas; **si se siente bien hay que juzgarlo en un teléfono** |
 | Mapa pequeño, avisos de horda, números de daño y barra de vida del jefe | Simulado |
@@ -41,7 +42,7 @@ Actualizado: 2026-12-29
 | Noche de miedo: niebla cerrada, luna enorme, ojos entre los árboles, faroles que fallan, silencio antes de la horda, susurros y latidos | Simulado |
 | 3 minutos entre el final de una y el inicio de la siguiente | Simulado y con pruebas |
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
-| Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
+| Modelos, animaciones, iconos y texturas originales | Importados y vistos en Unity en las cinco escenas; no todos uno a uno |
 | Pase «Noches de hoguera»: 20 niveles, camino para todos y camino dorado, estilos para el piano, las cartas, la chaqueta y la hoguera, que se pueden probar gratis en su juego. Detalles en [PASE.md](PASE.md) | Simulado y con pruebas |
 | Dificultad que sube poco a poco: Piano empieza lento y acelera sin tope con cada metro, Memory da menos tiempo y mueve cartas, Trivia da menos segundos | Simulado y con pruebas |
 | Seguir una partida perdida con un anuncio, con un billete o no seguir, en Piano, Memory y Zombie Survival | Simulado y con pruebas |
@@ -54,7 +55,7 @@ Actualizado: 2026-12-29
 | Piano en 3D: un solo mapa continuo, de la ciudad al bosque y más allá, donde cada uno de los ocho paisajes se convierte poco a poco en el siguiente. Cuenta los metros, unos banderines marcan el récord y el perfil recuerda hasta dónde se llegó | Simulado y con pruebas; **los colores no se han visto en un teléfono** |
 | Retar a un amigo con un código de 12 letras, en los cuatro juegos y sin internet: los dos juegan lo mismo y se compara | Simulado (sesión `retos`) y con pruebas; **sin probar entre dos teléfonos** |
 | Jugar los dos a la vez, cada uno en su teléfono | Hecho y probado contra el servidor en un ordenador; **falta poner el servidor en marcha**: pasos en [EN_LINEA.md](EN_LINEA.md) |
-| Imagen en tres niveles: grietas, brillo de cada material, luz a través de las hojas, reflejos, sombras suaves y resplandor, según lo que pueda cada teléfono. Si va lento, baja solo. Lista en [IMAGEN.md](IMAGEN.md) | Simulado y con pruebas; **los sombreadores no se han compilado en Unity** |
+| Imagen en tres niveles: grietas, brillo de cada material, luz a través de las hojas, reflejos, sombras suaves y resplandor, según lo que pueda cada teléfono. Si va lento, baja solo. Lista en [IMAGEN.md](IMAGEN.md) | Simulado y con pruebas; compilado y visto en Unity; sin probar en un teléfono |
 | Página legal (condiciones, privacidad, devoluciones, licencias y uso de IA), borrado de cuenta y lista para publicar en [PUBLICAR.md](PUBLICAR.md) | Escrito; **faltan los datos del responsable y la revisión de un abogado** |
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords. La Fiebre: tocar bien enciende el teclado y todo vale el doble; teclas doradas en la nota más alta de cada trozo | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
@@ -67,6 +68,14 @@ El propietario pidió eliminar **¿Qué prefieres?**, también en su modo para d
 También descartó **dormir junto a la hoguera** para guardar la partida. No se llegó a hacer.
 
 Después del cambio: 403 pruebas de reglas y 57 del servidor, compilado contra las bibliotecas de Unity sin errores, y sin fallos las sesiones `catalog`, `entries`, `damage`, `retos`, `misiones`, `pase`, `billetes`, `legal`, `memory`, `trivia`, `load`, `look`, `finds` y `monkey`. **Las listas de comprobaciones de abajo son anteriores** y hablan todavía de cinco juegos.
+
+## Primera vez en Unity, el 29 de diciembre
+
+- Las cinco escenas se abren sin errores, y del inicio se entra a Zombie Survival con su botón (menú **BERNEOX > Comprobar las escenas**).
+- Los seis sombreadores propios compilan para Android, y el APK de prueba se crea entero: 114 MB, firmado para pruebas, Android 8 o más y 64 bits.
+- Unity sacó dos fallos que el simulador no podía ver, ya arreglados:
+  - Todas las imágenes se importaban como cubos: no había iconos ni colores, y la apertura se quedaba en el logo. Ahora `BerneoxAssetImport` lo fija y el APK no se crea si queda alguna mal.
+  - Ocho dibujos propios no pedían el componente que los pinta y no se veían: las teclas de Piano, el reloj del cielo, la pantalla de carga, las chispas y los telones, entre otros. Ahora lo avisan la comprobación de escenas y también el simulador.
 
 ## Comprobaciones del 29 de diciembre
 
@@ -185,8 +194,8 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 
 ## Qué falta, por prioridad
 
-1. Abrir en Unity la rama `claude/gifted-goldberg-6wjvsr`, no `main`, que está más de 150 cambios por detrás. Dejar que importe los recursos y mirar si la consola muestra errores en los sombreadores. Comprobar también que el icono aparece en `Project Settings > Player > Icon` y que cada `Zombie_` tiene un `LOD Group` con dos niveles. Es el mayor riesgo de lo que hay hoy.
-2. Generar un APK con el menú **BERNEOX > Crear APK de prueba** (compilado contra las bibliotecas de Unity; sin ejecutar todavía en el Editor), instalarlo en un teléfono real y medir el rendimiento del bosque y del inicio.
+1. Instalar el APK de prueba en un teléfono real y jugar a los cuatro juegos: si algo falla o va a tirones, es lo primero. Se crea con el menú **BERNEOX > Crear APK de prueba**.
+2. Medir en ese teléfono el rendimiento del bosque y del inicio, con una versión que no sea de desarrollo. Comprobar también en Unity que cada `Zombie_` tiene un `LOD Group` con dos niveles.
 3. Conectar la entrada con Google ([pasos](CUENTA.md)), los anuncios y la tienda, y subir el servidor ([pasos](MONETIZACION.md#ponerlo-en-marcha)). Después, repetir la prueba de carga contra una copia en la nube, nunca contra la que usen los jugadores.
 4. Probar entre dos teléfonos un reto con código y, con el servidor en marcha, una partida a la vez. Si se conecta, el cuestionario de Google Play tiene que decir que los jugadores se relacionan en línea.
 5. Revisar las 56 preguntas de Trivia. Sin eso, el juego no aparece en la versión final.
