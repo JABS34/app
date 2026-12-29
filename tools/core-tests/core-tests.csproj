@@ -4,6 +4,9 @@
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
     <IsPackable>false</IsPackable>
+    <!-- Unity brings NUnit 3.5, which has fewer calls and does not run here. To see that the tests compile with it:
+         dotnet build tools/core-tests -p:NUnitVersion=3.5.0 -o /tmp/core-tests-unity -->
+    <NUnitVersion Condition="'$(NUnitVersion)' == ''">3.14.0</NUnitVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
@@ -12,7 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
-    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit" Version="$(NUnitVersion)" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
   </ItemGroup>
 </Project>
