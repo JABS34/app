@@ -413,7 +413,7 @@ namespace Berneox.Memory.Tests
                 int a = -1, b = -1;
                 game.Struck += (one, other) => (a, b) = (one, other);
                 Assert.That(game.Use(MemoryPower.Bolt));
-                Assert.That(before, Does.Contain(a).And.Contain(b));
+                Assert.That(before, Does.Contain(a).And.Member(b));
                 Assert.That(game.DrawingOf(a), Is.EqualTo(game.DrawingOf(b)));
                 int Known(int card) => (seen.Contains(card) ? 1 : 0) + (seen.Contains(Partner(game, card)) ? 1 : 0);
                 Assert.That(Known(a), Is.EqualTo(before.Min(Known)), "seed " + seed);

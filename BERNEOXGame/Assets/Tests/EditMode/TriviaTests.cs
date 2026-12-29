@@ -303,7 +303,7 @@ namespace Berneox.Trivia.Tests
                 Assert.That(game.Seen.Select(q => q.id), Does.Contain(old.id));
                 AnswerWhatIsLeft(game);
                 Assert.That(game.Questions.Select(q => q.id).Distinct().Count(), Is.EqualTo(10));
-                Assert.That(game.Questions, Does.Not.Contain(old));
+                Assert.That(game.Questions, Has.No.Member(old));
                 Assert.That(Enumerable.Range(0, TriviaCategories.Count).Sum(game.AskedIn), Is.EqualTo(10), "the changed one does not count in its subject");
             }
             Assert.That(sameSubject, Is.GreaterThan(60), "the same subject is preferred");
