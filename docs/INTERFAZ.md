@@ -50,6 +50,12 @@ Los botones tienen cuerpo, borde y brillo, y al tocarlos sale una onda. El joyst
 
 Arriba en el centro, una ventana redonda enseña el cielo: el sol de día y la luna de noche, por donde van de su camino. A la izquierda están el número del día y la parte del día, escritos; a la derecha, cuánto falta para la horda o cuántos zombis quedan. De día y de noche se distinguen por la forma, no solo por el color.
 
+El botón de saltar está encima del de esquivar, al alcance del pulgar que ataca. Se apaga un poco cuando no queda energía para saltar. Junto a algo bajo o en el mástil de una tirolesa, un aviso corto explica qué se puede hacer, una sola vez y en calma. **Dos avisos nunca salen a la vez**: el segundo espera a que el primero se haya leído.
+
+## Retos
+
+El botón «Retos» está al lado de «Jugar», en un tono apagado para no competir con él. La página pide una sola cosa cada vez: elegir el juego o escribir un código. El código se escribe con teclas grandes propias, sin las letras que se confunden entre sí, y si hay un error se dice cuál. Mientras se juega, arriba corren un gato (tú) y un pez (tu rival); se distinguen por la forma, no solo por el color. Todo lo demás, en [EN_LINEA.md](EN_LINEA.md).
+
 ## Paleta
 
 | Color | Uso |

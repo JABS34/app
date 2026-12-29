@@ -1,6 +1,6 @@
 # Progreso de BERNEOX
 
-Actualizado: 2026-12-28
+Actualizado: 2026-12-29
 
 ## Cómo leer este documento
 
@@ -18,7 +18,7 @@ Actualizado: 2026-12-28
 | Entrada con Google | Código completo; **falta conectarla**: pasos en [CUENTA.md](CUENTA.md). Nunca se ha probado con Google |
 | Rincones del inicio modelados de nuevo, transición propia al entrar en cada juego y otra al abrirse, iconos que se mueven al tocarlos y dibujos a color | Simulado |
 | Pantalla esqueleto mientras carga un juego: la silueta de sus botones, con un brillo que la recorre | Simulado |
-| 55 animaciones del superviviente: caminar, trotar y correr según lo que lleva, tres golpes propios por arma, golpe cargado, giro, furia, talar, picar, recoger, comer, reparar | Simulado (sesión `moves`) |
+| 65 animaciones del superviviente: caminar, trotar y correr según lo que lleva, tres golpes propios por arma, golpe cargado, giro, furia, talar, picar, recoger, comer, reparar | Simulado (sesión `moves`) |
 | Dones: tras cada horda se elige 1 de 3, con 4 niveles de rareza y parejas secretas. Cambian la forma de jugar: cadenas de rayo, fuego al correr, luciérnagas, imán. «No, gracias» siempre a la vista. Se ganan jugando: no se venden | Simulado (sesión `boons`) y con pruebas |
 | Golpe cargado al mantener el botón, embestida, esquiva perfecta que frena el tiempo, racha de bajas y furia | Simulado y con pruebas |
 | La primera noche de quien nunca ha jugado llega un zombi suelto a los 25 segundos, para aprender a pelear antes de la horda | Simulado |
@@ -28,34 +28,52 @@ Actualizado: 2026-12-28
 | Permiso de internet quitado de la versión final mientras no haya anuncios ni tienda | Probado con manifiestos de ejemplo; sin comprobar en una APK del juego |
 | Jugar abre cada juego, y se vuelve al inicio con confirmación | Simulado |
 | Bosque con 17 estructuras distintas para registrar, senderos, lago, árboles que se mecen y cinco clases de animales | Simulado; **los sombreadores no se han compilado en Unity** |
-| Ciclo de día y noche completo en cada ronda, con sol, luna, sombras que giran, reloj del cielo y pájaros al amanecer; hoguera que cura entre hordas | Simulado; **la luz no se ha visto en un teléfono** |
+| Día y noche de 20 minutos que nada acelera, con sol, luna, sombras que giran, reloj del cielo y pájaros al amanecer. Las hordas llegan de día o de noche y traen su propia niebla. La hoguera cura entre hordas | Simulado; **la luz no se ha visto en un teléfono** |
+| Más movimientos en el bosque: saltar, deslizarse, pasar por encima de vallas y coches, golpe en caída y tres tirolesas | Simulado (sesiones `saltos` y `trepar`) y con pruebas; **si se siente bien hay que juzgarlo en un teléfono** |
 | Mapa pequeño, avisos de horda, números de daño y barra de vida del jefe | Simulado |
 | Recolectar madera, piedra, fibra, chatarra y comida; los recursos vuelven a crecer | Simulado |
 | Mochila de 12 espacios, barra rápida, soltar objetos, desgaste y reparación de armas | Simulado y con pruebas |
 | Seis recetas; hacha, martillo y arco necesitan el banco | Simulado y con pruebas |
 | Pared, pared con hueco, puerta, techo y barricada, con vista previa, giro y ajuste a la cuadrícula | Simulado y con pruebas |
-| Hordas con ocho clases de zombi (caminante, arrastrado, corredor, hinchado, armado, caído, gritón y bruto) y un jefe cada cinco, golpes en tres tiempos y esquiva | Simulado y con pruebas |
-| Caminante, bruto y armado pierden brazos, piernas o la cabeza, sin sangre, y eso cambia cómo pelean | Simulado y con pruebas |
+| Hordas con trece clases de zombi (caminante, arrastrado, corredor, hinchado, armado, caído, gritón, bruto, saltador, escupidor, acorazado, excavador y sombra) y un jefe cada cinco, golpes en tres tiempos y esquiva | Simulado (sesiones `zombies` y `nuevos`) y con pruebas |
+| Casi todos los zombis pierden brazos, piernas o la cabeza, sin sangre, y eso cambia cómo pelean | Simulado y con pruebas |
 | Bosque de miedo: árboles muertos, colores marchitos, niebla baja, el Acechador, señales junto a los senderos, espantapájaros que se giran, pasos detrás, aullidos y caja de música | Simulado; **nadie ha oído los sonidos** |
 | Noche de miedo: niebla cerrada, luna enorme, ojos entre los árboles, faroles que fallan, silencio antes de la horda, susurros y latidos | Simulado |
 | 3 minutos entre el final de una y el inicio de la siguiente | Simulado y con pruebas |
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
 | Modelos, animaciones, iconos y texturas originales | Exportados; sin comprobar en Unity |
 | Pase «Noches de hoguera»: 20 niveles, camino para todos y camino dorado, estilos para el piano, las cartas, la chaqueta y la hoguera, que se pueden probar gratis en su juego. Detalles en [PASE.md](PASE.md) | Simulado y con pruebas |
-| Dificultad que sube poco a poco: Piano empieza lento y acelera con cada tecla, Memory da menos tiempo y mueve cartas, Trivia da menos segundos | Simulado y con pruebas |
+| Dificultad que sube poco a poco: Piano empieza lento y acelera sin tope con cada metro, Memory da menos tiempo y mueve cartas, Trivia da menos segundos | Simulado y con pruebas |
 | Seguir una partida perdida con un anuncio, con un billete o no seguir, en Piano, Memory y Zombie Survival | Simulado y con pruebas |
 | Billetes: regalo de bienvenida, reto de hoy, medallas, cartera y tienda; rachas celebradas en Piano, Memory y Trivia | Simulado y con pruebas |
 | Anuncios de AdMob y compras de Google Play | Código completo y compilado con las bibliotecas de Google; **falta conectarlos**: pasos en [MONETIZACION.md](MONETIZACION.md) |
 | Servidor que confirma los pagos y el pase, con cola de trabajo, repaso cada 6 horas y aviso de peticiones lentas | Con pruebas, también en los emuladores de Firebase, y [prueba de carga](RENDIMIENTO.md#prueba-de-carga); **sin desplegar** |
 | COINS | No implementadas |
-| 66 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
+| 74 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
 | Zombie Survival en primera persona, con un botón para cambiar de vista en cualquier momento: manos con cada arma, marca en el centro y avisos de quien viene por detrás | Simulado y con pruebas; **el tamaño de las manos y el mareo hay que juzgarlos en un teléfono** |
-| Piano en 3D: las teclas bajan por un camino que cruza ocho paisajes, de la ciudad al bosque y más allá, y el perfil recuerda hasta cuál se llegó | Simulado y con pruebas; **los colores no se han visto en un teléfono** |
+| Piano en 3D: un solo mapa continuo, de la ciudad al bosque y más allá, donde cada uno de los ocho paisajes se convierte poco a poco en el siguiente. Cuenta los metros, unos banderines marcan el récord y el perfil recuerda hasta dónde se llegó | Simulado y con pruebas; **los colores no se han visto en un teléfono** |
+| Retar a un amigo con un código de 12 letras, en los cinco juegos y sin internet: los dos juegan lo mismo y se compara | Simulado (sesión `retos`) y con pruebas; **sin probar entre dos teléfonos** |
+| Jugar los dos a la vez, cada uno en su teléfono | Hecho y probado contra el servidor en un ordenador; **falta poner el servidor en marcha**: pasos en [EN_LINEA.md](EN_LINEA.md) |
+| Imagen en tres niveles: grietas, brillo de cada material, luz a través de las hojas, reflejos, sombras suaves y resplandor, según lo que pueda cada teléfono. Si va lento, baja solo. Lista en [IMAGEN.md](IMAGEN.md) | Simulado y con pruebas; **los sombreadores no se han compilado en Unity** |
 | Página legal (condiciones, privacidad, devoluciones, licencias y uso de IA), borrado de cuenta y lista para publicar en [PUBLICAR.md](PUBLICAR.md) | Escrito; **faltan los datos del responsable y la revisión de un abogado** |
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords. La Fiebre: tocar bien enciende el teclado y todo vale el doble; teclas doradas en la nota más alta de cada trozo | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
 | Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande. Cuatro comodines (50 y 50, Otra pregunta, Segunda oportunidad y Vale doble), dos libros para elegir el tema de la siguiente y un búho que dice qué repasar | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
 | ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen. «¿Cuánto me conoces?»: dos personas con un solo teléfono, una elige en secreto y la otra adivina. Ni los nombres ni lo elegido se guardan | Simulado y con pruebas; decisiones **sin revisar por una persona** |
+
+## Comprobaciones del 29 de diciembre
+
+- Pruebas de reglas: 444 de 444. Pruebas del servidor: 57 de 57, con el emulador de la base de datos.
+- Compilado contra las bibliotecas de Unity, también para Android: sin errores. Sombreadores: 42 programas leídos sin errores.
+- El mapa de Piano (sesión `camino`): de punta a punta sin cortes, con 36 objetos y 32 000 triángulos como mucho a la vez.
+- El día del bosque (sesión `dia`): dura 20 minutos con hordas y sin ellas, y la luz nunca da saltos.
+- Movimientos (sesiones `saltos` y `trepar`): todo lo bajo del bosque se puede cruzar, las tres tirolesas llegan a un sitio libre, subirse a un coche no es un refugio, y dos minutos saltando a lo loco no dejan a nadie atascado.
+- Zombis nuevos (sesión `nuevos`): cada uno hace lo que dice su aviso y se le puede responder como dice.
+- Partidas largas: el jugador automático cayó en las hordas 15 y 9 con dos semillas. En la horda 8 se dibujan 310 objetos y 184 000 triángulos.
+- Retos (sesión `retos`): código bueno, mal escrito y de otra versión, conexión cortada, sala equivocada y un amigo que se va.
+- Salas en línea con [mil parejas a la vez](RENDIMIENTO.md#las-salas-de-las-partidas-en-línea): nadie se quedó sin resultado.
+- Alguien que toca al azar (sesión `monkey`, ocho visitas nuevas) y las demás sesiones: sin fallos.
+- Fallos encontrados y arreglados: dos consejos que salían a la vez y uno se perdía para siempre; en el ordenador, la tecla V saltaba y cambiaba de vista a la vez; el texto de privacidad no decía que un reto de ¿Qué prefieres? lleva lo elegido.
 
 ## Comprobaciones del 28 de diciembre
 
@@ -160,11 +178,12 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 
 ## Qué falta, por prioridad
 
-1. Abrir en Unity la rama `claude/gifted-goldberg-6wjvsr`, no `main`, que está más de 140 cambios por detrás. Dejar que importe los recursos y mirar si la consola muestra errores en los sombreadores. Comprobar también que el icono aparece en `Project Settings > Player > Icon` y que cada `Zombie_` tiene un `LOD Group` con dos niveles. Es el mayor riesgo de lo que hay hoy.
+1. Abrir en Unity la rama `claude/gifted-goldberg-6wjvsr`, no `main`, que está más de 150 cambios por detrás. Dejar que importe los recursos y mirar si la consola muestra errores en los sombreadores. Comprobar también que el icono aparece en `Project Settings > Player > Icon` y que cada `Zombie_` tiene un `LOD Group` con dos niveles. Es el mayor riesgo de lo que hay hoy.
 2. Generar un APK, instalarlo en un teléfono real y medir el rendimiento del bosque y del inicio.
 3. Conectar la entrada con Google ([pasos](CUENTA.md)), los anuncios y la tienda, y subir el servidor ([pasos](MONETIZACION.md#ponerlo-en-marcha)). Después, repetir la prueba de carga contra una copia en la nube, nunca contra la que usen los jugadores.
-4. Revisar las 56 preguntas de Trivia y las 150 decisiones de ¿Qué prefieres?. Sin eso, los dos juegos no aparecen en la versión final.
-5. Escuchar los sonidos y ajustar los que no convenzan.
-6. Ajustar dificultad, costes, espera inicial y cuánto miedo da con personas jugando, también de 13 años.
-7. Escribir las 294 preguntas de Trivia que faltan para las 350 previstas.
-8. Resolver países, clasificación y consentimiento antes de integrar Firebase o recoger datos.
+4. Probar entre dos teléfonos un reto con código y, con el servidor en marcha, una partida a la vez. Si se conecta, el cuestionario de Google Play tiene que decir que los jugadores se relacionan en línea.
+5. Revisar las 56 preguntas de Trivia y las 150 decisiones de ¿Qué prefieres?. Sin eso, los dos juegos no aparecen en la versión final.
+6. Escuchar los sonidos y ajustar los que no convenzan.
+7. Ajustar dificultad, costes, espera inicial y cuánto miedo da con personas jugando, también de 13 años.
+8. Escribir las 294 preguntas de Trivia que faltan para las 350 previstas.
+9. Resolver países, clasificación y consentimiento antes de integrar Firebase o recoger datos.

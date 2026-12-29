@@ -1,6 +1,6 @@
 # Ideas para mejorar BERNEOX y ganar dinero con Google
 
-Actualizado: 2026-12-28. Son propuestas para que el propietario elija. **Hecho**: seguir la partida con un anuncio o un billete, sin conectar todavía ([MONETIZACION.md](MONETIZACION.md)), y las 52 canciones de Piano. Lo demás no está hecho. Las normas de Google salen de su ayuda oficial, leída a través de un buscador; conviene abrir cada enlace antes de aplicarlas, porque cambian.
+Actualizado: 2026-12-29. Son propuestas para que el propietario elija. **Hecho**: seguir la partida con un anuncio o un billete, sin conectar todavía ([MONETIZACION.md](MONETIZACION.md)), y las 52 canciones de Piano. Lo demás no está hecho. Las normas de Google salen de su ayuda oficial, leída a través de un buscador; conviene abrir cada enlace antes de aplicarlas, porque cambian.
 
 ## Dos cosas distintas que se llaman parecido
 
@@ -37,12 +37,13 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 | ~~Lo cerca que te quedaste y repetir en un toque~~: hecho | Zombie Survival, Piano, Memory y Trivia | El «casi» es lo que más invita a otra partida | — |
 | ~~Tres misiones al día, de juegos distintos~~: hecho | Inicio | Lleva a probar juegos que no se habrían abierto | — |
 | ~~Racha de días~~: hecho de otra forma, como un camino que no se pierde aunque se falte un mes | Inicio | Crea costumbre sin castigar a nadie | — |
-| Dormir junto a la hoguera: guardar al amanecer y seguir otro día | Zombie Survival | Una partida larga cabe en ratos cortos | Medio |
-| Retar a un amigo con un código o una imagen: la misma canción, el mismo tablero o las mismas preguntas | Todos | Es publicidad gratis y aquí se juega acompañado | Medio |
+| Dormir junto a la hoguera: guardar la partida entre dos hordas y seguir otro día donde se dejó. Hoy, si se cierra la app, la partida se acaba | Zombie Survival | Una partida larga cabe en ratos cortos | Medio. **Explicada al propietario, sin aprobar** |
+| ~~Retar a un amigo con un código~~: hecho, y también jugar los dos a la vez cuando el servidor esté en marcha ([EN_LINEA.md](EN_LINEA.md)) | Todos | Es publicidad gratis y aquí se juega acompañado | — |
+| Dos supervivientes en el mismo bosque | Zombie Survival | Jugar juntos es lo que más piden los juegos de este tipo | Muy alto, con un servidor de pago siempre encendido |
 | Diario del Acechador, 20 páginas | Zombie Survival | Una historia a medias hace volver | Medio |
 | Noche especial cada fin de semana: niebla total, solo corredores, luna roja | Zombie Survival | Cambia el juego sin hacer otro mapa | Medio |
 | Una canción nueva cada semana, además de las que ya se abren con estrellas | Piano | Siempre hay algo por conseguir | Poco: las canciones son datos. Solo obras de dominio público |
-| Tocar contra tu mejor intento, que se ve como una sombra | Piano | El rival perfecto es uno mismo | Medio |
+| ~~Tocar contra tu mejor intento~~: hecho como banderines en el camino, en el metro de tu récord | Piano | El rival perfecto es uno mismo | — |
 | El claro del inicio crece: cada medalla añade un objeto alrededor de la hoguera | Inicio | El progreso se ve, no solo se lee | Medio |
 | «El 62 % eligió lo mismo que tú», con datos reales | ¿Qué prefieres? | Curiosidad inmediata; necesita servidor | Alto |
 | Clasificación con amigos | Todos | Compararse con conocidos motiva más que con desconocidos | Alto |

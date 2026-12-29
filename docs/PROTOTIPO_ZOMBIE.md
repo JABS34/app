@@ -9,10 +9,12 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje o a trav�
 | Moverse | Joystick izquierdo | WASD o flechas |
 | Mirar | Arrastrar por el lado derecho | Arrastrar con el botón derecho |
 | Atacar | Botón grande; se puede mantener | Espacio |
-| Esquivar | Botón de esquivar; gasta 25 de energía | C |
+| Esquivar | Botón de esquivar; gasta 25 de energía. Corriendo, se desliza | C |
+| Saltar | Botón de saltar, encima del de esquivar; gasta 12 de energía. Junto a algo bajo, pasa por encima | X |
 | Soltar la furia | Botón de la llama, cuando se llena | F |
 | Recoger, talar, registrar, reparar, abrir | Botón amarillo, cuando aparece | E |
 | Correr | Mantener el botón de correr | Mayús |
+| Cambiar de vista | Botón junto al mapa | V |
 | Mochila | Botón de la mochila | I |
 | Construir y girar | Botones Construir y girar | B y R |
 | Pausa o volver | Botón de pausa o gesto de volver | Escape |
@@ -28,9 +30,10 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje o a trav�
 - A veces unos pasos suenan detrás de los tuyos y dan uno más cuando te paras. También se oyen aullidos lejanos, golpes en una puerta, una caja de música cerca de las casas y cuervos.
 - De noche algunos faroles fallan y hay ojos entre los árboles que se apagan si te acercas. Nueve segundos antes de la horda el bosque se queda en silencio. Con poca vida se oyen latidos.
 - Todo esto solo asusta: no cambia la dificultad ni lo que se recoge, no hay sangre, y con «Movimiento reducido» nada parpadea ni se balancea.
-- **Un día entero por ronda** (`ForestDay`, con pruebas): amanecer rosado, mañana gris, un mediodía corto en que asoma el sol, tarde dorada, atardecer rojo, hora azul y noche cerrada con la horda. El sol y la luna cruzan el cielo y las sombras giran con ellos.
-- De noche el reloj no lo mueven los segundos sino los zombis: cada uno que cae acerca el amanecer, y el último lo trae. Al amanecer cantan los únicos pájaros del bosque.
-- Quien llama a la horda antes de tiempo ve pasar el día deprisa.
+- **Un día entero dura 20 minutos** (`ForestDay`, con pruebas) y nada lo acelera ni lo frena: ni las hordas, ni llamarlas antes de tiempo. Amanecer rosado, mañana gris, un mediodía en que asoma el sol, tarde dorada, atardecer rojo, hora azul y noche cerrada. El sol y la luna cruzan el cielo despacio y las sombras giran con ellos. El propietario lo pidió el 28 de diciembre de 2026: antes pasaba un día entero en cada horda y se veía raro.
+- La partida empieza a media tarde. La primera horda llega con el cielo rojo, y de ahí se entra en la noche. Las siguientes llegan **de día o de noche**, según la hora que sea.
+- Cada horda trae su propia niebla oscura a cualquier hora, así que también da miedo de día. Al caer el último zombi se levanta.
+- Al amanecer cantan los únicos pájaros del bosque.
 - Arriba en el centro, una ventana redonda enseña el sol o la luna por donde van, con el número del día y la parte del día escritos.
 - El mapa pequeño muestra senderos, lugares descubiertos, la hoguera y los zombis.
 
@@ -49,13 +52,13 @@ Un botón junto al mapa cambia entre **desde atrás** y **primera persona**, cua
 
 ### Realismo que no frena el teléfono
 
-De una lista de 18 técnicas usadas en juegos de consola, estas son las que lleva el bosque y las que no. Las que faltan obligan a dibujar la pantalla varias veces, y en un teléfono medio eso se nota más que lo que aportan.
+De una lista de técnicas usadas en juegos de consola, estas son las que lleva el bosque y las que no. Las caras solo se encienden en los teléfonos que pueden, y se apagan solas si la partida va lenta. La lista entera, con los tres niveles de imagen, está en [IMAGEN.md](IMAGEN.md).
 
 | Técnica | En el bosque |
 | --- | --- |
 | Ruido por fórmula | Sí: nubes, mares de la luna y niebla que se mueve |
-| Relieve en las superficies | Sí, en el suelo: hierba, tierra y hojas toman luz y sombra según dónde esté el sol o la luna |
-| Superficies mates y brillantes | Sí: la tierra húmeda brilla hacia la luna cuando hay niebla; la hierba, nunca |
+| Relieve en las superficies | Sí. El suelo siempre; las rocas, la madera, el metal y la ropa, desde la imagen media |
+| Superficies mates y brillantes | Sí: la tierra húmeda brilla hacia la luna cuando hay niebla; la hierba, nunca. Desde la imagen media, cada material tiene su brillo |
 | Sombra en los rincones | Sí, calculada una vez en Blender y guardada en cada modelo |
 | Luz que rebota | Aproximada: tres colores de luz ambiente que cambian con la hora |
 | Niebla con volumen | Sí: se apoya en el suelo, se mueve con el viento y se tiñe hacia el sol |
@@ -65,9 +68,9 @@ De una lista de 18 técnicas usadas en juegos de consola, estas son las que llev
 | Partículas y estelas | Sí, en un solo dibujo para todas |
 | Retroceso y temblor | Sí, y se quita con movimiento reducido |
 | Final de cine (ACES) | Una versión corta: lo muy brillante se cierra poco a poco en vez de quemarse |
-| Resplandor | Imitado con un halo suave en faroles y ojos |
-| Reflejos en el agua | Imitados: el lago toma el color del cielo y el brillo del sol. Un reflejo exacto dibuja el bosque dos veces |
-| Sombras de borde suave | No: cuatro lecturas más por punto de la pantalla. Se puede encender en `Mobile_RPAsset` cuando se mida en un teléfono |
+| Resplandor | Un halo suave en faroles y ojos. El de verdad, en la imagen completa |
+| Reflejos en el agua | El lago toma el color del cielo y el brillo del sol. En la imagen completa refleja además el bosque, y solo si se está cerca, porque lo dibuja otra vez en pequeño |
+| Sombras de borde suave | Solo en la imagen completa: cuatro lecturas más por punto de la pantalla |
 | Desenfoque de fondo | No: estorba para ver lo que se acerca |
 | Desenfoque de movimiento | No: marea en una pantalla pequeña |
 
@@ -76,7 +79,7 @@ Las fórmulas se leen con un compilador (`tools/shaders/check.py`), que no susti
 ## Una partida
 
 1. Hay 120 s para reunir material antes de la primera horda. «Horda ya» la adelanta.
-2. La primera horda tiene 3 zombis. Hasta la sexta, cada una trae alguno nuevo.
+2. La primera horda tiene 3 zombis. Hasta la undécima, casi todas traen alguno nuevo.
 3. Cada cinco hordas llega el Coloso del bosque. Antes de golpear el suelo aparece un círculo rojo durante 1 s: hay que salir de él o esquivar. Los brutos dan un golpe parecido, más pequeño.
 4. Al derrotar al último zombi empiezan 3 minutos de preparación.
 5. Al perder toda la vida tras 45 segundos o más se puede [levantar con un anuncio o un billete](MONETIZACION.md), hasta tres veces: vuelve con el 60 % de la vida, los zombis cercanos retroceden y hay 3 segundos sin daño. Si no, la partida acaba. El resumen muestra tiempo, horda, zombis, recursos, los dones aprendidos y los puntos: 10 por zombi, 100 por horda superada, 1 por segundo y los de la racha.
@@ -130,6 +133,22 @@ Lo que se pisa se recoge solo, hasta un hueco de la mochila por cosa. Las reglas
 
 El último zombi de cada horda cae a cámara lenta. Con «Movimiento reducido» el tiempo no se frena.
 
+## Moverse por el bosque
+
+Pedido por el propietario el 28 de diciembre de 2026. Las cifras están en `Scripts/Core/Leaps.cs` y las comprueban las pruebas y las sesiones `saltos` y `trepar`.
+
+| Movimiento | Cómo se hace | Qué pasa |
+| --- | --- | --- |
+| Saltar | Botón de saltar | Sube 1,1 m. Mientras está en el aire no lo alcanzan las manos del arrastrado ni los golpes contra el suelo. Si se pulsa un instante antes de caer, salta al caer |
+| Deslizarse | Esquivar mientras se corre | Más largo y más bajo que rodar. Tumba a quien toca y pasa entre las piernas del acorazado |
+| Pasar por encima | Saltar junto a algo que no llegue al pecho | Cruza al otro lado de vallas, troncos, coches y barricadas, o se queda encima si hay sitio |
+| Golpe en caída | Atacar en el aire | Cae con todo su peso y golpea a los de alrededor; gasta 14 de energía |
+| Tirolesa | «Subir» en el mástil | Tres cables: de la torre de vigilancia, de la torre de agua y de la mina cerrada, siempre hacia el claro. Nadie alcanza a quien va colgado, y la barra tarda un poco en volver |
+
+- Subirse a un coche **no es un refugio**: los zombis alcanzan a quien está encima, y de lo que es demasiado alto se resbala.
+- Cada movimiento se explica una sola vez, en calma y cuando viene al caso. Dos avisos nunca salen a la vez.
+- El botón de saltar está donde el pulgar llega sin soltar el de atacar.
+
 ## Los zombis
 
 | Zombi | Aparece en la horda | Qué hace | Cómo responder |
@@ -142,9 +161,16 @@ El último zombi de cada horda cae a cámara lenta. Con «Movimiento reducido» 
 | Caído | 5 | Parece muerto hasta que te acercas. Entre hordas también espera junto a las casas | Fijarse en el suelo |
 | Gritón | 6 | Se queda lejos y su grito trae a dos más y enfurece al resto | Cualquier golpe lo interrumpe |
 | Bruto | 6 | Aguanta mucho y golpea el suelo | Salir del círculo |
+| Saltador | 7 | Se agacha, marca un círculo y cruza el claro de un salto. Si falla, queda mareado y recibe la mitad más de daño | Salir del círculo y golpearlo mareado |
+| Escupidor | 8 | Se queda lejos y tira bolas de barro. El charco frena a la mitad durante 5 s | Saltar la bola, o devolverla de un golpe |
+| Acorazado | 9 | Viene detrás de la puerta de un coche, que para casi todo lo que llega de frente | Rodearlo, deslizarse entre sus piernas o romper la puerta con golpes fuertes |
+| Excavador | 10 | Viene bajo tierra, también por debajo de las paredes. Se ve moverse el suelo | Alejarse de donde el suelo se mueve y golpear cuando sale |
+| Sombra | 11 | Solo se le ven los ojos. La luz de la linterna o de la hoguera la descubre y la frena | Quedarse cerca de la luz |
 | Coloso | Cada cinco | El jefe | Salir del círculo rojo |
 
 La primera vez que aparece cada uno, un aviso explica cómo responder.
+
+Los cinco últimos son del 28 de diciembre de 2026. Desde la horda 7 llega uno nuevo en cada una y, desde la 12, se turnan de tres en tres, para que ninguna horda sea igual a la anterior. Todos avisan en el suelo antes de golpear y a todos se les puede dejar atrás andando. Sus reglas están en `Scripts/Core/ZombieTricks.cs` y la sesión `nuevos` los pone a prueba.
 
 ### Zombis que se desarman
 
@@ -157,6 +183,8 @@ La primera vez que aparece cada uno, un aviso explica cómo responder.
 Sin un brazo, el caminante y el bruto hacen el 65 % de su daño; el armado, el 50 %. Con el último golpe puede salir volando la cabeza, un brazo o una pierna: 80 % si es fuerte y 35 % si es ligero. Las piezas rebotan, se quedan 7 s y se hunden.
 
 No hay sangre: el corte es de madera y saltan astillas. Es la opción elegida para un público desde 13 años.
+
+El saltador, el escupidor y el acorazado también se desarman.
 
 Las partidas no dan COINS. Los récords se guardan en el dispositivo, también si Android cierra la aplicación en segundo plano.
 

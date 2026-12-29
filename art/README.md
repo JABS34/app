@@ -8,18 +8,18 @@ Las únicas piezas externas son tres tipografías con licencia SIL Open Font Lic
 
 | Archivo | Contenido |
 | --- | --- |
-| `blender/atlas.py` | Textura compartida, brillo y grano del suelo |
+| `blender/atlas.py` | Textura compartida, y las hojas de relieve, brillo y sombra de los rincones (`Props_Surface.png`, `Road_Surface.png`) |
 | `blender/shapes.py` | Piezas básicas de modelado |
 | `blender/nature.py` | Árboles, arbustos, hierba, rocas y plantas |
-| `blender/structures.py` | Las 17 estructuras del bosque y los objetos del campamento |
+| `blender/structures.py` | Las 17 estructuras del bosque, los objetos del campamento y las tirolesas (`Zip_`) |
 | `blender/omens.py` | Lo que da miedo: figuras de palos, cráneos, tumbas, velas, el columpio y el Acechador |
 | `blender/hands.py` | Las manos, las mangas, el arco y la flecha de la primera persona (`Hands_`) |
-| `blender/road.py` | Los ocho paisajes del camino de Piano (`Road_`) y su lámina de colores |
+| `blender/road.py` | El camino de Piano (`Road_`): las piezas de los ocho paisajes, las de paso entre uno y el siguiente (`Road_CityForest`…), los banderines del récord y su lámina de colores |
 | `blender/hub.py` | Los rincones del inicio (`Hub_`): hoguera, piano y sus teclas, piedras, libros y puertas, y el búho con gafas |
 | `blender/animals.py` | Ciervo, zorro, conejo, cuervo y búho |
 | `blender/props.py` | Objetos, refugio y banco |
-| `blender/characters.py` | Superviviente, zombis, jefe, esqueletos y animaciones de los zombis |
-| `blender/moves.py` | Las 55 animaciones del superviviente. Se dice dónde van manos, pies y cadera, y el programa dobla los brazos y las piernas |
+| `blender/characters.py` | Superviviente, las 14 clases de zombi, sus esqueletos y animaciones, y el barro del escupidor (`Mud_`) |
+| `blender/moves.py` | Las 65 animaciones del superviviente. Se dice dónde van manos, pies y cadera, y el programa dobla los brazos y las piernas |
 | `blender/build.py` | Exportación a Unity |
 | `icons/build_icons.js` | Símbolos de la interfaz, con capas transparentes |
 | `icons/build_hud.js` | Botones, joystick y mapa de Zombie Survival (`hud_`) |
@@ -64,7 +64,7 @@ Los archivos llegan a `BERNEOXGame/Assets/Resources/BERNEOX/`, y el icono de la 
 ## Convenciones
 
 - Una unidad es un metro y el origen está en el suelo.
-- Los modelos comparten la textura del atlas y los materiales `Props`, `Leaves` (se mueve con el viento) y `Body` (personajes). El suelo, el agua, el cielo y las partículas tienen el suyo.
+- Los modelos comparten la textura del atlas y los materiales `Props`, `Leaves` (se mueve con el viento) y `Body` (personajes). El suelo del bosque, el terreno de Piano (`Land`), el agua, el cielo y las partículas tienen el suyo.
 - Los sombreadores están en `Assets/Shaders/`. `tools/shaders/check.py` busca errores de escritura; solo Unity los compila de verdad.
 - Los árboles llevan dos niveles de detalle, `_LOD0` y `_LOD1`.
 - Los zombis llevan dos pieles sobre el mismo esqueleto, con esos mismos nombres. La sencilla sale del mismo dibujo (`Builder(low=True)`): sin las piezas más pequeñas y con menos lados.

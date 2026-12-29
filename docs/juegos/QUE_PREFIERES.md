@@ -18,6 +18,10 @@ Para dos personas con un solo móvil.
 - Al final se ve cuánto se conocen, lo que acertó cada una y una decisión de la que hablar.
 - **Ni los nombres ni lo elegido se guardan ni salen del móvil.**
 
+### Retar a un amigo
+
+Con un código, los dos responden las mismas diez decisiones y al final se ve en cuántas coinciden. Nadie gana. El código lleva lo elegido, así que solo lo ve quien lo recibe, y se avisa antes de mandarlo. Detalles en [EN_LINEA.md](../EN_LINEA.md).
+
 ## Controles y contenido
 
 - Dos tarjetas grandes, una encima de otra, y un botón para saltar. Se tocan o se tira de ellas con el dedo. Al elegir, la elegida crece y la otra se apaga; con movimiento reducido no cambian de tamaño.
@@ -39,7 +43,7 @@ python3 tools/choices/review.py approve "Nombre" all
 
 ## Progresión y datos
 
-Se cuentan las rondas terminadas, las decisiones vistas de cada tema y las veces que se completó. Lo elegido no se guarda. No hay porcentajes de otras personas: exigen servidor y una decisión de privacidad, y hasta entonces no se muestran ni se inventan.
+Se cuentan las rondas terminadas, las decisiones vistas de cada tema y las veces que se completó. Lo elegido no se guarda, salvo en los retos que uno manda o contesta. No hay porcentajes de otras personas: exigen servidor y una decisión de privacidad, y hasta entonces no se muestran ni se inventan.
 
 ## Criterios de aceptación
 
@@ -47,5 +51,5 @@ Se cuentan las rondas terminadas, las decisiones vistas de cada tema y las veces
 | --- | --- |
 | Ninguna decisión se repite hasta agotar su tema, ni en dos rondas seguidas | Con pruebas y simulado |
 | Las dos opciones ocupan el mismo espacio y no hay una preseleccionada | Con pruebas y simulado |
-| Las elecciones no salen del dispositivo | No se guardan ni se envían |
+| Las elecciones no salen del dispositivo sin querer | Solo viajan en el código de un reto, si se manda. El resto no se guarda ni se envía |
 | El texto más largo cabe con el tamaño de letra grande | Simulado en pantalla larga y corta |

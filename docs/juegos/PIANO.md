@@ -10,13 +10,26 @@
 - Al fallar tras 12 teclas o más se puede [seguir con un anuncio o un billete](../MONETIZACION.md), hasta tres veces, desde la tecla fallada. Cuenta para el mismo récord.
 - A las 10, 25, 50 y 100 teclas seguidas se celebra la racha.
 - La música espera al primer toque, también después de una pausa o de perder una vida. Nunca hay una cuenta atrás que pille con el dedo lejos.
-- **La canción empieza lenta y acelera un poco con cada tecla**, nunca de golpe. El rayo junto a las vidas dice a qué velocidad va.
-- Al acabar la canción se da otra vuelta, más rápida. Desde la segunda aparecen dos teclas a la vez.
+- **La canción empieza lenta y acelera con cada metro del camino**, nunca de golpe y **sin tope**: tarde o temprano es demasiado rápida para cualquiera. Lo pidió el propietario el 28 de diciembre de 2026. El rayo junto a las vidas dice a qué velocidad va.
+- Lo que manda es **lo lejos que se llega**: el camino cuenta los metros, y unos banderines marcan el récord de esa canción.
+- Al acabar la canción se da otra vuelta. Desde la segunda aparecen dos teclas a la vez.
 
 | Ritmo | Velocidad | Fallos | Teclas dobles |
 | --- | --- | --- | --- |
-| Normal | Empieza al 70 % de la de la canción, llega al 100 % al acabar la primera vuelta y sube un 12,5 % más en cada una, hasta 2,2 veces | Uno y se acaba | Desde la segunda vuelta |
-| Tranquilo | Del 55 % al 75 % en la primera vuelta, y un 4,5 % más en cada una, hasta 1,1 veces | Tres vidas | No |
+| Normal | Empieza al 60 % de la de la canción. Cada paisaje suma un 5 % y 0,27 teclas por segundo | Uno y se acaba | Desde la segunda vuelta |
+| Tranquilo | Empieza al 50 %. Cada paisaje suma un 1,5 % y 0,09 teclas por segundo | Tres vidas | No |
+
+Con una canción normal, en teclas por segundo: 1,8 al empezar, 3,5 en el quinto paisaje, 5,2 al completar el mapa y 8,5 al dar la segunda vuelta. Partidas simuladas en ritmo Normal, a media tabla:
+
+| Quién juega | Hasta dónde llega | Cuánto dura |
+| --- | --- | --- |
+| Principiante | Al segundo paisaje | 22 s |
+| Normal | Al cuarto | 53 s |
+| Bueno | Al séptimo; 6 de cada 10 logran las tres estrellas | 86 s |
+| Muy bueno | Completa el mapa y sigue | 113 s |
+| Experto | Mapa y medio; 1 de cada 9 da dos vueltas | 134 s |
+
+Son jugadores inventados: hay que confirmarlo con personas.
 
 Puntos: 10 por tecla, 10 más si se toca justo en la línea (a menos de 0,11 s) y hasta 10 por racha de teclas justas.
 
@@ -31,7 +44,7 @@ Puntos: 10 por tecla, 10 más si se toca justo en la línea (a menos de 0,11 s) 
 
 ### El camino
 
-El propietario lo pidió el 28 de diciembre de 2026: el piano se toca en un camino en 3D que cruza ocho paisajes.
+El propietario lo pidió el 28 de diciembre de 2026: el piano se toca en un camino en 3D que cruza ocho paisajes. Ese mismo día pidió que fueran **un solo mapa**, sin cortes.
 
 | Orden | Paisaje | Qué se ve |
 | --- | --- | --- |
@@ -44,12 +57,16 @@ El propietario lo pidió el 28 de diciembre de 2026: el piano se toca en un cami
 | 7 | El arrecife | El fondo del mar, con corales, peces y medusas |
 | 8 | Las estrellas | Nubes, planetas, islas que flotan y arcos de luz |
 
-- Cada paisaje dura entre 8 y 23 segundos y **empieza siempre en un compás de la música**, al cruzar una puerta. Después del octavo se vuelve a la ciudad.
+- **Es un único terreno continuo.** No hay puertas ni cortes: cada paisaje se va convirtiendo en el siguiente a lo largo de un buen trecho, con piezas propias de ese paso. La última calle tiene casas con jardín y detrás los primeros árboles; los pinos se inclinan hacia la playa; la otra orilla ya tiene hielo; la nieve se derrite y se abre el primer guayacán; el valle se seca; bajo las rocas rojas hay una playa con palmeras y el camino entra derecho en el agua; el mar termina hacia arriba, en columnas de cristal con estrellas, y de las nubes asoman los primeros tejados. También cambian poco a poco la luz, la niebla y el horizonte.
+- En el paso al arrecife el mar se abre en dos paredes y luego se cierra sobre el camino. Al subir a las estrellas vuelve a abrirse.
+- Cada paisaje mide entre 12 y 22 segundos de música a su ritmo, y pasa más deprisa cuanto más se avanza. Después del octavo se vuelve a la ciudad y empieza otra vuelta al mapa.
 - Las piezas se levantan del suelo al acercarse, como un libro desplegable, y se mueven un poco con el pulso de la canción. El siguiente paisaje ya se ve al fondo antes de llegar.
-- Un letrero dice el nombre. Los paisajes vistos quedan apuntados y se cuentan en el perfil. Al terminar se dice cuántas teclas faltaron para ver el siguiente si es uno nuevo.
+- Un letrero dice el nombre. Los paisajes vistos y el récord de metros quedan apuntados y se cuentan en el perfil. Al terminar se dice cuántas teclas faltaron para ver el siguiente si es uno nuevo.
 - Los paisajes **no se compran ni cambian la dificultad**: se ven tocando.
 - El dedo acierta donde ve la tecla: la perspectiva del dibujo y la del toque salen de la misma cuenta (`PianoLens`), con pruebas. La tecla más lejana que se puede tocar mide más de 48 dp de ancho.
-- Con **Reducir movimiento** la cámara se queda quieta y se pasa de un paisaje a otro con un cambio de niebla.
+- Con **Reducir movimiento** el camino no corre: la cámara se queda quieta y se pasa de un paisaje a otro con un cambio de niebla.
+- La velocidad también se ve: las luces de los bordes dejan una estela cada vez más larga.
+- El suelo tiene grano, relieve y charcos, y el fondo del arrecife, luz de agua que se mueve. Qué recibe cada teléfono: [IMAGEN.md](../IMAGEN.md).
 - Solo existe el trozo de camino que se ve. Las piezas se hacen con `art/blender/road.py` y comparten un único dibujo de 1024 × 1024.
 
 ## Progresión

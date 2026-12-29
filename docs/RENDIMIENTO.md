@@ -1,6 +1,6 @@
 # Velocidad, caché y pruebas de carga
 
-Actualizado: 2026-12-28. Las reglas que el propietario pidió tener siempre presentes, y cómo queda cada una en BERNEOX. **Nada se ha medido todavía en un teléfono ni en la nube.**
+Actualizado: 2026-12-29. Las reglas que el propietario pidió tener siempre presentes, y cómo queda cada una en BERNEOX. **Nada se ha medido todavía en un teléfono ni en la nube.**
 
 Al dictarlas, algunas palabras se entendieron así: «Bradley» es Brotli, «AFIP» es AVIF, «Opus Telemetry» es OpenTelemetry y «load code» es prueba de carga.
 

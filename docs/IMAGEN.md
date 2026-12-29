@@ -18,7 +18,7 @@ El propietario pidió el 28 de diciembre de 2026 que esta lista se tenga present
 
 | Técnica | ¿Se usa? | Dónde y cómo |
 | --- | --- | --- |
-| Ruido procedural (un plano se vuelve arena o tierra) | Sí, siempre | Suelo del bosque, cielo, niebla y todas las hojas de materiales, pintadas por fórmula en `art/blender/atlas.py` |
+| Ruido procedural (un plano se vuelve arena o tierra) | Sí, siempre | Suelo del bosque, terreno de Piano, cielo, niebla y todas las hojas de materiales, pintadas por fórmula en `art/blender/atlas.py`. Desde la media, también un grano muy fino en las páginas planas (Memory, Trivia, ¿Qué prefieres?, misiones, pase, tienda y retos): `Shared/UiGrain.cs`. Es un solo dibujo pequeño que se repite y no cambia la lectura: se midió el contraste |
 | Mapa de normales (grietas en las rocas) | Media y completa | `Props_Surface.png` y `Road_Surface.png`, colores rojo y verde |
 | Mapa de rugosidad | Media y completa | El azul de las mismas hojas: el metal, el hielo y el asfalto mojado brillan; la tela y la tierra no |
 | Oclusión ambiental | Sí | Fija en cada modelo (gratis) y, desde la media, en el fondo de grietas y juntas (el canal alfa) |
@@ -26,16 +26,16 @@ El propietario pidió el 28 de diciembre de 2026 que esta lista se tenga present
 | Luz que rebota (iluminación global) | Aproximada | Tres colores de ambiente que cambian con la hora. La de verdad no cabe en un teléfono a 60 imágenes por segundo |
 | Dispersión subsuperficial | Media y completa | Hojas, orejas y piel a contraluz |
 | Luz de borde Fresnel | Sí | En personajes y zombis; desde la media, el borde toma el color del sol o de la luna |
-| Reflejo planar | Completa | `Shared/PlanarMirror.cs`: una segunda cámara pequeña, solo cerca del agua |
+| Reflejo planar | Completa | `Shared/PlanarMirror.cs`: una segunda cámara pequeña, solo cerca del agua: la laguna del bosque y el mar de Piano |
 | Cáusticas del agua | Media y completa | En la orilla de la laguna y en el fondo del arrecife de Piano |
 | Niebla volumétrica | Aproximada, siempre | Niebla con altura que se mueve con el viento y se enciende hacia el sol. La de rayos de verdad cuesta cinco veces más |
 | Resplandor emisivo (bloom) | Completa | Solo lo que pasa de blanco: faroles, ojos, neones |
 | Tonos ACES | Sí, siempre | La curva de cine, sin aplastar la oscuridad, que es donde vive el bosque |
-| Destello al disparar | Sí | Con la escopeta de clavos |
+| Destello al disparar | Sí | No hay armas de fuego. Lo llevan los rayos y las explosiones: alumbran el suelo y los árboles un instante, como mucho dos veces por segundo |
 | Marcas de impacto | Sí | 24 que se reutilizan |
 | Objetos que se rompen | Sí | Trozos que saltan, sin física cara |
 | Partículas | Sí | Con un límite por escena |
-| Trazadoras y estelas | Sí | El clavo que vuela y el arco del golpe |
+| Trazadoras y estelas | Sí | El arco de luz de cada golpe, el rayo que salta y las luces que pasan por los bordes del camino de Piano |
 | Retroceso y temblor de cámara | Sí | Se apagan con «Movimiento reducido» |
 | Profundidad de campo | No en la partida | Emborronar el fondo escondería a los zombis que llegan, y obliga a dibujar la imagen dos veces |
 | Desenfoque de movimiento | No | Marea, y a 60 imágenes por segundo no hace falta. En Piano la velocidad se ve con estelas |
