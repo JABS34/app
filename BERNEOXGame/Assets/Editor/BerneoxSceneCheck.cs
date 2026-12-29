@@ -82,6 +82,9 @@ public static class BerneoxSceneCheck
         }
         else if (shots == 1 && now - pressed > AfterStart)
         {
+            // The welcome gift is in front of everything the first time.
+            Button gift = scene == 0 ? Find("Recoger") : null;
+            if (gift != null) { Press(gift); return; }
             Keep();
             Button play = scene == 0 ? Find("Jugar") : null;
             if (play != null) { Press(play); return; }
@@ -92,6 +95,8 @@ public static class BerneoxSceneCheck
         {
             // Zombie Survival asks first: the story begins in the city, which no scene shows by itself.
             Button story = FindBeginning("Empezar la historia", "Continuar capítulo", "Repetir el final");
+            Button gift = story == null ? Find("Recoger") : null;
+            if (gift != null) { Press(gift); shots = 1; return; }
             if (story == null && now - pressed < Patience) return;
             if (story == null) Problems.Add(Name + ": the page of the story does not open");
             Keep();
