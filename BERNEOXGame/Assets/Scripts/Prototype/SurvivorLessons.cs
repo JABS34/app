@@ -54,7 +54,7 @@ public sealed class SurvivorLessons : MonoBehaviour
     {
         if (Time.timeScale <= 0f || Time.time < nextLook) return;
         nextLook = Time.time + LookInterval;
-        bool calm = !session.Horde.HordeActive && session.Horde.ActiveZombies.Count == 0 && session.Player.IsAlive && !session.Movement.IsBusy;
+        bool calm = !session.Horde.HordeActive && session.Horde.AwakeCount == 0 && session.Player.IsAlive && !session.Movement.IsBusy;
         if (!calm || !session.IsQuiet) return;
         int known = lessons.Known;
         Vector3 place = transform.position;

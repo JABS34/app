@@ -20,10 +20,17 @@ public static class ForestVegetation
     {
         Transform plants = new GameObject("Undergrowth").transform;
         plants.SetParent(world.transform, false);
-        Join(world, view, plants, plan.Plants, PieceSize, false, SceneryView.DetailLayer);
+        Join(world, view, plants, plan.Plants, PieceSize, false, SceneryView.DetailLayer, "Leaves");
+        // The lines and kerbs of the streets.
+        if (Zone.Current.Paint.Length > 0) Join(world, view, plants, Zone.Current.Paint, PieceSize, false, 0, "Props");
 
         Transform edge = new GameObject("Border forest").transform;
         edge.SetParent(world.transform, false);
+        if (Zone.Current.Backdrop.Length > 0)
+        {
+            Join(world, view, edge, plan.BorderTrees, FarPieceSize, false, 0, "Props");
+            return;
+        }
         var far = new List<Spot>();
         foreach (Spot tree in plan.BorderTrees)
         {
@@ -35,7 +42,7 @@ public static class ForestVegetation
                 foreach (Renderer part in pine.GetComponentsInChildren<Renderer>(true)) view.Add(part);
             });
         }
-        Join(world, view, edge, far, FarPieceSize, true, 0);
+        Join(world, view, edge, far, FarPieceSize, true, 0, "Leaves");
     }
 
     public static void Place(Transform item, Spot spot)
@@ -54,7 +61,7 @@ public static class ForestVegetation
 
     private static readonly string[] Low = { "Wreck_", "Prop_Fence", "Prop_Hay", "Prop_Cart", "Log_", "Omen_Ring", "Omen_Grave" };
 
-    private static void Join(SurvivalWorld world, SceneryView view, Transform parent, IReadOnlyList<Spot> spots, float size, bool simple, int layer)
+    private static void Join(SurvivalWorld world, SceneryView view, Transform parent, IReadOnlyList<Spot> spots, float size, bool simple, int layer, string paint)
     {
         var pieces = new Dictionary<Vector2Int, List<Spot>>();
         foreach (Spot spot in spots)
@@ -64,12 +71,11 @@ public static class ForestVegetation
             piece.Add(spot);
         }
         foreach (KeyValuePair<Vector2Int, List<Spot>> piece in pieces)
-            world.Later((piece.Key.x + 0.5f) * size, (piece.Key.y + 0.5f) * size, () => Join(view, parent, piece.Value, simple, layer));
+            world.Later((piece.Key.x + 0.5f) * size, (piece.Key.y + 0.5f) * size, () => Join(view, parent, piece.Value, simple, layer, BerneoxModels.GetMaterial(paint)));
     }
 
-    private static void Join(SceneryView view, Transform parent, List<Spot> piece, bool simple, int layer)
+    private static void Join(SceneryView view, Transform parent, List<Spot> piece, bool simple, int layer, Material paint)
     {
-        Material paint = BerneoxModels.GetMaterial("Leaves");
         var part = new List<CombineInstance>();
         int vertices = 0;
         foreach (Spot spot in piece)

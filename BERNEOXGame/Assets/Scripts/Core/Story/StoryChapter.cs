@@ -137,6 +137,16 @@ namespace Berneox.Survival
             Zone = zone;
         }
 
+        /// <summary>The place where whoever begins with that goal stands: where the one before ended.</summary>
+        public string StartAt(int goal)
+        {
+            for (int i = goal - 1; i >= 0; i--) if (Goals[i].Place != null) return Goals[i].Place;
+            return Start;
+        }
+
+        /// <summary>The hour when that goal begins: time goes on between one and the next.</summary>
+        public float HourAt(int goal) => Hour + goal * 0.5f;
+
         /// <summary>Who takes part while that goal lasts.</summary>
         public IEnumerable<StoryRole> RolesAt(int goal)
         {

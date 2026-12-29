@@ -26,7 +26,7 @@ public sealed class ForestAnimals : MonoBehaviour
 
     private void Start()
     {
-        foreach (Kind kind in new[] { Deer, Fox, Rabbit, Owl, Crow })
+        foreach (Kind kind in Zone.Current.IsPaved ? new[] { Crow } : new[] { Deer, Fox, Rabbit, Owl, Crow })
             for (int i = 0; i < kind.Count; i++)
             {
                 bool first = i == 0;

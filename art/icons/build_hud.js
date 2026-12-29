@@ -64,9 +64,12 @@ const drawings = {
   hud_edge: [256, `${box(16, 53, 'fill="none" stroke="#ffb347" stroke-opacity=".75" stroke-width="13" filter="url(#soft6)"')}
     ${box(15, 54, 'fill="none" stroke="#ffd48c" stroke-width="8"')}`],
   // ---- The small map ---------------------------------------------------------------------------------
-  hud_map: [512, `${circle(113, 'fill="url(#shade)"')}
-    <path d="${arc(-64, 18, 98)}Q100 74 ${point(-64, 98)}" fill="url(#gloss)" fill-opacity=".2"/>
-    ${rim(117, 12)}${rivets(117, 5.5)}`],
+  hud_map: [512, `${box(18, 22, 'fill="none" stroke="#000" stroke-opacity=".42" stroke-width="18" filter="url(#soft6)"')}
+    ${box(11, 27, 'fill="none" stroke="#1c120b" stroke-opacity=".9" stroke-width="16"')}
+    ${box(11, 27, 'fill="none" stroke="url(#bronze)" stroke-width="11.5"')}
+    ${box(14.6, 24, 'fill="none" stroke="url(#bronzeIn)" stroke-width="4.2"')}
+    <path d="M40 8H168" fill="none" stroke="#fff3d6" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>
+    ${[[17, 17], [239, 17], [17, 239], [239, 239]].map(([x, y]) => circle(8, 'fill="#23170f"', x, y) + circle(6, 'fill="url(#bronze)"', x, y) + circle(2.4, 'fill="#fff0cf" fill-opacity=".8"', x - 1.5, y - 1.8)).join('')}`],
   hud_north: [128, `<path d="M128 26l58 112-58-28-58 28z" transform="translate(0 8)" fill="#000" fill-opacity=".5" filter="url(#soft6)"/>
     <path d="M128 26l58 112-58-28-58 28z" fill="#ffc46b" stroke="#2a1a0e" stroke-width="13" stroke-linejoin="round"/><path d="M128 26l58 112-58-28z" fill="#d0683f"/>`],
   hud_view: [256, '<path d="M128 236L30 40Q128 -14 226 40z" fill="url(#view)"/>'],

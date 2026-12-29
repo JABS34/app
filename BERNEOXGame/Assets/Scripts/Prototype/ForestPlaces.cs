@@ -22,6 +22,7 @@ public sealed class ForestPlaces : MonoBehaviour
     private readonly List<Vector3> perches = new List<Vector3>();
     private readonly List<Vector3> chimneys = new List<Vector3>();
     private readonly List<SearchSpot> searches = new List<SearchSpot>();
+    private readonly Dictionary<(string Place, string Mark), (Vector3 Position, float Turn)> marks = new Dictionary<(string Place, string Mark), (Vector3 Position, float Turn)>();
     private readonly List<Transform> scarecrows = new List<Transform>();
     private ForestRooms rooms;
     private readonly HashSet<Landmark> found = new HashSet<Landmark>();
@@ -41,6 +42,15 @@ public sealed class ForestPlaces : MonoBehaviour
     /// <summary>Those that are already in their place.</summary>
     public IReadOnlyList<Transform> Scarecrows => scarecrows;
     public int FoundCount => found.Count;
+
+    /// <summary>Where that thing of a place is, and which way whoever stands there looks.</summary>
+    public bool TryFind(string place, string mark, out Vector3 position, out float turn)
+    {
+        bool known = marks.TryGetValue((place, mark), out (Vector3 Position, float Turn) spot);
+        position = spot.Position;
+        turn = spot.Turn;
+        return known;
+    }
     public bool IsFound(Landmark place) => found.Contains(place);
 
     /// <summary>Raised the first time the survivor reaches a structure.</summary>
@@ -188,6 +198,7 @@ public sealed class ForestPlaces : MonoBehaviour
     private void AddMark(Transform model, Spot spot, Landmark place, PlaceMark mark)
     {
         Vector3 position = ToWorld(spot, mark.Position);
+        if (place != null && place.Key != null) marks[(place.Key, mark.name)] = (position, spot.Turn + mark.turn);
         switch (mark.name)
         {
             case "smoke": chimneys.Add(position); break;
@@ -215,6 +226,13 @@ public sealed class ForestPlaces : MonoBehaviour
                 search.transform.position = position;
                 search.Configure(place);
                 searches.Add(search);
+                break;
+            default:
+                if (place == null || !mark.name.StartsWith("use_", StringComparison.Ordinal) && !mark.name.StartsWith("item_", StringComparison.Ordinal)) break;
+                UsableThing thing = new GameObject(mark.name).AddComponent<UsableThing>();
+                thing.transform.SetParent(transform, false);
+                thing.transform.position = position;
+                thing.Configure(place, mark.name);
                 break;
         }
     }

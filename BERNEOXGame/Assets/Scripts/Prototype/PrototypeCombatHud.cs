@@ -34,6 +34,9 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     private HudBoons boons;
     private HudSight sight;
     private HudDuel duel;
+    private HudStory story;
+    private HudMap map;
+    private bool announced;
     private UiSparks sparks;
     private BoonPanel choosing;
     private float chooseAt;
@@ -57,7 +60,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         vignette.rectTransform.Fill();
         safe = BerneoxUi.CreateSafeArea(canvas);
 
-        world = new HudWorld(safe, session);
+        world = new HudWorld(safe, session, OpenMap);
         status = new HudStatus(safe, session, vignette);
         controls = new HudControls(safe, session, OpenBackpack, ToggleBuilding);
         boons = new HudBoons(safe, controls.Actions, session, world);
@@ -65,6 +68,8 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         buildBar = new HudBuildBar(safe, session, () => session.Shelter.End());
         backpack = new HudBackpack(safe, session, CloseOverlay);
         duel = new HudDuel(safe, session, ReturnToHub);
+        story = new HudStory(safe, session, world, NextChapter, ReturnToHub);
+        map = new HudMap(safe, session, world, CloseOverlay);
         menus = new HudMenus(safe, session, duel, CloseOverlay, Restart, ReturnToHub);
         Image pauseDisc = BerneoxUi.CreateDisc(safe, "Pause", "pause", BerneoxPalette.Hex(0x54412F).WithAlpha(0.94f), BerneoxPalette.Mist, 0.42f);
         HudArt.Dress(pauseDisc);
@@ -93,6 +98,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         world?.Dispose();
         backpack?.Dispose();
         buildBar?.Dispose();
+        story?.Dispose();
         DuelLink.Leave();
         Time.timeScale = 1f;
     }
@@ -103,10 +109,17 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         status.Tick();
         world.Tick();
         boons.Tick();
+        story.Tick();
         sight.Tick();
         menus.Tick();
         duel.Tick(menus.HasResults);
         if (offerAt >= 0f && Time.unscaledTime >= offerAt) Offer();
+        if (!announced)
+        {
+            announced = true;
+            story.Announce();
+        }
+        if (!IsPaused && story.IsDue && session.Player.IsAlive && !SlowMotion.IsOn) story.OpenNext();
         if (!IsPaused)
         {
             ConsiderBoons();
@@ -119,6 +132,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (keyboard.escapeKey.wasPressedThisFrame) GoBack();
         if (keyboard.iKey.wasPressedThisFrame && !IsPaused) OpenBackpack();
         if (keyboard.bKey.wasPressedThisFrame && !IsPaused) ToggleBuilding();
+        if (keyboard.mKey.wasPressedThisFrame) { if (map.IsOpen) CloseOverlay(); else OpenMap(); }
         if (keyboard.vKey.wasPressedThisFrame && !IsPaused) PrototypeFollowCamera.Swap();
     }
 
@@ -128,7 +142,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (paused && session != null && !SceneCurtain.IsBusy && !IsPaused && session.Player.IsAlive) OpenPause();
     }
 
-    private bool IsPaused => backpack.IsOpen || menus.IsOpen || offered != null || choosing != null || duel.IsWaiting;
+    private bool IsPaused => backpack.IsOpen || menus.IsOpen || offered != null || choosing != null || duel.IsWaiting || story.IsOpen || map.IsOpen;
 
     private void GoBack()
     {
@@ -137,6 +151,8 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         else if (offered != null) offered.GiveUp();
         else if (choosing != null) choosing.Pass();
         else if (menus.IsOpen) menus.GoBack();
+        else if (story.IsOpen) story.GoBack();
+        else if (map.IsOpen) CloseOverlay();
         else if (backpack.IsOpen) CloseOverlay();
         else if (session.Shelter.IsBuilding) session.Shelter.End();
         else OpenPause();
@@ -144,7 +160,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
 
     private void OpenBackpack()
     {
-        if (!session.Player.IsAlive || choosing != null) return;
+        if (!session.Player.IsAlive || choosing != null || story.IsOpen || map.IsOpen) return;
         session.Shelter.End();
         backpack.Open();
         Time.timeScale = 0f;
@@ -175,12 +191,27 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         });
     }
 
-    private void OnWorkbenchOpened(PrototypeCraftingStation station) => OpenBackpack();
+    private void OnWorkbenchOpened() => OpenBackpack();
+
+    private void OpenMap()
+    {
+        if (IsPaused || !session.Player.IsAlive || session.Shelter.IsBuilding) return;
+        map.Open();
+        Time.timeScale = 0f;
+    }
+
+    /// <summary>After the last chapter comes the run without an end.</summary>
+    private void NextChapter()
+    {
+        if (SceneCurtain.IsBusy) return;
+        BerneoxStory.GoToNext();
+        SceneCurtain.Go(SceneManager.GetActiveScene().name, BerneoxPalette.Night, SceneCurtain.Opening.Eyes);
+    }
 
     private void OpenPause()
     {
         // The forest is already stopped while choosing, and choosing would set it going behind the menu.
-        if (!session.Player.IsAlive || choosing != null) return;
+        if (!session.Player.IsAlive || choosing != null || story.IsOpen || map.IsOpen) return;
         menus.OpenPause();
         Time.timeScale = 0f;
     }
@@ -189,6 +220,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     {
         backpack.Close();
         menus.Close();
+        map.Close();
         Time.timeScale = 1f;
     }
 
@@ -233,12 +265,12 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         Time.timeScale = 0f;
         HordeCycle cycle = session.Horde.Cycle;
         bool fighting = cycle.Phase == HordePhase.Horde;
-        string detail = !fighting ? "La horda " + (cycle.Round + 1) + " llega en " + HudFormat.Clock(cycle.TimeToNextHorde) + "."
+        string detail = cycle.IsHeld && !fighting ? session.Story.Run.Title + "." : !fighting ? "La horda " + (cycle.Round + 1) + " llega en " + HudFormat.Clock(cycle.TimeToNextHorde) + "."
             : (cycle.Remaining == 1 ? "Queda 1 zombi" : "Quedan " + cycle.Remaining + " zombis") + " de la horda " + cycle.Round + ".";
-        float share = fighting ? 1f - (float)cycle.Remaining / Mathf.Max(1, cycle.Plan.Total) : 1f - cycle.TimeToNextHorde / Mathf.Max(1f, cycle.PhaseDuration);
+        float share = cycle.IsHeld && !fighting ? (float)session.Story.Run.GoalIndex / session.Story.Chapter.Goals.Length : fighting ? 1f - (float)cycle.Remaining / Mathf.Max(1, cycle.Plan.Total) : 1f - cycle.TimeToNextHorde / Mathf.Max(1f, cycle.PhaseDuration);
         offered = GoOnPanel.Open(safe, new GoOnOffer
         {
-            Title = "¿Te levantas?", Detail = detail + " Conservas la mochila y el refugio.", Picture = "heart", Share = Mathf.Clamp01(share),
+            Title = "¿Te levantas?", Detail = detail + (session.Story != null ? " Sigues en el mismo lugar." : " Conservas la mochila y el refugio."), Picture = "heart", Share = Mathf.Clamp01(share),
             GoOn = () =>
             {
                 Time.timeScale = 1f;

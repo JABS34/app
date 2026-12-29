@@ -4,7 +4,7 @@ using Berneox.Survival;
 using UnityEngine;
 
 /// <summary>Puts the round clock on the map: spawns, recycles and counts the zombies.</summary>
-public sealed class PrototypeHordeDirector : MonoBehaviour
+public sealed partial class PrototypeHordeDirector : MonoBehaviour
 {
     private const float NearestSpawn = 20f;
     private const float FarthestSpawn = 28f;
@@ -33,7 +33,18 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     private int zombiesWanted;
     private float nextReady = float.MaxValue;
 
-    public HordeCycle Cycle => cycle ?? (cycle = new HordeCycle());
+    public HordeCycle Cycle => cycle ?? (cycle = Begin());
+
+    /// <summary>The clock of a run without end, or that of a chapter, which waits until the story lets it go.</summary>
+    private static HordeCycle Begin()
+    {
+        StoryDirector story = SurvivalSession.Current != null ? SurvivalSession.Current.Story : null;
+        if (story == null) return new HordeCycle();
+        var held = new HordeCycle(HordeRest.First, HordeRest.After, story.Run.Chapter.RoundsBefore);
+        held.Hold();
+        return held;
+    }
+
     public IReadOnlyList<PrototypeZombieEnemy> ActiveZombies => active;
     public int Round => Cycle.Round;
     public bool HordeActive => Cycle.Phase == HordePhase.Horde;
@@ -118,6 +129,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
         if (zombie.Kind == ZombieKind.Bloater) swollen.Add(zombie);
         if (Boss == zombie) Boss = null;
         ZombieFell?.Invoke(zombie);
+        wanderers.Remove(zombie);
         if (lurkers.Remove(zombie)) lurkersDefeated++;
         else Cycle.ReportDefeated();
     }
@@ -181,9 +193,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
             Vector3 point = center + direction * UnityEngine.Random.Range(nearest, farthest);
             point = ForestGround.Floor(point, height);
             if (!SurvivalWorld.IsInside(point) || SurvivalWorld.Current != null && !SurvivalWorld.Current.Ways.IsFree(point.x, point.z)) continue;
-            Vector3 fromYard = point - SurvivalWorld.YardCenter;
-            fromYard.y = 0f;
-            if (fromYard.magnitude < SurvivalWorld.YardRadius + YardMargin) continue;
+            if (IsInCamp(point)) continue;
             fallback = point;
             if (!Physics.CheckSphere(point + Vector3.up * 0.3f, 0.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 return point;
@@ -204,7 +214,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     private void OnHordeCleared(int round)
     {
         HordeCleared?.Invoke(round);
-        PlaceLurkers(Ambush.LurkersAfter(round));
+        if (SurvivalSession.Current.Story == null) PlaceLurkers(Ambush.LurkersAfter(round));
         OrderNextHorde();
     }
 

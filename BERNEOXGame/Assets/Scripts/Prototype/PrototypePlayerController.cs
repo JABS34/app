@@ -102,6 +102,9 @@ public sealed partial class PrototypePlayerController : MonoBehaviour
         stamina = maximumStamina;
     }
 
+    /// <summary>How much of it is heard: running and fighting more than walking, and standing still hardly anything.</summary>
+    public float Noise => IsSprinting || airborne || combat != null && combat.IsStriking ? Calm.Loud : currentPlanarSpeed < 0.5f ? Calm.Quiet : 1f;
+
     public void SetSprintHeld(bool held) => sprintHeld = held;
 
     /// <summary>Hands around an ankle. False while a roll keeps the feet away from them.</summary>

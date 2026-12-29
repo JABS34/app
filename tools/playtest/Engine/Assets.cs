@@ -234,6 +234,7 @@ namespace UnityEngine
         public bool allowDynamicResolution { get; set; }
         public static Camera main => World.Objects.Where(o => o.tag == "MainCamera" && o.activeInHierarchy).Select(o => o.GetComponent<Camera>()).FirstOrDefault(c => c);
         public float fieldOfView { get; set; } = 60f;
+        public float aspect => (float)Screen.width / Screen.height;
         public float nearClipPlane { get; set; } = 0.3f;
         public float farClipPlane { get; set; } = 1000f;
         public float[] layerCullDistances { get; set; } = new float[32];

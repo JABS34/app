@@ -220,7 +220,7 @@ BOW = but(STAND, at=(0, -.02, -.07), hips=(0, 0, 30), chest=(5, 0, 24), head=(2,
           palmL=(-.4, .38, -.24), aimL=(.2, .25, .95), elbowL=(-.6, 0, -.8), palmR=(.1, .25, -.26), aimR=(-.9, .3, .1), elbowR=(.7, -.2, -.5))
 
 
-def standing(puppet):
+def breathing(puppet):
     def breathe(name, pose, seconds, gaze=5, depth=1.0):
         """A chest that fills, weight that goes from one leg to the other and eyes that do not rest."""
         def at(t):
@@ -237,7 +237,11 @@ def standing(puppet):
                     p[channel] = (r * (1 + .025 * depth * air), f + .006 * sway, u + .012 * depth * air)
             return p
         puppet.record(name, seconds, at)
+    return breathe
 
+
+def standing(puppet):
+    breathe = breathing(puppet)
     breathe("Idle", STAND, 3.6)
     breathe("Idle_Heavy", SHOULDERED, 3.6)
     breathe("Idle_Bow", ARCHER, 3.6)
@@ -320,7 +324,7 @@ def across(bounce, swing):
                       "elbowR": (.7, -.4, -.5), "elbowL": (-.8, -.3, -.4)}
 
 
-def steps(puppet):
+def walking():
     walk = dict(pace=PACE["Walk"], seconds=.8, duty=.6, lift=.085, strike=20, push=46, bob=.03, low=.022, lean=4, twist=6, tilt=3.4, sway=.022, wide=-.02)
     jog = dict(pace=PACE["Jog"], seconds=.56, duty=.36, lift=.24, strike=9, push=56, bob=.062, low=.035, lean=13, twist=9, tilt=4, sway=.018, wide=-.045)
     run = dict(pace=PACE["Run"], seconds=.44, duty=.29, lift=.36, strike=3, push=62, bob=.07, low=.05, lean=23, twist=12, tilt=5, sway=.014, wide=-.06)
@@ -329,7 +333,12 @@ def steps(puppet):
         "Jog": lambda side, knife=False: swinging(side, .28, -.13, .31, -.4, -.16, .13, knife),
         "Run": lambda side, knife=False: swinging(side, .27, -.2, .37, -.36, -.03, .16, knife),
     }
-    for name, numbers in (("Walk", walk), ("Jog", jog), ("Run", run)):
+    return (("Walk", walk), ("Jog", jog), ("Run", run)), arm
+
+
+def steps(puppet):
+    ways, arm = walking()
+    for name, numbers in ways:
         free = arm[name]
         stepping(puppet, name, hands=together(free("L"), free("R", True)), **numbers)
         heavy = together(free("L"), shouldered(.012 if name == "Walk" else .022)) if name != "Run" else across(.02, .035)
@@ -601,3 +610,28 @@ def survivor(rig):
     puppet = Puppet(rig)
     for part in (standing, steps, fists, knives, bats, axes, hammers, bows, works, feats, leaps, hurts):
         part(puppet)
+
+
+def townsfolk(puppet):
+    """The few things that somebody does who waits, talks, follows and helps."""
+    breathing(puppet)("Idle", STAND, 3.6)
+    ways, arm = walking()
+    for name, numbers in ways[:2]:
+        stepping(puppet, name, hands=together(arm[name]("L"), arm[name]("R")), **numbers)
+    # One hand explains and the other one answers.
+    ask = but(STAND, chest=(3, 0, 5), head=(3, 0, -6), palmR=(.24, .3, -.2), aimR=(-.1, .8, .5), elbowR=(.6, -.3, -.7))
+    both = but(ask, chest=(1, 0, -4), head=(-3, 0, 5), palmR=(.28, .32, -.14), aimR=(.3, .8, .4), palmL=(-.26, .3, -.2), aimL=(-.2, .8, .4), elbowL=(-.6, -.3, -.7))
+    puppet.play("Talk", [(0, STAND), (.35, ask), (.6, but(ask, palmR=(.2, .32, -.12), head=(6, 0, -4))), (.95, both), (1.3, but(both, palmR=(.3, .3, -.2), palmL=(-.24, .32, -.14), head=(2, 0, 2))), (1.75, but(ask, palmL=(-.2, .22, -.32))), (2.2, STAND)])
+    high = but(STAND, at=(.01, 0, -.01), chest=(-3, 3, 4), head=(-4, 0, 0), palmR=(.36, .1, .42), aimR=(.1, .1, .98), elbowR=(.9, 0, -.4))
+    puppet.play("Wave", [(0, STAND), (.22, high), (.4, but(high, palmR=(.5, .08, .36), aimR=(.5, .1, .85))), (.58, high), (.76, but(high, palmR=(.5, .08, .36), aimR=(.5, .1, .85))), (.94, high), (1.25, STAND)])
+    # Whatever they have in the hand, from above.
+    back = but(STAND, at=(0, -.03, -.05), hips=(0, 0, 14), chest=(0, 2, 22), palmR=(.3, -.02, .26), aimR=(.2, -.5, .85), palmL=(-.2, .34, -.12), elbowR=(.8, -.2, .2), footL=(-.06, .18, 0, 0, -6), footR=(.09, -.14, 0, 0, 26))
+    land = but(back, at=(0, .08, -.1), hips=(4, 0, -10), chest=(18, 0, -16), palmR=(.06, .56, -.16), aimR=(-.1, .97, -.1), palmL=(-.26, .12, -.3), elbowR=(.7, 0, -.6))
+    puppet.play("Hit", [(0, STAND), (.16, back), (.3, land, True), (.38, but(land, palmR=(.04, .52, -.22))), (.7, STAND)])
+    nail = but(STAND, at=(0, .03, -.1), hips=(4, 0, 6), chest=(16, 0, 8), head=(12, 0, -2), palmL=(-.08, .46, -.24), aimL=(.6, .5, .5), palmR=(.13, .44, -.2), aimR=(-.5, .72, .45), footL=(-.05, .18, 0, 0, -6), footR=(.09, -.14, 0, 0, 24), elbowR=(.8, -.2, -.4))
+    lifted = but(nail, palmR=(.23, .27, .04), aimR=(-.1, -.1, .98), chest=(12, 0, 13))
+    puppet.play("Work", [(0, lifted), (.11, nail, True), (.26, lifted), (.37, nail, True), (.55, lifted), (.66, nail, True), (.95, but(nail, palmR=(.2, .34, -.18), head=(4, 0, 6))), (1.5, but(nail, palmR=(.2, .34, -.2), head=(10, 0, -8))), (1.9, lifted)])
+
+
+def villager(rig):
+    townsfolk(Puppet(rig))

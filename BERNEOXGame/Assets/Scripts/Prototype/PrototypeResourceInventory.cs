@@ -8,6 +8,8 @@ public sealed class PrototypeResourceInventory : MonoBehaviour
 
     private void Awake()
     {
+        // In the story it is filled with what the chapter says.
+        if (SurvivalSession.Current != null && SurvivalSession.Current.Story != null) return;
         Backpack.TryAdd(ItemId.Knife, 1);
         Backpack.TryAdd(ItemId.Wood, 3);
         Backpack.TryAdd(ItemId.Fiber, 2);

@@ -130,6 +130,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         nextLunge = Time.time + Random.Range(1f, 3f);
         detourSide = Random.value < 0.5f ? -1f : 1f;
         transform.localScale = Vector3.one * SizeOf(kind);
+        IsCalm = false;
         ResetTricks(lies);
         MoveTo(position);
         ResetNewcomers(rises);
@@ -186,6 +187,11 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         if (IsLying)
         {
             UpdateLying(towardPlayer.magnitude);
+            return;
+        }
+        if (IsCalm)
+        {
+            UpdateCalm(step, towardPlayer);
             return;
         }
         float gap = towardPlayer.magnitude - BodyRadius - targetBody.radius;
@@ -439,6 +445,13 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         if (IsDefeated || damage <= 0f || under) return;
         damage = PassTheDoor(damage, hitOrigin, heavy) * (IsDizzy ? Dizzy.DamageTaken : 1f);
         markedUntil = Time.time + Shade.MarkedSeconds;
+        if (IsCalm)
+        {
+            // Nobody defends themselves from what they have not seen.
+            if (!IsLying) damage *= Calm.Surprise;
+            Rouse();
+            director.Tell(this);
+        }
         // Whoever strikes first at a body on the ground does not get surprised.
         if (IsLying) Wake();
         Health -= damage;

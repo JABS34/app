@@ -77,6 +77,13 @@ namespace Berneox.Survival
             Changed?.Invoke();
         }
 
+        /// <summary>That weapon is not as it was when it was new.</summary>
+        public bool IsWorn(ItemId weapon)
+        {
+            int slot = FindBestWeaponSlot(weapon);
+            return slot >= 0 && slots[slot].Durability < ItemCatalog.Get(weapon).Weapon.Durability;
+        }
+
         /// <summary>Leaves the most worn copy of a weapon as new, without materials.</summary>
         public bool TryRestore(ItemId weapon)
         {

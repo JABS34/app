@@ -285,6 +285,24 @@ def build_icons(wanted=()):
             light("SUN", (3, -1, 1), 1.2, (.7, .62, 1))
             scene.render.filepath = os.path.join(OUT, "Icons", prefix + key + ".png")
             bpy.ops.render.render(write_still=True)
+    for name in characters.CHARACTERS:
+        portrait = "Portrait_" + (name[9:] or "Me")
+        if not name.startswith("Survivor") or wanted and not portrait.startswith(tuple(wanted)):
+            continue
+        # Head and shoulders, for the dialogues.
+        rig, mesh = characters.make(name, reset())
+        rig.rotation_euler.z = math.radians(24)
+        rig.animation_data.action = next(a for a in bpy.data.actions if a.name.split(".")[0] == "Idle")
+        rig.animation_data.action_slot = rig.animation_data.action.slots[0]
+        scene, camera = setup_render(256, 256, 48, True)
+        scene.frame_set(20)
+        body = characters.CHARACTERS[name][0]
+        camera.location, camera.rotation_euler = (0, -4, body.neck + .1), (math.radians(90), 0, 0)
+        camera.data.type, camera.data.ortho_scale = "ORTHO", .78
+        light("SUN", (-2, -3, 3), 3.4, (1, .94, .84))
+        light("SUN", (3, -.5, 1), 1.5, (.6, .66, 1))
+        scene.render.filepath = os.path.join(OUT, "Icons", portrait + ".png")
+        bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":

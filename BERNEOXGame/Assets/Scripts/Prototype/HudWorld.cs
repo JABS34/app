@@ -10,16 +10,16 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class HudWorld : IDisposable
 {
-    private const float MapSize = 158f;
+    private const float MapSize = 190f;
     // The frame around the window of the map, in the same units.
     private const float MapFrame = 14f;
     private const float PixelsPerMetre = 2f;
-    private const int ZombieDots = 25;
+    private const int ZombieDots = 25, GoalCount = 4;
     private const int NumberCount = 12;
     private const float NumberSeconds = 0.75f;
     private const float BannerSeconds = 2.9f;
     private const float WarningSeconds = 10f;
-    private const float MeetingDistance = 15f;
+    private const float MeetingDistance = 15f, CalmSeen = 34f;
 
     private readonly SurvivalSession session;
     private readonly SurvivalWorld world;
@@ -27,10 +27,12 @@ public sealed class HudWorld : IDisposable
     private readonly RectTransform compass;
     private readonly RectTransform ground;
     private readonly RectTransform camp;
+    private readonly RectTransform[] goals = new RectTransform[GoalCount];
     private readonly RectTransform survivor;
     private readonly RectTransform north;
-    private readonly RectTransform[] places = new RectTransform[ForestPlan.Landmarks.Length];
-    private readonly Image[] placeIcons = new Image[ForestPlan.Landmarks.Length];
+    private readonly Landmark[] marks = ForestPlan.Landmarks;
+    private readonly RectTransform[] places;
+    private readonly Image[] placeIcons;
     private readonly RectTransform[] dots = new RectTransform[ZombieDots];
     private readonly CanvasGroup banner;
     private readonly RectTransform bannerRect;
@@ -51,8 +53,13 @@ public sealed class HudWorld : IDisposable
     private float shownBoss;
     private Camera view;
 
-    public HudWorld(RectTransform parent, SurvivalSession session)
+    /// <summary>The land seen from above, or null until it is drawn.</summary>
+    public Texture Picture => picture;
+
+    public HudWorld(RectTransform parent, SurvivalSession session, Action openMap)
     {
+        places = new RectTransform[marks.Length];
+        placeIcons = new Image[marks.Length];
         this.session = session;
         world = SurvivalWorld.Current;
         area = BerneoxUi.CreateRect(parent, "World").Fill().Apart();
@@ -67,9 +74,10 @@ public sealed class HudWorld : IDisposable
         tag.gameObject.SetActive(false);
 
         // The map turns with the camera, so what is ahead is always up.
-        RectTransform map = BerneoxUi.CreateRect(area, "Map").Place(0f, 1f, 24f + MapFrame, -140f - MapFrame, MapSize, MapSize).Apart();
-        Image window = BerneoxUi.CreateImage(map, "Window", BerneoxUi.Circle, Color.white);
+        RectTransform map = BerneoxUi.CreateRect(area, "Map").Place(0f, 1f, 24f + MapFrame, -140f - MapFrame, MapSize, MapSize).Apart(true);
+        Image window = BerneoxUi.CreatePanel(map, "Window", Color.white, 20f);
         window.rectTransform.Fill();
+        BerneoxUi.MakeButton(window, openMap);
         window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
         compass = BerneoxUi.CreateRect(window.transform, "Compass").Place(0.5f, 0.5f, 0f, 0f, 2f, 2f);
         ground = BerneoxUi.CreateRect(compass, "Ground").Place(0.5f, 0.5f, 0f, 0f, ForestChart.Size * PixelsPerMetre, ForestChart.Size * PixelsPerMetre);
@@ -84,7 +92,7 @@ public sealed class HudWorld : IDisposable
         for (int i = 0; i < places.Length; i++)
         {
             // They hang from the drawing, so they move with it and not a moment later.
-            Spot spot = ForestPlan.Landmarks[i].Spot;
+            Spot spot = marks[i].Spot;
             placeIcons[i] = BerneoxUi.CreateImage(ground, "Place", BerneoxUi.Circle, BerneoxPalette.Mist.WithAlpha(0.7f));
             places[i] = placeIcons[i].rectTransform.Place(0.5f, 0.5f, spot.X * PixelsPerMetre, spot.Z * PixelsPerMetre, 8f, 8f);
         }
@@ -100,10 +108,16 @@ public sealed class HudWorld : IDisposable
             dots[i].gameObject.SetActive(false);
         }
         camp = BerneoxUi.CreateIcon(signs, "fire", BerneoxPalette.Lantern).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 24f, 24f);
+        camp.gameObject.SetActive(Zone.Current.HasCamp);
+        for (int i = 0; i < goals.Length; i++)
+        {
+            goals[i] = BerneoxUi.CreateIcon(signs, "goal", BerneoxPalette.Flame).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 32f, 32f);
+            goals[i].gameObject.SetActive(false);
+        }
         survivor = HudArt.Layer(map, "hud_me", "Survivor").rectTransform.Place(0.5f, 0.5f, 0f, 0f, 24f, 24f);
         HudArt.Layer(map, "hud_map", "Rim").rectTransform.Fill(-MapFrame, -MapFrame, -MapFrame, -MapFrame);
         north = BerneoxUi.CreateRect(map, "North").Place(0.5f, 0.5f, 0f, 0f, 2f, 2f);
-        HudArt.Layer(north, "hud_north", "Needle").rectTransform.Place(0.5f, 0.5f, 0f, MapSize * 0.5f + 3f, 24f, 24f);
+        HudArt.Layer(north, "hud_north", "Needle").rectTransform.Place(0.5f, 0.5f, 0f, 0f, 24f, 24f);
 
         RectTransform words = BerneoxUi.CreateRect(area, "Banner").Place(0.5f, 1f, 0f, -196f, 760f, 104f);
         bannerRect = words;
@@ -156,7 +170,10 @@ public sealed class HudWorld : IDisposable
         TickTag();
         float turned = view.transform.eulerAngles.y;
         Quaternion turn = Quaternion.Euler(0f, 0f, turned);
-        compass.localRotation = north.localRotation = turn;
+        compass.localRotation = turn;
+        // It goes around the frame, always on the side of the north.
+        north.anchoredPosition = ToEdge(turn * new Vector3(0f, 1000f, 0f), MapSize * 0.5f + 3f);
+        north.localRotation = turn;
         survivor.localRotation = Quaternion.Euler(0f, 0f, turned - session.Player.transform.eulerAngles.y);
         Vector3 center = session.Player.transform.position;
         ground.anchoredPosition = new Vector2(-center.x, -center.z) * PixelsPerMetre;
@@ -173,7 +190,7 @@ public sealed class HudWorld : IDisposable
     {
         for (int i = 0; i < places.Length; i++)
         {
-            if (placeIcons[i].sprite != BerneoxUi.Circle || !world.Places.IsFound(ForestPlan.Landmarks[i])) continue;
+            if (placeIcons[i].sprite != BerneoxUi.Circle || !world.Places.IsFound(marks[i])) continue;
             placeIcons[i].SetIcon("place");
             placeIcons[i].color = BerneoxPalette.Mist;
             places[i].sizeDelta = new Vector2(22f, 22f);
@@ -189,7 +206,14 @@ public sealed class HudWorld : IDisposable
 
         // The camp waits at the edge of the map when it is far, so the way back is always known.
         const float edge = MapSize * 0.5f - 13f;
-        camp.anchoredPosition = Vector2.ClampMagnitude(ToMap(ForestPlan.FireX, ForestPlan.FireZ, center, turn), edge);
+        if (Zone.Current.HasCamp) camp.anchoredPosition = ToEdge(ToMap(ForestPlan.FireX, ForestPlan.FireZ, center, turn), edge);
+        IReadOnlyList<Vector3> pins = session.Story != null ? session.Story.Pins : null;
+        for (int i = 0; i < goals.Length; i++)
+        {
+            bool used = pins != null && i < pins.Count;
+            if (goals[i].gameObject.activeSelf != used) goals[i].gameObject.SetActive(used);
+            if (used) goals[i].anchoredPosition = ToEdge(ToMap(pins[i].x, pins[i].z, center, turn), edge) + Vector2.up * 8f;
+        }
 
         IReadOnlyList<PrototypeZombieEnemy> zombies = session.Horde.ActiveZombies;
         int shown = 0;
@@ -198,14 +222,23 @@ public sealed class HudWorld : IDisposable
             // Whoever plays dead would not fool anybody with a red dot on top, and nobody knows where a shade is.
             if (zombies[i].IsLying || zombies[i].Darkness > 0.5f) continue;
             Vector3 at = zombies[i].transform.position;
+            // Those that do not know anything yet are only seen from near.
+            if (zombies[i].IsCalm && (at - center).sqrMagnitude > CalmSeen * CalmSeen) continue;
             if ((at - center).sqrMagnitude < MeetingDistance * MeetingDistance) Meet(zombies[i].Kind);
             RectTransform dot = dots[shown++];
             if (!dot.gameObject.activeSelf) dot.gameObject.SetActive(true);
-            dot.anchoredPosition = Vector2.ClampMagnitude(ToMap(at.x, at.z, center, turn), edge + 6f);
+            dot.anchoredPosition = ToEdge(ToMap(at.x, at.z, center, turn), edge + 6f);
             float size = zombies[i].Kind == ZombieKind.Colossus ? 30f : zombies[i].Kind == ZombieKind.Brute ? 21f : 15f;
             if (dot.sizeDelta.x != size) dot.sizeDelta = new Vector2(size, size);
         }
         for (int i = shown; i < dots.Length && dots[i].gameObject.activeSelf; i++) dots[i].gameObject.SetActive(false);
+    }
+
+    /// <summary>What is farther than the map shows waits at its edge, on its side.</summary>
+    private static Vector2 ToEdge(Vector2 point, float edge)
+    {
+        float far = Mathf.Max(Mathf.Abs(point.x), Mathf.Abs(point.y));
+        return far > edge ? point * (edge / far) : point;
     }
 
     private static Vector2 ToMap(float x, float z, Vector3 center, Quaternion turn) => turn * new Vector3(x - center.x, z - center.z, 0f) * PixelsPerMetre;
@@ -215,7 +248,7 @@ public sealed class HudWorld : IDisposable
     /// <summary>The banner is on the screen.</summary>
     public bool IsAnnouncing => banner.alpha > 0f;
 
-    private void Announce(string title, string detail, Color color)
+    public void Announce(string title, string detail, Color color)
     {
         bannerTitle.text = title;
         bannerTitle.color = color;
@@ -230,21 +263,23 @@ public sealed class HudWorld : IDisposable
         bannerRect.localScale = new Vector3(grown, grown, 1f);
 
         HordeCycle cycle = session.Horde.Cycle;
-        bool close = cycle.Phase == HordePhase.Preparation && cycle.TimeToNextHorde <= WarningSeconds;
+        bool close = cycle.Phase == HordePhase.Preparation && !cycle.IsHeld && cycle.TimeToNextHorde <= WarningSeconds;
         if (close && !warned)
-            Announce(HordePlan.HasBoss(cycle.Round + 1) ? "El guardián despierta" : ForestSky.Night < 0.5f ? "Baja la niebla" : "El bosque calla", "La horda llega en " + Mathf.CeilToInt(cycle.TimeToNextHorde) + " segundos", BerneoxPalette.Lantern);
+            Announce(HordePlan.HasBoss(cycle.Round + 1) ? "El guardián despierta" : ForestSky.Night < 0.5f ? "Baja la niebla" : IsCity ? "Las calles callan" : "El bosque calla", "La horda llega en " + Mathf.CeilToInt(cycle.TimeToNextHorde) + " segundos", BerneoxPalette.Lantern);
         warned = close;
         TellHour(cycle);
     }
+
+    private static bool IsCity => Zone.Current.IsPaved;
 
     /// <summary>The two moments of the day that change the forest. They wait until there is nothing more urgent to say.</summary>
     private void TellHour(HordeCycle cycle)
     {
         float hours = ForestSky.Clock;
         bool dark = ForestDay.IsDark(hours);
-        if (dark == wasDark || Time.unscaledTime < bannerUntil || cycle.Phase == HordePhase.Horde || cycle.TimeToNextHorde <= WarningSeconds + BannerSeconds) return;
+        if (dark == wasDark || Time.unscaledTime < bannerUntil || cycle.Phase == HordePhase.Horde || !cycle.IsHeld && cycle.TimeToNextHorde <= WarningSeconds + BannerSeconds) return;
         wasDark = dark;
-        if (dark) Announce("Cae la noche", "El bosque abre los ojos", BerneoxPalette.Lantern);
+        if (dark) Announce("Cae la noche", IsCity ? "Algo se mueve detrás de cada ventana" : "El bosque abre los ojos", BerneoxPalette.Lantern);
         else Announce("Amanece", "Empieza el día " + ForestDay.NumberOf(hours), BerneoxPalette.Moss);
     }
 
@@ -278,13 +313,13 @@ public sealed class HudWorld : IDisposable
         Announce(char.ToUpperInvariant(name[0]) + name.Substring(1), ZombieCatalog.Advice(kind), BerneoxPalette.Lantern);
     }
 
-    private void OnHordeCleared(int round) => Announce("Horda superada", "Ya van " + round + ". Prepárate para la siguiente", BerneoxPalette.Moss);
+    private void OnHordeCleared(int round) => Announce("Horda superada", session.Story != null ? "Quedan por delante otras cosas" : "Ya van " + round + ". Prepárate para la siguiente", BerneoxPalette.Moss);
     private void OnBossArrived(PrototypeZombieEnemy boss) => Announce("El Coloso del bosque", "Sal del círculo rojo antes de que golpee", BerneoxPalette.Ember);
 
     private void OnPlaceFound(Landmark place)
     {
         if (session.Horde.HordeActive) return;
-        Announce(place.Name, "Lugar " + world.Places.FoundCount + " de " + ForestPlan.Landmarks.Length, BerneoxPalette.Mist);
+        Announce(place.Name, "Lugar " + world.Places.FoundCount + " de " + marks.Length, BerneoxPalette.Mist);
     }
 
     private void TickBoss()

@@ -86,7 +86,7 @@ public sealed class HudStatus : IDisposable
         BerneoxUi.CreateImage(clock, "Moon Rim", BerneoxUi.Ring, BerneoxPalette.Outline).rectTransform.Place(0.5f, 1f, -66f, 0f, 84f, 84f);
         clockText = CreateShadowed(clock, "Clock", 40, BerneoxPalette.Mist, UiWeight.SemiBold);
         clockText.alignment = TextAnchor.MiddleLeft;
-        clockText.rectTransform.Place(0.5f, 1f, 66f, -4f, 160f, 44f);
+        clockText.rectTransform.Place(0.5f, 1f, 86f, -4f, 200f, 44f);
         phaseText = CreateShadowed(clock, "Phase", 22, BerneoxPalette.Dim, UiWeight.Regular);
         phaseText.alignment = TextAnchor.MiddleLeft;
         phaseText.rectTransform.Place(0.5f, 1f, 86f, -46f, 200f, 30f);
@@ -170,15 +170,31 @@ public sealed class HudStatus : IDisposable
         int day = ForestDay.NumberOf(hours);
         if (day != shownDay) dayText.text = "Día " + (shownDay = day);
         SetText(partText, ForestDay.NameOf(ForestDay.PartOf(hours)));
-        SetText(clockText, horde ? cycle.Remaining.ToString() : HudFormat.Clock(cycle.TimeToNextHorde));
+        StoryDirector story = session.Story;
+        bool waits = cycle.IsHeld && !horde;
+        SetText(clockText, horde ? cycle.Remaining.ToString() : waits ? "Capítulo " + story.Chapter.Number : HudFormat.Clock(cycle.TimeToNextHorde));
         clockText.color = horde ? BerneoxPalette.Ember : BerneoxPalette.Mist;
-        SetText(phaseText, horde ? (cycle.Remaining == 1 ? "zombi, horda " : "zombis, horda ") + cycle.Round : "para la horda " + (cycle.Round + 1));
+        SetText(phaseText, horde ? (cycle.Remaining == 1 ? "zombi, horda " : "zombis, horda ") + cycle.Round : waits ? story.Chapter.Title : "para la horda " + (cycle.Round + 1));
 
+        if (story != null)
+        {
+            ShowGoal(story.Run, session.Shelter.IsBuilding);
+            return;
+        }
         GuideStep step = SurvivalGuide.Next(session.Backpack, cycle, session.Shelter.PieceCount, session.Player.IsHurt);
         bool building = session.Shelter.IsBuilding;
         // During a horde the clock already says how many are left.
         SetText(goalTitle, building ? "Modo construcción" : horde ? string.Empty : step.Title);
         SetText(goalDetail, building ? PrototypeFollowCamera.IsFirstPerson ? "Mira al suelo donde la quieres" : "Camina o toca el suelo para elegir el lugar" : horde ? string.Empty : step.Detail);
+    }
+
+    /// <summary>In the story what there is to do is always there, also during a horde.</summary>
+    private void ShowGoal(StoryRun run, bool building)
+    {
+        string title = building ? "Modo construcción" : run.Title;
+        if (goalTitle.text != title && title.Length > 0) UiMotion.Beat(goalTitle.rectTransform, 0.14f, 0.4f);
+        SetText(goalTitle, title);
+        SetText(goalDetail, building ? PrototypeFollowCamera.IsFirstPerson ? "Mira al suelo donde la quieres" : "Camina o toca el suelo para elegir el lugar" : run.IsFinished ? string.Empty : run.Goal.Detail);
     }
 
     private void RefreshResources()
@@ -233,7 +249,7 @@ public sealed class HudStatus : IDisposable
         {
             PrototypeZombieEnemy zombie = zombies[i];
             Vector3 place = zombie.transform.position;
-            if (zombie.IsHidden || zombie.Darkness > 0.5f || IsVisible(view, place)) continue;
+            if (zombie.IsHidden || zombie.IsCalm || zombie.Darkness > 0.5f || IsVisible(view, place)) continue;
             // Only the nearest ones have a place, in order.
             float away = (place - origin).sqrMagnitude;
             int at = found;

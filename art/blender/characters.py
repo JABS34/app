@@ -286,6 +286,45 @@ def hood(b, r, z, w, rng, tile="rag_red"):
     b.smooth = False
 
 
+def combed(tile, style="short"):
+    """Clean hair that covers the whole head: short, gathered in a bun or in a ponytail."""
+    def grow(b, r, z, w, rng):
+        b.smooth = True
+        b.loft([((0, .05, z - r * .5), r * .74, r * .74, w), ((0, .036, z - r * .1), r * .97, r * .93, w), ((0, .016, z + r * .34), r * 1.02, r * 1.0, w), ((0, .006, z + r * .7), r * .92, r * .99, w), ((0, .008, z + r * 1.0), r * .58, r * .64, w), ((0, .01, z + r * 1.13), r * .12, r * .14, w)], tile, 13)
+        if style == "bun":
+            b.blob((0, r * 1.1, z + r * .56), (r * .4, r * .36, r * .38), tile, rng, .08, 1, w)
+        elif style == "tail":
+            b.loft([((0, r * .92, z + r * .5), r * .2, r * .2, w), ((0, r * 1.5, z + r * .24), r * .32, r * .26, w), ((r * .08, r * 1.55, z - r * .7), r * .22, r * .18, w), ((r * .14, r * 1.4, z - r * 1.4), r * .04, r * .04, w)], tile, 8)
+            b.loft([((0, r * .98, z + r * .5), r * .24, r * .24, w), ((0, r * 1.12, z + r * .44), r * .25, r * .25, w)], "scarf", 8)
+        b.smooth = False
+        for x, d in ((-.86, .5), (-.56, .24), (-.18, .14), (.24, .18), (.6, .28), (.88, .52)):
+            lock(b, (x * r, -r * (.86 - abs(x) * .34), z + r * .74), (x * r * 1.12 + r * .08, -r * (1.06 - abs(x) * .42), z + r * (.6 - d)), r * .22, w, tile)
+    return grow
+
+
+def banded(hair, tile):
+    """A ribbon across the forehead."""
+    def grow(b, r, z, w, rng):
+        hair(b, r, z, w, rng)
+        b.smooth = True
+        b.loft([((0, .004, z + r * .4), r * 1.06, r * 1.08, w), ((0, .004, z + r * .58), r * 1.03, r * 1.07, w)], tile, 13, caps=False)
+        b.smooth = False
+    return grow
+
+
+def bearded(hat, tile):
+    """Any hat, over a beard and a moustache."""
+    def grow(b, r, z, w, rng):
+        hat(b, r, z, w, rng)
+        b.smooth = True
+        b.loft([((0, -r * .24, z - r * 1.3), r * .3, r * .34, w), ((0, -r * .3, z - r * .96), r * .62, r * .66, w), ((0, -r * .2, z - r * .62), r * .8, r * .84, w), ((0, -r * .06, z - r * .34), r * .9, r * .9, w)], tile, 11, caps=False)
+        b.blob((0, -r * .3, z - r * 1.2), (r * .36, r * .4, r * .22), tile, rng, .08, 1, w)
+        b.smooth = False
+        for x in (-1, 1):
+            lock(b, (x * r * .04, -r * 1.02, z - r * .36), (x * r * .46, -r * .92, z - r * .56), r * .15, w, tile)
+    return grow
+
+
 def headband(b, r, z, w, rng):
     b.smooth = True
     b.loft([((0, -.002, z + r * .42), r * .96, r * 1.02, w), ((0, 0, z + r * .66), r * .9, r * .97, w)], "bandage", 12, caps=False)
@@ -708,6 +747,99 @@ def ancient_body(b, body, rng):
         lock(b, top, top + Vector((math.cos(a) * .07, math.sin(a) * .07, -rng.uniform(.18, .42))), .05, {"Hips": 1}, ("leaf_dark", "bark_dark", "moss")[i % 3])
 
 
+def tool_belt(b, body, rng):
+    """What a mechanic never takes off."""
+    h, k, hip = body.hip, body.bulk, {"Hips": 1}
+    for x, y, tile in ((.19, -.05, "leather"), (-.19, -.05, "leather_dark"), (-.12, .14, "leather")):
+        b.box((x * k, y * k, h - .02), (.09, .07, .13), tile, weight=hip)
+    b.tube((.2 * k, -.06, h + .02), (.21 * k, -.07, h + .13), .012, .012, "metal_light", 5, hip)
+    b.tube((-.2 * k, -.06, h + .0), (-.2 * k, -.07, h + .12), .02, .02, "paint", 6, hip)
+    b.box((-.2 * k, -.07, h + .13), (.09, .03, .035), "metal_mid", weight=hip)
+
+
+def neckerchief(tile):
+    def tie(b, body, rng):
+        c, on = body.chest, {"Spine": 1}
+        b.smooth = True
+        b.loft([((0, -.006, c + .02), .132, .126, on), ((0, -.012, c + .07), .124, .12, on), ((0, -.01, c + .11), .098, .098, {"Spine": .5, "Neck": .5})], tile, 12)
+        b.loft([((.02, -.13, c + .04), .04, .03, on), ((.0, -.156, c - .05), .05, .016, on), ((.0, -.15, c - .13), .008, .006, on)], tile, 6)
+        b.smooth = False
+    return tie
+
+
+def apron(b, body, rng):
+    k, c, h = body.bulk, body.chest, body.hip
+    out = -.146 * k - body.belly
+    b.box((0, out + .01, c - .17), (.26 * k, .02, .26), "canvas", (3, 0, 0), .9, {"Spine": 1})
+    b.box((0, out - .006, h - .08), (.34 * k, .02, .34), "canvas", (-3, 0, 0), .94, {"Hips": 1})
+    b.box((0, out - .022, h - .02), (.2 * k, .012, .11), "canvas_dark", (-3, 0, 0), weight={"Hips": 1})
+    for x in (-1, 1):
+        b.box((x * .1 * k, -.12 * k, c + .0), (.028, .02, .16), "canvas_dark", (-16, 0, x * 6), weight={"Spine": 1})
+    b.tube((.07, out - .03, h + .02), (.08, out - .034, h + .1), .013, .02, "wood_light", 5, {"Hips": 1})
+
+
+def coat(tile, long=.42):
+    """The tails of a coat, open in front, that go with the legs."""
+    def hang(b, body, rng):
+        k, h, count = body.bulk, body.hip, 13
+        b.smooth = True
+        for layer in (0, 1):        # outside, and the lining a little further in
+            rows = []
+            for i in range(count):  # from one side of the front, around the back, to the other
+                a = math.pi * (-.4 + 1.8 * i / (count - 1))
+                out = Vector((math.cos(a), math.sin(a), 0))
+                leg = "ThighL" if out.x > 0 else "ThighR"
+                share = min(.85, abs(out.x) * 1.1)
+                spread = (1 - layer * .07) * k
+                rows.append([b.vert(Vector((out.x * (.184 + flare) * spread, out.y * (.152 + flare) * spread, h + .06 - long * down)), {"Hips": 1 - share * down, leg: share * down} if down else {"Hips": 1}) for down, flare in ((0, 0), (.45, .02), (1, .052 + .012 * (i % 2)))])
+            for one, two in zip(rows, rows[1:]):
+                for j in range(2):
+                    face = [one[j], one[j + 1], two[j + 1], two[j]]
+                    b.face(face[::-1] if layer else face, tile)
+        b.smooth = False
+    return hang
+
+
+def leader(b, body, rng):
+    """A keeper of keys: a sash with a radio and a ring of keys."""
+    c, h, on = body.chest, body.hip, {"Spine": 1}
+    for i in range(7):
+        t = i / 6
+        b.box((-.15 + .3 * t, -.142 - .012 * math.sin(t * math.pi), c + .02 - .34 * t), (.07, .02, .07), "leather", (4, 48, 0), weight=on)
+    b.box((.13, -.165, c - .06), (.06, .035, .11), "rubber", (4, 0, 0), weight=on)
+    b.tube((.15, -.165, c - .01), (.15, -.165, c + .09), .006, .006, "metal_dark", 5, on)
+    for i in range(3):
+        b.box((-.16 + i * .014, -.09, h - .09 - i * .012), (.012, .02, .08), "metal_light", (0, 10 * (i - 1), 0), weight={"Hips": 1})
+
+
+def scout(b, body, rng):
+    """A quiver at the back, with its strap."""
+    c, on = body.chest, {"Spine": 1}
+    b.tube((-.1, .17, c - .32), (.12, .2, c + .06), .055, .065, "leather", 9, on, "leather_dark")
+    for i in range(5):
+        a = i * 1.26
+        base = Vector((.12 + math.cos(a) * .03, .2 + math.sin(a) * .03, c + .04))
+        b.tube(base, base + Vector((.07, .01, .15)), .006, .006, "wood_light", 4, on)
+        b.box(base + Vector((.075, .011, .16)), (.004, .035, .06), ("petal_white", "scarf")[i % 2], (0, 25, 0), weight=on)
+    for i in range(6):
+        t = i / 5
+        b.box((.14 - .28 * t, -.128 - .016 * math.sin(t * math.pi), c + .04 - .3 * t), (.06, .016, .05), "leather_dark", (4, -47, 0), weight=on)
+
+
+def doctor(b, body, rng):
+    c, h, on = body.chest, body.hip, {"Spine": 1}
+    for x in (-1, 1):           # the lapels, a badge with a green cross and the tube around the neck
+        b.box((x * .055, -.146, c - .1), (.05, .014, .24), "petal_white", (4, 0, x * 14), .5, on)
+    b.box((.095, -.152, c - .1), (.055, .012, .055), "paint_teal", (4, 0, 0), weight=on)
+    b.box((.095, -.16, c - .1), (.036, .008, .012), "petal_white", (4, 0, 0), weight=on)
+    b.box((.095, -.16, c - .1), (.012, .008, .036), "petal_white", (4, 0, 0), weight=on)
+    b.smooth = True
+    b.loft([((math.cos(t) * .1, -.02 - math.sin(t) * .1, c + .085 - max(0, math.sin(t)) * .1), .012, .012, on) for t in (-.7, -.2, .4, 1.0, 1.571, 2.14, 2.74, 3.34, 3.84)], "rubber", 6)
+    b.loft([((0, -.145, c - .04), .011, .011, on), ((-.02, -.16, c - .15), .011, .011, on)], "rubber", 6)
+    b.blob((-.02, -.166, c - .16), (.026, .014, .026), "metal_light", rng, 0, 1, on)
+    b.smooth = False
+
+
 def look(**changes):
     base = dict(hips="denim", torso_low="jacket", torso="jacket", collar="jacket_dark", skin="skin", hand="leather", eye="eye", brow="hair", hair=beanie, sleeve_L="jacket", sleeve_R="jacket",
                 leg_L="denim", leg_R="denim", shoe_L="leather_dark", shoe_R="leather_dark")
@@ -734,6 +866,19 @@ moss = lambda amount=1.0, sides=(1, -1): lambda b, body, rng: overgrown(b, body,
 
 CHARACTERS = {
     "Survivor": (Body(1.76, 1.0, .205, .6, .82, .162, 1.12), look(belt="leather_dark", cuff="jacket_light", knee="leather"), survivor_gear),
+    # Those who live: a mechanic, a cook, the leader of the community, a carpenter, a scout and the doctor.
+    "Survivor_Nora": (Body(1.72, .92, .192, .59, .82, .158, .98), look(hips="overall", torso_low="overall", torso="rag_teal", collar="rag_teal", hair=combed("hair_red", "tail"), brow="hair_red", sleeve_L="rag_teal", sleeve_R="rag_teal", hand="skin", cuff="rag_teal",
+                                                                       leg_L="overall", leg_R="overall", knee="denim_dark", belt="leather_dark"), dressed(overalls, tool_belt, neckerchief("scarf"))),
+    "Survivor_Bruno": (Body(1.74, 1.22, .23, .6, .78, .164, 1.24, .055), look(skin="leather", hand="leather", mouth="leather_dark", hips="canvas_dark", torso_low="plaid_green", torso="plaid_green", collar="plaid_green", hair=bearded(straw_hat, "hair_grey"), brow="hair_grey",
+                                                                              sleeve_L="leather", sleeve_R="leather", short_L="plaid_green", short_R="plaid_green", leg_L="canvas_dark", leg_R="canvas_dark", shoe_L="rubber", shoe_R="rubber"), dressed(apron)),
+    "Survivor_Marta": (Body(1.7, 1.0, .198, .58, .8, .158, 1.0), look(skin="skin_shade", hand="skin_shade", mouth="leather", hips="rag_brown", torso_low="uniform", torso="uniform", collar="uniform", hair=combed("hair_grey", "bun"), brow="hair_grey", sleeve_L="uniform", sleeve_R="uniform",
+                                                                      cuff="canvas", leg_L="rag_brown", leg_R="rag_brown", belt="leather_dark"), dressed(coat("uniform"), leader, neckerchief("rag_red"))),
+    "Survivor_Tomas": (Body(1.84, 1.16, .235, .64, .86, .16, 1.24), look(hips="denim_dark", torso_low="plaid", torso="plaid", collar="plaid", hair=bearded(combed("hair"), "hair"), sleeve_L="plaid", sleeve_R="plaid", hand="skin", leg_L="denim_dark", leg_R="denim_dark",
+                                                                         belt="leather", knee="leather"), dressed(tool_belt)),
+    "Survivor_Lia": (Body(1.6, .84, .176, .55, .76, .156, .88), look(skin="skin_shade", hand="leather_dark", mouth="leather", hips="canvas_dark", torso_low="paint_yellow", torso="paint_yellow", collar="paint_yellow", hair=banded(combed("hair", "tail"), "rag_red"), sleeve_L="paint_yellow", sleeve_R="paint_yellow",
+                                                                     cuff="leather_dark", leg_L="canvas_dark", leg_R="canvas_dark", shoe_L="leather", shoe_R="leather", belt="leather_dark"), dressed(scout)),
+    "Survivor_Salas": (Body(1.7, .9, .19, .58, .82, .156, .94), look(skin="leather", hand="leather", mouth="leather_dark", hips="paint_teal", torso_low="petal_white", torso="petal_white", collar="paint_teal", hair=combed("hair", "bun"), sleeve_L="petal_white", sleeve_R="petal_white",
+                                                                     leg_L="paint_teal", leg_R="paint_teal", shoe_L="rubber", shoe_R="rubber"), dressed(coat("petal_white", .5), doctor)),
     # The walkers: a lumberjack, a hiker, a farmer and a ranger.
     "Zombie_Walker": (Body(1.76, 1.0, .205, .66, .82, .158, 1.08), undead(hips="denim_dark", torso_low="plaid", torso="plaid", collar="plaid", hair=tufts(12, "hair_red"), brow="hair_red", sleeve_L="flesh", short_L="plaid", sleeve_R="plaid",
                                                                           leg_L="denim_dark", leg_R="denim_dark", torn_R=True, shoe_L="leather_dark", shoe_R=None, belt="leather"), dressed(strips("plaid"), veins(), moss(1, (1, -1)))),
@@ -1118,7 +1263,7 @@ def parts(name, material):
 
 
 # The one that bursts leaves nothing behind, the guardian is all one trunk and a shade is only smoke.
-COMES_APART = [name for name in CHARACTERS if name not in ("Survivor", "Zombie_Bloater", "Zombie_Colossus", "Zombie_Shade")]
+COMES_APART = [name for name in CHARACTERS if not name.startswith("Survivor") and name not in ("Zombie_Bloater", "Zombie_Colossus", "Zombie_Shade")]
 
 
 def skin(name, material, rig, title, low=False):
@@ -1139,6 +1284,8 @@ def make(name, material):
     mesh = skin(name, material, rig, name)
     if name == "Survivor":
         survivor_clips(rig)
+    elif name.startswith("Survivor"):
+        moves.villager(rig)
     else:
         zombie_clips(rig, name)
     return rig, mesh

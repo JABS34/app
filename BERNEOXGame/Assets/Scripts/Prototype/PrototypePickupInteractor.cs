@@ -9,6 +9,8 @@ public sealed class PrototypePickupInteractor : MonoBehaviour
     private const float SearchInterval = 0.1f;
     // Cosine of the widest angle at which something is still on the screen.
     private const float LooksAt = 0.5f;
+    // As if it were that much nearer.
+    private const float WantedLead = 3f;
 
     private float nextSearch;
     private float nextAction;
@@ -99,6 +101,7 @@ public sealed class PrototypePickupInteractor : MonoBehaviour
             // Prefer what the character is looking at when two options are about as close.
             float facing = distance > 0.01f ? Vector3.Dot(forward, offset / distance) : 1f;
             float score = looks ? FirstPerson.TakeScore(facing, distance) : distance - facing * 0.6f;
+            if (candidate.IsWanted) score -= WantedLead;
             // Through its eyes, nobody takes what is behind their back, unless they are standing on it.
             if (looks && facing < LooksAt && distance > FirstPerson.AtTheFeet) continue;
             if (score >= bestScore || !candidate.IsAvailable(session)) continue;

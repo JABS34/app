@@ -46,6 +46,9 @@ public abstract class SurvivalInteractable : MonoBehaviour
     /// <summary>Seconds from the start of that movement until it has an effect.</summary>
     public virtual float ContactSeconds => 0f;
 
+    /// <summary>What the story is waiting for goes before anything else within reach.</summary>
+    public virtual bool IsWanted => false;
+
     public virtual bool IsAvailable(SurvivalSession session) => true;
     public abstract void Interact(SurvivalSession session);
 

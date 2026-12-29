@@ -28,6 +28,26 @@ namespace Berneox.Survival
             }
         }
 
+        /// <summary>Where each one lives once the community is home, by place and thing of that place.</summary>
+        public static readonly IReadOnlyList<StoryRole> Homes = new[]
+        {
+            new StoryRole(PersonId.Marta, "hall", "person_hall", 0, Always), new StoryRole(PersonId.Nora, "workshop", "person_workshop", 0, Always),
+            new StoryRole(PersonId.Bruno, "hall", "person_kitchen", 0, Always), new StoryRole(PersonId.Tomas, "garden", null, 0, Always),
+            new StoryRole(PersonId.Lia, "stall", null, 0, Always), new StoryRole(PersonId.Salas, "clinic", "person_clinic", 0, Always)
+        };
+
+        /// <summary>What somebody says when they are found and come along.</summary>
+        public static StoryLine[] Found(PersonId who)
+        {
+            switch (who)
+            {
+                case PersonId.Bruno: return new[] { Says(who, "¡Por un momento pensé que eras uno de ellos! Llevo dos noches aquí, comiendo harina."), Says(who, "Vamos, te sigo. Cocino mejor de lo que corro.") };
+                case PersonId.Tomas: return new[] { Says(who, "La sierra los atrajo a todos. Trabé la puerta y esperé."), Says(who, "Tomás, carpintero. Si salimos de esta, te hago una casa.") };
+                case PersonId.Lia: return new[] { Says(who, "¡No dispares! Soy de Valle Claro. Bajé por mineral y me taparon la salida."), Says(who, "Conozco el camino de vuelta. Tú pega, yo aviso.") };
+                default: return new[] { Says(who, "¡Por fin alguien! Voy contigo.") };
+            }
+        }
+
         private static StoryLine Says(PersonId who, string text) => new StoryLine(who, text);
         private static StoryLine Thinks(string text) => new StoryLine(null, text);
         private static ItemStack Stack(ItemId item, int amount = 1) => new ItemStack { Item = item, Amount = amount, Durability = ItemCatalog.IsWeapon(item) ? ItemCatalog.Get(item).Weapon.Durability : 0 };

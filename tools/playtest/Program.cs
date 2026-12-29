@@ -66,6 +66,7 @@ namespace Berneox.Playtest
                 else if (session == "saltos") LeapsAll(seed);
                 else if (session == "trepar") Climbs(seed);
                 else if (session == "boons") Boons();
+                else if (session == "historia") Story(seed);
                 else if (session == "manos") Hands();
                 else if (session == "primera") ThroughItsEyes(seed);
                 else if (session == "damage") Damage();
@@ -261,6 +262,7 @@ namespace Berneox.Playtest
             {
                 new[] { "berneox.zombie.records", "{\"runsPlayed\":-5,\"bestSeconds\":2147483647,\"totalSeconds\":2147483647,\"totalZombies\":-9}", "{\"runsPlayed\":", "[]" },
                 new[] { "berneox.zombie.unfinished", "{\"round\":-3,\"hordesCleared\":999999999,\"zombiesDefeated\":2147483647,\"secondsSurvived\":-1}", "nada", "{}" },
+                new[] { "berneox.zombie.story", "{\"done\":99,\"chapter\":-4,\"goal\":2147483647,\"pack\":[{\"item\":77,\"amount\":-3},{\"item\":0,\"amount\":2147483647}],\"boons\":[-1]}", "{\"done\":", "[]" },
                 new[] { "berneox.daily", "{\"day\":-2147483648,\"challenge\":\"otro\",\"baseline\":-7,\"missions\":-4,\"paid\":true,\"marks\":[{\"id\":\"no-existe\"},{\"id\":\"zombies\",\"from\":-2147483648},{\"id\":\"zombies\",\"done\":true},{}]}", "}{", "{\"day\":2147483647,\"completed\":2147483647,\"missions\":2147483647,\"marks\":[null,{\"id\":\"piano\",\"from\":2147483647},{\"id\":\"minutes\"},{\"id\":\"hunt\"},{\"id\":\"zombies\"},{\"id\":\"resources\"}]}" },
                 new[] { "berneox.account", "{\"kind\":77,\"name\":\"\"}", "{", "null" },
                 new[] { "berneox.wallet", "{\"gifts\":-5,\"bought\":2147483647,\"spent\":-9,\"collected\":[\"\",\"no-existe\"],\"challenges\":-2}", "{\"gifts\":", "{\"collected\":null}" },

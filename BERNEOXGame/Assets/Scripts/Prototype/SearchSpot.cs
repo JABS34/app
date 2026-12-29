@@ -24,6 +24,9 @@ public sealed class SearchSpot : SurvivalInteractable
 
     public void Configure(Landmark landmark) => place = landmark;
 
+    public Landmark Place => place;
+    public override bool IsWanted => SurvivalSession.Current.Story != null && SurvivalSession.Current.Story.WantsSearch(place);
+
     public void Refill() => IsFull = true;
 
     public override bool IsAvailable(SurvivalSession session) => IsFull;
@@ -38,6 +41,7 @@ public sealed class SearchSpot : SurvivalInteractable
         pending = default;
         IsFull = false;
         firstVisit = false;
+        if (session.Story != null) session.Story.Search(place);
         if (SurvivalParticles.Current != null) SurvivalParticles.Current.Sparkle(transform.position + Vector3.up * 0.6f, BerneoxPalette.Lantern);
     }
 

@@ -38,6 +38,9 @@ namespace Berneox.Playtest
 
         public void Wait(float seconds) { for (float t = 0f; t < seconds; t += Step) Advance(); }
 
+        /// <summary>False for whoever chooses in the page of the story.</summary>
+        public bool TakesEndless = true;
+
         /// <summary>False for the sessions that want to answer the choice of boons by themselves.</summary>
         public bool ChoosesBoons = true;
         private bool choosing;
@@ -93,6 +96,8 @@ namespace Berneox.Playtest
             Fingers.Lift(Right);
             Wait(0.1f);
             if (hit != name) throw new InvalidOperationException("Al tocar " + name + " el dedo cae en " + (hit ?? "el mundo"));
+            // Zombie Survival asks what to play. Every session but that of the story wants the run without an end.
+            if (TakesEndless && StoryPage.IsOpen) { Wait(0.7f); Tap("Sin fin"); }
             Counters["toques"] = Counters.GetValueOrDefault("toques") + 1;
         }
         /// <summary>Drags a finger sideways from a control, as when moving a list.</summary>
@@ -308,7 +313,7 @@ namespace Berneox.Playtest
         /// <summary>Between hordes: somebody by the houses was not dead.</summary>
         private bool Ambushed(out PrototypeZombieEnemy zombie)
         {
-            zombie = Session.Horde.HordeActive ? null : Session.Horde.ActiveZombies.Where(z => !z.IsLying && !z.IsDefeated && (z.transform.position - Here).magnitude < 9f).OrderBy(z => (z.transform.position - Here).sqrMagnitude).FirstOrDefault();
+            zombie = Session.Horde.HordeActive ? null : Session.Horde.ActiveZombies.Where(z => !z.IsLying && !z.IsDefeated && (z.transform.position - Here).magnitude < (z.IsCalm ? 3f : 9f)).OrderBy(z => (z.transform.position - Here).sqrMagnitude).FirstOrDefault();
             return zombie is object;
         }
         private void Defend()

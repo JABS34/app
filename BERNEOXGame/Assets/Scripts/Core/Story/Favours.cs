@@ -54,6 +54,27 @@ namespace Berneox.Survival
         /// <summary>What a thing of a house is good for, or null when it is only good for the story.</summary>
         public static Favour Of(string mark) => Things.TryGetValue(mark, out Favour favour) ? favour : null;
 
+        /// <summary>How a thing that is used is called.</summary>
+        public static string NameOf(string mark)
+        {
+            switch (mark)
+            {
+                case "use_bed": return "Cama";
+                case "use_stove": return "Cocina";
+                case "use_medicine": return "Botiquín";
+                case "use_saw": return "Sierra";
+                case "use_bench": return "Banco de trabajo";
+                case "use_radio": return "Radio";
+                case "use_generator": return "Generador";
+                case "use_cure": return "La cura";
+                case "use_bus": return "Bus";
+                case "item_battery": return "Batería";
+                case "item_food": return "Latas";
+                case "item_medicine": return "Medicinas";
+                default: return string.Empty;
+            }
+        }
+
         /// <summary>What they say when there is nothing else to talk about.</summary>
         public static string Greeting(PersonId who)
         {

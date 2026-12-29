@@ -149,11 +149,11 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         RefreshNote();
     }
 
-    private static bool IsCovered => TicketShop.IsOpen || PassPage.IsOpen || MissionPage.IsOpen || DuelPage.IsOpen;
+    private static bool IsCovered => TicketShop.IsOpen || PassPage.IsOpen || MissionPage.IsOpen || DuelPage.IsOpen || StoryPage.IsOpen;
 
     private void GoBack()
     {
-        if (LegalPage.Back() || TicketShop.Close() || PassPage.Close() || MissionPage.Close() || DuelPage.Back()) return;
+        if (LegalPage.Back() || TicketShop.Close() || PassPage.Close() || MissionPage.Close() || DuelPage.Back() || StoryPage.Close()) return;
         if (gift != null) gift.Take();
         else if (page != Page.Games) Open(Page.Games);
     }
@@ -372,7 +372,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         {
             case "zombie":
                 RunRecords best = records.Survival;
-                if (best.runsPlayed == 0) return "Tu primera noche te espera";
+                if (records.Story.HasBegun && !records.Story.IsOver) return "Capítulo " + (records.Story.Next + 1) + ": " + StoryBook.Chapters[records.Story.Next].Title;
+                if (best.runsPlayed == 0) return "Seis capítulos para escapar y encontrar la cura";
                 return best.bestHordesCleared == 0 ? "Tu récord: " + HudFormat.Clock(best.bestSeconds) + " en pie"
                     : "Tu récord: " + Counted(best.bestHordesCleared, "horda", "hordas") + ". ¿Llegas a la " + (best.bestHordesCleared + 1) + "?";
             case "piano":
@@ -422,6 +423,14 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     }
 
     private void Play()
+    {
+        if (leaving || !selected.IsPlayable || gift != null) return;
+        // This one asks first: the story, or a run without an end.
+        if (selected.Id == "zombie") StoryPage.Open(theme, Depart);
+        else Depart();
+    }
+
+    private void Depart()
     {
         if (leaving || !selected.IsPlayable) return;
         leaving = true;

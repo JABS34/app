@@ -95,6 +95,7 @@ public sealed class HudControls : IDisposable
 
         Image build = HudArt.CreatePlate(area, "Build", Dark);
         buildButton = build.gameObject;
+        buildButton.SetActive(Zone.Current.HasCamp);
         build.rectTransform.Place(1f, 1f, -112f, -20f, 172f, 76f);
         BerneoxUi.CreateIcon(build.transform, "build", BerneoxPalette.Lantern).rectTransform.Place(0f, 0.5f, 16f, 0f, 40f, 40f);
         BerneoxUi.CreateText(build.transform, "Label", "Construir", 24, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold)
@@ -125,7 +126,7 @@ public sealed class HudControls : IDisposable
         building = value;
         actions.SetActive(!building);
         quickbar.SetActive(!building);
-        buildButton.SetActive(!building);
+        buildButton.SetActive(!building && Zone.Current.HasCamp);
     }
 
     public void SetEnabled(bool value) => root.SetActive(value);
@@ -142,7 +143,7 @@ public sealed class HudControls : IDisposable
         dodgeIcon.color = BerneoxPalette.Mist.WithAlpha(strength < 1f ? 0.4f : 1f);
         jumpIcon.color = BerneoxPalette.Mist.WithAlpha(session.Movement.CurrentStamina < session.Movement.JumpStamina ? 0.4f : 1f);
         // Offered only while there is a wait worth skipping.
-        bool canSkip = !building && !session.Horde.HordeActive && session.Horde.Cycle.TimeToNextHorde > SkipThreshold;
+        bool canSkip = !building && !session.Horde.HordeActive && !session.Horde.Cycle.IsHeld && session.Horde.Cycle.TimeToNextHorde > SkipThreshold;
         if (hordeButton.activeSelf != canSkip) hordeButton.SetActive(canSkip);
 
         SurvivalInteractable target = session.Interactor.Target;

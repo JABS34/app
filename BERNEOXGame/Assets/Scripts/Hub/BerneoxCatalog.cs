@@ -32,7 +32,7 @@ public static class BerneoxCatalog
     /// <summary>The order is the one around the campfire; the first game is selected at start.</summary>
     public static readonly IReadOnlyList<BerneoxGame> Games = new[]
     {
-        new BerneoxGame("zombie", "Zombie Survival", "zombis", "Recolecta, construye y resiste cada horda", "ZombiePrototype"),
+        new BerneoxGame("zombie", "Zombie Survival", "zombis", "Escapa de la ciudad y encuentra la cura", "ZombiePrototype"),
         new BerneoxGame("piano", "Piano", "piano", "Toca las teclas mientras pasa la música", "Piano"),
         new BerneoxGame("memory", "Memory", "parejas", "Encuentra las parejas antes que el reloj", "Memory"),
         new BerneoxGame("chess", "Ajedrez", "ajedrez", "Reta a los animales del bosque junto al fuego", "Chess", () => ChessScreen.IsReady)

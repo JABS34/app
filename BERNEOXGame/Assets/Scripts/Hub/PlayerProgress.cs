@@ -22,6 +22,7 @@ public static class PlayerProgress
     public static PlayerRecords Load() => new PlayerRecords
     {
         Survival = SurvivalSession.LoadRecords(),
+        Story = BerneoxStory.Load(),
         Piano = PianoScreen.LoadRecords(),
         Memory = MemoryScreen.LoadRecords(),
         Chess = ChessScreen.LoadRecords()
@@ -110,6 +111,7 @@ public static class PlayerProgress
     public static void Delete()
     {
         SurvivalSession.DeleteRecords();
+        BerneoxStory.Delete();
         PianoScreen.DeleteRecords();
         MemoryScreen.DeleteRecords();
         ChessScreen.DeleteRecords();

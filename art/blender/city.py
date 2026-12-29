@@ -497,7 +497,7 @@ def hospital(b, rng):
     partition(3.0, -2.9, 2.2, 90)
     partition(-6.4, .6, 4.0, 0)
     partition(6.4, .6, 4.0, 0)
-    counter(b, 0, .9, 0, 3.2, "wood_white", "paint_teal")
+    counter(b, 0, .9, 0, 2.5, "wood_white", "paint_teal")
     for x in (-7.4, -5.6):
         for y, turn in ((4.6, 0), (-4.4, 180)):
             cot(b, x, y, turn, "bandage" if x < -6 else "paper", x < -6)

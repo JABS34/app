@@ -167,7 +167,7 @@ public static class BerneoxModels
         if (model.StartsWith("Road_", System.StringComparison.Ordinal)) return "Road";
         if (model.StartsWith("Tree_", System.StringComparison.Ordinal) || model.StartsWith("Plant_", System.StringComparison.Ordinal)
             || model.StartsWith("Bush_", System.StringComparison.Ordinal)) return "Leaves";
-        return model == "Survivor" || model.StartsWith("Zombie_", System.StringComparison.Ordinal)
+        return model.StartsWith("Survivor", System.StringComparison.Ordinal) || model.StartsWith("Zombie_", System.StringComparison.Ordinal)
             || model.StartsWith("Animal_", System.StringComparison.Ordinal) ? "Body" : "Props";
     }
 

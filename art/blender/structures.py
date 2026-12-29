@@ -481,6 +481,9 @@ def chapel(b, rng):
     b.solid((0, 0, 2.6), (w + .3, l + .3, 5.2))
 
 
+GATE = 1.45        # Half of what the gate of the graveyard leaves free.
+
+
 def graveyard(b, rng):
     """Old stones inside an iron fence, with pumpkins and candles."""
     for i in range(9):
@@ -514,22 +517,22 @@ def graveyard(b, rng):
             with b.at((0, off, 0)):
                 for i in range(int(length / .32) + 1):
                     x = -length / 2 + i * .32
-                    if side == 0 and abs(x) < .8:
+                    if side == 0 and abs(x) < GATE:
                         continue
                     b.box((x, 0, .5), (.03, .03, 1.0), "metal_dark", (0, rng.uniform(-2, 2), 0))
                     b.loft([((x, 0, .98), .035, .035, None), ((x, 0, 1.14), .002, .002, None)], "metal_dark", 4)
                 for z in (.2, .85):
                     for s in ((-1, 1) if side == 0 else (0,)):
-                        wide = length / 2 - .8 if side == 0 else length
-                        b.box((s * (.8 + wide / 2), 0, z), (wide, .03, .05), "metal_dark")
-                for x in ((-length / 2, -.85, .85) if side == 0 else (-length / 2,)):
+                        wide = length / 2 - GATE if side == 0 else length
+                        b.box((s * (GATE + wide / 2), 0, z), (wide, .03, .05), "metal_dark")
+                for x in ((-length / 2, -GATE - .05, GATE + .05) if side == 0 else (-length / 2,)):
                     b.box((x, 0, .65), (.34, .34, 1.3), "cobble")
                     b.box((x, 0, 1.34), (.42, .42, .1), "stone_dark")
                 if side:
                     b.solid((0, 0, .6), (length, .2, 1.2))
                 else:
                     for s in (-1, 1):
-                        b.solid((s * (.8 + (length / 2 - .8) / 2), 0, .6), (length / 2 - .8, .2, 1.2))
+                        b.solid((s * (GATE + (length / 2 - GATE) / 2), 0, .6), (length / 2 - GATE, .2, 1.2))
     b.mark("search", (0, .3, 0))
 
 

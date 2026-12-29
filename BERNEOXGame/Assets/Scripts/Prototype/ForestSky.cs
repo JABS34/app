@@ -167,7 +167,7 @@ public sealed class ForestSky : MonoBehaviour
         SurvivalSession session = SurvivalSession.Current;
         if (session == null || session.Horde == null) return;
         HordeCycle cycle = session.Horde.Cycle;
-        float hours = Clock = ForestDay.Hours(session.ElapsedSeconds);
+        float hours = Clock = ForestDay.Hours(session.ElapsedSeconds) + session.HoursAhead;
         bool horde = cycle.Phase == HordePhase.Horde;
         fogShare = Mathf.MoveTowards(fogShare, horde || cycle.TimeToNextHorde <= FogAhead ? 1f : 0f, Time.deltaTime / (horde ? FogComes : FogGoes));
         // The guardian of the forest brings its own light.

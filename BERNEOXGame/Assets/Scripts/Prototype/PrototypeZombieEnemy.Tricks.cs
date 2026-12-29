@@ -79,7 +79,7 @@ public sealed partial class PrototypeZombieEnemy
 
     private void Wake()
     {
-        IsLying = false;
+        IsLying = IsCalm = false;
         SetLow(IsLow);
         busyUntil = Time.time + Ambush.WakeSeconds;
         nextAttackTime = busyUntil;

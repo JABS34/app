@@ -19,7 +19,7 @@ namespace Berneox.Survival
         public static Zone Make() => new Zone(ZoneId.City, "Ciudad", Border)
         {
             IsFlat = true, IsPaved = true,
-            StartX = -52f, StartZ = -54.6f, StartTurn = 0f,
+            StartX = -54.3f, StartZ = -55.3f, StartTurn = 0f,
             Landmarks = new[]
             {
                 new Landmark("Tu casa", "Place_Home", -52f, -54f, 0f, 6f, LootKind.Home, 0f, "home"),

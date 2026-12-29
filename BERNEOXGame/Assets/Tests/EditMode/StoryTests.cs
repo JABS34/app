@@ -11,6 +11,36 @@ public sealed class StoryTests
     private static bool Exists(Zone zone, string place) => zone.Find(place) != null || zone.Points.ContainsKey(place);
 
     [Test]
+    public void EverybodyHasAHomeInTheCommunity()
+    {
+        Zone country = Zone.Of(ZoneId.Countryside);
+        Assert.That(StoryBook.Homes.Select(h => h.Who), Is.EquivalentTo(Enum.GetValues(typeof(PersonId)).Cast<PersonId>()));
+        foreach (StoryRole home in StoryBook.Homes) Assert.That(Exists(country, home.Place), home.Who.ToString());
+    }
+
+    [Test]
+    public void TheCalmOnesNoticeWhoeverRuns()
+    {
+        Assert.That(Calm.Notices(8f, true, true, 1f));
+        Assert.That(Calm.Notices(8f, true, true, Calm.Quiet), Is.False, "standing still");
+        Assert.That(Calm.Notices(8f, true, false, 1f), Is.False, "from behind");
+        Assert.That(Calm.Notices(12f, true, true, Calm.Loud));
+        Assert.That(Calm.Notices(5f, false, true, 1f), Is.False, "through a wall");
+        Assert.That(Calm.Notices(5f, false, true, Calm.Loud), "running is heard");
+        for (double chance = 0.0; chance < 1.0; chance += 0.05) Assert.That(Calm.Wanderer(1, chance), Is.EqualTo(ZombieKind.Walker).Or.EqualTo(ZombieKind.Crawler));
+        Assert.That(Calm.Wanderer(5, 0.01), Is.EqualTo(ZombieKind.Screamer));
+    }
+
+    [Test]
+    public void EverythingThatIsUsedHasAName()
+    {
+        foreach (StoryChapter chapter in StoryBook.Chapters)
+            foreach (StoryGoal goal in chapter.Goals)
+                if (goal.Kind == GoalKind.Use) Assert.That(Favours.NameOf(goal.Mark), Is.Not.Empty, goal.Mark);
+        foreach (string mark in new[] { "use_bed", "use_stove", "use_medicine", "use_saw", "use_bench" }) Assert.That(Favours.NameOf(mark), Is.Not.Empty, mark);
+    }
+
+    [Test]
     public void EveryGoalPointsToSomethingThatExists()
     {
         Assert.That(StoryBook.Count, Is.EqualTo(6));
@@ -30,6 +60,7 @@ public sealed class StoryTests
                 Assert.That(goal.Kind != GoalKind.Talk && goal.Kind != GoalKind.Rescue || goal.People.Length > 0, where);
                 foreach (Guests guests in goal.Guests) Assert.That(zone.Find(guests.Place), Is.Not.Null, where + ", " + guests.Place);
             }
+            for (int i = 0; i < chapter.Goals.Length; i++) Assert.That(chapter.StartAt(i) == null ? chapter.Start == null : Exists(zone, chapter.StartAt(i)), chapter.Title + ", from goal " + i);
             foreach (StoryRole role in chapter.Roles) Assert.That(role.Follows || Exists(zone, role.Place), chapter.Title + ": " + role.Who);
         }
     }
@@ -175,6 +206,11 @@ public sealed class StoryTests
         learned.Recall(records.boons);
         Assert.That(learned.Written(), Is.EqualTo(boons.Written()));
         Assert.That(learned.Owed, Is.Zero);
+
+        StoryRecords bare = new StoryRecords { done = 1, chapter = 1, pack = new List<PackSlot> { new PackSlot { item = (int)ItemId.Wood, amount = 4 } } };
+        Assert.That(bare.PackFor(StoryBook.Chapters[1], true).Any(s => ItemCatalog.IsWeapon(s.Item)), "nobody begins without a weapon");
+        Assert.That(bare.PackFor(StoryBook.Chapters[1], true).Any(s => s.Item == ItemId.Wood));
+        Assert.That(records.PackFor(StoryBook.Chapters[0], false), Is.Empty, "the first one begins with nothing");
 
         Assert.That(records.Finish(0, pack, boons));
         Assert.That(records.Finish(0, pack, boons), Is.False, "only the first time counts");

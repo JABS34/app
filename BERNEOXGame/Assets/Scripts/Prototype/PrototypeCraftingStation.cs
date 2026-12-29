@@ -7,7 +7,10 @@ public sealed class PrototypeCraftingStation : SurvivalInteractable
 {
     private const float WorkRange = 3.2f;
 
-    public static event Action<PrototypeCraftingStation> Opened;
+    /// <summary>Somebody stands at a workbench, this one or that of a house, and wants to make something.</summary>
+    public static event Action Opened;
+
+    public static void Open() => Opened?.Invoke();
 
     public override string Verb => "Fabricar";
     public override float InteractionRange => WorkRange;
@@ -21,14 +24,14 @@ public sealed class PrototypeCraftingStation : SurvivalInteractable
     }
 
     public override bool IsAvailable(SurvivalSession session) => !session.Horde.HordeActive;
-    public override void Interact(SurvivalSession session) => Opened?.Invoke(this);
+    public override void Interact(SurvivalSession session) => Open();
 
     public static bool IsNear(Vector3 position)
     {
         for (int i = 0; i < All.Count; i++)
         {
-            if (!(All[i] is PrototypeCraftingStation station)) continue;
-            Vector3 offset = station.transform.position - position;
+            if (!(All[i] is PrototypeCraftingStation) && !(All[i] is UsableThing thing && thing.IsBench)) continue;
+            Vector3 offset = All[i].transform.position - position;
             offset.y = 0f;
             if (offset.sqrMagnitude <= WorkRange * WorkRange) return true;
         }

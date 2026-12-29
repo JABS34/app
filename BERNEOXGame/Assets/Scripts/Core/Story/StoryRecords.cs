@@ -77,6 +77,23 @@ namespace Berneox.Survival
             return stacks;
         }
 
+        /// <summary>What there is in the backpack when a chapter begins. Nobody begins one without anything to defend themselves with, except the first.</summary>
+        /// <param name="kept">Goes on with what was kept. Otherwise it begins with what the chapter gives.</param>
+        public ItemStack[] PackFor(StoryChapter next, bool kept)
+        {
+            if (!kept || pack.Count == 0) return next.Pack;
+            var stacks = new List<ItemStack>(Stacks());
+            if (stacks.Exists(s => ItemCatalog.IsWeapon(s.Item) && s.Durability > 0)) return stacks.ToArray();
+            foreach (ItemStack given in next.Pack)
+            {
+                if (!ItemCatalog.IsWeapon(given.Item)) continue;
+                if (stacks.Count == SurvivalInventory.SlotCount) stacks.RemoveAt(stacks.Count - 1);
+                stacks.Insert(0, given);
+                break;
+            }
+            return stacks.ToArray();
+        }
+
         public static List<PackSlot> Pack(SurvivalInventory backpack)
         {
             var slots = new List<PackSlot>();

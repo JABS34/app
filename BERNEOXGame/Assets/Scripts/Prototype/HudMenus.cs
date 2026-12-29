@@ -37,6 +37,7 @@ public sealed class HudMenus
     private Action send;
 
     public bool HasResults => results != null;
+    private bool InStory => session.Story != null;
     public bool IsOpen => pause.activeSelf || confirm.activeSelf || results != null;
 
     public HudMenus(RectTransform parent, SurvivalSession session, HudDuel duel, Action resume, Action restart, Action leave)
@@ -53,7 +54,8 @@ public sealed class HudMenus
         RectTransform card = BerneoxUi.CreateDialog(parent, "Pause", 860f, 500f, out pause);
         BerneoxUi.CreateText(card, "Title", "Partida en pausa", 46, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(19f, 58f, 34f, 440f);
         AddButton(card, 0, 130f, "Continuar", BerneoxPalette.Flame, resume);
-        if (!duel.IsLive) AddButton(card, 0, 214f, "Empezar de nuevo", BerneoxPalette.Raised, () => Ask("¿Empezar de nuevo?", "Empezar de nuevo", restart));
+        if (!duel.IsLive) AddButton(card, 0, 214f, InStory ? "Volver al último punto" : "Empezar de nuevo", BerneoxPalette.Raised,
+            () => { if (InStory) Ask("¿Volver al último punto?", "Volver", restart); else Ask("¿Empezar de nuevo?", "Empezar de nuevo", restart); });
         AddButton(card, 0, duel.IsLive ? 214f : 298f, "Salir al inicio", BerneoxPalette.Raised, () => Ask("¿Salir de la partida?", "Salir al inicio", leave));
         BerneoxUi.CreateText(card, "Options", "Ajustes", 24, BerneoxPalette.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(90f, 34f, 442f, 34f);
         viewLabel = AddButton(card, 1, 130f, "Vista", BerneoxPalette.Raised, ToggleView).GetComponentInChildren<Text>();
@@ -64,7 +66,7 @@ public sealed class HudMenus
         RectTransform question = BerneoxUi.CreateDialog(parent, "Confirm", 560f, 300f, out confirm);
         confirmTitle = BerneoxUi.CreateText(question, "Title", string.Empty, 34, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
         confirmTitle.rectTransform.Row(26f, 48f, 34f, 34f);
-        BerneoxUi.CreateText(question, "Detail", "Perderás la mochila y el refugio. Tus récords se guardan en este dispositivo.", 24, BerneoxPalette.Dim, TextAnchor.UpperLeft)
+        BerneoxUi.CreateText(question, "Detail", InStory ? "La historia sigue desde el último punto guardado, con lo que llevabas entonces." : "Perderás la mochila y el refugio. Tus récords se guardan en este dispositivo.", 24, BerneoxPalette.Dim, TextAnchor.UpperLeft)
             .rectTransform.Row(84f, 80f, 34f, 34f);
         Button accept = BerneoxUi.CreateButton(question, "Aceptar", BerneoxPalette.Ember, BerneoxPalette.Night, () => pending?.Invoke());
         ((RectTransform)accept.transform).Place(0f, 0f, 34f, 30f, 270f, 78f);
@@ -111,25 +113,26 @@ public sealed class HudMenus
 
         int survived = run.hordesCleared;
         int left = session.Horde.Cycle.NearlyCleared;
-        string title = left > 0 ? "¡A " + left + (left == 1 ? " zombi" : " zombis") + " de superar la horda!" : survived == 0 ? "La primera horda pudo contigo" : survived == 1 ? "Superaste 1 horda" : "Superaste " + survived + " hordas";
+        string title = InStory ? "Te alcanzaron" : left > 0 ? "¡A " + left + (left == 1 ? " zombi" : " zombis") + " de superar la horda!" : survived == 0 ? "La primera horda pudo contigo" : survived == 1 ? "Superaste 1 horda" : "Superaste " + survived + " hordas";
         resultsTitle = BerneoxUi.CreateText(card, "Title", title, 50, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display);
         resultsTitle.rectTransform.Row(24f, 60f, 40f, 170f);
-        resultsScore = BerneoxUi.CreateText(card, "Score", run.Score + (run.bestStreak >= KillStreak.First ? " puntos, con una racha de " + run.bestStreak : " puntos"), 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+        resultsScore = BerneoxUi.CreateText(card, "Score", InStory ? "Capítulo " + session.Story.Chapter.Number + ": " + session.Story.Run.Title : run.Score + (run.bestStreak >= KillStreak.First ? " puntos, con una racha de " + run.bestStreak : " puntos"), 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold);
         resultsScore.rectTransform.Row(84f, 40f, 40f, 170f);
 
         AddFigure(card, 0, "clock", HudFormat.Clock(run.secondsSurvived), "Tiempo", beaten.HasFlag(RecordKind.Time));
-        AddFigure(card, 1, "moon", run.round.ToString(), "Última horda", beaten.HasFlag(RecordKind.Round));
+        if (InStory) AddFigure(card, 1, "goal", session.Story.Run.GoalIndex + "/" + session.Story.Chapter.Goals.Length, "Objetivos", false);
+        else AddFigure(card, 1, "moon", run.round.ToString(), "Última horda", beaten.HasFlag(RecordKind.Round));
         AddFigure(card, 2, "attack", run.zombiesDefeated.ToString(), "Zombis", beaten.HasFlag(RecordKind.Zombies));
         AddFigure(card, 3, "backpack", run.resourcesGathered.ToString(), "Recursos", false);
 
-        string note = beaten.HasFlag(RecordKind.Score) ? "¡Nueva mejor puntuación en este dispositivo! " : string.Empty;
+        string note = InStory ? "Vuelves al último punto guardado con lo que llevabas entonces. " : beaten.HasFlag(RecordKind.Score) ? "¡Nueva mejor puntuación en este dispositivo! " : string.Empty;
         BerneoxUi.CreateText(card, "Note", note + goneOn + prize.Replace('\n', ' '), 22, BerneoxPalette.Lantern, TextAnchor.UpperLeft)
             .rectTransform.Row(408f, 64f, 40f, 40f);
         ShowBoons(card);
         // A run that has been continued, or in which nothing was done, is not a mark to beat.
-        bool sends = goneOn.Length == 0 && run.Score > 0;
+        bool sends = !InStory && goneOn.Length == 0 && run.Score > 0;
         send = sends ? () => DuelCard.Open(parent, BerneoxTheme.Dark, duel.Played(run), CardScale) : (Action)null;
-        again = BerneoxUi.CreateButton(card, duel.Repeats ? "Intentar otra vez" : "Jugar otra vez", BerneoxPalette.Flame, BerneoxPalette.Night, restart, sends ? 30 : 34);
+        again = BerneoxUi.CreateButton(card, InStory || duel.Repeats ? "Intentar otra vez" : "Jugar otra vez", BerneoxPalette.Flame, BerneoxPalette.Night, restart, sends ? 30 : 34);
         ((RectTransform)again.transform).Place(0f, 0f, 40f, 36f, sends ? 264f : 360f, 88f);
         ButtonShine.Add(again);
         resultsPicture = BerneoxUi.CreatePicture(card, beaten == RecordKind.None ? "zombie" : "crown", true);

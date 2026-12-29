@@ -38,6 +38,16 @@ public sealed class SurvivalSession : MonoBehaviour
     /// <summary>With the same one the boons come up the same.</summary>
     public int Seed { get; private set; }
     public SurvivorSkills Skills { get; private set; }
+    /// <summary>The chapter that is played, or null in a run without an end.</summary>
+    public StoryDirector Story { get; private set; }
+    /// <summary>Hours of the day that had already passed when it began.</summary>
+    public float HoursAhead { get; private set; }
+    public FavourBook FavoursDone { get; private set; }
+
+    /// <summary>What somebody has said and nobody has read yet, with what happens afterwards.</summary>
+    public Queue<(IReadOnlyList<StoryLine> Lines, Action After)> Words { get; } = new Queue<(IReadOnlyList<StoryLine> Lines, Action After)>();
+    /// <summary>Somebody, or something in a house, offers to do something for the survivor.</summary>
+    public event Action<FavourOffer> Asked;
 
     public float ElapsedSeconds { get; private set; }
     public int ResourcesGathered { get; private set; }
@@ -61,6 +71,10 @@ public sealed class SurvivalSession : MonoBehaviour
         RecoverUnfinishedRun();
         Player = FindAnyObjectByType<PrototypePlayerHealth>();
         Horde = FindAnyObjectByType<PrototypeHordeDirector>();
+        StoryRecords records = null;
+        bool kept = false;
+        StoryRun chapter = Duel == null ? BerneoxStory.Take(out records, out kept) : null;
+        Zone.Enter(chapter != null ? chapter.Chapter.Zone : ZoneId.Countryside);
         Shelter = FindAnyObjectByType<PrototypeShelterBuilder>();
         if (Player == null || Horde == null || Shelter == null)
         {
@@ -72,6 +86,13 @@ public sealed class SurvivalSession : MonoBehaviour
         Combat = Player.GetComponent<PrototypeMeleeAttack>();
         Interactor = Player.GetComponent<PrototypePickupInteractor>();
         Inventory = Player.GetComponent<PrototypeResourceInventory>();
+        FavoursDone = new FavourBook(this);
+        if (chapter != null)
+        {
+            HoursAhead = chapter.Chapter.HourAt(chapter.GoalIndex) - ForestDay.FirstHour;
+            Story = gameObject.AddComponent<StoryDirector>();
+            Story.Begin(this, chapter, records, kept);
+        }
         Player.gameObject.AddComponent<SurvivorEffects>();
         Skills = Player.gameObject.AddComponent<SurvivorSkills>();
         Player.gameObject.AddComponent<SurvivorBoons>();
@@ -79,12 +100,18 @@ public sealed class SurvivalSession : MonoBehaviour
         // Whoever has already played begins with a choice: every run is different from the first second.
         // Whoever has not meets one zombie soon, to learn to fight before three of them come together.
         // Against a friend both begin the same.
-        isFirstNight = LoadRecords().runsPlayed == 0 && Duel == null;
-        if (!isFirstNight) Boons.Grant();
+        // The story brings its own.
+        isFirstNight = LoadRecords().runsPlayed == 0 && Duel == null && Story == null;
+        if (!isFirstNight && Story == null) Boons.Grant();
         gameObject.AddComponent<SurvivalSounds>();
         gameObject.AddComponent<MudBalls>();
         FramePace.Begin(false, true);
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
+    }
+
+    private void Start()
+    {
+        if (Story == null && Duel == null) Villager.Settle(transform);
     }
 
     /// <summary>Android may close the app while it is in the background, so the run so far is kept.</summary>
@@ -144,6 +171,14 @@ public sealed class SurvivalSession : MonoBehaviour
         saidAt = Time.time;
         MessageShown?.Invoke(message, item);
     }
+
+    public void Say(IReadOnlyList<StoryLine> lines, Action after = null)
+    {
+        if (lines.Count > 0) Words.Enqueue((lines, after));
+        else after?.Invoke();
+    }
+
+    public void Ask(FavourOffer offer) => Asked?.Invoke(offer);
 
     private const float ReadingSeconds = 4f;
     private float saidAt = -ReadingSeconds;
@@ -215,7 +250,8 @@ public sealed class SurvivalSession : MonoBehaviour
         secondsSurvived = Mathf.FloorToInt(ElapsedSeconds),
         resourcesGathered = ResourcesGathered,
         style = Skills.Streak.Style,
-        bestStreak = Skills.Streak.Best
+        bestStreak = Skills.Streak.Best,
+        story = Story != null
     };
 
     /// <summary>Saves the run once, whether it ended in defeat or was abandoned.</summary>
