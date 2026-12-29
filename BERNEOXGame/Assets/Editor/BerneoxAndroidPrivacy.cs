@@ -8,7 +8,7 @@ using UnityEngine;
 
 /// <summary>
 /// BERNEOX works without a connection, so a version for players only asks Android for one when it has
-/// advertisements or a shop. Development builds keep it, because the profiler and the debugger need it.
+/// advertisements, a shop or games between two phones. Development builds keep it, because the profiler and the debugger need it.
 /// The identifier that Android gives to each phone for advertising is never used, so nobody may ask for it.
 /// </summary>
 public sealed class BerneoxAndroidPrivacy : IPostGenerateGradleAndroidProject
@@ -29,7 +29,7 @@ public sealed class BerneoxAndroidPrivacy : IPostGenerateGradleAndroidProject
     {
         StoreKeys keys = BerneoxStoreBuild.Keys;
         var unused = new List<string>(Advertising);
-        if (!EditorUserBuildSettings.development && !keys.HasAds && !keys.HasServer) unused.AddRange(Connection);
+        if (!EditorUserBuildSettings.development && !keys.HasAds && !keys.HasServer && !keys.HasDuels) unused.AddRange(Connection);
         // The manifest of the app has the last word over those of the libraries.
         foreach (string module in new[] { path, Path.Combine(path, "..", "launcher") })
         {

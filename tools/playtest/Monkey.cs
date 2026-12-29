@@ -126,6 +126,7 @@ namespace Berneox.Playtest
             if (PassPage.IsOpen) over += "+pase";
             if (MissionPage.IsOpen) over += "+misiones";
             if (LegalPage.IsOpen) over += "+documentos";
+            if (DuelPage.IsOpen) over += "+retos";
             if (UnityEngine.Object.FindAnyObjectByType<GoOnPanel>() is object) over += "+seguir";
             if (World.SceneName == "BERNEOXHub")
             {
@@ -381,8 +382,10 @@ namespace Berneox.Playtest
             if (Two() is PairGame two && Stage == "Playing") { ChooseForTwo(two); return; }
             if (Stage == "Start" || Stage == "Results") { if (random.Next(4) == 0) TapNamed("Para dos"); foreach (string name in new[] { "Listo", "Empezar", "La revancha", "Tocar", "Siguiente nivel", "Repetir nivel", "Jugar otra vez", "Jugar otra vez" }) if (TapNamed(name)) return; }
             if (World.SceneName == "ZombiePrototype") { Survive(); return; }
-            switch (random.Next(6))
+            if (DuelPage.IsOpen) { Dare(); return; }
+            switch (random.Next(8))
             {
+                case 6: case 7: if (TapNamed("Retos")) Dare(); return;
                 case 0: Enter(); return;
                 case 1: Enter(); Wait((float)random.NextDouble()); Back(); return;
                 case 2: if (TapNamed("Billetes")) { Tick(); TapNamed("Pase"); } return;
@@ -407,6 +410,29 @@ namespace Berneox.Playtest
             if (random.Next(2) == 0) Wait(0.4f);
             if (!TapNamed("Jugar")) return;
             if (random.Next(3) > 0) Wait(3f);
+        }
+
+        /// <summary>A challenge: leaving a mark, or typing the code of a friend, which may be wrong.</summary>
+        private void Dare()
+        {
+            Tick();
+            string[] games = { "Zombie Survival", "Piano", "Memory", "Trivia", "¿Qué prefieres?" };
+            if (random.Next(2) == 0)
+            {
+                TapNamed(games[random.Next(games.Length)]);
+                if (random.Next(3) > 0 && TapNamed("Dejar mi marca") && random.Next(3) > 0) Wait(3f);
+                return;
+            }
+            if (!TapNamed("Escribir un código")) { if (random.Next(2) == 0) Back(); return; }
+            Berneox.Duels.Challenge duel = BerneoxDuels.New((Berneox.Duels.DuelGame)random.Next(5)).With(random.Next(1, 3000));
+            string code = Berneox.Duels.ChallengeCode.Write(duel);
+            GUIUtility.systemCopyBuffer = random.Next(4) == 0 ? code.Substring(random.Next(6)) : Berneox.Duels.DuelWords.Invite(duel);
+            Tick();
+            Note("pega " + code);
+            TapNamed("Pegar");
+            if (random.Next(4) == 0) TapNamed("Borrar");
+            if (random.Next(4) == 0) TapNamed("K");
+            if (TapNamed("Empezar") && random.Next(3) > 0) Wait(3f);
         }
 
         private void Solve(MemoryGame game)

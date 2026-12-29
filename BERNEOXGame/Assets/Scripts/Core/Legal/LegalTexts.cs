@@ -51,7 +51,9 @@ namespace Berneox.Legal
         None = 0,
         Google = 1,
         Ads = 2,
-        Shop = 4
+        Shop = 4,
+        /// <summary>Two people playing at the same time.</summary>
+        Duels = 8
     }
 
     public enum LegalKind
@@ -145,7 +147,9 @@ namespace Berneox.Legal
                 "google" => LegalFeatures.Google,
                 "anuncios" => LegalFeatures.Ads,
                 "tienda" => LegalFeatures.Shop,
-                "red" => LegalFeatures.Ads | LegalFeatures.Shop,
+                "linea" => LegalFeatures.Duels,
+                "servidor" => LegalFeatures.Shop | LegalFeatures.Duels,
+                "red" => LegalFeatures.Ads | LegalFeatures.Shop | LegalFeatures.Duels,
                 _ => throw new FormatException("Nobody knows the mark " + mark)
             };
             return (features & any) != 0 != not;

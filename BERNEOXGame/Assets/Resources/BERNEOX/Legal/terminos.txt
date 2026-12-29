@@ -17,12 +17,13 @@ BERNEOX es de {nombre}, con domicilio en {direccion}, {pais}. Para cualquier cos
 ## Qué no se puede hacer
 - Cambiar la aplicación, o usar programas, para darse billetes, puntos o aspectos.
 - Copiarla, venderla o publicarla con otro nombre.
-[tienda] - Atacar o saturar el servidor, o entrar en cuentas de otras personas.
+[servidor] - Atacar o saturar el servidor, o entrar en cuentas o partidas de otras personas.
 
 ## Qué vas a encontrar
 - Zombie Survival da miedo y tiene golpes. No tiene sangre.
 - Trivia y ¿Qué prefieres? son juegos. Lo que dicen no es un consejo ni sustituye a un profesional.
 - Una parte de los textos, los dibujos, los sonidos y el código se ha hecho con ayuda de inteligencia artificial. Si ves un error, avisa a {correo}.
+[linea] - En las partidas en línea solo entra quien tiene el código. No hay mensajes ni nombres. Dale el código solo a quien conozcas.
 - Las canciones de Piano son obras de dominio público, tocadas para BERNEOX.
 
 ## Billetes y pase

@@ -544,6 +544,10 @@ namespace Berneox.Playtest
             for (float t = 0f; t < 4f && !Player.Shows("Recoger"); t += 0.1f) player.Wait(0.1f);
             Snap("01_regalo"); Press("Recoger"); Snap("02_inicio", 3f);
             Press("Misiones de hoy"); Snap("02_misiones"); Press("Cerrar misiones"); player.Wait(0.6f);
+            Press("Retos"); Snap("02_retos"); Press("Escribir un código"); Snap("02_retos_teclado");
+            Berneox.Duels.Challenge duel = BerneoxDuels.New(Berneox.Duels.DuelGame.Memory).With(483);
+            GUIUtility.systemCopyBuffer = Berneox.Duels.DuelWords.Invite(duel);
+            Press("Pegar"); Snap("02_retos_codigo"); Press("Empezar"); player.Wait(3f); shoot(tag + "02_retos_te_retan"); Press("Ahora no"); player.Wait(0.6f); Fingers.PressBack(); player.Wait(4f);
             Press("Pase"); Snap("03_pase"); Press("Estilos"); Snap("04_pase_estilos"); Press("Cómo subir"); Snap("05_pase_subir"); Press("Premios"); player.Wait(0.3f);
             Press("Golden Reward"); Snap("06_pase_oferta"); Press("No, gracias"); player.Wait(0.5f);
             foreach (Button b in UnityEngine.Object.FindObjectsByType<Button>().Where(b => b.name.StartsWith("Recoger mis")).ToArray()) b.onClick.Invoke();

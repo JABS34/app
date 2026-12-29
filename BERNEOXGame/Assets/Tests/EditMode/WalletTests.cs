@@ -223,7 +223,9 @@ namespace Berneox.Survival.Tests
             Assert.That(keys.HasAds && keys.IsTest && !keys.HasServer, Is.True);
             keys.adMobApplication = StoreKeys.TestRewarded;
             Assert.That(keys.HasAds, Is.False, "the two identifiers were swapped");
-            Assert.That(new StoreKeys().HasAds || new StoreKeys().HasServer, Is.False);
+            Assert.That(new StoreKeys().HasAds || new StoreKeys().HasServer || new StoreKeys().HasDuels, Is.False);
+            StoreKeys duels = new StoreKeys { duels = "https://ejemplo.com/salas" };
+            Assert.That(duels.HasDuels && !duels.HasServer && !duels.HasAds, Is.True);
             Assert.That(StoreKeys.IsAdMob("ca-app-pub-39402560999425x4/5224354917", '/'), Is.False);
         }
 

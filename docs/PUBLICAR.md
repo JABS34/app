@@ -27,7 +27,7 @@ En `BERNEOXGame/Assets/Resources/BERNEOX/Legal/owner.json`:
 | `date` | El día desde el que valen, escrito como se lee: `1 de febrero de 2027` |
 | `reviewedBy` | Quién los ha revisado. No se enseña a nadie |
 
-Mientras falte algo, los documentos dicen «Borrador» y **no se puede generar una versión para jugadores que tenga anuncios, tienda o entrada con Google**.
+Mientras falte algo, los documentos dicen «Borrador» y **no se puede generar una versión para jugadores que tenga anuncios, tienda, partidas en línea o entrada con Google**.
 
 ## Lo que he propuesto y tienes que decidir tú
 
@@ -65,6 +65,7 @@ En Google Cloud, en el identificador web, añade la dirección de la página en 
 - [ ] Borrado de cuentas: `https://…/borrar-cuenta.html`
 - [ ] Acceso para quien revisa: todo se puede usar **sin cuenta**, entrando como invitado. Comprar pide una cuenta de Google cualquiera, así que no hace falta dar ninguna de prueba.
 - [ ] Edad: desde 13 años. En el cuestionario, contestar que hay miedo y violencia leve, sin sangre, y que algunos zombis pierden partes del cuerpo.
+- [ ] Interacción entre usuarios: con las partidas en línea conectadas, contestar que sí. Explicar que solo juega junto quien se pasa un código, sin nombres, mensajes ni desconocidos.
 - [ ] Anuncios: sí, solo con premio y solo si se piden.
 - [ ] Compras: sí, entre 0,99 y 4,99.
 - [ ] Seguridad de los datos, con esta tabla:
@@ -75,9 +76,10 @@ En Google Cloud, en el identificador web, añade la dirección de la página en 
 | Identificador de la cuenta | Sí, si se compra: un código que no dice quién es | Dar lo comprado |
 | Historial de compras | Sí, si se compra | Dar lo comprado y devolver |
 | Datos del teléfono y uso del anuncio | Sí, los recoge AdMob si se pide un anuncio | Anuncios |
+| Cómo va una partida en línea | Sí, mientras dura la sala, sin saber de quién es | Que el otro lo vea |
 | Ubicación, contactos, fotos, micrófono | No | — |
 
-La tabla vale para la versión con anuncios y tienda. AdMob publica [su propia lista](https://developers.google.com/admob/android/privacy/play-data-disclosure): compárala el día que rellenes el formulario.
+La tabla vale para la versión con anuncios, tienda y partidas en línea. AdMob publica [su propia lista](https://developers.google.com/admob/android/privacy/play-data-disclosure): compárala el día que rellenes el formulario.
 
 ## Antes del primer jugador
 

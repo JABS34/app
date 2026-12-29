@@ -28,7 +28,7 @@ public sealed class LegalPage : MonoBehaviour
 
     /// <summary>What this version really does with data and money.</summary>
     public static LegalFeatures Features =>
-        (BerneoxAccount.IsGoogleReady ? LegalFeatures.Google : 0) | (BerneoxWallet.Keys.HasAds ? LegalFeatures.Ads : 0) | (TicketStore.IsConnected ? LegalFeatures.Shop : 0);
+        (BerneoxAccount.IsGoogleReady ? LegalFeatures.Google : 0) | (BerneoxWallet.Keys.HasAds ? LegalFeatures.Ads : 0) | (TicketStore.IsConnected ? LegalFeatures.Shop : 0) | (DuelLink.IsConnected ? LegalFeatures.Duels : 0);
 
     /// <summary>Where something is sold, how to get the money back is one touch away.</summary>
     public static RectTransform AddRefundsLink(Transform parent, BerneoxTheme theme)

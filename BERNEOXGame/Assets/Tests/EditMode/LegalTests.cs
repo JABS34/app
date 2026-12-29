@@ -8,14 +8,14 @@ using NUnit.Framework;
 
 public sealed class LegalTests
 {
-    private const LegalFeatures Everything = LegalFeatures.Google | LegalFeatures.Ads | LegalFeatures.Shop;
+    private const LegalFeatures Everything = LegalFeatures.Google | LegalFeatures.Ads | LegalFeatures.Shop | LegalFeatures.Duels;
 
     private static string TextOf(string id, [CallerFilePath] string here = "") =>
         File.ReadAllText(Path.Combine(Path.GetDirectoryName(here), "../../Resources/BERNEOX/Legal", id + ".txt"));
 
     private static LegalOwner Owner() => new LegalOwner { name = "Una Persona", address = "Calle Uno 1", country = "Ecuador", mail = "hola@ejemplo.com", date = "1 de febrero de 2027", reviewedBy = "Otra Persona" };
 
-    private static IEnumerable<LegalFeatures> EveryApp() => Enumerable.Range(0, 8).Select(i => (LegalFeatures)i);
+    private static IEnumerable<LegalFeatures> EveryApp() => Enumerable.Range(0, (int)Everything + 1).Select(i => (LegalFeatures)i);
 
     private static string Whole(string id, LegalFeatures features, LegalOwner owner = null) =>
         string.Join("\n", LegalTexts.Read(TextOf(id), owner ?? Owner(), features).Select(p => p.Text));
@@ -46,6 +46,12 @@ public sealed class LegalTests
         StringAssert.Contains("no pide permiso para usar internet", Whole("privacidad", LegalFeatures.None));
         Assert.IsFalse(Whole("privacidad", LegalFeatures.Ads).Contains("no pide permiso para usar internet"));
         StringAssert.Contains("AdMob", Whole("privacidad", LegalFeatures.Ads));
+        string duels = Whole("privacidad", LegalFeatures.Duels);
+        StringAssert.Contains("un número al azar de cada teléfono", duels);
+        StringAssert.Contains("Unión Europea", duels);
+        Assert.IsFalse(duels.Contains("no pide permiso para usar internet") || duels.Contains("Google Play"));
+        Assert.IsFalse(Whole("privacidad", LegalFeatures.Shop).Contains("juegas a la vez"));
+        StringAssert.Contains("Dale el código solo a quien conozcas", Whole("terminos", LegalFeatures.Duels));
         StringAssert.Contains("número de pedido", Whole("privacidad", Everything));
         StringAssert.Contains("no se vende nada", Whole("terminos", LegalFeatures.None));
         Assert.IsFalse(Whole("terminos", Everything).Contains("no se vende nada"));

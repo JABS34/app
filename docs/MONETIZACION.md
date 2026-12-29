@@ -97,8 +97,10 @@ Se puede hacer solo la parte de los anuncios y dejar la tienda para más adelant
    npx firebase-tools deploy --only functions,firestore
    ```
 
-7. Copia la dirección `https://…` que enseña al final en `"server"` de `store.json`.
+7. Copia la dirección `https://…` de `tickets` que enseña al final en `"server"` de `store.json`.
 8. Añade tu correo a *Prueba de licencias* en Play Console: así se compra sin pagar. Prueba una compra, una cancelada, una pendiente y una con el teléfono en modo avión justo después de pagar.
+
+En ese mismo archivo, `"duels"` es la dirección de las partidas en línea, que se pueden poner sin nada de esto: [EN_LINEA.md](EN_LINEA.md).
 
 No hay ninguna clave que copiar. Si en `store.json` aparece un secreto de Google, o identificadores de prueba en una versión para jugadores, la compilación se detiene y dice qué pasa.
 
@@ -127,7 +129,7 @@ No hay ninguna clave que copiar. Si en `store.json` aparece un secreto de Google
 
 ## Qué se ha comprobado
 
-- El servidor: 38 pruebas, 8 de ellas contra el emulador de la base de datos, y las tres funciones en el emulador de Firebase, y [una prueba de carga](RENDIMIENTO.md#prueba-de-carga).
+- El servidor: sus pruebas, también contra el emulador de la base de datos, y las tres funciones de los pagos en el emulador de Firebase, y [una prueba de carga](RENDIMIENTO.md#prueba-de-carga).
 - La parte de Android: compilada con las bibliotecas reales de Google en una APK de prueba sin el juego, con el reductor de código. La conexión con el servidor se probó en un ordenador.
 - Las pantallas: simuladas con el código real, en los dos temas.
 - **Sin comprobar**: un anuncio real, una compra real, el servidor en la nube y todo ello en un teléfono con Unity.

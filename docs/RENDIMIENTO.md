@@ -67,7 +67,7 @@ Para las **apps nuevas**, React Native con Expo es la opción de partida. Está 
 | Billetes, puntos, estilos y récords | En el teléfono | Siempre | Cada partida |
 | Modelos, iconos y sonidos usados | Memoria de la app | Mientras se usan | Cambiar de juego, o el aviso de poca memoria |
 | Certificados con los que Google firma quién es el jugador | Memoria del servidor | Lo que diga Google, unas horas | Al caducar. Si Google no contesta en 3 segundos, se deja de esperar |
-| Llamadas de cada cuenta | Memoria del servidor | 1 minuto | El minuto siguiente |
+| Llamadas de cada cuenta o conexión | Memoria del servidor | 1 minuto | El minuto siguiente |
 
 **Lo que no se guarda en caché, a propósito:** cuántos billetes hay en una cuenta y si un pago es válido. Una copia vieja podría dar o quitar algo pagado. Se lee cada vez, y es una sola lectura.
 
@@ -113,6 +113,22 @@ Lo que rompió, y ya está arreglado:
 Cómo repetirla: [server/README.md](../server/README.md).
 
 El 28 de diciembre se repitió. Solo el servidor aguanta lo mismo: 6400 bien y se rompe a 12 800, con 13 995 pagos y **0 cuentas mal**. Con la base de datos simulada y el ordenador libre, también lo mismo: 1600 bien y se rompe a 3200, con 3470 pagos y 5624 billetes usados, y **0 cuentas mal**. Con el ordenador ocupado en otras cosas se rompía mucho antes, así que hay que hacerla siempre a solas. El programa del servidor no ha cambiado.
+
+### Las salas de las partidas en línea
+
+Parejas simuladas que abren una sala, juegan a la vez y esperan a saber cómo acabó el otro, avisando cada 3 segundos como el teléfono. 29 de diciembre de 2026.
+
+| Parejas a la vez | Solo el servidor, 1 instancia | Con la base de datos simulada, 2 instancias |
+| --- | --- | --- |
+| 200 | | Bien: 95 de cada 100 en menos de 0,1 s |
+| 1000 | | Bien: menos de 0,25 s |
+| 1500 | | **Se rompe**: la espera llega a 8 s |
+| 5000 | Bien: 1 milésima | |
+| 10 000 | Bien: menos de 0,15 s | |
+
+Hasta que se rompe, **ninguna pareja se quedó sin saber el resultado**. Cada instancia usó 272 MB y tiene 512. Son cifras de este ordenador, no de la nube. Si se rompiera, la partida no se para: el teléfono nunca espera a la conexión para jugar.
+
+Se repite con `npm run load:rooms` en `server/`.
 
 ## Lo nuevo no pesa
 

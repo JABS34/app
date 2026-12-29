@@ -18,7 +18,7 @@ export const missing = owner => ['name', 'address', 'country', 'mail', 'date', '
 
 /** The same reading as LegalTexts.Read in the app. */
 export function read(text, owner, has) {
-  const marks = { google: has.google, anuncios: has.ads, tienda: has.shop, red: has.ads || has.shop };
+  const marks = { google: has.google, anuncios: has.ads, tienda: has.shop, linea: has.duels, servidor: has.shop || has.duels, red: has.ads || has.shop || has.duels };
   const blanks = { nombre: owner.name, direccion: owner.address, pais: owner.country, correo: owner.mail, fecha: owner.date };
   const parts = [];
   for (const raw of text.split('\n')) {
@@ -133,7 +133,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), draft = args.includes('--draft'), folder = args.find(arg => !arg.startsWith('--')) ?? join(ROOT, 'server/public');
   const store = readJson(join(ASSETS, 'Store/store.json')), clientId = readJson(join(ASSETS, 'Account/google.json')).webClientId ?? '';
   try {
-    const files = build({ owner: readJson(join(ASSETS, 'Legal/owner.json')), clientId, draft, has: { google: Boolean(clientId), ads: Boolean(store.adMobApplication && store.rewardedAd), shop: Boolean(store.server && clientId) } });
+    const files = build({ owner: readJson(join(ASSETS, 'Legal/owner.json')), clientId, draft, has: { google: Boolean(clientId), ads: Boolean(store.adMobApplication && store.rewardedAd), shop: Boolean(store.server && clientId), duels: Boolean(store.duels) } });
     mkdirSync(folder, { recursive: true });
     for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text);
     console.log(Object.keys(files).length + ' files in ' + folder);

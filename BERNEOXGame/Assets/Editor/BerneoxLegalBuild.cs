@@ -23,7 +23,7 @@ public sealed class BerneoxLegalBuild : IPostGenerateGradleAndroidProject
         StoreKeys keys = BerneoxStoreBuild.Keys;
         string problem = Check(File.Exists(OwnerFile) ? File.ReadAllText(OwnerFile) : string.Empty);
         if (problem == null) return;
-        bool needed = keys.HasAds || keys.HasServer || File.Exists(BerneoxGoogleBuild.ClientFile);
+        bool needed = keys.HasAds || keys.HasServer || keys.HasDuels || File.Exists(BerneoxGoogleBuild.ClientFile);
         if (needed && !EditorUserBuildSettings.development) throw new BuildFailedException("BERNEOX: " + OwnerFile + " " + problem);
         Debug.LogWarning("BERNEOX: " + OwnerFile + " " + problem + " Google Play asks for the privacy text of every app before it is published.");
     }

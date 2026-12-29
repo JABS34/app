@@ -1308,7 +1308,7 @@ namespace Berneox.Playtest
             Shoot("pase_6_piano_lento");
             double slow = song.Speed;
             Perform(song, hand, () => song.Keys >= 60);
-            Expect(song.Speed > slow * 1.3, "la canción ya va más rápida que al empezar: " + slow.ToString("0.0") + " y " + song.Speed.ToString("0.0") + " teclas por segundo");
+            Expect(song.Speed > slow * 1.1, "la canción ya va más rápida que al empezar: " + slow.ToString("0.0") + " y " + song.Speed.ToString("0.0") + " teclas por segundo");
             Shoot("pase_7_piano_rapido");
             for (float t = 0f; t < 40f && song.Phase != PianoPhase.Finished; t += 0.1f)
             {

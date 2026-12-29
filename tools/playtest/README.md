@@ -23,6 +23,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `billetes` | Los regalos, la tienda, seguir con un anuncio de prueba y con un billete en Piano, Memory y Zombie Survival, y la versión para jugadores sin nada conectado |
 | `pase` | El pase entero: puntos de una partida, premios, compra confirmada por el servidor, estilos puestos en cada juego y las cartas de Memory que se mueven |
 | `misiones` | Las tres misiones del día, cambiar una y el camino de los días |
+| `retos` | Un reto con código en cada juego, los errores al escribirlo, y Piano, Memory y Zombie Survival a la vez con un amigo simulado contra las salas de verdad del servidor (`rooms.mjs`, hace falta Node): conexión cortada, sala equivocada y un amigo que se va |
 | `legal` | Privacidad, condiciones y borrado de datos en los ajustes |
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
 | `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |

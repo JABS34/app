@@ -58,7 +58,7 @@ public sealed class BerneoxStoreBuild : IPostGenerateGradleAndroidProject
             AddBridge(path, "BillingBridge");
             File.WriteAllText(gradle, BerneoxGoogleBuild.AddLibraries(File.ReadAllText(gradle), ShopMark, ShopLibraries));
         }
-        Debug.Log("BERNEOX: advertisements " + (keys.HasAds ? "added" : "left out") + ", shop " + (keys.HasServer ? "added." : "left out."));
+        Debug.Log("BERNEOX: advertisements " + (keys.HasAds ? "added" : "left out") + ", shop " + (keys.HasServer ? "added" : "left out") + ", games between two phones " + (keys.HasDuels ? "added." : "left out."));
     }
 
     private static void AddBridge(string path, string name)
@@ -88,6 +88,7 @@ public sealed class BerneoxStoreBuild : IPostGenerateGradleAndroidProject
         if (ads && !keys.HasAds) return "needs both identifiers of AdMob: the one of the application has a ~ and the one of the rewarded ad has a /";
         if (ads && keys.IsTest && !development) return "has the identifiers that Google gives for tests. A version for players needs those of the owner.";
         if (!string.IsNullOrEmpty(keys.server) && !keys.HasServer) return "needs the address of the server to begin with https:// and to have nothing after a ? in it.";
+        if (!string.IsNullOrEmpty(keys.duels) && !keys.HasDuels) return "needs the address of the games between two to begin with https:// and to have nothing after a ? in it.";
         if (keys.HasServer && !hasGoogle) return "has a server, but the entry with Google is not ready: see docs/CUENTA.md.";
         return null;
     }
