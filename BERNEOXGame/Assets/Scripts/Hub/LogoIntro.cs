@@ -92,7 +92,7 @@ public sealed class LogoIntro : MonoBehaviour
     /// <summary>One stroke of the letter, and the comet that comes from outside the screen to draw it.</summary>
     private void BuildStroke(int index, float half, Vector2 outside, Vector2 bend, params Vector2[] path)
     {
-        strokes[index] = LogoRibbon.Create(frame, "Stroke " + index, whole.sprite.texture, half * Unit, Color.white, path);
+        strokes[index] = LogoRibbon.Create(frame, "Stroke " + index, whole.sprite != null ? whole.sprite.texture : null, half * Unit, Color.white, path);
         Vector2[] entry = new Vector2[path.Length + 2];
         entry[0] = P(outside.x, outside.y);
         entry[1] = P(bend.x, bend.y);

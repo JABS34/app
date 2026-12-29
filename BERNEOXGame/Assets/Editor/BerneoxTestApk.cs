@@ -22,6 +22,9 @@ public static class BerneoxTestApk
         if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
             throw new BuildFailedException("BERNEOX: this Unity cannot build for Android. Add «Android Build Support», with its SDK, NDK and OpenJDK, from Unity Hub.");
 
+        var bad = BerneoxAssetImport.BadPictures();
+        if (bad.Count > 0) throw new BuildFailedException("BERNEOX: " + bad.Count + " pictures were not imported well, such as " + bad[0] + ". Import Assets/Resources/BERNEOX again.");
+
         // The other build scripts read these two, so they are set for this build and put back afterwards.
         bool development = EditorUserBuildSettings.development, bundle = EditorUserBuildSettings.buildAppBundle;
         try

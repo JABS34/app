@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Plays each scene for a few seconds, starts its game, writes down every error and keeps two pictures of each one.
+/// Plays each scene for a few seconds, enters as a guest, starts its game, writes down every error and keeps two pictures of each one.
 /// From a terminal, without -quit because it leaves by itself:
 /// Unity -batchmode -projectPath BERNEOXGame -executeMethod BerneoxSceneCheck.Run
 /// It sees whether the scenes open and how they look on this computer. It does not measure the speed of a phone.
@@ -32,6 +32,7 @@ public static class BerneoxSceneCheck
         Directory.CreateDirectory(Output);
         EditorSceneManager.OpenScene(Scenes[0]);
         Problems.Clear();
+        foreach (string picture in BerneoxAssetImport.BadPictures()) Problems.Add("import: " + picture + " is not a flat picture");
         scene = -1;
         // This project keeps what is static when the game begins. If that ever changes, the session remembers to go on.
         SessionState.SetBool(Running, true);
@@ -51,7 +52,8 @@ public static class BerneoxSceneCheck
 
     private static void Listen(string text, string trace, LogType type)
     {
-        if (type == LogType.Log || type == LogType.Warning) return;
+        // The search box of the Editor makes its own list while this runs, and sometimes it trips.
+        if (type == LogType.Log || type == LogType.Warning || trace.Contains("UnityEditor.Search")) return;
         Problems.Add((scene < 0 ? "start" : Name) + ": " + text + "\n" + trace);
     }
 
@@ -66,7 +68,7 @@ public static class BerneoxSceneCheck
         if (shots == 0 && passed > BeforeStart)
         {
             Keep("1");
-            Button start = Object.FindObjectsByType<Button>().FirstOrDefault(b => b.IsInteractable() && b.GetComponentsInChildren<Text>().Any(t => t.text == "Empezar"));
+            Button start = Object.FindObjectsByType<Button>().FirstOrDefault(b => b.IsInteractable() && b.GetComponentsInChildren<Text>().Any(t => t.text == "Empezar" || t.text == "Entrar como invitado"));
             if (start != null) start.onClick.Invoke();
         }
         else if (shots == 1 && passed > BeforeStart + AfterStart)

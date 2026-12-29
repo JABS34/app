@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -18,7 +19,11 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
     // The same for a zombie, some nine metres away. It never disappears: it has to be seen coming.
     private const float SimpleBodyHeight = 0.16f;
 
-    public override uint GetVersion() => 8;
+    public override uint GetVersion() => 9;
+
+    // The .meta files of this art only carry their identifier. For what they leave out, Unity 6000.6 does not take the
+    // values of a new file but older ones: pictures as cubes, sounds that are not read beforehand. So whatever
+    // matters is written here, even when it looks like the usual value.
 
     private bool IsRigged
     {
@@ -43,6 +48,9 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
     {
         if (!assetPath.StartsWith(Root)) return;
         ModelImporter importer = (ModelImporter)assetImporter;
+        importer.useFileScale = true;
+        importer.indexFormat = ModelImporterIndexFormat.Auto;
+        importer.importNormals = ModelImporterNormals.Import;
         importer.materialImportMode = ModelImporterMaterialImportMode.None;
         importer.importTangents = ModelImporterTangents.None;
         importer.importCameras = false;
@@ -95,7 +103,22 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         settings.loadType = loop ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
         settings.compressionFormat = loop ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
         settings.quality = 0.55f;
+        settings.preloadAudioData = !loop;
         importer.defaultSampleSettings = settings;
+    }
+
+    /// <summary>Pictures that the game would not find, because they did not arrive as a flat picture or as a drawing of the interface.</summary>
+    public static List<string> BadPictures()
+    {
+        var bad = new List<string>();
+        foreach (string id in AssetDatabase.FindAssets("t:Texture", new[] { Root.TrimEnd('/'), IconRoot.TrimEnd('/') }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(id);
+            if (!path.EndsWith(".png")) continue;
+            bool drawing = path.StartsWith(Root + "Logo/") || path.StartsWith(Root + "Icons/");
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(path) == null || drawing && AssetDatabase.LoadAssetAtPath<Sprite>(path) == null) bad.Add(path);
+        }
+        return bad;
     }
 
     private void OnPreprocessTexture()
@@ -104,6 +127,7 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         {
             // Unity scales these for each launcher when it builds, so they stay as they were drawn.
             TextureImporter drawing = (TextureImporter)assetImporter;
+            drawing.textureShape = TextureImporterShape.Texture2D;
             drawing.npotScale = TextureImporterNPOTScale.None;
             drawing.mipmapEnabled = false;
             drawing.alphaIsTransparency = true;
@@ -112,6 +136,7 @@ public sealed class BerneoxAssetImport : AssetPostprocessor
         }
         if (!assetPath.StartsWith(Root)) return;
         TextureImporter importer = (TextureImporter)assetImporter;
+        importer.textureShape = TextureImporterShape.Texture2D;
         bool logo = assetPath.StartsWith(Root + "Logo/"), icon = logo || assetPath.StartsWith(Root + "Icons/");
         importer.wrapMode = (assetPath.Contains("ForestFloor") || assetPath.Contains("Ground_Grain")) ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
         // The grain and the relief hold amounts and not colours, so they must arrive as they were painted.
