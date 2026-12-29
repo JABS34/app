@@ -38,6 +38,7 @@ public sealed class TicketShop : MonoBehaviour
         cover.raycastTarget = true;
         cover.rectTransform.Fill();
         BerneoxUi.CreateImage(canvas, "Light", BerneoxUi.Soft, BerneoxPalette.Hex(0x2FA9A4).WithAlpha(BerneoxPreferences.DarkTheme ? 0.26f : 0.34f)).rectTransform.Place(0.5f, 1f, 260f, 420f, 1500f, 1500f);
+        UiGrain.Add(canvas, theme.Text);
         open.safe = BerneoxUi.CreateSafeArea(canvas);
         // First of all, because it forgets what was said the last time.
         TicketStore.Open();

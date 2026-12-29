@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// What lies behind a flat page: two still lights and the drawings of the game, almost clear. Nothing moves by itself, so that
+/// What lies behind a flat page: two still lights, a fine grain and the drawings of the game, almost clear. Nothing moves by itself, so that
 /// nobody has to read over it: the drawings only sway when something is touched, and come to rest again.
 /// </summary>
 public sealed class LivingBackdrop : MonoBehaviour
@@ -31,6 +31,7 @@ public sealed class LivingBackdrop : MonoBehaviour
         if (ground.HasValue) BerneoxUi.CreateImage(canvas, "Ground", null, ground.Value).rectTransform.Fill();
         BerneoxUi.CreateImage(canvas, "Upper Light", BerneoxUi.Soft, upper).rectTransform.Place(0.5f, 0.5f, 380f, 620f, 1500f, 1500f);
         BerneoxUi.CreateImage(canvas, "Lower Light", BerneoxUi.Soft, lower).rectTransform.Place(0.5f, 0.5f, -420f, -660f, 1700f, 1700f);
+        UiGrain.Add(canvas, ink);
         for (int i = 0; i < Drawings; i++)
         {
             Image drawing = BerneoxUi.CreateImage(canvas, "Drawing", BerneoxUi.GetIcon(icons[i % icons.Length]), ink.WithAlpha(Clear));

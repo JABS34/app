@@ -112,13 +112,13 @@ public sealed class HudSight : IDisposable
         for (int i = 0; i < tick.Length; i++) tick[i].anchoredPosition = tick[i].localRotation * Vector3.up * away;
     }
 
-    /// <summary>Only once in a life, and in the first dawn: before it there is already enough to learn.</summary>
+    /// <summary>Only once in a life, and in the calm after the first horde: before it there is already enough to learn.</summary>
     private void Tell()
     {
         HordeCycle cycle = session.Horde.Cycle;
         if (cycle.CompletedRounds < 1 || cycle.Phase == HordePhase.Horde) { calmSince = -1f; return; }
         if (calmSince < 0f) calmSince = Time.time;
-        if (Time.time - calmSince < TellAfter) return;
+        if (Time.time - calmSince < TellAfter || !session.IsQuiet) return;
         BerneoxPreferences.KnowsViews = true;
         session.ShowMessage("Toca el ojo: primera persona");
         UiMotion.Beat((RectTransform)button.transform, 0.5f, 0.5f);

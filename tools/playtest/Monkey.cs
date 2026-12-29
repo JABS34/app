@@ -718,15 +718,22 @@ namespace Berneox.Playtest
             CheckPowers(screen, game);
         }
 
+        private MemoryGame powersOf;
+        private int[] powersKept;
+
         /// <summary>What shines at the thumb is what the player has, and it is already written.</summary>
         private void CheckPowers(MemoryScreen screen, MemoryGame game)
         {
             int[] kept = MemoryScreen.LoadRecords().pouch.held;
             Array slots = (Array)Field(Field(screen, "powers"), "slots");
+            // In a challenge both begin without any: what this phone keeps is neither used nor touched.
+            bool isDuel = Field(screen, "duel") is object;
+            if (!ReferenceEquals(powersOf, game)) (powersOf, powersKept) = (game, kept);
+            if (isDuel && !kept.SequenceEqual(powersKept)) Broken("un reto toca los poderes guardados");
             for (int i = 0; i < kept.Length; i++)
             {
                 MemoryPower power = (MemoryPower)i;
-                if (kept[i] != (game.Has(power) ? 1 : 0)) Broken("el poder " + power + " guardado no es el que hay");
+                if (!isDuel && kept[i] != (game.Has(power) ? 1 : 0)) Broken("el poder " + power + " guardado no es el que hay");
                 object slot = slots.GetValue(i);
                 if (slot == null) { if (MemoryPowers.IsFor(power, game.Limit.HasValue)) Broken("falta el botón de " + power); continue; }
                 if (!(bool)Field(slot, "IsComing") && (bool)Field(slot, "IsHeld") != game.Has(power)) Broken("el botón de " + power + " no dice si lo hay");

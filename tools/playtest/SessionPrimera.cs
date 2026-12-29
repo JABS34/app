@@ -317,7 +317,9 @@ namespace Berneox.Playtest
             Expect(AsBefore() && Vector3.Distance(eye.transform.position, me.position) > 1.5f, "con el cuerpo como estaba");
             Expect(Mathf.Approximately(Camera.main.fieldOfView, 66f) && Camera.main.nearClipPlane > 0.25f, "y la cámara también");
             UnityEngine.InputSystem.Fingers.PressView();
-            player.Wait(0.6f);
+            player.Wait(0.1f);
+            Expect(!s.Movement.IsAirborne, "y esa tecla no hace nada más");
+            player.Wait(0.5f);
             Expect(PrototypeFollowCamera.IsFirstPerson, "en un ordenador lo hace la tecla V");
             player.Tap("Pause"); player.Wait(0.4f); Shoot("j1_pausa");
             Expect(Player.Reads("Vista: primera persona"), "la pausa dice qué vista hay");

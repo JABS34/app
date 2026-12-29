@@ -14,11 +14,14 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `run` | Una visita completa, del catálogo a la derrota y vuelta |
 | `cases` | Situaciones que fallaron una vez |
 | `zombies` | Se encuentra con cada clase de zombi y comprueba lo que hace |
+| `nuevos` | Las cinco últimas clases: el salto que falla y marea, la bola de barro devuelta, la puerta que se rompe, el que viene bajo tierra y la sombra que solo descubre la luz |
 | `limbs` | Zombis que pierden brazos, cabeza o piernas |
 | `moves` | Las animaciones del superviviente con cada arma y en cada trabajo, el golpe cargado y la esquiva perfecta |
+| `saltos` | Saltar, deslizarse, el golpe en caída con cada arma y esquivar por el aire |
+| `trepar` | Pasar por encima de cada cosa baja del bosque, las tres tirolesas, subirse a un coche, y dos minutos saltando a lo loco sin salirse, hundirse ni atascarse |
 | `bones` | La pantalla esqueleto de cada juego junto a la de verdad |
 | `piano` | Una canción tocada hasta sus tres estrellas, un fallo, otra a ritmo tranquilo que pierde sus vidas, con pausas y récords |
-| `camino` | El camino en 3D de Piano y sus ocho paisajes, con lo que se dibuja en cada uno |
+| `camino` | El mapa único de Piano de punta a punta: los ocho paisajes, el paso de cada uno al siguiente, los banderines del récord, la segunda vuelta y lo que se dibuja en cada sitio |
 | `memory` | Los diez primeros niveles de Memory: los tres poderes ganados y usados con el dedo, pausa, tiempo agotado, comodines, cartas que se cruzan y uno sin límite ni movimiento |
 | `billetes` | Los regalos, la tienda, seguir con un anuncio de prueba y con un billete en Piano, Memory y Zombie Survival, y la versión para jugadores sin nada conectado |
 | `pase` | El pase entero: puntos de una partida, premios, compra confirmada por el servidor, estilos puestos en cada juego y las cartas de Memory que se mueven |
@@ -28,7 +31,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
 | `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |
 | `dread` | Provoca los sustos del bosque y comprueba que ninguno hace daño |
-| `dia` | Un día entero del bosque: el reloj, el sol y la luna, las sombras que giran despacio y el sonido de cada hora |
+| `dia` | Un día entero del bosque, de 20 minutos: el reloj que ninguna horda acelera, el sol y la luna, las sombras que giran despacio, la niebla de una horda de día y el sonido de cada hora |
 | `imagen` | Los tres niveles de imagen junto a la laguna y en el campamento, el espejo del agua, un teléfono que no puede con el suyo y la elección en los ajustes |
 | `primera` | El bosque en primera persona, del botón que cambia de vista a la partida siguiente. Con número par, con movimiento reducido |
 | `manos` | Todas las posturas de las manos en un archivo, sin el bosque. `hands.py` las dibuja en una lámina |

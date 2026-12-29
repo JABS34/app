@@ -139,7 +139,16 @@ public sealed class SurvivalSession : MonoBehaviour
 
     public void ReportHarvest(Vector3 place) => Harvested?.Invoke(place);
 
-    public void ShowMessage(string message, ItemId? item = null) => MessageShown?.Invoke(message, item);
+    public void ShowMessage(string message, ItemId? item = null)
+    {
+        saidAt = Time.time;
+        MessageShown?.Invoke(message, item);
+    }
+
+    private const float ReadingSeconds = 4f;
+    private float saidAt = -ReadingSeconds;
+    /// <summary>Nothing has been said for a while. What is told only once waits for it, so that nothing hides it.</summary>
+    public bool IsQuiet => Time.time - saidAt >= ReadingSeconds;
 
     /// <summary>Stores a harvest, or reports a full backpack and leaves everything as it was.</summary>
     public bool TryCollect(ItemId item, int amount)

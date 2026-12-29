@@ -52,7 +52,7 @@ namespace UnityEngine.InputSystem
         public KeyControl vKey { get; } = new KeyControl();
         public KeyControl aKey => idle; public KeyControl bKey => idle; public KeyControl cKey => idle; public KeyControl dKey => idle; public KeyControl eKey => idle;
         public KeyControl fKey => idle; public KeyControl iKey => idle; public KeyControl qKey => idle; public KeyControl rKey => idle; public KeyControl sKey => idle;
-        public KeyControl wKey => idle; public KeyControl spaceKey => idle; public KeyControl enterKey => idle; public KeyControl leftShiftKey => idle;
+        public KeyControl wKey => idle; public KeyControl xKey => idle; public KeyControl spaceKey => idle; public KeyControl enterKey => idle; public KeyControl leftShiftKey => idle;
         public KeyControl upArrowKey => idle; public KeyControl downArrowKey => idle; public KeyControl leftArrowKey => idle; public KeyControl rightArrowKey => idle;
         public KeyControl digit1Key => idle; public KeyControl digit2Key => idle; public KeyControl digit3Key => idle; public KeyControl digit4Key => idle; public KeyControl digit5Key => idle;
     }

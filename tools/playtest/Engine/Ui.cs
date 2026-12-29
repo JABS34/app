@@ -215,6 +215,7 @@ namespace UnityEngine.UI
         internal readonly List<int> Indices = new List<int>();
         public int currentVertCount => Verts.Count;
         public void Clear() { Verts.Clear(); Indices.Clear(); }
+        public void AddVert(Vector3 position, Color32 color, Vector4 uv0) => AddVert(new UIVertex { position = position, color = color, uv0 = uv0 });
         public void AddVert(UIVertex v) => Verts.Add(v);
         public void AddTriangle(int a, int b, int c) { Indices.Add(a); Indices.Add(b); Indices.Add(c); }
     }

@@ -341,6 +341,7 @@ namespace UnityEngine
         public void SetPixels(Color[] colors) => pixels = colors.Select(c => (Color32)c).ToArray();
         public Color GetPixelBilinear(float u, float v)
         {
+            if (wrapMode == TextureWrapMode.Repeat && path is null) { u -= Mathf.Floor(u); v -= Mathf.Floor(v); }
             float x = Mathf.Clamp(u * width - 0.5f, 0f, width - 1.001f), y = Mathf.Clamp(v * height - 0.5f, 0f, height - 1.001f);
             int i = (int)x, j = (int)y;
             Color at(int column, int row) => pixels[row * width + column];

@@ -34,6 +34,8 @@ namespace Berneox.Playtest
             Vector3 way = ForestSky.LightWay;
             float last = ForestSky.Clock, started = last, most = 0f, night = ForestSky.Night, jump = 0f;
             int seconds = 0;
+            const string Views = "Toca el ojo: primera persona";
+            bool told = false;
             void Live(float time, System.Action also = null)
             {
                 last = ForestSky.Clock; way = ForestSky.LightWay; night = ForestSky.Night;
@@ -42,6 +44,7 @@ namespace Berneox.Playtest
                     s.Player.Heal(100f);
                     also?.Invoke();
                     player.Wait(0.25f);
+                    told |= Player.Reads(Views);
                     float passed = ForestSky.Clock - last;
                     Expect(passed >= 0f && passed < 0.4f / ForestDay.SecondsPerHour + 0.002f, "el reloj del bosque va siempre al mismo paso");
                     most = System.Math.Max(most, (float)System.Math.Acos(Mathf.Clamp(Vector3.Dot(way, ForestSky.LightWay), -1f, 1f)) * Mathf.Rad2Deg);
@@ -99,9 +102,7 @@ namespace Berneox.Playtest
             Live(3.5f, () => HoldHorde(s, 170f));
             string[] loops = Object.FindObjectsByType<AudioSource>().Where(a => a.loop && a.isPlaying && a.clip).Select(a => a.clip.name).ToArray();
             Expect(loops.Any(n => n.EndsWith(BerneoxSound.DawnAmbience)), "al amanecer cantan los pájaros, y suena " + string.Join(", ", loops));
-            const string Views = "Toca el ojo: primera persona";
-            for (float t = 0f; t < 14f && !Player.Reads(Views); t += 0.2f) { HoldHorde(s, 170f); player.Wait(0.2f); }
-            Expect(Player.Reads(Views) && BerneoxPreferences.KnowsViews, "tras la primera horda se cuenta que hay otra vista");
+            Expect(told && BerneoxPreferences.KnowsViews, "tras la primera horda se cuenta que hay otra vista");
             See(33f, "33_manana", DayPart.Morning);
             See(36.6f, "36_mediodia", DayPart.Noon);
             See(40f, "40_tarde", DayPart.Afternoon);

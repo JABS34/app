@@ -177,7 +177,7 @@ public sealed partial class PrototypePlayerController : MonoBehaviour
         if (Keyboard.current != null)
         {
             if (Keyboard.current.cKey.wasPressedThisFrame) TryDodge();
-            if (Keyboard.current.vKey.wasPressedThisFrame) TryJump();
+            if (Keyboard.current.xKey.wasPressedThisFrame) TryJump();
         }
         // Asked for a moment too soon, it is made as soon as it can be.
         if (Time.time - jumpAskedAt < Leaps.EarlySeconds && Jump() && vaultStarted >= 0f) return;

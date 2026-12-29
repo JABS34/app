@@ -42,6 +42,7 @@ public sealed class DuelPage : MonoBehaviour
         cover.rectTransform.Fill();
         BerneoxUi.CreateImage(canvas, "Warm Light", BerneoxUi.Soft, BerneoxPalette.Flame.WithAlpha(BerneoxPreferences.DarkTheme ? 0.2f : 0.26f)).rectTransform.Place(0f, 1f, -460f, 420f, 1500f, 1500f);
         BerneoxUi.CreateImage(canvas, "Light", BerneoxUi.Soft, BerneoxPalette.Hex(0x3F7FA8).WithAlpha(BerneoxPreferences.DarkTheme ? 0.28f : 0.24f)).rectTransform.Place(1f, 0f, 520f, -420f, 1400f, 1400f);
+        UiGrain.Add(canvas, theme.Text);
         open.safe = BerneoxUi.CreateSafeArea(canvas);
         open.DrawMenu();
         for (int i = 0; i < open.page.childCount; i++) UiMotion.Arrive((RectTransform)open.page.GetChild(i), 0f, -90f, 0.03f + 0.03f * i);

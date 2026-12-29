@@ -60,6 +60,7 @@ public sealed class PassPage : MonoBehaviour
         cover.rectTransform.Fill();
         BerneoxUi.CreateImage(canvas, "Light", BerneoxUi.Soft, BerneoxPalette.Hex(0x7C53DB).WithAlpha(BerneoxPreferences.DarkTheme ? 0.34f : 0.3f)).rectTransform.Place(0f, 1f, -420f, 420f, 1500f, 1500f);
         BerneoxUi.CreateImage(canvas, "Warm Light", BerneoxUi.Soft, BerneoxPalette.Flame.WithAlpha(BerneoxPreferences.DarkTheme ? 0.18f : 0.24f)).rectTransform.Place(1f, 0f, 520f, -420f, 1400f, 1400f);
+        UiGrain.Add(canvas, theme.Text);
         open.safe = BerneoxUi.CreateSafeArea(canvas);
         open.Draw();
         for (int i = 0; i < open.page.childCount; i++) UiMotion.Arrive((RectTransform)open.page.GetChild(i), 0f, -90f, 0.03f + 0.04f * i);
