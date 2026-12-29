@@ -100,8 +100,7 @@ public sealed partial class PrototypeZombieEnemy
 
     private void UpdateFuse()
     {
-        Vector3 point = transform.position;
-        point.y = 0.04f;
+        Vector3 point = ForestGround.Floor(transform.position, 0.04f);
         if (SurvivalParticles.Current != null)
         {
             float progress = Swelling;

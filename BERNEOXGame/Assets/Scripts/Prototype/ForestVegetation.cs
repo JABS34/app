@@ -40,9 +40,19 @@ public static class ForestVegetation
 
     public static void Place(Transform item, Spot spot)
     {
-        item.SetPositionAndRotation(new Vector3(spot.X, ForestGround.HeightAt(spot.X, spot.Z), spot.Z), Quaternion.Euler(0f, spot.Turn, 0f));
+        // What is long and low lies on its slope. The rest stands straight.
+        Quaternion turn = Quaternion.Euler(0f, spot.Turn, 0f);
+        item.SetPositionAndRotation(ForestGround.At(spot.X, spot.Z), Lies(spot.Model) ? ForestGround.Tilt(spot.X, spot.Z) * turn : turn);
         item.localScale = Vector3.one * spot.Scale;
     }
+
+    private static bool Lies(string model)
+    {
+        foreach (string low in Low) if (model.StartsWith(low, System.StringComparison.Ordinal)) return true;
+        return false;
+    }
+
+    private static readonly string[] Low = { "Wreck_", "Prop_Fence", "Prop_Hay", "Prop_Cart", "Log_", "Omen_Ring", "Omen_Grave" };
 
     private static void Join(SurvivalWorld world, SceneryView view, Transform parent, IReadOnlyList<Spot> spots, float size, bool simple, int layer)
     {
@@ -70,7 +80,7 @@ public static class ForestVegetation
             part.Add(new CombineInstance
             {
                 mesh = shape,
-                transform = Matrix4x4.TRS(new Vector3(spot.X, ForestGround.HeightAt(spot.X, spot.Z), spot.Z), Quaternion.Euler(0f, spot.Turn, 0f), Vector3.one * spot.Scale)
+                transform = Matrix4x4.TRS(ForestGround.At(spot.X, spot.Z), Quaternion.Euler(0f, spot.Turn, 0f), Vector3.one * spot.Scale)
             });
             vertices += shape.vertexCount;
         }

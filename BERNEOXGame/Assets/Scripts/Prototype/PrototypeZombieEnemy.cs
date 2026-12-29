@@ -72,6 +72,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     public bool LastBlowHeavy { get; private set; }
     /// <summary>Direction, along the ground, in which the last blow pushed it.</summary>
     public Vector3 LastBlowWay { get; private set; }
+    /// <summary>From the ground to the origin of the body, which is a metre over its feet or more in the largest.</summary>
+    private float Middle => transform.localScale.y;
     public float BodyRadius => controller.radius * transform.localScale.x;
     /// <summary>Metres per second that it really moved along the ground in its last turn.</summary>
     public float Pace { get; private set; }
@@ -223,8 +225,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         if (heading.sqrMagnitude > 0.001f && !busy && slamAt < 0f)
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(heading, Vector3.up), 8f * step);
 
-        verticalSpeed = controller.isGrounded && verticalSpeed < 0f ? -2f : verticalSpeed + Physics.gravity.y * step;
         float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.SpeedAt(strength.Pace, IsFurious) * (IsChilled ? chillPace : 1f) * ShadePace : 0f;
+        verticalSpeed = controller.isGrounded && verticalSpeed < 0f ? ForestGround.Hold(pace + hitImpulse.magnitude) : verticalSpeed + Physics.gravity.y * step;
         Vector3 velocity = heading * pace + hitImpulse + Vector3.up * verticalSpeed;
         Vector3 before = transform.position;
         controller.Move(velocity * step);
@@ -282,8 +284,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     {
         if (SurvivalParticles.Current == null) return;
         float progress = 1f - Mathf.Clamp01((slamAt - Time.time) / ZombieStats.SlamWarning);
-        Vector3 point = SlamPoint;
-        point.y = 0.04f;
+        Vector3 point = ForestGround.Floor(SlamPoint, 0.04f);
         SurvivalParticles.Current.Outline(point, stats.SlamRadius, BerneoxPalette.Ember, 0.9f);
         SurvivalParticles.Current.Outline(point, stats.SlamRadius * progress, BerneoxPalette.Ember, 0.6f);
         SurvivalParticles.Current.Glow(point, stats.SlamRadius * 1.1f, BerneoxPalette.Ember, 0.35f * progress);
@@ -535,8 +536,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
 
     private void LeaveLoot()
     {
-        Vector3 ground = transform.position;
-        ground.y = 0f;
+        Vector3 ground = ForestGround.Floor(transform.position);
         if (Kind == ZombieKind.Colossus)
         {
             PrototypeResourcePickup.SpawnLoot(ground + new Vector3(0.9f, 0f, 0.4f), ItemId.Food, 3);

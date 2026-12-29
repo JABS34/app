@@ -116,7 +116,7 @@ public sealed class SurvivorBoons : MonoBehaviour
             {
                 ember.Speed += Vector3.down * (9f * step);
                 ember.Place += ember.Speed * step;
-                if (ember.Place.y < 0.12f) ember.Place.y = 0.12f;
+                ember.Place.y = Mathf.Max(ember.Place.y, ForestGround.HeightAt(ember.Place.x, ember.Place.z) + 0.12f);
             }
             else
             {
@@ -268,7 +268,7 @@ public sealed class SurvivorBoons : MonoBehaviour
         {
             if (!zombies[i].IsChilled) continue;
             Vector3 feet = zombies[i].transform.position;
-            feet.y = 0.05f;
+            feet = ForestGround.Floor(feet, 0.05f);
             air.Glow(feet, zombies[i].BodyRadius * 2.4f, Frozen, 0.55f);
         }
     }
@@ -316,7 +316,7 @@ public sealed class SurvivorBoons : MonoBehaviour
 
     private void Light(Vector3 place, float time)
     {
-        place.y = 0.05f;
+        place = ForestGround.Floor(place, 0.05f);
         flames[nextFlame] = new Flame { Place = place, Until = time + boons.TrailSeconds };
         nextFlame = (nextFlame + 1) % FlameLimit;
     }

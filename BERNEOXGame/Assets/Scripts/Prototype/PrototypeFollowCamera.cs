@@ -155,7 +155,10 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
 
     // ---- From behind ----------------------------------------------------------------------------
 
-    private Quaternion Orbit => Quaternion.Euler(Mathf.Clamp(gaze + FirstPerson.LookFromBehind, minimumPitch, maximumPitch), yaw, 0f);
+    // Inside a house it looks over the walls, and goes up and down little by little.
+    private const float PitchIndoors = 40f, HighestIndoors = 62f, RisePerSecond = 90f;
+    private float indoors;
+    private Quaternion Orbit => Quaternion.Euler(Mathf.Clamp(gaze + FirstPerson.LookFromBehind + indoors * 0.4f, Mathf.Max(minimumPitch, indoors), indoors > 0f ? HighestIndoors : maximumPitch), yaw, 0f);
     private Vector3 Focus => target.position + Vector3.up * focusHeight;
 
     private Vector3 PlaceBehind()
@@ -170,7 +173,11 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
         followVelocity = Vector3.zero;
     }
 
-    private void Follow() => behind = Vector3.SmoothDamp(behind, PlaceBehind(), ref followVelocity, 1f / Mathf.Max(0.1f, followSmooth));
+    private void Follow()
+    {
+        indoors = Mathf.MoveTowards(indoors, ForestRooms.Inside != null ? PitchIndoors : 0f, RisePerSecond * Time.deltaTime);
+        behind = Vector3.SmoothDamp(behind, PlaceBehind(), ref followVelocity, 1f / Mathf.Max(0.1f, followSmooth));
+    }
 
     // ---- From inside ----------------------------------------------------------------------------
 

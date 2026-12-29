@@ -45,7 +45,7 @@ public sealed class ForestDread : MonoBehaviour
     {
         places = built;
         nextNoise = Time.time + 12f;
-        foreach (Spot tree in trees) hides.Add(new Vector3(tree.X, 0f, tree.Z));
+        foreach (Spot tree in trees) hides.Add(ForestGround.At(tree.X, tree.Z));
     }
 
     private void OnDestroy() => ResetState();
@@ -211,7 +211,7 @@ public sealed class ForestDread : MonoBehaviour
         Landmark near = ForestPlan.PlaceAt(player.x, player.z, HouseDistance);
         if (near != null && roll < 0.5f)
         {
-            BerneoxSound.PlayAt(roll < 0.25f ? Sfx.MusicBox : Sfx.Knock, new Vector3(near.Spot.X, 1.5f, near.Spot.Z), 0.75f, 0.04f);
+            BerneoxSound.PlayAt(roll < 0.25f ? Sfx.MusicBox : Sfx.Knock, ForestGround.At(near.Spot.X, near.Spot.Z, 1.5f), 0.75f, 0.04f);
             return;
         }
         if (roll < 0.25f)

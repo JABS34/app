@@ -21,7 +21,7 @@ namespace Berneox.Playtest
         {
             PrototypeZombieEnemy zombie = UnityEngine.Object.Instantiate(ZombieTemplate(s)).GetComponent<PrototypeZombieEnemy>();
             zombie.gameObject.SetActive(true);
-            at.y = PrototypeZombieEnemy.SizeOf(kind);
+            at = ForestGround.Floor(at, PrototypeZombieEnemy.SizeOf(kind));
             zombie.Activate(s.Horde, s.Player, kind, new RoundStrength(strength), at, false);
             ((List<PrototypeZombieEnemy>)s.Horde.ActiveZombies).Add(zombie);
             return zombie;

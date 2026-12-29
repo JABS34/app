@@ -85,7 +85,7 @@ namespace Berneox.Survival.Tests
                 Assert.That(ForestPlan.PlaceAt(sign.X, sign.Z), Is.Null, $"{sign.Model} at {sign.X}, {sign.Z}");
                 Assert.That(ForestPlan.IsWater(sign.X, sign.Z, 2f), Is.False);
                 foreach (Spot other in ForestPlan.Furniture)
-                    if (!other.Model.StartsWith("Plant_") && (other.X != sign.X || other.Z != sign.Z)) Assert.That(sign.DistanceTo(other.X, other.Z), Is.GreaterThan(2.4f), $"{sign.Model} and {other.Model}");
+                    if (!other.Model.StartsWith("Plant_") && (other.X != sign.X || other.Z != sign.Z)) Assert.That(sign.DistanceTo(other.X, other.Z), Is.GreaterThan(2.4f), $"{sign.Model} and {other.Model} at {sign.X}, {sign.Z}");
             }
         }
 
@@ -117,9 +117,9 @@ namespace Berneox.Survival.Tests
         [Test]
         public void TheForestIsFullButNotEndless()
         {
-            Assert.That(Plan.Trees.Count, Is.InRange(160, 182));
+            Assert.That(Plan.Trees.Count, Is.InRange(240, 310));
             Assert.That(Plan.Trees.Select(t => t.Model).Distinct().Count(), Is.GreaterThanOrEqualTo(10));
-            Assert.That(Plan.Plants.Count, Is.InRange(2500, 5200));
+            Assert.That(Plan.Plants.Count, Is.InRange(5000, 9500));
             Assert.That(Plan.Plants.Select(p => p.Model).Distinct().Count(), Is.GreaterThanOrEqualTo(10));
             foreach (Spot tree in Plan.BorderTrees) Assert.That(ForestPlan.IsInside(tree.X, tree.Z), Is.False);
         }

@@ -23,6 +23,7 @@ public sealed class ForestPlaces : MonoBehaviour
     private readonly List<Vector3> chimneys = new List<Vector3>();
     private readonly List<SearchSpot> searches = new List<SearchSpot>();
     private readonly List<Transform> scarecrows = new List<Transform>();
+    private ForestRooms rooms;
     private readonly HashSet<Landmark> found = new HashSet<Landmark>();
     private SurvivalWorld world;
     private PlaceBook book;
@@ -52,8 +53,10 @@ public sealed class ForestPlaces : MonoBehaviour
         lamps = lights;
         ways = forest.Ways;
         view = scenery;
+        rooms = new ForestRooms();
         foreach (Landmark place in ForestPlan.Landmarks) Raise(place.Spot, place);
         foreach (Spot item in ForestPlan.Furniture) Raise(item, null);
+        if (!Zone.Current.HasCamp) return;
         Vector3 fire = new Vector3(ForestPlan.FireX, 0f, ForestPlan.FireZ);
         world.Later(fire.x, fire.z, () =>
         {
@@ -102,6 +105,7 @@ public sealed class ForestPlaces : MonoBehaviour
         SurvivalSession session = SurvivalSession.Current;
         if (session == null) return;
         Vector3 position = session.Player.transform.position;
+        rooms.Follow(position);
         if (swing != null && !BerneoxPreferences.ReducedMotion) Rock(position);
         if (time < nextCheck) return;
         nextCheck = time + FoundInterval;
@@ -133,10 +137,17 @@ public sealed class ForestPlaces : MonoBehaviour
     {
         Transform body = new GameObject(spot.Model).transform;
         body.SetParent(transform, false);
-        body.SetPositionAndRotation(new Vector3(spot.X, 0f, spot.Z), Quaternion.Euler(0f, spot.Turn, 0f));
-        body.localScale = Vector3.one * spot.Scale;
-        world.Later(spot.X, spot.Z, () => Dress(body, spot, place));
+        ForestVegetation.Place(body, spot);
         PlaceFacts facts = book.Find(spot.Model);
+        ForestRooms.Room room = null;
+        if (facts != null)
+            foreach (PlaceMark mark in facts.marks)
+                if (mark.name == "room") room = rooms.Add(place, body.position, spot.Turn, mark.Position);
+        world.Later(spot.X, spot.Z, () =>
+        {
+            Dress(body, spot, place);
+            if (room != null) ForestRooms.Cover(room, body, spot.Model, view);
+        });
         if (facts == null) return;
         foreach (PlaceSolid solid in facts.solids) AddWall(body, spot, solid);
         foreach (PlaceLamp lamp in facts.lamps) lamps.Add(ToWorld(spot, lamp.Position), lamp.tone, lamp.radius, lamp.power);
@@ -209,5 +220,5 @@ public sealed class ForestPlaces : MonoBehaviour
     }
 
     private static Vector3 ToWorld(Spot spot, Vector3 local) =>
-        new Vector3(spot.X, 0f, spot.Z) + Quaternion.Euler(0f, spot.Turn, 0f) * local * spot.Scale;
+        ForestGround.At(spot.X, spot.Z) + Quaternion.Euler(0f, spot.Turn, 0f) * local * spot.Scale;
 }

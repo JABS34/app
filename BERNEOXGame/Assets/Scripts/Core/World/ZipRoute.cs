@@ -34,12 +34,8 @@ namespace Berneox.Survival
             ToZ = toZ;
         }
 
-        public static readonly ZipRoute[] All =
-        {
-            new ZipRoute("Torre de vigilancia", -38.4f, -44.8f, -12.4f, -30.6f),
-            new ZipRoute("Torre de agua", 20.4f, 51.6f, 16f, 24f),
-            new ZipRoute("Mina cerrada", -20f, 46.6f, -14.6f, 22.4f)
-        };
+        /// <summary>Those of the land that is played.</summary>
+        public static ZipRoute[] All => Zone.Current.Cables;
 
         public float Length => ForestPlan.Distance(FromX, FromZ, ToX, ToZ);
         /// <summary>Degrees from north to the way it goes.</summary>
@@ -52,8 +48,13 @@ namespace Berneox.Survival
         public float FootX => FromX - (ToX - FromX) / Length * LadderAway;
         public float FootZ => FromZ - (ToZ - FromZ) / Length * LadderAway;
 
-        /// <summary>Height of the cable at a share of its length. It hangs a little in the middle.</summary>
-        public float HeightAt(float share) => MastHeight + (PostHeight - MastHeight) * share - 4f * Sag * Length * share * (1f - share);
+        /// <summary>Height of the cable at a share of its length, over the camp. It hangs a little in the middle.</summary>
+        public float HeightAt(float share)
+        {
+            Relief ground = Zone.Current.Ground;
+            float from = ground.HeightAt(FromX, FromZ) + MastHeight, to = ground.HeightAt(ToX, ToZ) + PostHeight;
+            return from + (to - from) * share - 4f * Sag * Length * share * (1f - share);
+        }
 
         /// <summary>Share of the cable done some seconds after leaving the mast: it leaves slowly and brakes a little at the end.</summary>
         public float ShareAt(float seconds)
@@ -65,10 +66,15 @@ namespace Berneox.Survival
         /// <summary>Metres from a place on the ground to the cable.</summary>
         public float DistanceTo(float x, float z)
         {
+            float along = Along(x, z);
+            return ForestPlan.Distance(x, z, FromX + (ToX - FromX) * along, FromZ + (ToZ - FromZ) * along);
+        }
+
+        /// <summary>Share of the cable that is nearest to a place.</summary>
+        public float Along(float x, float z)
+        {
             float wayX = ToX - FromX, wayZ = ToZ - FromZ;
-            float along = ((x - FromX) * wayX + (z - FromZ) * wayZ) / (wayX * wayX + wayZ * wayZ);
-            along = Math.Max(0f, Math.Min(1f, along));
-            return ForestPlan.Distance(x, z, FromX + wayX * along, FromZ + wayZ * along);
+            return Math.Max(0f, Math.Min(1f, ((x - FromX) * wayX + (z - FromZ) * wayZ) / (wayX * wayX + wayZ * wayZ)));
         }
 
         public static float DistanceToNearest(float x, float z)

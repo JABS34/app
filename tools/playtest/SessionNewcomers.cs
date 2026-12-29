@@ -215,6 +215,7 @@ namespace Berneox.Playtest
             Shoot("nuevos_juntos");
             Expect(rows.Length == 4, "los cinco a la vez");
 
+            static float OverGround(Vector3 at) => at.y - ForestGround.HeightAt(at.x, at.z);
             // Last, because the houses give things away. It has to be able to land anywhere, and never inside of something.
             int jumps = 0, wrong = 0;
             float far = 0f;
@@ -224,7 +225,7 @@ namespace Berneox.Playtest
                 Vector3 door = new Vector3(place.Spot.X, 0f, place.Spot.Z) + turn * new Vector3(1.2f, 0f, place.Radius + 1.2f);
                 if (!SurvivalWorld.IsInside(door) || !SurvivalWorld.Current.Ways.IsFree(door.x, door.z)) continue;
                 Clear(s);
-                s.Movement.Teleport(door + Vector3.up * high);
+                s.Movement.Teleport(ForestGround.Floor(door, high));
                 s.Player.Heal(100f);
                 one = Put(s, ZombieKind.Leaper, new Vector3(place.Spot.X, 0f, place.Spot.Z) + turn * new Vector3(-2f, 0f, -place.Radius - 1.4f));
                 Vector3 begin = one.transform.position;
@@ -234,7 +235,7 @@ namespace Berneox.Playtest
                 for (int i = 0; i < 30 && one.IsFlying; i++) player.Wait(frame);
                 jumps++;
                 far = Math.Max(far, (one.transform.position - begin).magnitude);
-                if (Inside(one.transform.position) != null || Math.Abs(one.transform.position.y - begin.y) > 0.25f) { wrong++; Expect(false, "cae dentro de " + Inside(one.transform.position) + " en " + place.Name); }
+                if (Inside(one.transform.position) != null || Math.Abs(OverGround(one.transform.position) - OverGround(begin)) > 0.25f) { wrong++; Expect(false, "cae dentro de " + Inside(one.transform.position) + " en " + place.Name); }
             }
             Expect(jumps > 5 && wrong == 0, $"{jumps} saltos por encima de las casas, ninguno acaba dentro de nada (el más largo, {far:0.0} m)");
         }

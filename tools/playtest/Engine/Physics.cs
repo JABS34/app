@@ -42,14 +42,72 @@ namespace UnityEngine
         }
         private static Vector3 Abs(Vector3 v) => new Vector3(MathF.Abs(v.x), MathF.Abs(v.y), MathF.Abs(v.z));
     }
+    /// <summary>A shape made of triangles. A regular net of heights, as a piece of land is, is followed exactly; the rest answers with its box.</summary>
     public class MeshCollider : BoxCollider
     {
         public bool convex { get; set; }
+        private Mesh shape;
+        public Mesh sharedMesh { get => shape; set { shape = value; Read(); Physics.DirtyAll(); } }
+        internal bool IsLand => heights != null;
+        private float[,] heights;
+        private float left, back, stepX, stepZ, lowest, highest;
         internal override void OnAttached()
         {
             Mesh mesh = GetComponent<MeshFilter>()?.sharedMesh;
             if (mesh) { center = mesh.LocalBounds.center; size = mesh.LocalBounds.size; }
             base.OnAttached();
+        }
+        private void Read()
+        {
+            heights = null;
+            if (!shape || shape.vertices.Length < 9) return;
+            int side = (int)MathF.Round(MathF.Sqrt(shape.vertices.Length));
+            Vector3[] points = shape.vertices;
+            if (side * side != points.Length || points[1].x != points[0].x || points[side].z != points[0].z) return;
+            left = points[0].x; back = points[0].z;
+            stepX = (points[^1].x - left) / (side - 1); stepZ = (points[^1].z - back) / (side - 1);
+            heights = new float[side, side];
+            lowest = float.MaxValue; highest = float.MinValue;
+            for (int i = 0; i < side; i++) for (int j = 0; j < side; j++)
+            {
+                float high = heights[i, j] = points[i * side + j].y;
+                lowest = MathF.Min(lowest, high); highest = MathF.Max(highest, high);
+            }
+        }
+        internal bool Covers(Vector3 p)
+        {
+            Vector3 at = p - transform.position;
+            int last = heights.GetLength(0) - 1;
+            return at.x >= left - 1e-4f && at.z >= back - 1e-4f && at.x <= left + stepX * last + 1e-4f && at.z <= back + stepZ * last + 1e-4f;
+        }
+        /// <summary>Height of the surface over or under a point, and which way it looks.</summary>
+        internal float Surface(Vector3 p, out Vector3 normal)
+        {
+            Vector3 at = p - transform.position;
+            int last = heights.GetLength(0) - 1;
+            float x = Mathf.Clamp((at.x - left) / stepX, 0f, last), z = Mathf.Clamp((at.z - back) / stepZ, 0f, last);
+            int i = Math.Min(last - 1, (int)x), j = Math.Min(last - 1, (int)z);
+            float u = x - i, v = z - j, a = heights[i, j], b = heights[i + 1, j], c = heights[i, j + 1], d = heights[i + 1, j + 1], alongX, alongZ, y;
+            if (u + v <= 1f) { alongX = b - a; alongZ = c - a; y = a + alongX * u + alongZ * v; }
+            else { alongX = d - c; alongZ = d - b; y = d - alongX * (1f - u) - alongZ * (1f - v); }
+            normal = new Vector3(-alongX / stepX, 1f, -alongZ / stepZ).normalized;
+            return y + transform.position.y;
+        }
+        internal override Vector3 Closest(Vector3 p)
+        {
+            if (heights == null) return base.Closest(p);
+            int last = heights.GetLength(0) - 1;
+            Vector3 origin = transform.position, inside = new Vector3(Mathf.Clamp(p.x, origin.x + left, origin.x + left + stepX * last), p.y, Mathf.Clamp(p.z, origin.z + back, origin.z + back + stepZ * last));
+            float over = inside.y - Surface(inside, out Vector3 normal);
+            // Under the land everything is solid.
+            return over <= 0f ? inside : inside - normal * (over * normal.y);
+        }
+        internal override Bounds Measure()
+        {
+            if (heights == null) return base.Measure();
+            int last = heights.GetLength(0) - 1;
+            Vector3 low = transform.position + new Vector3(left, lowest - 4f, back), high = transform.position + new Vector3(left + stepX * last, highest, back + stepZ * last);
+            return new Bounds((low + high) * 0.5f, high - low);
         }
     }
     public class SphereCollider : Collider
@@ -129,6 +187,18 @@ namespace UnityEngine
             foreach (Collider other in Physics.Near(new Bounds(at + center, new Vector3(r * 2f + 0.2f, half * 2f + 0.2f, r * 2f + 0.2f))))
             {
                 if (ReferenceEquals(other, this) || other.isTrigger) continue;
+                if (other is MeshCollider { IsLand: true } land)
+                {
+                    // Land lifts whoever walks on it, and nobody slides down a slope that can be walked.
+                    if (!land.Covers(at)) continue;
+                    float surface = land.Surface(low, out Vector3 up), lift = surface + r / MathF.Max(0.2f, up.y) - low.y;
+                    if (lift <= 0f) continue;
+                    if (up.y > MathF.Cos(slopeLimit * MathF.PI / 180f)) { isGrounded = true; flags |= CollisionFlags.Below; } else flags |= CollisionFlags.Sides;
+                    Vector3 raise = Vector3.up * (lift + 0.0005f);
+                    at += raise; low += raise; high += raise;
+                    moved = true;
+                    continue;
+                }
                 Vector3 best = Vector3.zero;
                 float depth = 0f;
                 for (int i = 0; i <= 4; i++)

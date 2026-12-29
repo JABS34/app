@@ -99,8 +99,7 @@ public sealed partial class PrototypeZombieEnemy
         }
         float passed = Time.time - pounceAt;
         if (passed < Pounce.Follows) pounceTo = PlaceToLand(target.transform.position);
-        Vector3 ring = pounceTo;
-        ring.y = 0.04f;
+        Vector3 ring = ForestGround.Floor(pounceTo, 0.04f);
         if (SurvivalParticles.Current != null)
         {
             float progress = Mathf.Clamp01(passed / (Pounce.Warning + Pounce.Flight));
@@ -120,7 +119,7 @@ public sealed partial class PrototypeZombieEnemy
             // Over walls and heads: nothing touches it until it comes down.
             controller.enabled = false;
             BerneoxSound.PlayAt(Sfx.Leap, transform.position, 0.8f, 0.08f);
-            if (SurvivalParticles.Current != null) SurvivalParticles.Current.Dust(pounceFrom + Vector3.down * (pounceFrom.y - 0.05f), 5, 1f);
+            if (SurvivalParticles.Current != null) SurvivalParticles.Current.Dust(ForestGround.Floor(pounceFrom, 0.05f), 5, 1f);
         }
         float share = Mathf.Clamp01((passed - Pounce.Warning) / Pounce.Flight);
         transform.position = Vector3.Lerp(pounceFrom, pounceTo, share) + Vector3.up * Pounce.HeightAt(share);
@@ -133,13 +132,12 @@ public sealed partial class PrototypeZombieEnemy
     {
         flies = false;
         pounceAt = -1f;
-        place.y = pounceFrom.y;
+        place = ForestGround.Floor(place, Middle);
         MoveTo(place);
         verticalSpeed = 0f;
         nextAttackTime = Time.time + 0.6f;
         if (!strikes) return;
-        Vector3 ground = place;
-        ground.y = 0.04f;
+        Vector3 ground = ForestGround.Floor(place, 0.04f);
         if (SurvivalParticles.Current != null) SurvivalParticles.Current.Shock(ground, Pounce.Radius);
         BerneoxSound.PlayAt(Sfx.Slam, ground, 0.6f, 0.1f);
         Vector3 offset = target.transform.position - place;
@@ -159,10 +157,9 @@ public sealed partial class PrototypeZombieEnemy
     private Vector3 PlaceToLand(Vector3 wanted)
     {
         Vector3 from = transform.position, place = wanted;
-        place.y = from.y;
         for (float share = 1f; share > 0.2f; share -= 0.1f)
         {
-            Vector3 candidate = Vector3.Lerp(from, place, share);
+            Vector3 candidate = ForestGround.Floor(Vector3.Lerp(from, place, share), Middle);
             if (HasRoom(candidate)) return candidate;
         }
         return from;
@@ -172,7 +169,7 @@ public sealed partial class PrototypeZombieEnemy
     {
         if (!SurvivalWorld.IsInside(place) || ForestPlan.IsWater(place.x, place.z) || SurvivalWorld.Current != null && !SurvivalWorld.Current.Ways.IsFree(place.x, place.z)) return false;
         int count = Physics.OverlapSphereNonAlloc(place, BodyRadius * 0.9f, Near, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < count; i++) if (!(Near[i] is CharacterController)) return false;
+        for (int i = 0; i < count; i++) if (!(Near[i] is CharacterController) && !ForestGround.IsFloor(Near[i])) return false;
         return true;
     }
 
@@ -261,13 +258,12 @@ public sealed partial class PrototypeZombieEnemy
             BerneoxSound.PlayAt(Sfx.Emerge, transform.position, 0.6f, 0.1f);
             return true;
         }
-        Vector3 place = transform.position, ground = place;
-        ground.y = 0.04f;
+        Vector3 place = transform.position, ground = ForestGround.Floor(place, 0.04f);
         if (comesOutAt < 0f)
         {
             Pace = Burrow.Speed;
             if (gap > 0.05f) place += direction * Mathf.Min(gap, stats.SpeedAt(strength.Pace, IsFurious) * Burrow.Speed / stats.Speed * step);
-            transform.position = SurvivalWorld.Clamp(place);
+            transform.position = ForestGround.Floor(SurvivalWorld.Clamp(place), Middle);
             TurnTo(direction, step);
             if (Time.time >= nextDirt && SurvivalParticles.Current != null && !ForestPlan.IsWater(place.x, place.z))
             {

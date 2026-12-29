@@ -143,6 +143,12 @@ namespace UnityEngine
         public float x, y, z, w;
         public Quaternion(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
         public static Quaternion identity => new Quaternion(0f, 0f, 0f, 1f);
+        public static Quaternion FromToRotation(Vector3 from, Vector3 to)
+        {
+            Vector3 axis = Vector3.Cross(from.normalized, to.normalized);
+            float sine = axis.magnitude, cosine = Vector3.Dot(from.normalized, to.normalized);
+            return sine < 1e-7f ? identity : AngleAxis(MathF.Atan2(sine, cosine) * Mathf.Rad2Deg, axis);
+        }
         public static Quaternion AngleAxis(float degrees, Vector3 axis)
         {
             axis = axis.normalized * MathF.Sin(degrees * Mathf.Deg2Rad * 0.5f);
@@ -338,6 +344,7 @@ namespace UnityEngine
     {
         public const float PI = MathF.PI, Deg2Rad = PI / 180f, Rad2Deg = 180f / PI, Infinity = float.PositiveInfinity;
         public static float Abs(float v) => MathF.Abs(v);
+        public static float Ceil(float v) => MathF.Ceiling(v);
         public static int Abs(int v) => Math.Abs(v);
         public static float Min(float a, float b) => a < b ? a : b;
         public static int Min(int a, int b) => a < b ? a : b;

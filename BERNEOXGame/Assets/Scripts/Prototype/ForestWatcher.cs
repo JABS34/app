@@ -79,7 +79,8 @@ public sealed class ForestWatcher : MonoBehaviour
             leftAt = 0f;
             cameAt = Time.time;
             unfolds = SceneryView.Sees(place + Vector3.up * Height, 1f);
-            body.SetPositionAndRotation(place, Quaternion.LookRotation(player - place));
+            place = ForestGround.Floor(place);
+            body.SetPositionAndRotation(place, Quaternion.LookRotation(new Vector3(player.x - place.x, 0f, player.z - place.z)));
             body.localScale = Vector3.one;
             body.gameObject.SetActive(true);
             Show(player);
@@ -117,7 +118,7 @@ public sealed class ForestWatcher : MonoBehaviour
             if (!seen) Notice();
             stared += Time.deltaTime;
         }
-        bool feelsSeen = (player - body.position).sqrMagnitude < ShyDistance * ShyDistance || stared > LongestStare || HasCompany(session, player);
+        bool feelsSeen = (ForestGround.Floor(player) - body.position).sqrMagnitude < ShyDistance * ShyDistance || stared > LongestStare || HasCompany(session, player);
         if (seen && !inSight || !inSight && Time.time > cameAt + LongestStay) { Go(session); return; }
         if (feelsSeen || Time.time > cameAt + LongestStay)
         {

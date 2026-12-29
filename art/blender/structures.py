@@ -1138,7 +1138,8 @@ def cloth(b, ids, outside, inside, uv=None):
     b.face(ids, outside, uv)
     points = [b.verts[i] for i in ids]
     away = (points[1] - points[0]).cross(points[2] - points[0]).normalized() * .025
-    b.face([b.vert(tuple(p - away)) for p in points][::-1], inside, uv and uv[::-1])
+    back = b.frame.inverted()       # What is already placed must not be moved a second time.
+    b.face([b.vert(back @ (p - away)) for p in points][::-1], inside, uv and uv[::-1])
 
 
 def tent(b, rng, tile, trim, open_front=True):

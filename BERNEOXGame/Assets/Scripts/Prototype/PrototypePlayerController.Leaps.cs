@@ -24,8 +24,9 @@ public sealed partial class PrototypePlayerController
     private ZipRoute route;
     private float rideStarted;
 
-    /// <summary>Feet over the ground of the forest, in metres.</summary>
-    public float FeetHeight => transform.position.y - controller.height * 0.5f * transform.localScale.y + controller.center.y;
+    private float Feet => transform.position.y - controller.height * 0.5f * transform.localScale.y + controller.center.y;
+    /// <summary>Feet over the ground that is under them, in metres.</summary>
+    public float FeetHeight => Feet - ForestGround.HeightAt(transform.position.x, transform.position.z);
     public bool IsAirborne => airborne;
     public bool IsSliding => sliding && IsDodging;
     public bool IsVaulting => Time.time - vaultStarted < vaultSeconds;
@@ -109,6 +110,8 @@ public sealed partial class PrototypePlayerController
         // A step down is not a fall.
         if (airborne || Time.time - groundedAt < Leaps.LateSeconds) return;
         airborne = true;
+        // What kept it against the ground does not throw it down when the ground ends.
+        verticalSpeed = Mathf.Max(verticalSpeed, -2f);
         airWay = transform.forward;
     }
 
@@ -208,29 +211,32 @@ public sealed partial class PrototypePlayerController
     {
         to = Vector3.zero;
         edge = 0f;
-        float half = transform.position.y - FeetHeight;
+        float feet = Feet, half = transform.position.y - feet;
         Vector3 origin = transform.position;
-        origin.y = FeetHeight + 0.45f;
+        origin.y = feet + 0.45f;
         int count = Physics.SphereCastNonAlloc(origin, 0.12f, way, Ahead, controller.radius + Leaps.VaultReach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         Collider thing = null;
         float nearest = float.MaxValue;
         for (int i = 0; i < count; i++)
         {
-            if (Ahead[i].collider is CharacterController || Ahead[i].distance >= nearest) continue;
+            if (Ahead[i].collider is CharacterController || ForestGround.IsFloor(Ahead[i].collider) || Ahead[i].distance >= nearest) continue;
             nearest = Ahead[i].distance;
             thing = Ahead[i].collider;
         }
         if (thing == null) return false;
         edge = thing.bounds.max.y;
-        if (!Leaps.IsLow(edge) || edge < FeetHeight + 0.2f) return false;
+        if (!Leaps.IsLow(edge - Mathf.Max(ForestGround.HeightAt(origin.x, origin.z), feet - Leaps.HighestPerch)) || edge < feet + 0.2f) return false;
         for (float along = nearest + SideStep; along <= Leaps.FarthestSide; along += SideStep)
         {
             Vector3 place = origin + way * along;
             // Nothing over the thing may stop the body on its way, such as the wall behind a bench.
             if (!IsFree(place, edge, true)) return false;
             if (!SurvivalWorld.IsInside(place) || ForestPlan.IsWater(place.x, place.z, 0.6f)) return false;
-            if (!IsFree(place, 0f, false)) continue;
-            to = new Vector3(place.x, half + 0.02f, place.z);
+            float ground = ForestGround.HeightAt(place.x, place.z);
+            // Over the edge of a slope there may be nowhere to land but far below.
+            if (ground > edge + 0.4f) return false;
+            if (!IsFree(place, ground, false)) continue;
+            to = new Vector3(place.x, ground + half + 0.02f, place.z);
             return true;
         }
         // Too wide to go over: up onto it.
@@ -251,7 +257,7 @@ public sealed partial class PrototypePlayerController
     private static bool IsFree(Vector3 point)
     {
         int count = Physics.OverlapSphereNonAlloc(point, ProbeRadius, Around, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-        for (int i = 0; i < count; i++) if (!(Around[i] is CharacterController)) return false;
+        for (int i = 0; i < count; i++) if (!(Around[i] is CharacterController) && !ForestGround.IsFloor(Around[i])) return false;
         return true;
     }
 
@@ -299,13 +305,13 @@ public sealed partial class PrototypePlayerController
         float passed = Time.time - rideStarted, half = controller.height * 0.5f;
         Quaternion heading = Quaternion.Euler(0f, route.Turn, 0f);
         if (!PrototypeFollowCamera.IsFirstPerson) transform.rotation = Quaternion.Slerp(transform.rotation, heading, turnSpeed * Time.deltaTime);
-        Vector3 foot = new Vector3(route.FootX, half, route.FootZ);
+        Vector3 foot = ForestGround.At(route.FootX, route.FootZ, half);
         Vector3 top = new Vector3(route.FromX, route.HeightAt(0f) - ZipRoute.Hang + half, route.FromZ);
         if (passed < ZipRoute.ClimbSeconds)
         {
             float share = passed / ZipRoute.ClimbSeconds;
             Vector3 up = foot;
-            up.y = Mathf.Lerp(half, top.y, Mathf.Clamp01((share - 0.12f) / 0.72f));
+            up.y = Mathf.Lerp(foot.y, top.y, Mathf.Clamp01((share - 0.12f) / 0.72f));
             // At the top it goes round the mast to the bar.
             Vector3 place = Vector3.Lerp(up, top, Mathf.Clamp01((share - 0.84f) / 0.16f));
             transform.position = Vector3.MoveTowards(transform.position, place, 9f * Time.deltaTime);

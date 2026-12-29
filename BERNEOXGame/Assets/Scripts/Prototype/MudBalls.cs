@@ -58,7 +58,7 @@ public sealed class MudBalls : MonoBehaviour
     {
         Ball ball = balls[nextBall];
         nextBall = (nextBall + 1) % balls.Length;
-        at.y = 0f;
+        at = ForestGround.Floor(at);
         ball.Thrower = thrower;
         ball.From = mouth;
         ball.To = at;
@@ -87,7 +87,7 @@ public sealed class MudBalls : MonoBehaviour
             ball.Returns = true;
             ball.From = ball.Body.position;
             Vector3 home = ball.Thrower.IsDefeated ? ball.From + forward * 7f : ball.Thrower.transform.position;
-            home.y = 0f;
+            home = ForestGround.Floor(home);
             ball.To = home;
             ball.Since = Time.time;
             ball.Seconds = Spit.ReturnSeconds;
@@ -112,13 +112,12 @@ public sealed class MudBalls : MonoBehaviour
     {
         float share = Mathf.Clamp01((Time.time - ball.Since) / ball.Seconds);
         Vector3 place = Vector3.Lerp(ball.From, ball.To, share);
-        place.y = ball.Returns ? Mathf.Lerp(ball.From.y, 0.9f, share) : Spit.HeightAt(share, ball.From.y);
+        place.y = ball.Returns ? Mathf.Lerp(ball.From.y, ball.To.y + 0.9f, share) : ball.To.y + Spit.HeightAt(share, ball.From.y - ball.To.y);
         ball.Body.SetPositionAndRotation(place, Quaternion.Euler(Time.time * 420f, Time.time * 260f, 0f));
         SurvivalParticles particles = SurvivalParticles.Current;
         if (particles != null)
         {
-            Vector3 ring = ball.To;
-            ring.y = 0.04f;
+            Vector3 ring = ball.To + Vector3.up * 0.04f;
             if (!ball.Returns)
             {
                 particles.Outline(ring, Spit.Radius, Mud, 0.8f);
@@ -137,8 +136,7 @@ public sealed class MudBalls : MonoBehaviour
     {
         ball.Flies = false;
         ball.Body.gameObject.SetActive(false);
-        Vector3 ground = ball.To;
-        ground.y = 0.03f;
+        Vector3 ground = ball.To + Vector3.up * 0.03f;
         SurvivalSession session = SurvivalSession.Current;
         if (SurvivalParticles.Current != null)
         {
@@ -166,7 +164,7 @@ public sealed class MudBalls : MonoBehaviour
         nextPuddle = (nextPuddle + 1) % puddles.Length;
         puddle.Since = Time.time;
         puddle.Lies = true;
-        puddle.Body.SetPositionAndRotation(ground, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        puddle.Body.SetPositionAndRotation(ground, ForestGround.Tilt(ground.x, ground.z) * Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
         puddle.Body.gameObject.SetActive(true);
     }
 

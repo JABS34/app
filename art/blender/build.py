@@ -23,10 +23,12 @@ import animals  # noqa: E402
 import atlas  # noqa: E402
 import characters  # noqa: E402
 import chess  # noqa: E402
+import city  # noqa: E402
 import hands  # noqa: E402
 import hub  # noqa: E402
 import props  # noqa: E402
 import road  # noqa: E402
+import settlement  # noqa: E402
 import structures  # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, "../../BERNEOXGame/Assets/Resources/BERNEOX"))
@@ -187,7 +189,7 @@ def jobs():
 
     work = [("Item_" + k, simple("Item_" + k, f)) for k, f in props.ITEMS.items()] + [("Shelter_" + k, simple("Shelter_" + k, f)) for k, f in props.SHELTER.items()]
     work += [(k, scenery(k, f, levels)) for k, (f, levels) in props.SCENERY.items()]
-    work += [(k, simple(k, f)) for k, f in {**structures.PLACES, **hub.PLACES, **chess.PLACES}.items()]
+    work += [(k, simple(k, f)) for k, f in {**structures.PLACES, **settlement.PLACES, **city.PLACES, **hub.PLACES, **chess.PLACES}.items()]
     work += [(k, rigged(k, lambda material, k=k: characters.make(k, material))) for k in characters.CHARACTERS]
     work += [(k, simple(k, f)) for k, f in hands.HANDS.items()]
     work += [("Parts_" + k, pieces(k)) for k in characters.COMES_APART]

@@ -53,7 +53,7 @@ public sealed class SurvivorFox : MonoBehaviour
         }
         float hop = Mathf.Clamp01((Time.time - leapt) / LeapSeconds);
         body.localPosition = Vector3.up * (Mathf.Sin(hop * Mathf.PI) * LeapHeight);
-        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Outline(place, 0.62f, BerneoxPalette.Lantern, 0.5f);
+        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Outline(transform.position, 0.62f, BerneoxPalette.Lantern, 0.5f);
 
         if (prey != null && !prey.IsDefeated)
         {
@@ -96,7 +96,7 @@ public sealed class SurvivorFox : MonoBehaviour
     {
         nextBite = Time.time + BiteInterval;
         leapt = Time.time;
-        BerneoxSound.PlayAt(Sfx.Bite, place, 0.6f, 0.12f);
+        BerneoxSound.PlayAt(Sfx.Bite, transform.position, 0.6f, 0.12f);
         prey.TakeDamage(session.Boons.FoxBite, place, 1.4f);
     }
 
@@ -105,7 +105,7 @@ public sealed class SurvivorFox : MonoBehaviour
         Vector3 way = ForestAnimals.FindOpenWay(place, wanted, 1f);
         if (way == Vector3.zero) { Show("Idle", 1f); return; }
         Turn(way);
-        transform.position = place + way * (speed * Time.deltaTime);
+        transform.position = ForestGround.Floor(place + way * (speed * Time.deltaTime));
         bool runs = speed > 2.6f;
         Show(runs ? "Run" : "Walk", speed / (runs ? RunClip : WalkClip));
     }
@@ -119,8 +119,7 @@ public sealed class SurvivorFox : MonoBehaviour
     private Vector3 Beside()
     {
         Vector3 place = session.Player.transform.position - session.Player.transform.forward * 1.6f + session.Player.transform.right;
-        place.y = 0f;
-        return place;
+        return ForestGround.Floor(place);
     }
 
     private void Appear()

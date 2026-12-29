@@ -169,7 +169,7 @@ public sealed class SurvivalParticles : MonoBehaviour
     /// <summary>A small burst of seeds: the same spores as a bloater, but on the side of the survivor.</summary>
     public void Seeds(Vector3 at, float radius)
     {
-        at.y = 0.06f;
+        at = ForestGround.Floor(at, 0.06f);
         Add(at, Vector3.zero, 0.36f, radius * 0.35f, radius * 1.05f, Firefly * 0.9f, 0f, Ring, 0f, true);
         Add(at + Vector3.up * 0.7f, Vector3.zero, 0.2f, radius * 0.35f, radius * 0.7f, Firefly * 0.7f, 0f, Soft, 0f);
         for (int i = 0; i < 9; i++)
@@ -223,7 +223,7 @@ public sealed class SurvivalParticles : MonoBehaviour
     /// <summary>The wave of a blow against the ground.</summary>
     public void Shock(Vector3 at, float radius)
     {
-        at.y = 0.06f;
+        at = ForestGround.Floor(at, 0.06f);
         Burn(at, radius * 0.75f);
         Add(at, Vector3.zero, 0.5f, radius * 0.4f, radius * 1.15f, Dirt, 0.6f, Ring, 0f, true);
         for (int i = 0; i < 14; i++)
@@ -236,7 +236,7 @@ public sealed class SurvivalParticles : MonoBehaviour
     /// <summary>A bloater that bursts: a cloud of spores, and nothing else.</summary>
     public void Spores(Vector3 at, float radius)
     {
-        at.y = 0.06f;
+        at = ForestGround.Floor(at, 0.06f);
         Flash(at + Vector3.up * 1.2f, PollenLight, radius * 3.2f, 6f);
         Burn(at, radius * 0.8f);
         Add(at, Vector3.zero, 0.55f, radius * 0.3f, radius * 1.05f, Pollen, 0f, Ring, 0f, true);
@@ -262,7 +262,7 @@ public sealed class SurvivalParticles : MonoBehaviour
             flash.type = LightType.Point;
             flash.shadows = LightShadows.None;
         }
-        at.y = Mathf.Max(at.y, 0.9f);
+        at.y = Mathf.Max(at.y, ForestGround.HeightAt(at.x, at.z) + 0.9f);
         flash.transform.position = at;
         flash.color = color;
         flash.range = reach;
@@ -275,7 +275,7 @@ public sealed class SurvivalParticles : MonoBehaviour
     /// <summary>The ground remembers for a while where something burst or fell on it.</summary>
     public void Burn(Vector3 at, float radius)
     {
-        at.y = 0.03f;
+        at = ForestGround.Floor(at, 0.03f);
         scars[nextScar] = new Scar { Position = at, Radius = radius, Until = Time.time + ScarSeconds };
         nextScar = (nextScar + 1) % ScarLimit;
     }
@@ -300,7 +300,7 @@ public sealed class SurvivalParticles : MonoBehaviour
     /// <summary>The wave of a scream, which runs along the ground.</summary>
     public void Wave(Vector3 at, float radius, Color color)
     {
-        at.y = 0.06f;
+        at = ForestGround.Floor(at, 0.06f);
         for (int i = 0; i < 3; i++) Add(at, Vector3.zero, 0.5f + i * 0.28f, 0.4f, radius * (0.45f + i * 0.27f), color.linear * 0.8f, 0f, Ring, 0f, true);
     }
 
@@ -384,7 +384,7 @@ public sealed class SurvivalParticles : MonoBehaviour
             Color? glow = item.Glow;
             if (!glow.HasValue) continue;
             bool loot = item is PrototypeResourcePickup;
-            place.y = 0.05f;
+            place.y -= item.LiftOfGlow;
             Color color = glow.Value;
             bool chosen = session.Interactor.Target == item;
             Glow(place, loot ? 0.75f : 0.9f, color, beat * 0.5f);
@@ -449,7 +449,11 @@ public sealed class SurvivalParticles : MonoBehaviour
             if (p.IsStreak) continue;
             p.Velocity += Vector3.down * p.Weight * delta;
             p.Position += p.Velocity * delta;
-            if (p.Weight > 0f && p.Position.y < 0.04f) { p.Position.y = 0.04f; p.Velocity = Vector3.zero; p.Spin = 0f; }
+            if (p.Weight > 0f && p.Velocity.y < 0f)
+            {
+                float floor = ForestGround.HeightAt(p.Position.x, p.Position.z) + 0.04f;
+                if (p.Position.y < floor) { p.Position.y = floor; p.Velocity = Vector3.zero; p.Spin = 0f; }
+            }
             p.Angle += p.Spin * delta;
         }
 
@@ -466,7 +470,9 @@ public sealed class SurvivalParticles : MonoBehaviour
             }
             // Slightly different heights keep rings that overlap from flickering.
             Vector3 center = mark.Position + Vector3.up * (0.02f + i * 0.0015f);
-            Put(quad++, center, Vector3.right * mark.Radius, Vector3.forward * mark.Radius, mark.Color, mark.Cover, mark.Shape);
+            // What lies on a slope leans with it.
+            ForestGround.Lean(center, out Vector3 aside, out Vector3 ahead);
+            Put(quad++, center, aside * mark.Radius, ahead * mark.Radius, mark.Color, mark.Cover, mark.Shape);
         }
         markCount = 0;
         for (int i = 0; i < live; i++)
@@ -482,7 +488,8 @@ public sealed class SurvivalParticles : MonoBehaviour
             float t = p.Age / p.Life, size = Mathf.Lerp(p.From, p.To, t);
             if (!SceneryView.Sees(p.Position, size * LeafDiagonal)) continue;
             float level = Mathf.Min(1f, t * 8f) * Mathf.Min(1f, (1f - t) * 2.5f);
-            Vector3 a = p.Flat ? Vector3.right : right, b = p.Flat ? Vector3.forward : up;
+            Vector3 a = right, b = up;
+            if (p.Flat) ForestGround.Lean(p.Position, out a, out b);
             if (p.Shape == Leaf)
             {
                 float cos = Mathf.Cos(p.Angle), sin = Mathf.Sin(p.Angle);

@@ -191,8 +191,7 @@ public sealed class CharacterModelView : MonoBehaviour
         if (zombie.IsRising && Time.time >= nextDirt && SurvivalParticles.Current != null)
         {
             nextDirt = Time.time + DirtInterval;
-            Vector3 feet = transform.position;
-            feet.y = 0f;
+            Vector3 feet = ForestGround.Floor(transform.position);
             SurvivalParticles.Current.Dig(feet, transform.localScale.x);
         }
         float speed = zombie.Pace / transform.localScale.x;
@@ -278,9 +277,9 @@ public sealed class CharacterModelView : MonoBehaviour
         if (mound == null) return;
         Vector3 place = transform.position;
         // It is never over a pond, because there is no earth to move.
-        place.y = ForestPlan.IsWater(place.x, place.z) ? -2f : 0f;
+        place = ForestGround.Floor(place, ForestPlan.IsWater(place.x, place.z) ? -2f : 0f);
         float shake = Mathf.Sin(Time.time * (zombie.Pace > 0.1f ? 11f : 34f)), size = 1f + zombie.Rise * 0.35f;
-        mound.SetPositionAndRotation(place, transform.rotation * Quaternion.Euler(0f, 0f, shake * 4f));
+        mound.SetPositionAndRotation(place, ForestGround.Tilt(place.x, place.z) * transform.rotation * Quaternion.Euler(0f, 0f, shake * 4f));
         mound.localScale = new Vector3(size, size * (1f + shake * 0.12f), size);
     }
 

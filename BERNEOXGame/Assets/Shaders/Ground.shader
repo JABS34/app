@@ -103,6 +103,8 @@ Shader "BERNEOX/Ground"
                 color = lerp(color, leaves, litter);
                 half3 earth = lerp(_EarthDark.rgb, _EarthLight.rgb, saturate(grain.g * 0.8h + wide.g * 0.25h));
                 half path = smoothstep(0.38h, 0.62h, map.r + (grain.r - 0.5h) * 0.45h);
+                // Rain washes the steepest slopes down to the earth.
+                path = max(path, 0.8h * (1.0h - smoothstep(0.84h, 0.93h, normalize(input.normalWS).y + (grain.r - 0.5h) * 0.08h)));
                 color = lerp(color, earth, path);
 
                 color = BerneoxWithered(color);

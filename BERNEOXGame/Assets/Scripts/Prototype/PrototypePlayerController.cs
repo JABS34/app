@@ -223,7 +223,7 @@ public sealed partial class PrototypePlayerController : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, facing, turnSpeed * Time.deltaTime);
         }
 
-        if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = -2f;
+        if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = ForestGround.Hold(currentPlanarSpeed);
         else verticalSpeed -= Leaps.Gravity * Time.deltaTime;
         float stride = currentPlanarSpeed * (striking ? StrikingPace : 1f) * Freedom;
         Vector3 velocity = (hasMoveInput ? move * stride : Vector3.zero) + Vector3.up * verticalSpeed;
@@ -252,7 +252,7 @@ public sealed partial class PrototypePlayerController : MonoBehaviour
     {
         IsSprinting = false;
         float passed = (Time.time - dodgeStarted) / RollSeconds;
-        verticalSpeed = controller.isGrounded ? -2f : verticalSpeed - Leaps.Gravity * Time.deltaTime;
+        verticalSpeed = controller.isGrounded ? ForestGround.Hold(DodgeSpeed) : verticalSpeed - Leaps.Gravity * Time.deltaTime;
         if (sliding) Slide(passed);
         controller.Move((dodgeWay * (sliding ? Leaps.SlideSpeedAt(passed) : DodgeSpeed * (1f - passed * passed * passed)) + Vector3.up * verticalSpeed) * Time.deltaTime);
         currentPlanarSpeed = moveSpeed;
@@ -264,7 +264,7 @@ public sealed partial class PrototypePlayerController : MonoBehaviour
     {
         IsSprinting = false;
         float passed = (Time.time - chargeStarted) / SpecialBlow.ChargeSeconds;
-        verticalSpeed = controller.isGrounded ? -2f : verticalSpeed - Leaps.Gravity * Time.deltaTime;
+        verticalSpeed = controller.isGrounded ? ForestGround.Hold(DodgeSpeed) : verticalSpeed - Leaps.Gravity * Time.deltaTime;
         groundedAt = Time.time;
         controller.Move((transform.forward * chargeSpeed * (1f - passed * 0.5f) + Vector3.up * verticalSpeed) * Time.deltaTime);
         currentPlanarSpeed = moveSpeed;

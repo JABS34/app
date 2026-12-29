@@ -28,7 +28,7 @@ public sealed class ZipLine : SurvivalInteractable
     public override float InteractionRange => 2f;
     // The body has its own way up the ladder.
     public override string GestureWith(ItemId? tool) => "None";
-    public override Vector3 InteractionPoint => new Vector3(route.FootX, 0f, route.FootZ);
+    public override Vector3 InteractionPoint => ForestGround.At(route.FootX, route.FootZ);
 
     public override bool IsAvailable(SurvivalSession session) => !session.Movement.IsRiding && !session.Movement.IsGrabbed;
 
@@ -45,7 +45,7 @@ public sealed class ZipLine : SurvivalInteractable
     public void Configure(ZipRoute along, SurvivalWorld world, SceneryView view)
     {
         route = along;
-        transform.position = new Vector3(route.FromX, 0f, route.FromZ);
+        transform.position = ForestGround.At(route.FromX, route.FromZ);
         world.Later(route.FromX, route.FromZ, () => Dress(view));
     }
 

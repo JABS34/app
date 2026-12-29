@@ -39,7 +39,9 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
     }
 
     /// <summary>Lies on the ground, under wherever it was.</summary>
-    public void Rest() => transform.position = new Vector3(transform.position.x, RestHeight, transform.position.z);
+    public override float LiftOfGlow => RestHeight - 0.05f;
+
+    public void Rest() => transform.position = ForestGround.Floor(transform.position, RestHeight);
 
     /// <summary>Loot that disappears by itself so long runs do not fill the forest with objects.</summary>
     public static void SpawnLoot(Vector3 position, ItemId type, int count) =>
@@ -53,7 +55,7 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
     {
         GameObject pickup = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         pickup.name = "Recurso_" + type;
-        pickup.transform.position = new Vector3(position.x, 0.30f, position.z);
+        pickup.transform.position = ForestGround.Floor(position, RestHeight);
         pickup.transform.localScale = Vector3.one;
         Collider collider = pickup.GetComponent<Collider>();
         collider.isTrigger = true;

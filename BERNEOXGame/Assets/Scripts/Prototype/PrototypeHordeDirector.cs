@@ -179,7 +179,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
                 : UnityEngine.Random.Range(0f, 360f);
             Vector3 direction = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
             Vector3 point = center + direction * UnityEngine.Random.Range(nearest, farthest);
-            point.y = height;
+            point = ForestGround.Floor(point, height);
             if (!SurvivalWorld.IsInside(point) || SurvivalWorld.Current != null && !SurvivalWorld.Current.Ways.IsFree(point.x, point.z)) continue;
             Vector3 fromYard = point - SurvivalWorld.YardCenter;
             fromYard.y = 0f;
@@ -188,7 +188,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
             if (!Physics.CheckSphere(point + Vector3.up * 0.3f, 0.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 return point;
         }
-        return SurvivalWorld.Clamp(fallback);
+        return ForestGround.Floor(SurvivalWorld.Clamp(fallback), height);
     }
 
     private void OnHordeStarted(int round)
@@ -217,7 +217,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
         {
             Vector3 door = spots[UnityEngine.Random.Range(0, spots.Count)].transform.position;
             Vector3 point = door + Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward * UnityEngine.Random.Range(LurkerNearest, LurkerFarthest);
-            point.y = zombieTemplate.transform.position.y;
+            point = ForestGround.Floor(point, 1f);
             if ((point - player.transform.position).magnitude < LurkerDistance || !SurvivalWorld.IsInside(point) || !SurvivalWorld.Current.Ways.IsFree(point.x, point.z)) continue;
             bool crowded = false;
             foreach (PrototypeZombieEnemy other in lurkers) crowded |= (other.transform.position - point).magnitude < LurkerDistance;
@@ -245,7 +245,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     {
         PrototypeZombieEnemy zombie = Take();
         // The origin of a body is a metre above its feet, and larger bodies are taller.
-        float height = zombieTemplate.transform.position.y + (PrototypeZombieEnemy.SizeOf(kind) - 1f);
+        float height = PrototypeZombieEnemy.SizeOf(kind);
         Vector3 position = rises ? PickPoint(height, NearestRise, FarthestRise) : PickSpawnPoint(height);
         zombie.Activate(this, player, kind, Cycle.Strength, position, rises, kind == ZombieKind.Fallen);
         active.Add(zombie);

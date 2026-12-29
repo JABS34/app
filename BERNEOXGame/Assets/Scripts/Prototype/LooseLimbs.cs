@@ -93,7 +93,7 @@ public sealed class LooseLimbs : MonoBehaviour
         piece.Velocity += Vector3.down * Gravity * step;
         Vector3 place = piece.Body.position + piece.Velocity * step;
         Quaternion turned = Quaternion.AngleAxis(piece.Spin * step, piece.Axis) * piece.Body.rotation;
-        float ground = Thickness[(int)piece.Limb] * piece.Size;
+        float ground = ForestGround.HeightAt(place.x, place.z) + Thickness[(int)piece.Limb] * piece.Size;
         if (place.y <= ground && piece.Velocity.y < 0f)
         {
             place.y = ground;
@@ -128,7 +128,7 @@ public sealed class LooseLimbs : MonoBehaviour
         {
             // The last of its way, rolling until it stops.
             float left = 1f - passed;
-            place += new Vector3(piece.Velocity.x, 0f, piece.Velocity.z) * (left * left * step);
+            place = ForestGround.Floor(place + new Vector3(piece.Velocity.x, 0f, piece.Velocity.z) * (left * left * step), Thickness[(int)piece.Limb] * piece.Size);
             piece.Body.SetPositionAndRotation(place, Quaternion.Slerp(piece.Body.rotation, piece.Bed, 1f - Mathf.Exp(-9f * step)));
             return;
         }

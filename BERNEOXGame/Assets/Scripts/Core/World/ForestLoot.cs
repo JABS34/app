@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Berneox.Survival
 {
     /// <summary>What kind of things a structure hides.</summary>
-    public enum LootKind { Home, Farm, Shop, Travel, Lookout, Garden, Mine, Lake, Lost }
+    public enum LootKind { Home, Farm, Shop, Travel, Lookout, Garden, Mine, Lake, Lost, Clinic, Garage }
 
     /// <summary>
     /// What is found when a structure is searched. Each place can be searched once per round, and
@@ -22,6 +22,8 @@ namespace Berneox.Survival
             { LootKind.Garden, new[] { new ItemCost(ItemId.Food, 2), new ItemCost(ItemId.Fiber, 6) } },
             { LootKind.Mine, new[] { new ItemCost(ItemId.Stone, 7), new ItemCost(ItemId.Scrap, 5) } },
             { LootKind.Lake, new[] { new ItemCost(ItemId.Food, 2), new ItemCost(ItemId.Fiber, 4) } },
+            { LootKind.Clinic, new[] { new ItemCost(ItemId.Fiber, 5), new ItemCost(ItemId.Food, 3), new ItemCost(ItemId.Scrap, 3) } },
+            { LootKind.Garage, new[] { new ItemCost(ItemId.Scrap, 7), new ItemCost(ItemId.Wood, 4), new ItemCost(ItemId.Scrap, 5) } },
             { LootKind.Lost, new[] { new ItemCost(ItemId.Stone, 5), new ItemCost(ItemId.Fiber, 3), new ItemCost(ItemId.Arrow, 3) } }
         };
 

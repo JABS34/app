@@ -10,13 +10,15 @@ using UnityEngine;
 /// </summary>
 public sealed class ForestChart
 {
-    public const float Size = 160f;
-    private const int Pixels = 640;
-    private const float Metre = Pixels / Size;
+    /// <summary>Metres that it covers, on each side.</summary>
+    public static float Size => ForestGround.MapSize;
+    private const float Metre = 4f;
+    private static int PixelsOf(float metres) => Mathf.RoundToInt(metres * Metre / 4f) * 4;
 
     private static readonly Color32 Meadow = BerneoxPalette.Hex(0x5E8C50), Thicket = BerneoxPalette.Hex(0x2F5D45), Beyond = BerneoxPalette.Hex(0x16271F);
     private static readonly Color32 Trail = BerneoxPalette.Hex(0xE2C690), TrailEdge = BerneoxPalette.Hex(0x77603D);
     private static readonly Color32 Sand = BerneoxPalette.Hex(0xE9D8A6), Water = BerneoxPalette.Hex(0x62BBD2), Deep = BerneoxPalette.Hex(0x33789E);
+    private static readonly Color32 Lawn = BerneoxPalette.Hex(0x6E8450), Concrete = BerneoxPalette.Hex(0x8C8982), Asphalt = BerneoxPalette.Hex(0x4A4C55), Kerb = BerneoxPalette.Hex(0xC9C4B8);
     private static readonly Color32 Stone = BerneoxPalette.Hex(0xAEB3B8), Shrub = BerneoxPalette.Hex(0x86B25C), Wall = BerneoxPalette.Hex(0x2B1C14), Car = BerneoxPalette.Hex(0x9A6A4C);
 
     /// <summary>Colour of the crown of each family of trees.</summary>
@@ -36,9 +38,11 @@ public sealed class ForestChart
         { "Place_WaterTower", BerneoxPalette.Hex(0xA9B8C2) }, { "Place_Treehouse", BerneoxPalette.Hex(0xC98D55) }, { "Place_Lookout", BerneoxPalette.Hex(0xC98D55) }
     };
 
-    private readonly Color32[] pixels = new Color32[Pixels * Pixels];
+    private readonly float Extent = Size;
+    private readonly int Pixels = PixelsOf(Size);
+    private readonly Color32[] pixels;
 
-    private ForestChart() { }
+    private ForestChart() => pixels = new Color32[Pixels * Pixels];
 
     /// <summary>Only numbers, so it can be done in another thread while the forest is raised in this one.</summary>
     public static Color32[] Paint(ForestPlan plan, PlaceBook book)
@@ -49,14 +53,15 @@ public sealed class ForestChart
         foreach (Spot bush in plan.Bushes) chart.Blob(bush.X, bush.Z, 0.8f * bush.Scale, Shrub);
         foreach (Spot car in ForestPlan.Cars) chart.Block(car.X, car.Z, 1f, 2f, car.Turn, Car);
         foreach (Landmark place in ForestPlan.Landmarks) chart.Building(book, place.Spot);
-        foreach (Spot tree in plan.BorderTrees) if (Mathf.Max(Mathf.Abs(tree.X), Mathf.Abs(tree.Z)) < Size * 0.5f) chart.Tree(tree, 0.55f);
+        foreach (Spot tree in plan.BorderTrees) if (Mathf.Max(Mathf.Abs(tree.X), Mathf.Abs(tree.Z)) < chart.Extent * 0.5f) chart.Tree(tree, 0.55f);
         foreach (Spot tree in plan.Trees) chart.Tree(tree, 0f);
         return chart.pixels;
     }
 
     public static Texture2D ToPicture(Color32[] pixels)
     {
-        Texture2D drawing = new Texture2D(Pixels, Pixels, TextureFormat.RGB24, false) { name = "Small map", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        int side = PixelsOf(Size);
+        Texture2D drawing = new Texture2D(side, side, TextureFormat.RGB24, false) { name = "Small map", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
         drawing.SetPixels32(pixels);
         drawing.Apply(false, true);
         return drawing;
@@ -64,23 +69,33 @@ public sealed class ForestChart
 
     private void PaintGround(ForestPlan plan)
     {
-        var trails = new SmoothField(Size, 160, ForestPlan.DistanceToTrail);
-        var density = new SmoothField(Size, 40, plan.Density);
+        var trails = new SmoothField(Extent, Mathf.RoundToInt(Extent), ForestPlan.DistanceToTrail);
+        Zone land = Zone.Current;
+        Relief ground = land.Ground;
+        var density = new SmoothField(Extent, 40, plan.Density);
         for (int row = 0, i = 0; row < Pixels; row++)
         {
             float z = ToMetres(row);
             for (int column = 0; column < Pixels; column++, i++)
             {
                 float x = ToMetres(column);
-                Color32 color = Color32.Lerp(Meadow, Thicket, density.At(x, z));
+                Color32 color = land.IsPaved ? Color32.Lerp(Lawn, Concrete, City.ConcreteAt(x, z)) : Color32.Lerp(Meadow, Thicket, density.At(x, z));
+                // The light comes from the north-west: one side of every hill shines and the other one darkens.
+                if (!land.IsFlat)
+                {
+                    ground.SlopeAt(x, z, out float alongX, out float alongZ);
+                    float light = Mathf.Clamp((alongX - alongZ) * 0.85f, -0.42f, 0.36f) + Mathf.Clamp(ground.HeightAt(x, z) * 0.018f, -0.05f, 0.14f);
+                    color = Color32.Lerp(color, light > 0f ? (Color32)Color.white : Wall, Mathf.Abs(light));
+                }
+                float way = trails.At(x, z);
                 // The yard and the ground of the campfire are one more piece of trail.
-                float way = Mathf.Min(trails.At(x, z), Mathf.Min(ForestPlan.Distance(x, z, ForestPlan.YardX, ForestPlan.YardZ) - ForestPlan.YardRadius, ForestPlan.Distance(x, z, ForestPlan.FireX, ForestPlan.FireZ) - 2.2f));
+                if (land.HasCamp) way = Mathf.Min(way, Mathf.Min(ForestPlan.Distance(x, z, land.YardX, land.YardZ) - land.YardRadius, ForestPlan.Distance(x, z, land.FireX, land.FireZ) - 2.2f));
                 if (way < 1f)
                 {
-                    color = Color32.Lerp(color, TrailEdge, Inside(way - 0.5f) * 0.8f);
-                    color = Color32.Lerp(color, Trail, Inside(way));
+                    color = Color32.Lerp(color, land.IsPaved ? Kerb : TrailEdge, Inside(way - 0.5f) * 0.8f);
+                    color = Color32.Lerp(color, land.IsPaved ? Asphalt : Trail, Inside(way));
                 }
-                float shore = ForestPlan.Distance(x, z, ForestPlan.PondX, ForestPlan.PondZ) - ForestPlan.PondRadius;
+                float shore = land.PondRadius > 0f ? ForestPlan.Distance(x, z, land.PondX, land.PondZ) - land.PondRadius : 99f;
                 if (shore < 1.6f)
                 {
                     color = Color32.Lerp(color, Sand, Inside(shore - 0.9f));
@@ -161,7 +176,7 @@ public sealed class ForestChart
 
     // ---- Shapes ---------------------------------------------------------------------------------
 
-    private static float ToMetres(int pixel) => (pixel + 0.5f) / Metre - Size * 0.5f;
+    private float ToMetres(int pixel) => (pixel + 0.5f) / Metre - Extent * 0.5f;
     /// <summary>How much of a pixel lies inside of an edge at that distance.</summary>
     private static float Inside(float distance) => Mathf.Clamp01(0.5f - distance * Metre);
 
@@ -188,5 +203,5 @@ public sealed class ForestChart
             }
     }
 
-    private static int ToPixel(float metres) => Mathf.FloorToInt((metres + Size * 0.5f) * Metre);
+    private int ToPixel(float metres) => Mathf.FloorToInt((metres + Extent * 0.5f) * Metre);
 }

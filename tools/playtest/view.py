@@ -23,10 +23,12 @@ import animals  # noqa: E402
 import build  # noqa: E402
 import characters  # noqa: E402
 import chess  # noqa: E402
+import city  # noqa: E402
 import hands  # noqa: E402
 import props  # noqa: E402
 import hub  # noqa: E402
 import road  # noqa: E402
+import settlement  # noqa: E402
 import structures  # noqa: E402
 
 SCALE = float(os.environ.get("VIEW_SCALE", "0.5"))
@@ -513,8 +515,8 @@ class Stage:
             function = hands.HANDS[name]
         elif name.startswith("Shelter_"):
             function = props.SHELTER[name[8:]]
-        elif name in structures.PLACES or name in hub.PLACES or name in chess.PLACES:
-            function = structures.PLACES.get(name) or hub.PLACES.get(name) or chess.PLACES[name]
+        elif any(name in kit.PLACES for kit in (structures, settlement, city, hub, chess)):
+            function = next(kit.PLACES[name] for kit in (structures, settlement, city, hub, chess) if name in kit.PLACES)
         elif name in road.PLACES:
             if (name,) not in self.models:
                 item = road.make(name, self.road)

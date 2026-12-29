@@ -100,7 +100,7 @@ public sealed class ForestAnimals : MonoBehaviour
             else
             {
                 animal.Body.rotation = Quaternion.Slerp(animal.Body.rotation, Quaternion.LookRotation(way), 9f * step);
-                animal.Body.position = position + way * pace * step;
+                animal.Body.position = ForestGround.Floor(position + way * pace * step);
                 animal.Heading = Vector3.Slerp(animal.Heading, way, 2f * step).normalized;
             }
         }
@@ -199,7 +199,7 @@ public sealed class ForestAnimals : MonoBehaviour
             if (!SurvivalWorld.IsInside(place) || !SurvivalWorld.Current.Ways.IsFree(place.x, place.z)) continue;
             if (distance <= 0f && (place - player).sqrMagnitude < ReturnDistance * ReturnDistance) continue;
             if (ForestPlan.PlaceAt(place.x, place.z) != null) continue;
-            animal.Body.SetPositionAndRotation(place, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            animal.Body.SetPositionAndRotation(ForestGround.Floor(place), Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             animal.Heading = animal.Body.forward;
             return true;
         }

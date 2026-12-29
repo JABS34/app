@@ -17,6 +17,8 @@ public abstract class SurvivalInteractable : MonoBehaviour
     /// <summary>Colour of its glow on the ground, for those that have one.</summary>
     public virtual Color? Glow => null;
     protected virtual bool CanGlow => false;
+    /// <summary>From the thing down to its glow.</summary>
+    public virtual float LiftOfGlow => -0.05f;
 
     public virtual Vector3 InteractionPoint => transform.position;
     public virtual float InteractionRange => 2.5f;

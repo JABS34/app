@@ -14,9 +14,9 @@ using UnityEngine;
 [DefaultExecutionOrder(-90)]
 public sealed class SurvivalWorld : MonoBehaviour
 {
-    public const float YardRadius = ForestPlan.YardRadius;
-    public static readonly Vector3 YardCenter = new Vector3(ForestPlan.YardX, 0f, ForestPlan.YardZ);
-    private static readonly Vector3 Fire = new Vector3(ForestPlan.FireX, 0f, ForestPlan.FireZ);
+    public static float YardRadius => ForestPlan.YardRadius;
+    public static Vector3 YardCenter => new Vector3(ForestPlan.YardX, 0f, ForestPlan.YardZ);
+    private static Vector3 Fire => new Vector3(ForestPlan.FireX, 0f, ForestPlan.FireZ);
     private const float FireComfort = 4.2f;
     private const float WarningBand = 3f;
     // Zombies and animals farther than this move without knowing about houses.
@@ -72,6 +72,7 @@ public sealed class SurvivalWorld : MonoBehaviour
     /// <summary>True where the campfire warms, which is where wounds heal between hordes.</summary>
     public static bool IsByTheFire(Vector3 point)
     {
+        if (!Zone.Current.HasCamp) return false;
         point.y = 0f;
         return (point - Fire).sqrMagnitude < FireComfort * FireComfort;
     }
@@ -81,13 +82,15 @@ public sealed class SurvivalWorld : MonoBehaviour
         Current = this;
         Time.timeScale = 0f;
         PlaceStart();
+        // Both threads that draw need the heights already there.
+        _ = Zone.Current.Ground;
         plan = new ForestPlan();
         Ways = new WayMap(ForestPlan.Border);
         book = PlaceBook.Load();
         // The two large drawings are only numbers: other cores work on them meanwhile.
         chart = Task.Run(() => ForestChart.Paint(plan, book));
         Task<Color32[]> map = Task.Run(() => ForestGround.PaintMap(plan, book));
-        if (GameObject.Find("Ground_Prototype") is GameObject floor && floor.TryGetComponent(out MeshRenderer old)) old.enabled = false;
+        if (GameObject.Find("Ground_Prototype") is GameObject floor) floor.SetActive(false);
         BuildBorder();
         view = gameObject.AddComponent<SceneryView>();
         Material paint = ForestGround.Build(this, view);
@@ -99,7 +102,7 @@ public sealed class SurvivalWorld : MonoBehaviour
         foreach (Spot spot in plan.Rocks) AddNode(nodes, spot);
         foreach (Spot spot in plan.Bushes) AddNode(nodes, spot);
         foreach (Spot spot in ForestPlan.Cars) AddNode(nodes, spot);
-        Ways.BlockCircle(ForestPlan.PondX, ForestPlan.PondZ, ForestPlan.PondRadius + BodyMargin);
+        if (ForestPlan.PondRadius > 0f) Ways.BlockCircle(ForestPlan.PondX, ForestPlan.PondZ, ForestPlan.PondRadius + BodyMargin);
 
         ForestLamps lamps = gameObject.AddComponent<ForestLamps>();
         gameObject.AddComponent<SurvivalParticles>();
@@ -174,15 +177,15 @@ public sealed class SurvivalWorld : MonoBehaviour
             Ways.Aim(position.x, position.z, WayRange);
         }
         if (Time.time < nextWarning) return;
-        if (position.y < -3f)
+        if (position.y < ForestGround.HeightAt(position.x, position.z) - 1f)
         {
             // A fall through the ground must never end the run.
-            session.Movement.Teleport(new Vector3(YardCenter.x, 1.2f, YardCenter.z));
+            session.Movement.Teleport(ForestGround.Floor(Clamp(position), 1.2f));
             return;
         }
         if (Mathf.Max(Mathf.Abs(position.x), Mathf.Abs(position.z)) < ForestPlan.Border - WarningBand) return;
         nextWarning = Time.time + 6f;
-        session.ShowMessage("El bosque es demasiado denso. Vuelve hacia los senderos.");
+        session.ShowMessage(Zone.Current.IsPaved ? "Por aquí no hay salida: la calle está cerrada." : "El bosque es demasiado denso. Vuelve hacia los senderos.");
     }
 
     private void BuildBorder()
@@ -192,8 +195,8 @@ public sealed class SurvivalWorld : MonoBehaviour
             Vector3 outward = Quaternion.Euler(0f, 90f * i, 0f) * Vector3.forward;
             GameObject wall = new GameObject("Border");
             wall.transform.SetParent(transform, false);
-            wall.transform.SetPositionAndRotation(outward * (ForestPlan.Border + 1f) + Vector3.up * 5f, Quaternion.LookRotation(outward));
-            wall.AddComponent<BoxCollider>().size = new Vector3(ForestPlan.Border * 2f + 4f, 12f, 1f);
+            wall.transform.SetPositionAndRotation(outward * (ForestPlan.Border + 1f) + Vector3.up * 10f, Quaternion.LookRotation(outward));
+            wall.AddComponent<BoxCollider>().size = new Vector3(ForestPlan.Border * 2f + 4f, 34f, 1f);
         }
     }
 
