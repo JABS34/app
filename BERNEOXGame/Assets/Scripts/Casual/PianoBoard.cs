@@ -12,6 +12,7 @@ using Random = UnityEngine.Random;
 /// Everything is thought flat, as if the road were seen from above, and laid down at the end with the same lens as the
 /// camera of the landscape. It covers the whole screen and tells which lane each finger touches, at the moment of the touch.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class PianoBoard : MaskableGraphic, IPointerDownHandler, IPointerUpHandler
 {
     /// <summary>From the lower edge of a key to its mark, which is what has to meet the line.</summary>

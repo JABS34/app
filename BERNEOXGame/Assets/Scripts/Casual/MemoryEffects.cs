@@ -6,6 +6,7 @@ using UnityEngine.UI;
 /// What jumps, flies and opens over the table of Memory: threads of light between cards, powers on their way and the
 /// look of the eye. Everything is made once and used again, over the same layer as the sparks.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class MemoryEffects : MaskableGraphic
 {
     private const int Threads = 6, Knots = 10, Flights = 4;

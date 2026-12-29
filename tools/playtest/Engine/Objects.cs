@@ -90,6 +90,8 @@ namespace UnityEngine
             foreach (RequireComponent needed in type.GetCustomAttributes<RequireComponent>(true))
                 if (!components.Any(c => needed.type.IsInstanceOfType(c))) AddComponent(needed.type);
             Component component = Attach((Component)Activator.CreateInstance(type, true));
+            // Unity says nothing about it: the drawing is there, answers to the fingers and is not seen.
+            if (component is UnityEngine.UI.Graphic && GetComponent<CanvasRenderer>() == null) World.Problems.Add(type.Name + " no pide CanvasRenderer y Unity no lo pintaría");
             component.OnAttached();
             if (component is Behaviour b && activeInHierarchy) World.Wake(b);
             return component;

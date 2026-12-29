@@ -6,6 +6,7 @@ using UnityEngine.UI;
 /// A still grain over the ground of a flat page, like fine sand. It is one small square of noise, repeated, so it costs a
 /// single sheet of the screen. It also hides the steps that a soft light shows on a cheap screen. The plainest picture goes without it.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class UiGrain : MaskableGraphic
 {
     private const int Size = 128;

@@ -8,7 +8,8 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Plays each scene for a few seconds, enters as a guest, starts its game, writes down every error and keeps two pictures of each one.
+/// Plays each scene for a few seconds, enters as a guest, starts its game, writes down every error and keeps pictures of each one.
+/// From the home it also goes into a game with its button, as a player would.
 /// From a terminal, without -quit because it leaves by itself:
 /// Unity -batchmode -projectPath BERNEOXGame -executeMethod BerneoxSceneCheck.Run
 /// It sees whether the scenes open and how they look on this computer. It does not measure the speed of a phone.
@@ -18,11 +19,14 @@ public static class BerneoxSceneCheck
     /// <summary>Beside Assets, in a folder that git leaves out.</summary>
     public const string Output = "Builds/escenas/";
     private const string Running = "BERNEOX.SceneCheck";
-    private const float BeforeStart = 9f, AfterStart = 8f;
+    /// <summary>What a scene may take to show the button that starts it, and what is waited once it is there. The forest has none and starts by itself.</summary>
+    private const float Patience = 30f, Settle = 2.5f, AfterStart = 9f;
+    private static readonly string[] Starts = { "Empezar", "Entrar como invitado", "Seguir como invitado" };
 
     private static readonly List<string> Problems = new List<string>();
     private static int scene = -1, shots;
-    private static float since;
+    /// <summary>When the scene opened, when its button was seen, and when something was last pressed.</summary>
+    private static float since, seen, pressed;
     private static RenderTexture screen;
 
     [MenuItem("BERNEOX/Comprobar las escenas")]
@@ -33,6 +37,9 @@ public static class BerneoxSceneCheck
         EditorSceneManager.OpenScene(Scenes[0]);
         Problems.Clear();
         foreach (string picture in BerneoxAssetImport.BadPictures()) Problems.Add("import: " + picture + " is not a flat picture");
+        // Since Unity 6 a drawing of our own does not bring by itself the component that paints it, and it is simply not seen.
+        foreach (System.Type drawing in TypeCache.GetTypesDerivedFrom<Graphic>().Where(t => !t.IsAbstract && t.Assembly == typeof(BerneoxUi).Assembly))
+            if (!drawing.GetCustomAttributes(typeof(RequireComponent), true).Cast<RequireComponent>().Any(r => r.m_Type0 == typeof(CanvasRenderer))) Problems.Add("drawing: " + drawing.Name + " does not ask for a CanvasRenderer");
         scene = -1;
         // This project keeps what is static when the game begins. If that ever changes, the session remembers to go on.
         SessionState.SetBool(Running, true);
@@ -63,26 +70,54 @@ public static class BerneoxSceneCheck
     {
         if (!EditorApplication.isPlaying) return;
         if (scene < 0) Open(0);
-        float passed = Time.realtimeSinceStartup - since;
+        float now = Time.realtimeSinceStartup;
         Look();
-        if (shots == 0 && passed > BeforeStart)
+        if (shots == 0)
         {
-            Keep("1");
-            Button start = Object.FindObjectsByType<Button>().FirstOrDefault(b => b.IsInteractable() && b.GetComponentsInChildren<Text>().Any(t => t.text == "Empezar" || t.text == "Entrar como invitado"));
-            if (start != null) start.onClick.Invoke();
+            Button start = Find(Starts);
+            if (start != null && seen < 0f) seen = now;
+            if (now - since < Patience && (start == null || now - seen < Settle)) return;
+            Keep();
+            Press(start);
         }
-        else if (shots == 1 && passed > BeforeStart + AfterStart)
+        else if (shots == 1 && now - pressed > AfterStart)
         {
-            Keep("2");
-            if (scene + 1 < Scenes.Length) Open(scene + 1);
-            else Finish();
+            Keep();
+            Button play = scene == 0 ? Find("Jugar") : null;
+            if (play != null) { Press(play); return; }
+            if (scene == 0) Problems.Add(Name + ": there is no button to play");
+            Next();
         }
+        else if (shots == 2 && now - pressed > AfterStart)
+        {
+            bool left = SceneManager.GetActiveScene().name != Name;
+            if (!left && now - pressed < Patience) return;
+            if (!left) Problems.Add(Name + ": its button to play opens nothing");
+            Keep();
+            Next();
+        }
+    }
+
+    private static Button Find(params string[] words) =>
+        Object.FindObjectsByType<Button>().FirstOrDefault(b => b.IsInteractable() && b.GetComponentsInChildren<Text>().Any(t => words.Contains(t.text)));
+
+    private static void Press(Button button)
+    {
+        pressed = Time.realtimeSinceStartup;
+        if (button != null) button.onClick.Invoke();
+    }
+
+    private static void Next()
+    {
+        if (scene + 1 < Scenes.Length) Open(scene + 1);
+        else Finish();
     }
 
     private static void Open(int next)
     {
         scene = next;
         shots = 0;
+        seen = -1f;
         since = Time.realtimeSinceStartup;
         if (next > 0) SceneManager.LoadScene(Name);
     }
@@ -92,7 +127,7 @@ public static class BerneoxSceneCheck
     {
         Camera camera = Camera.main;
         if (camera == null) return;
-        bool wide = Name == "ZombiePrototype";
+        bool wide = SceneManager.GetActiveScene().name == "ZombiePrototype";
         int width = wide ? 1600 : 720, height = wide ? 720 : 1600;
         if (screen == null || screen.width != width)
         {
@@ -109,7 +144,7 @@ public static class BerneoxSceneCheck
         }
     }
 
-    private static void Keep(string moment)
+    private static void Keep()
     {
         shots++;
         if (Camera.main == null || screen == null)
@@ -117,13 +152,18 @@ public static class BerneoxSceneCheck
             Problems.Add(Name + ": there is no main camera");
             return;
         }
-        Camera.main.Render();
+        // The home turns its camera off behind a page that covers it, and here the page is seen through that same camera.
+        Camera camera = Camera.main;
+        int layers = camera.cullingMask;
+        camera.cullingMask = ~0;
+        camera.Render();
+        camera.cullingMask = layers;
         RenderTexture before = RenderTexture.active;
         RenderTexture.active = screen;
         Texture2D picture = new Texture2D(screen.width, screen.height, TextureFormat.RGB24, false);
         picture.ReadPixels(new Rect(0f, 0f, screen.width, screen.height), 0, 0);
         RenderTexture.active = before;
-        File.WriteAllBytes(Output + Name + "_" + moment + ".png", picture.EncodeToPNG());
+        File.WriteAllBytes(Output + Name + "_" + shots + ".png", picture.EncodeToPNG());
         Object.Destroy(picture);
     }
 

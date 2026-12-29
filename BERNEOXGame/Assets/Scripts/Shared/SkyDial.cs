@@ -5,6 +5,7 @@ using UnityEngine.UI;
 /// A round window to the sky: the sun crosses it by day and the moon by night, over a hill. Where it is tells how much
 /// is left at a glance, and the shape of what shines says whether it is day or night without relying on colour.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class SkyDial : MaskableGraphic
 {
     private const int Sides = 36, Disc = 18, Stars = 5;

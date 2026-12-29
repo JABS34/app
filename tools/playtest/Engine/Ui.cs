@@ -78,6 +78,8 @@ namespace UnityEngine
         }
     }
 
+    /// <summary>What paints a drawing. Those of Unity ask for it and those of our own have to ask for it as well.</summary>
+    public class CanvasRenderer : Component { }
     public class Canvas : Behaviour
     {
         public RenderMode renderMode { get; set; }
@@ -219,6 +221,7 @@ namespace UnityEngine.UI
         public void AddVert(UIVertex v) => Verts.Add(v);
         public void AddTriangle(int a, int b, int c) { Indices.Add(a); Indices.Add(b); Indices.Add(c); }
     }
+    [RequireComponent(typeof(CanvasRenderer))]
     public class Image : MaskableGraphic
     {
         public enum Type { Simple, Sliced, Tiled, Filled }
@@ -232,7 +235,9 @@ namespace UnityEngine.UI
         public bool preserveAspect { get; set; }
         public float pixelsPerUnitMultiplier { get; set; } = 1f;
     }
+    [RequireComponent(typeof(CanvasRenderer))]
     public class RawImage : MaskableGraphic { public Texture texture { get; set; } }
+    [RequireComponent(typeof(CanvasRenderer))]
     public class Text : MaskableGraphic
     {
         public string text { get; set; } = string.Empty;

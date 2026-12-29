@@ -5,6 +5,7 @@ using UnityEngine.UI;
 /// Points of light over the interface: a burst for what goes well, and slow motes that keep a page alive.
 /// All of them are squares of one mesh, on a canvas of their own, so moving them never redraws the page.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class UiSparks : MaskableGraphic
 {
     private const int Limit = 150;

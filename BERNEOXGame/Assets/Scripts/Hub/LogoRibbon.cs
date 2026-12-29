@@ -6,6 +6,7 @@ using UnityEngine.UI;
 /// A band along a curve. With a picture it paints that picture as it advances, like a brush that uncovers
 /// it; without one it is a trail of light that thins out behind its head.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class LogoRibbon : MaskableGraphic
 {
     private const int Steps = 12;

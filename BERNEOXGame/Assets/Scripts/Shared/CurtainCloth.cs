@@ -5,6 +5,7 @@ using UnityEngine.UI;
 /// The drawing of a curtain: it covers everything while it is closed and opens in the way of each game,
 /// always with a soft edge. One mesh without pictures, so it costs the same as a plain rectangle.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class CurtainCloth : MaskableGraphic
 {
     private const int Slices = 28, Spokes = 48;

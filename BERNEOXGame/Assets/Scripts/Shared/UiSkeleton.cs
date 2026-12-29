@@ -7,6 +7,7 @@ using UnityEngine.UI;
 /// long enough to be noticed. It has the places of the real buttons, so nothing jumps when they come. A
 /// single mesh without pictures: it never waits for anything itself.
 /// </summary>
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class UiSkeleton : MaskableGraphic
 {
     // A short wait does not need explaining, and something that only blinks would be worse than nothing.
