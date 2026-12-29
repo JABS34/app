@@ -70,6 +70,23 @@ namespace Berneox.Survival
             return false;
         }
 
+        /// <summary>Leaves only what is given, each thing in its slot.</summary>
+        public void Fill(IReadOnlyList<ItemStack> stacks)
+        {
+            for (int i = 0; i < SlotCount; i++) slots[i] = i < stacks.Count ? stacks[i] : default;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Leaves the most worn copy of a weapon as new, without materials.</summary>
+        public bool TryRestore(ItemId weapon)
+        {
+            int slot = FindBestWeaponSlot(weapon), whole = ItemCatalog.Get(weapon).Weapon?.Durability ?? 0;
+            if (slot < 0 || slots[slot].Durability >= whole) return false;
+            slots[slot].Durability = whole;
+            Changed?.Invoke();
+            return true;
+        }
+
         /// <summary>Empties a slot and hands over what it held.</summary>
         public ItemStack TakeSlot(int index)
         {

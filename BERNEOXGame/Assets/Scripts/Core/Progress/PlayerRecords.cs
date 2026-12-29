@@ -12,6 +12,7 @@ namespace Berneox.Progress
     public sealed class PlayerRecords
     {
         public RunRecords Survival = new RunRecords();
+        public StoryRecords Story = new StoryRecords();
         public PianoRecords Piano = new PianoRecords();
         public MemoryRecords Memory = new MemoryRecords();
         public ChessRecords Chess = new ChessRecords();

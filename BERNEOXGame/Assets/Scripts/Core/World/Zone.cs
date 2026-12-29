@@ -74,6 +74,9 @@ namespace Berneox.Survival
             return 0f;
         }
 
+        /// <summary>Spots with a name that are not a place by themselves: beside the fire, in the garden.</summary>
+        public Dictionary<string, Spot> Points = new Dictionary<string, Spot>();
+
         /// <summary>The place with that key, or null.</summary>
         public Landmark Find(string key)
         {

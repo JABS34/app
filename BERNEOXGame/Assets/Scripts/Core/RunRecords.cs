@@ -18,6 +18,8 @@ namespace Berneox.Survival
         public int style;
         /// <summary>The longest of those rows.</summary>
         public int bestStreak;
+        /// <summary>It was a chapter of the story: it adds to the totals and has no marks of its own.</summary>
+        public bool story;
 
         /// <summary>10 per zombie, 100 per horde beaten, 1 per second and the style.</summary>
         public int Score => 10 * zombiesDefeated + 100 * hordesCleared + secondsSurvived + style;
@@ -36,7 +38,8 @@ namespace Berneox.Survival
                 resourcesGathered = Saved.Count(resourcesGathered, most),
                 // No zombie gives more style than what it is worth.
                 style = Math.Min(fallen * KillStreak.MostPerZombie, Saved.Count(style, most)),
-                bestStreak = Math.Min(fallen, Saved.Count(bestStreak, most))
+                bestStreak = Math.Min(fallen, Saved.Count(bestStreak, most)),
+                story = story
             };
         }
     }
@@ -71,6 +74,10 @@ namespace Berneox.Survival
         /// <summary>Stores a finished run and reports which bests it beat. The first run only sets the baseline.</summary>
         public RecordKind Register(RunResult run)
         {
+            totalZombies += run.zombiesDefeated;
+            totalSeconds += run.secondsSurvived;
+            totalResources += run.resourcesGathered;
+            if (run.story) return RecordKind.None;
             bool hasBaseline = runsPlayed > 0;
             RecordKind beaten = RecordKind.None;
             if (run.secondsSurvived > bestSeconds) { bestSeconds = run.secondsSurvived; beaten |= RecordKind.Time; }
@@ -79,9 +86,6 @@ namespace Berneox.Survival
             if (run.Score > bestScore) { bestScore = run.Score; beaten |= RecordKind.Score; }
             if (run.zombiesDefeated > bestZombies) { bestZombies = run.zombiesDefeated; beaten |= RecordKind.Zombies; }
             runsPlayed++;
-            totalZombies += run.zombiesDefeated;
-            totalSeconds += run.secondsSurvived;
-            totalResources += run.resourcesGathered;
             return hasBaseline ? beaten : RecordKind.None;
         }
 

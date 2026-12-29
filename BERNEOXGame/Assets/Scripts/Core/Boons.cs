@@ -193,6 +193,34 @@ namespace Berneox.Survival
             return true;
         }
 
+        private const int LevelBase = 16;
+
+        /// <summary>What has been learned, in order, as numbers that can be kept.</summary>
+        public List<int> Written()
+        {
+            var all = new List<int>();
+            foreach (BoonId id in carried) all.Add((int)id * LevelBase + LevelOf(id));
+            return all;
+        }
+
+        /// <summary>Learns again what was written. Whatever could not have been learned in a run is left out.</summary>
+        public void Recall(IReadOnlyList<int> written)
+        {
+            foreach (int entry in written)
+            {
+                int kind = entry / LevelBase, level = entry % LevelBase;
+                if (entry < 0 || kind >= BoonCatalog.Count) continue;
+                for (int i = 0; i < level && CanLearn((BoonId)kind); i++)
+                {
+                    if (levels[kind]++ == 0) carried.Add((BoonId)kind);
+                    // The lantern asks for as much as it did.
+                    Filled++;
+                    Learned?.Invoke((BoonId)kind);
+                }
+            }
+            Changed?.Invoke();
+        }
+
         /// <summary>The player prefers to go on as it is.</summary>
         public bool Pass()
         {

@@ -47,7 +47,8 @@ namespace Berneox.Pass
             new PassSource("memory", "Cada pareja de un tablero resuelto", 1, 3, (r, _) => r.PairsSolved),
             new PassSource("chess", "Hacer 5 jugadas en el tablero", 5, 12, (r, _) => r.Chess.movesMade),
             OfAMission,
-            new PassSource("chess", "Resolver un mate", 1, 10, (r, _) => r.Chess.matesSolved)
+            new PassSource("chess", "Resolver un mate", 1, 10, (r, _) => r.Chess.matesSolved),
+            new PassSource("zombie", "Terminar un capítulo de la historia", 1, 60, (r, _) => r.Story.done)
         };
     }
 

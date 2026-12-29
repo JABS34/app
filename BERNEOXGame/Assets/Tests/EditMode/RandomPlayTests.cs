@@ -22,6 +22,7 @@ namespace Berneox.Survival.Tests
 
         private static void Play(PlayerRecords records, Random random)
         {
+            if (records.Story.done < StoryBook.Count && random.Next(30) == 0) records.Story.done++;
             switch (random.Next(4))
             {
                 case 0: records.Survival.Register(new RunResult { round = 3, hordesCleared = 2, zombiesDefeated = random.Next(60), secondsSurvived = random.Next(480), resourcesGathered = random.Next(60) }); break;

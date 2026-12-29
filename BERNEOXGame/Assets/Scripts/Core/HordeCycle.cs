@@ -193,8 +193,10 @@ namespace Berneox.Survival
         public HordeCycle() : this(HordeRest.First, HordeRest.After) { }
 
         /// <param name="rest">Seconds in peace after that round.</param>
-        public HordeCycle(float firstPreparationSeconds, Func<int, float> rest)
+        /// <param name="roundsBefore">Rounds that are taken as fought, so that the first horde is the one after them.</param>
+        public HordeCycle(float firstPreparationSeconds, Func<int, float> rest, int roundsBefore = 0)
         {
+            Round = RoundsBefore = Math.Max(0, roundsBefore);
             this.rest = rest;
             TimeToNextHorde = Math.Max(0f, firstPreparationSeconds);
             PhaseDuration = Math.Max(1f, firstPreparationSeconds);
@@ -210,13 +212,25 @@ namespace Berneox.Survival
         public int Remaining => Phase == HordePhase.Horde ? plan.Total - released + Active : 0;
         /// <summary>How many were left to get through the horde, when they were so few that it was nearly done; otherwise zero.</summary>
         public int NearlyCleared => Phase == HordePhase.Horde && Defeated > 0 && Remaining <= Math.Max(2, plan.Total / 5) ? Remaining : 0;
-        public int CompletedRounds => Phase == HordePhase.Horde ? Round - 1 : Round;
+        public int CompletedRounds => Phase == HordePhase.Horde ? Round - 1 - RoundsBefore : Round - RoundsBefore;
+        public int RoundsBefore { get; }
+        /// <summary>The clock stands still and no horde comes until it is let go.</summary>
+        public bool IsHeld { get; private set; }
         public RoundStrength Strength => plan.Strength;
         /// <summary>Who takes part in the horde that is running, or in the last one.</summary>
         public HordePlan Plan => plan;
 
         public event Action<int> HordeStarted;
         public event Action<int> HordeCleared;
+
+        public void Hold() => IsHeld = true;
+
+        /// <summary>The clock runs again, with that much time until the next horde.</summary>
+        public void LetGo(float seconds)
+        {
+            IsHeld = false;
+            if (Phase == HordePhase.Preparation) TimeToNextHorde = PhaseDuration = Math.Max(1f, seconds);
+        }
 
         public void Tick(float deltaSeconds)
         {
@@ -226,6 +240,7 @@ namespace Berneox.Survival
                 spawnTimer -= deltaSeconds;
                 return;
             }
+            if (IsHeld) return;
             TimeToNextHorde = Math.Max(0f, TimeToNextHorde - deltaSeconds);
             if (TimeToNextHorde <= 0f) BeginHorde();
         }
@@ -233,7 +248,7 @@ namespace Berneox.Survival
         /// <summary>Ends the preparation early. Returns false while a horde is running.</summary>
         public bool SkipPreparation()
         {
-            if (Phase != HordePhase.Preparation) return false;
+            if (Phase != HordePhase.Preparation || IsHeld) return false;
             TimeToNextHorde = 0f;
             BeginHorde();
             return true;

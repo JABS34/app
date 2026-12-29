@@ -43,7 +43,11 @@ namespace Berneox.Survival
                 },
                 Level = new[] { new Hill(TownX, TownZ + 2f, 14f, 0.9f), new Hill(PlaceOfSawmillX - 8f, PlaceOfSawmillZ, 5f, 1.2f) },
                 Trees = 285, Rocks = 52, DryBushes = 54, BerryBushes = 20,
-                Orchard = Fruit(), Species = Species
+                Orchard = Fruit(), Species = Species,
+                Points = new Dictionary<string, Spot>
+                {
+                    { "fire", new Spot("", FireX - 2.6f, FireZ + 2.6f, 130f) }, { "garden", new Spot("", 52.4f, 64.4f, 200f) }, { "stall", new Spot("", 59.4f, 74.4f, 200f) }
+                }
             };
         }
 

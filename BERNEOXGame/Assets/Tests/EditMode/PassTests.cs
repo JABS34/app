@@ -117,6 +117,7 @@ namespace Berneox.Survival.Tests
                 records.Memory.timed.sizes[0].timesSolved = i == 4 ? 1 : 0;
                 records.Chess.movesMade = i == 5 ? 5 : 0;
                 records.Chess.matesSolved = i == 7 ? 1 : 0;
+                records.Story.done = i == 8 ? 1 : 0;
                 int expected = i == 4 ? 3 * source.Points : source.Points;
                 Assert.That(new PassState().Gain(records, new DailyState { completed = i == 0 ? 1 : 0, missions = i == 6 ? 1 : 0 }), Is.EqualTo(expected), source.Text);
             }
@@ -315,7 +316,7 @@ namespace Berneox.Survival.Tests
             PassState pass = new PassState { points = -4, seen = new[] { 7, -2 }, collected = null };
             pass.Check();
             Assert.That(pass.points, Is.Zero);
-            Assert.That(pass.seen, Is.EqualTo(new[] { 7, 0, 0, 0, 0, 0, 0, 0 }));
+            Assert.That(pass.seen, Is.EqualTo(new[] { 7, 0, 0, 0, 0, 0, 0, 0, 0 }));
             Assert.That(pass.collected, Is.Empty);
 
             Wardrobe wardrobe = new Wardrobe { owned = new List<string> { "teclas_oro", "no_existe", "teclas_oro", null }, worn = new[] { "teclas_oro", "teclas_oro", "chaqueta_roja" } };
