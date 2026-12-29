@@ -1554,7 +1554,9 @@ namespace Berneox.Playtest
             Expect(seen.Count == 4, "la última puede ser cualquier pieza: " + string.Join(", ", seen));
             PrototypeZombieEnemy again = Face(ZombieKind.Walker);
             Expect(Missing(again).Length == 0 && again.MissingArm == Limb.None, "el siguiente vuelve entero: " + Missing(again));
-            again.enabled = false;
+            // The rest of the horde would leave pieces of its own.
+            s.Horde.enabled = false;
+            foreach (PrototypeZombieEnemy z in s.Horde.ActiveZombies) { z.enabled = false; z.transform.position = stand + new Vector3(30f, 0f, 30f); }
             player.Wait(9.5f);
             Expect(Loose() == 0, "las piezas se hunden en la hierba");
         }
@@ -1868,7 +1870,14 @@ namespace Berneox.Playtest
         private static void Weigh(int seed)
         {
             BerneoxPreferences.FirstPerson = seed % 2 == 0;
-            Enter();
+            bool city = seed > 10;
+            if (city)
+            {
+                BerneoxStorage.Save("berneox.zombie.story", new StoryRecords { done = 1, chapter = 1 });
+                EnterStory("Continuar capítulo 2");
+                while (Player.Shows("Talk")) { player.Tap("Talk"); player.Wait(0.2f); }
+            }
+            else Enter();
             SurvivalSession s = SurvivalSession.Current;
             Vector3 stand = SurvivalWorld.YardCenter + new Vector3(0f, s.Player.transform.position.y, -2f);
             void Around(string name, int steps, float pause, Action each)
@@ -1890,6 +1899,16 @@ namespace Berneox.Playtest
                 float f = World.Frame - frames;
                 Log($"{name}: revisados {spare / steps}, dibujados {drawn / steps} (hasta {many}), personajes {bodies / (float)steps:0.0} de {zombies / (float)steps:0.0} zombis, triángulos {triangles / steps / 1000} mil + sombra {shadows / steps / 1000} mil ({casters / steps} objetos); "
                     + $"por fotograma: {(Physics.Steps - moves) / f:0.0} pasos, {(Physics.Queries - asks) / f:0.0} consultas, {joined / steps} piezas de interfaz rehechas, {(Mesh.Uploaded - sent) / f / 1024f:0.0} KB de partículas, {(World.Garbage.Where(g => g.Key.EndsWith("Update")).Sum(g => g.Value) - garbage) / f:0} bytes");
+            }
+            if (city)
+            {
+                foreach ((float x, float z) in new[] { (-36f, -37f), (0f, 0f), (36f, 37f), (36f, -37f), (-36f, 37f) })
+                {
+                    s.Movement.Teleport(StoryDirector.Nearest(new Vector3(x, 0f, z)) + Vector3.up * 1.2f); player.Wait(1.2f);
+                    Around($"ciudad, cruce ({x:0}, {z:0})", 12, 0.25f, () => { s.Player.Heal(100f); player.DragCamera(190f); });
+                }
+                Shoot("carga_ciudad");
+                return;
             }
             Around("día", 12, 0.25f, () => player.DragCamera(190f));
             s.Movement.Teleport(new Vector3(20f, stand.y, 14f)); player.Wait(1f);

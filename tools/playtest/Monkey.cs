@@ -126,6 +126,7 @@ namespace Berneox.Playtest
             if (MissionPage.IsOpen) over += "+misiones";
             if (LegalPage.IsOpen) over += "+documentos";
             if (DuelPage.IsOpen) over += "+retos";
+            if (StoryPage.IsOpen) over += "+historia";
             if (UnityEngine.Object.FindAnyObjectByType<GoOnPanel>() is object) over += "+seguir";
             if (World.SceneName == "BERNEOXHub")
             {
@@ -575,7 +576,8 @@ namespace Berneox.Playtest
             if (s is null || !s || hud is null || !(Field(hud, "menus") is HudMenus menus) || !SurvivalWorld.Current || !SurvivalWorld.Current.IsReady) return;
             bool cards = Field(hud, "choosing") is BoonPanel panel && panel, offer = Field(hud, "offered") is GoOnPanel asked && asked, bag = ((HudBackpack)Field(hud, "backpack")).IsOpen;
             bool ends = Field(menus, "results") is GameObject end && end, ended = ends && ((CanvasGroup)Field(menus, "resultsGroup")).interactable;
-            int open = (cards ? 1 : 0) + (offer ? 1 : 0) + (bag ? 1 : 0) + (menus.IsOpen ? 1 : 0);
+            bool told = ((HudStory)Field(hud, "story")).IsOpen, chart = ((HudMap)Field(hud, "map")).IsOpen;
+            int open = (cards ? 1 : 0) + (offer ? 1 : 0) + (bag ? 1 : 0) + (menus.IsOpen ? 1 : 0) + (told ? 1 : 0) + (chart ? 1 : 0);
             if (open > 1) Broken("dos pantallas a la vez en el bosque: " + Where());
             if (open == 0 && Time.timeScale == 0f) Broken("el bosque está parado y no hay nada abierto");
             if (open > 0 && Time.timeScale > 0f && (!ends || ended)) Broken("el bosque corre detrás de " + Where());
@@ -589,7 +591,7 @@ namespace Berneox.Playtest
             if (body.CurrentHealth < 0f || body.CurrentHealth > body.MaximumHealth + 0.01f || Math.Abs(body.MaximumHealth - 100f - boons.ExtraHealth) > 0.01f) Broken($"vida {body.CurrentHealth} de {body.MaximumHealth}, con {boons.ExtraHealth} de más");
             if (!body.IsAlive && s.Skills.Fury.IsActive) Broken("la furia sigue después de caer");
             foreach (PrototypeZombieEnemy zombie in s.Horde.ActiveZombies) if (!zombie || zombie.IsDefeated || !zombie.gameObject.activeSelf) Broken("un zombi que ya no está sigue contando");
-            foreach (PrototypeResourcePickup find in UnityEngine.Object.FindObjectsByType<PrototypeResourcePickup>()) if (!find.IsPulled && find.transform.position.y > 0.32f) Broken("algo flota sin que nadie se lo lleve");
+            foreach (PrototypeResourcePickup find in UnityEngine.Object.FindObjectsByType<PrototypeResourcePickup>()) if (!find.IsPulled && find.transform.position.y - ForestGround.HeightAt(find.transform.position.x, find.transform.position.z) > 0.32f) Broken("algo flota sin que nadie se lo lleve");
             RunResult run = s.CurrentResult(), sane = run.Checked();
             if (run.style != sane.style || run.bestStreak != sane.bestStreak || run.hordesCleared != sane.hordesCleared) Broken($"cuentas imposibles: estilo {run.style}, racha {run.bestStreak} y {run.zombiesDefeated} zombis");
         }
@@ -828,7 +830,9 @@ namespace Berneox.Playtest
                         over[hit.name] = over.GetValueOrDefault(hit.name) + 1;
                     }
                 if (all == 0) continue;
-                if (cut * 5 > all) yield return $"«{graphic.name}» se sale de la pantalla ({cut * 100 / all} %)";
+                // What covers the whole screen goes past its edges on purpose.
+                bool covers = on.xMin <= 0f && on.yMin <= 0f && on.xMax >= Screen.width && on.yMax >= Screen.height;
+                if (cut * 5 > all && !covers) yield return $"«{graphic.name}» se sale de la pantalla ({cut * 100 / all} %)";
                 foreach (var o in over) if (o.Value * 8 > all) yield return $"«{o.Key}» tapa «{graphic.name}» ({o.Value * 100 / all} %)";
             }
         }

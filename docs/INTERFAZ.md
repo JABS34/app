@@ -44,7 +44,7 @@ Si un juego tarda más de medio segundo, el telón enseña el esqueleto de la pa
 
 ## La partida de zombis
 
-Los botones tienen cuerpo, borde y brillo, y al tocarlos sale una onda. El joystick enciende una luz hacia donde se camina, para que se vea aunque el pulgar lo tape. El mapa es redondo, gira con la cámara, dibuja caminos y copas de árboles sin dientes y marca lo que ve la cámara.
+Los botones tienen cuerpo, borde y brillo, y al tocarlos sale una onda. El joystick enciende una luz hacia donde se camina, para que se vea aunque el pulgar lo tape. El mapa tiene marco cuadrado, gira con la cámara, dibuja caminos y copas de árboles sin dientes y marca lo que ve la cámara.
 
 Arriba en el centro, una ventana redonda enseña el cielo: el sol de día y la luna de noche, por donde van de su camino. A la izquierda están el número del día y la parte del día, escritos; a la derecha, cuánto falta para la horda o cuántos zombis quedan. De día y de noche se distinguen por la forma, no solo por el color.
 

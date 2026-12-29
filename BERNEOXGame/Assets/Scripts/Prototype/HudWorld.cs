@@ -313,7 +313,7 @@ public sealed class HudWorld : IDisposable
         Announce(char.ToUpperInvariant(name[0]) + name.Substring(1), ZombieCatalog.Advice(kind), BerneoxPalette.Lantern);
     }
 
-    private void OnHordeCleared(int round) => Announce("Horda superada", session.Story != null ? "Quedan por delante otras cosas" : "Ya van " + round + ". Prepárate para la siguiente", BerneoxPalette.Moss);
+    private void OnHordeCleared(int round) => Announce("Horda superada", session.Story != null ? "Sigue tu objetivo" : "Ya van " + round + ". Prepárate para la siguiente", BerneoxPalette.Moss);
     private void OnBossArrived(PrototypeZombieEnemy boss) => Announce("El Coloso del bosque", "Sal del círculo rojo antes de que golpee", BerneoxPalette.Ember);
 
     private void OnPlaceFound(Landmark place)

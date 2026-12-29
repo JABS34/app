@@ -24,11 +24,14 @@ Actualizado: 2026-12-29
 | Golpe cargado al mantener el botón, embestida, esquiva perfecta que frena el tiempo, racha de bajas y furia | Simulado y con pruebas |
 | La primera noche de quien nunca ha jugado llega un zombi suelto a los 25 segundos, para aprender a pelear antes de la horda | Simulado |
 | Cada horda es más difícil que la anterior: más zombis, más vida, golpes más fuertes, más rápidos y más seguidos | Simulado y con pruebas hasta la horda 200 |
-| Botones con relieve, joystick con luz de dirección y mapa redondo dibujado a más resolución | Simulado |
+| Botones con relieve, joystick con luz de dirección y mapa cuadrado que se abre a pantalla completa | Simulado |
 | Icono de la aplicación y color de arranque | Puestos en el proyecto; sin comprobar en un teléfono |
 | Permiso de internet quitado de la versión final mientras no haya anuncios ni tienda | Probado con manifiestos de ejemplo; sin comprobar en una APK del juego |
 | Jugar abre cada juego, y se vuelve al inicio con confirmación | Simulado |
-| Bosque con 17 estructuras distintas para registrar, senderos, lago, árboles que se mecen y cinco clases de animales | Simulado; compilado y visto en Unity; sin probar en un teléfono |
+| Historia de seis capítulos: de la ciudad al campo, una comunidad, tres rescates y la cura, con seis personajes que hablan y ayudan. [Cómo es](PROTOTIPO_ZOMBIE.md#la-historia) | Simulado de principio a fin (sesión `historia`) y con pruebas; **la dificultad hay que juzgarla con personas** |
+| Personas de la comunidad que reparan, cambian y curan, y camas, cocinas, botiquines, sierra y bancos que se usan. En diez edificios se puede entrar | Simulado (sesión `comunidad`) y con pruebas |
+| Campo de 180 m de lado con colinas y 26 lugares, y una ciudad de 144 m con nueve | Simulado y con pruebas; sin probar en un teléfono |
+| Hacha al talar y pico al picar, aunque en la mano se lleve otra arma, en las dos vistas | Simulado (sesión `moves`) |
 | Día y noche de 20 minutos que nada acelera, con sol, luna, sombras que giran, reloj del cielo y pájaros al amanecer. Las hordas llegan de día o de noche y traen su propia niebla. La hoguera cura entre hordas | Simulado; **la luz no se ha visto en un teléfono** |
 | Más movimientos en el bosque: saltar, deslizarse, pasar por encima de vallas y coches, golpe en caída y tres tirolesas | Simulado (sesiones `saltos` y `trepar`) y con pruebas; **si se siente bien hay que juzgarlo en un teléfono** |
 | Mapa pequeño, avisos de horda, números de daño y barra de vida del jefe | Simulado |
@@ -60,6 +63,18 @@ Actualizado: 2026-12-29
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords. La Fiebre: tocar bien enciende el teclado y todo vale el doble; teclas doradas en la nota más alta de cada trozo | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
 | Ajedrez en 3D, con las maderas, la luz y los animales de la app: seis rivales de menos a más, 300 mates de una, dos y tres jugadas, dos personas en un teléfono, pistas, deshacer y partidas que se guardan solas. Detalles en [AJEDREZ.md](juegos/AJEDREZ.md) | Simulado y con pruebas; **sin probar en un teléfono** |
+
+## La historia, comprobada el 29 de diciembre
+
+Todo lo de esta lista es **simulado o con pruebas**; falta jugarlo en un teléfono.
+
+- Pruebas de reglas: 424 de 424. Pruebas del servidor: 57 de 57, con el emulador de la base de datos. Compilado contra las bibliotecas de Unity, también para Android y el editor: sin errores.
+- Los seis capítulos se juegan de principio a fin. Quien ya sabe los pasa sin caer. Alguien que está aprendiendo, que pega tarde y no esquiva, cae entre ninguna y una vez en los cinco primeros, y tres veces ante el Coloso del último antes de vencerlo.
+- La comunidad: las seis personas y las cinco cosas que se usan hacen lo que dicen, y a todo se puede decir que no.
+- A pie se llega a todo lo que pide la historia, en la ciudad y en el campo.
+- Alguien que toca al azar (sesión `monkey`, seis visitas) y las demás sesiones: sin fallos.
+- La ciudad pide menos que el campo: unos 190 objetos dibujados de media (334 como mucho) y 112 000 triángulos, contra 421 y 214 000 en la horda 8 del campo. **Cuenta trabajo, no milisegundos.**
+- Fallos encontrados y arreglados: un duelo con un amigo abría la página de la historia en vez de entrar; una horda podía empezar mientras alguien hablaba; quien caía ante el Coloso volvía sin comida y con el arma gastada; el techo tapaba al que empezaba dentro de una casa.
 
 ## Trivia por Ajedrez, el 29 de diciembre
 
@@ -180,7 +195,7 @@ Conteo simulado por fotograma, con la sesión `load` y la misma semilla. **Cuent
 | | Antes | Ahora |
 | --- | --- | --- |
 | Objetos que el motor revisa, de día | 770 | 403 |
-| Objetos que revisa en la horda 8 | 876 | 481 |
+| Objetos que revisa en la horda 8 | 876 | 481; 673 desde que el campo es más grande |
 | Piezas de la interfaz que se rehacen, de día | 103 | 28 |
 | Piezas que se rehacen en la horda 8 | 115 | 54 |
 | Partículas enviadas a la tarjeta gráfica | 63 KB | de 5 a 12 KB |

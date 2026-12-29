@@ -15,6 +15,8 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `cases` | Situaciones que fallaron una vez |
 | `zombies` | Se encuentra con cada clase de zombi y comprueba lo que hace |
 | `nuevos` | Las cinco últimas clases: el salto que falla y marea, la bola de barro devuelta, la puerta que se rompe, el que viene bajo tierra y la sombra que solo descubre la luz |
+| `historia` | Con 0, la página de la historia, el mapa, la pausa, caer y volver. De 1 a 6, ese capítulo entero jugado por alguien que ya sabe; de 11 a 16, por alguien que está aprendiendo. Falla si se cae más de cuatro veces |
+| `comunidad` | Después de la historia: hablar con las seis personas y usar camas, cocinas, botiquines, sierra y bancos |
 | `limbs` | Zombis que pierden brazos, cabeza o piernas |
 | `moves` | Las animaciones del superviviente con cada arma y en cada trabajo, el golpe cargado y la esquiva perfecta |
 | `saltos` | Saltar, deslizarse, el golpe en caída con cada arma y esquivar por el aire |
@@ -37,13 +39,13 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `primera` | El bosque en primera persona, del botón que cambia de vista a la partida siguiente. Con número par, con movimiento reducido |
 | `manos` | Todas las posturas de las manos en un archivo, sin el bosque. `hands.py` las dibuja en una lámina |
 | `boons` | Cada don hace lo que dice su carta, y elegirlos, la furia, caer y levantarse no dejan nada a medias |
-| `tour` | Visita los 17 lugares del bosque, las horas del día y al jefe, y guarda una imagen de cada uno |
+| `tour` | Visita los 26 lugares del campo, las horas del día y al jefe, y guarda una imagen de cada uno |
 | `monkey` | Alguien que lo toca todo sin leer: dobles toques, dos dedos, pantallas que cambian de forma, pausas y la app cerrada a medias. Tras cada paso comprueba lo que siempre debe cumplirse |
 | `finds` | El camino más corto a cada fallo que encontró `monkey`, para que ninguno vuelva. Con 1, 2, 3 o 4, una de cada cuatro comprobaciones, para repartirlas; con 0, todas |
 | `look` | Todas las páginas en una pantalla: 0 baja, 2 plegable abierto, 4 normal, 6 muy larga y 8 tableta; el número siguiente es la misma con el tema claro |
 | `soak` | Una partida larga, con el resultado de cada horda |
 | `inspect` | Objetos en el aire y cantidad de objetos a la vista |
-| `load` | Cuánto trabajo pide cada fotograma de día, en el bosque y en la horda 8. Con número par, en primera persona |
+| `load` | Cuánto trabajo pide cada fotograma de día, en el campo y en la horda 8. Con número par, en primera persona. Con 11 o 12, en cinco cruces de la ciudad |
 
 `load` cuenta objetos revisados y dibujados, triángulos, pasos y consultas de física, piezas de la interfaz que se rehacen y kilobytes de partículas. Usa el tamaño real de cada modelo, que `measure.py` guarda en `sizes.json`; hay que repetirlo al cambiar un modelo:
 

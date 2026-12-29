@@ -19,9 +19,10 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje o a trav�
 | Construir y girar | Botones Construir y girar | B y R |
 | Pausa o volver | Botón de pausa o gesto de volver | Escape |
 
-## El bosque
+## El campo y la ciudad
 
-- 17 lugares con nombre, todos con una estructura distinta: cabaña, granero, granja, molino, pozo, capilla, cementerio, tienda de carretera, autobús, torre de vigilancia, casa del árbol, caravana, invernadero, ruinas, mina, muelle y torre de agua. Un sendero lleva a cada uno.
+- **El campo** mide 180 metros de lado, más del doble de superficie que antes, y no es plano: 24 colinas y hondonadas, terrazas y una cantera. Tiene 26 lugares con nombre: los 17 de siempre (cabaña, granero, granja, molino, pozo, capilla, cementerio, tienda de carretera, autobús, torre de vigilancia, casa del árbol, caravana, invernadero, ruinas, mina, muelle y torre de agua) y el puesto de control, el aserradero, la cantera, el laboratorio, el campamento perdido, la antena y Valle Claro, con su casa comunal, su enfermería y su taller.
+- **La ciudad** mide 144 metros de lado: 16 manzanas con calles, coches parados, edificios cerrados y nueve lugares donde entrar o buscar. Solo sale en la historia.
 - Cada lugar se puede registrar una vez por ronda. Según el sitio da comida, chatarra, fibra, madera, piedra o flechas. El granero, la torre de vigilancia y la mina guardan además un hacha, un arco y un pico la primera vez.
 - Los árboles, la hierba y los arbustos se mecen con el viento. Hay ciervos, zorros, conejos, cuervos y búhos, que huyen si te acercas.
 - El bosque está muerto en gran parte: árboles retorcidos con ramas como garras, zarzas, colores marchitos, niebla baja que se arrastra por el suelo y bordes oscuros. De día solo hay una luz gris; el atardecer es rojo sangre y de noche sale una luna enorme.
@@ -35,7 +36,7 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje o a trav�
 - Cada horda trae su propia niebla oscura a cualquier hora, así que también da miedo de día. Al caer el último zombi se levanta.
 - Al amanecer cantan los únicos pájaros del bosque.
 - Arriba en el centro, una ventana redonda enseña el sol o la luna por donde van, con el número del día y la parte del día escritos.
-- El mapa pequeño muestra senderos, lugares descubiertos, la hoguera y los zombis.
+- El mapa pequeño, de marco cuadrado, muestra senderos o calles, lugares descubiertos, objetivos y zombis. **Al tocarlo se abre a pantalla completa** y el tiempo se para; en el ordenador, con la tecla M.
 
 ### Dos maneras de verlo
 
@@ -75,6 +76,41 @@ De una lista de técnicas usadas en juegos de consola, estas son las que lleva e
 | Desenfoque de movimiento | No: marea en una pantalla pequeña |
 
 Las fórmulas se leen con un compilador (`tools/shaders/check.py`), que no sustituye a abrirlas en Unity.
+
+## La historia
+
+El propietario la pidió el 29 de diciembre de 2026: empezar de la nada en la ciudad, huir de refugios que ya no lo son, llegar al campo, a una comunidad, rescatar gente y buscar la cura. Al tocar **Jugar** se elige entre la historia y **Sin fin**, la partida de siempre.
+
+| Capítulo | Dónde | Qué pasa |
+| --- | --- | --- |
+| 1. La ciudad apagada | Ciudad, atardecer | Sin nada en las manos: buscar un arma en casa, oír la radio, conseguir comida en el supermercado y llegar al refugio San Martín |
+| 2. El refugio | Ciudad, noche | El refugio está infectado. Nora, encerrada dentro, sabe arreglar un bus: batería, combustible, una horda y a la carretera |
+| 3. El campo | Campo, mañana | El campamento de la hoguera: madera, tres piezas de refugio, dos hordas y una señal de radio en la antena |
+| 4. Valle Claro | Campo, mañana | Una comunidad que pide ayuda: rescatar a Bruno, Tomás y Lía, en el orden que se quiera, y defender la casa comunal |
+| 5. Volver a la ciudad | Ciudad, noche | De vuelta por la Dra. Salas y las medicinas del hospital |
+| 6. La cura | Campo, tarde | Tres muestras de los zombis más raros, un generador, una horda y el Coloso |
+
+- Cada capítulo tiene varios puntos guardados. Quien cae vuelve al último con lo que llevaba, y **el siguiente intento es un poco más amable**: comida en la mochila, armas reparadas y hasta un 45 % menos de daño si cae varias veces en el mismo sitio (`StoryFalls`, con pruebas). El juego lo dice. Se olvida al llegar a un punto nuevo.
+- En la historia hay zombis tranquilos que caminan sin rumbo. Ven a quien tienen delante, y oyen a quien corre aunque haya una pared: se puede pasar despacio por detrás (`Calm`, con pruebas).
+- Las conversaciones paran el tiempo, se pueden saltar, y ninguna horda empieza mientras alguien tiene algo que decir.
+- Un capítulo superado se puede repetir sin perder lo avanzado. La historia no da puntos para los récords: solo cuenta los zombis.
+- Todo está escrito en `Core/Story`, sin Unity. Las pruebas comprueban que cada capítulo se puede terminar y que nada de lo que pide falta en el mapa.
+
+### Las personas y las casas
+
+Después del capítulo 4 (la doctora, después del 5), las seis personas viven en el campo también en la partida sin fin. Se habla con ellas con el botón amarillo, y **nada de esto cuesta dinero**:
+
+| Quién o qué | Qué hace |
+| --- | --- |
+| Nora, taller | Repara el arma que se lleva en la mano por 3 de chatarra |
+| Bruno, cocina | 3 raciones por horda |
+| Tomás, huerta | 8 de madera por horda |
+| Lía, puesto | 10 flechas por 4 de piedra |
+| Dra. Salas, enfermería | Cura todas las heridas, una vez por horda |
+| Marta, casa comunal | Conversa |
+| Camas, cocinas, botiquines, sierra y bancos de las casas | Descansar, cocinar, curarse, sacar tablas y fabricar |
+
+En diez edificios se puede entrar: tu casa, el supermercado, la farmacia, el taller, el refugio y el hospital en la ciudad; la casa comunal, la enfermería, el taller de Valle Claro y el laboratorio en el campo. El techo desaparece al pasar la puerta, para ver dentro.
 
 ## Una partida
 
