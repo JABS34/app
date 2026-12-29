@@ -117,6 +117,8 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (!announced)
         {
             announced = true;
+            // Nothing that does not belong here is seen, not even if somebody speaks in the very first moment.
+            controls.Tick();
             story.Announce();
         }
         if (!IsPaused && story.IsDue && session.Player.IsAlive && !SlowMotion.IsOn) story.OpenNext();

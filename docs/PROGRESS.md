@@ -75,6 +75,7 @@ Todo lo de esta lista es **simulado o con pruebas**; falta jugarlo en un teléfo
 - Alguien que toca al azar (sesión `monkey`, seis visitas) y las demás sesiones: sin fallos.
 - La ciudad pide menos que el campo: unos 190 objetos dibujados de media (334 como mucho) y 112 000 triángulos, contra 421 y 214 000 en la horda 8 del campo. **Cuenta trabajo, no milisegundos.**
 - Fallos encontrados y arreglados: un duelo con un amigo abría la página de la historia en vez de entrar; una horda podía empezar mientras alguien hablaba; quien caía ante el Coloso volvía sin comida y con el arma gastada; el techo tapaba al que empezaba dentro de una casa.
+- Abierto en **Unity 6000.6.5f1**, en el ordenador del propietario: las cinco escenas, la página de la historia y la ciudad, sin errores. Ahí se vio un fallo que el simulador no enseñaba: si el primer instante tarda, el diálogo se abría antes que el título, con la cámara baja y el botón «Horda ya» a la vista. Arreglado, y la sesión `historia 0` ya empieza con ese arranque lento.
 
 ## Trivia por Ajedrez, el 29 de diciembre
 

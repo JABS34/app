@@ -124,6 +124,12 @@ public sealed class PrototypeFollowCamera : MonoBehaviour
     private void LateUpdate()
     {
         if (target == null || Time.timeScale <= 0f) return;
+        // Behind the curtain nobody sees it move, so it is already in its place when the land appears.
+        if (SceneCurtain.IsBusy)
+        {
+            indoors = ForestRooms.Inside != null ? PitchIndoors : 0f;
+            StandBehind();
+        }
         bool wasInside = IsInside;
         IsInside = BerneoxPreferences.FirstPerson && IsStanding();
         if (!wasInside && share <= 0f || share >= 1f && !IsInside) StandBehind();

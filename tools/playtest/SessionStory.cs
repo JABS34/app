@@ -55,7 +55,15 @@ namespace Berneox.Playtest
             Fingers.PressBack(); player.Wait(0.3f);
             Expect(!StoryPage.IsOpen && World.SceneName == "BERNEOXHub", "atrás cierra la historia");
             player.Tap("Jugar"); player.Wait(0.6f);
-            player.Tap("Capítulo 1"); player.Wait(3.5f);
+            // A phone that takes its time: every frame behind the curtain lasts seconds, and the title still comes first.
+            player.Tap("Capítulo 1");
+            for (float t = 0f; t < 10f && World.SceneName != "ZombiePrototype"; t += 0.05f) player.Wait(0.05f);
+            for (int i = 0; i < 400 && SceneCurtain.IsBusy; i++) World.Tick(4f);
+            player.Wait(0.3f);
+            Expect(Player.Reads("Capítulo 1 de 6") && !Player.Shows("Talk"), "el título del capítulo sale antes que nadie hable");
+            Expect(!Player.Shows("Start Horde"), "sin «Horda ya» desde el primer momento");
+            player.Wait(1.2f);
+            Expect(ForestRooms.Inside != null && Camera.main.transform.eulerAngles.x > 35f, $"dentro de casa la cámara mira desde arriba ({Camera.main.transform.eulerAngles.x:0}°)");
             Screen.Resize(2400, 1080, 100f); player.Wait(0.5f);
             SurvivalSession s = SurvivalSession.Current;
             Expect(s.Story != null && Zone.Current.Id == ZoneId.City, "el primer capítulo empieza en la ciudad");
