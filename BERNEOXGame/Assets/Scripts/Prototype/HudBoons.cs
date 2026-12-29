@@ -55,7 +55,7 @@ public sealed class HudBoons : IDisposable
         emberTip = BerneoxUi.CreatePicture(lantern, "ember").rectTransform.Place(0f, 0.5f, 0f, 0f, 25f, 25f);
         emberTip.pivot = new Vector2(0.5f, 0.5f);
 
-        Row = BerneoxUi.CreateRect(parent, "Learned Boons").Place(0f, 1f, 24f, -324f, IconStep * IconsInRow, IconStep * 2f).Apart();
+        Row = BerneoxUi.CreateRect(parent, "Learned Boons").Place(0f, 1f, 26f, -366f, IconStep * IconsInRow, IconStep * 2f).Apart();
         for (int i = 0; i < MostIcons; i++)
         {
             Image icon = BerneoxUi.CreateImage(Row, "Boon", null, Color.white);

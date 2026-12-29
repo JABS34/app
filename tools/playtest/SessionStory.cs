@@ -11,10 +11,12 @@ namespace Berneox.Playtest
     {
         private const int FallsAllowed = 4;
 
-        /// <summary>The story, with the thumbs. Seeds 1 to 6 play that chapter whole; 0, what surrounds the chapters: the page, the map, the pause and coming back.</summary>
+        /// <summary>The story, with the thumbs. Seeds 1 to 6 play that chapter whole, 11 to 16 play it as somebody new; 0, what surrounds the chapters: the page, the map, the pause and coming back.</summary>
         private static void Story(int seed)
         {
             if (seed == 0) { AroundTheStory(); return; }
+            player.IsNew = seed > 10;
+            seed %= 10;
             var before = new StoryRecords { done = seed - 1, chapter = seed - 1 };
             if (seed == 1) before = new StoryRecords();
             BerneoxStorage.Save("berneox.zombie.story", before);
@@ -114,6 +116,8 @@ namespace Berneox.Playtest
             private const float Cell = 0.5f;
             private readonly bool shoots;
             private int falls, photographed = -1, talks;
+            private float lost, lowest = 100f, last;
+            private PrototypePlayerHealth watched;
             private float goalSince;
             private int goal = -1;
 
@@ -127,7 +131,7 @@ namespace Berneox.Playtest
             {
                 Until(() => Tale.HasEnded);
                 Listen();
-                Log($"capítulo {Tale.Chapter.Number}: {falls} caídas, {talks} conversaciones");
+                Log($"capítulo {Tale.Chapter.Number}: {falls} caídas, {talks} conversaciones, {lost:0} de daño, nunca por debajo de {lowest:0} de vida, {Now.CurrentResult().zombiesDefeated} zombis");
             }
 
             public void Until(Func<bool> done)
@@ -136,6 +140,12 @@ namespace Berneox.Playtest
                 {
                     Listen();
                     if (done()) return;
+                    if (watched != Now.Player)
+                    {
+                        watched = Now.Player;
+                        last = watched.CurrentHealth;
+                        watched.HealthChanged += (health, most) => { lost += Math.Max(0f, last - health); last = health; lowest = Math.Min(lowest, health); };
+                    }
                     if (!Now.Player.IsAlive) { Rise(); continue; }
                     if (Tale.Run.GoalIndex != goal)
                     {

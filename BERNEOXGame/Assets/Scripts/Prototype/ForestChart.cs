@@ -38,6 +38,10 @@ public sealed class ForestChart
         { "Place_WaterTower", BerneoxPalette.Hex(0xA9B8C2) }, { "Place_Treehouse", BerneoxPalette.Hex(0xC98D55) }, { "Place_Lookout", BerneoxPalette.Hex(0xC98D55) }
     };
 
+    private static readonly Color32 Brick = BerneoxPalette.Hex(0xA8745C);
+    /// <summary>The blocks of a city that nobody can enter.</summary>
+    private static bool IsBlock(string model) => model.StartsWith("City_Flats", StringComparison.Ordinal) || model.StartsWith("City_Office", StringComparison.Ordinal);
+
     private readonly float Extent = Size;
     private readonly int Pixels = PixelsOf(Size);
     private readonly Color32[] pixels;
@@ -52,6 +56,7 @@ public sealed class ForestChart
         foreach (Spot rock in plan.Rocks) chart.Blob(rock.X, rock.Z, 0.95f * rock.Scale, Stone);
         foreach (Spot bush in plan.Bushes) chart.Blob(bush.X, bush.Z, 0.8f * bush.Scale, Shrub);
         foreach (Spot car in ForestPlan.Cars) chart.Block(car.X, car.Z, 1f, 2f, car.Turn, Car);
+        foreach (Spot thing in ForestPlan.Furniture) if (IsBlock(thing.Model)) chart.Building(book, thing);
         foreach (Landmark place in ForestPlan.Landmarks) chart.Building(book, place.Spot);
         foreach (Spot tree in plan.BorderTrees) if (Mathf.Max(Mathf.Abs(tree.X), Mathf.Abs(tree.Z)) < chart.Extent * 0.5f) chart.Tree(tree, 0.55f);
         foreach (Spot tree in plan.Trees) chart.Tree(tree, 0f);
@@ -134,7 +139,8 @@ public sealed class ForestChart
         if (facts == null || facts.solids.Length == 0) return;
         Quaternion turn = Quaternion.Euler(0f, spot.Turn, 0f);
         Vector3 at = new Vector3(spot.X, 0f, spot.Z);
-        if (!Roofs.TryGetValue(spot.Model, out Color32 roof))
+        Color32 roof = Brick;
+        if (!IsBlock(spot.Model) && !Roofs.TryGetValue(spot.Model, out roof))
         {
             foreach (PlaceSolid solid in facts.solids)
             {

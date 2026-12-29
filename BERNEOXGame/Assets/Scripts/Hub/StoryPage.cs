@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// <summary>What there is in Zombie Survival: the story, chapter by chapter, and the run without an end.</summary>
 public sealed class StoryPage : MonoBehaviour
 {
-    private const float Margin = 56f, Row = 172f, Gap = 14f, ListTop = 176f;
+    private const float Margin = 56f, Gap = 16f, ListTop = 176f, ListBottom = 404f;
 
     // Whoever is remembered of each chapter.
     private static readonly string[] Faces = { "Me", "Nora", "Bruno", "Marta", "Salas", "Lia" };
@@ -14,7 +14,7 @@ public sealed class StoryPage : MonoBehaviour
     private static StoryPage open;
 
     private BerneoxTheme theme;
-    private RectTransform page;
+    private RectTransform page, list;
     private Action play;
 
     public static bool IsOpen => open != null;
@@ -59,6 +59,8 @@ public sealed class StoryPage : MonoBehaviour
         BerneoxUi.CreateText(page, "Title", "Historia", 92, theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 124f, 208f, 300f);
         Text far = BerneoxUi.CreateText(page, "Far", records.done + " de " + StoryBook.Count, 42, theme.Dim, TextAnchor.MiddleRight, UiWeight.SemiBold);
         far.rectTransform.Row(40f, 92f, 700f, Margin);
+        // The chapters share whatever the screen leaves them.
+        list = BerneoxUi.CreateRect(page, "Chapters").Fill(Margin, ListTop, Margin, ListBottom);
         for (int i = 0; i < StoryBook.Count; i++) AddChapter(records, i);
 
         Image endless = BerneoxUi.CreatePanel(page, "Sin fin", theme.Raised.WithAlpha(0.9f), 40f);
@@ -78,8 +80,17 @@ public sealed class StoryPage : MonoBehaviour
     {
         StoryChapter chapter = StoryBook.Chapters[index];
         bool done = index < records.done, now = !records.IsOver && index == records.Next, closed = !done && !now;
-        Image row = BerneoxUi.CreatePanel(page, "Capítulo " + chapter.Number, now ? theme.Selected : theme.Raised.WithAlpha(closed ? 0.42f : 0.85f), 36f);
-        row.rectTransform.Row(ListTop + index * (Row + Gap), Row, Margin, Margin);
+        Image row = BerneoxUi.CreatePanel(list, "Capítulo " + chapter.Number, now ? theme.Selected : theme.Raised.WithAlpha(closed ? 0.42f : 0.85f), 36f);
+        RectTransform place = row.rectTransform;
+        place.anchorMin = new Vector2(0f, 1f - (index + 1f) / StoryBook.Count);
+        place.anchorMax = new Vector2(1f, 1f - (float)index / StoryBook.Count);
+        place.offsetMin = new Vector2(0f, Gap * 0.5f);
+        place.offsetMax = new Vector2(0f, -Gap * 0.5f);
+        RectTransform words = BerneoxUi.CreateRect(row.transform, "Words");
+        words.anchorMin = new Vector2(0f, 0.5f);
+        words.anchorMax = new Vector2(1f, 0.5f);
+        words.offsetMin = new Vector2(184f, -74f);
+        words.offsetMax = new Vector2(-116f, 74f);
         Image disc = BerneoxUi.CreateImage(row.transform, "Face", BerneoxUi.Circle, theme.Background.WithAlpha(closed ? 0.4f : 0.75f));
         disc.rectTransform.Place(0f, 0.5f, 22f, 0f, 132f, 132f);
         if (closed) BerneoxUi.CreateIcon(disc.transform, "lock", theme.Dim).rectTransform.Fill(38f, 38f, 38f, 38f);
@@ -89,9 +100,9 @@ public sealed class StoryPage : MonoBehaviour
             BerneoxUi.CreateIcon(disc.transform, "Portrait_" + Faces[index], Color.white).rectTransform.Fill(4f, 8f, 4f, 0f);
         }
         Color ink = closed ? theme.Dim : theme.Text;
-        BerneoxUi.CreateText(row.transform, "Title", chapter.Number + ". " + chapter.Title, 45, ink, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(18f, 58f, 180f, 120f);
+        BerneoxUi.CreateText(words, "Title", chapter.Number + ". " + chapter.Title, 45, ink, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(4f, 58f);
         string detail = now && records.goal > 0 ? "Vas por: " + chapter.Goals[records.goal].Title : closed ? "Termina el capítulo " + index + " para abrirlo" : chapter.Summary;
-        BerneoxUi.CreateText(row.transform, "Detail", detail, 33, theme.Dim, TextAnchor.UpperLeft).rectTransform.Row(76f, 84f, 180f, 120f);
+        BerneoxUi.CreateText(words, "Detail", detail, 35, theme.Dim, TextAnchor.UpperLeft).rectTransform.Row(62f, 86f);
         if (closed) return;
         BerneoxUi.CreateIcon(row.transform, done ? "check" : "play", done ? theme.Dim : theme.Gold).rectTransform.Place(1f, 0.5f, -34f, 0f, 58f, 58f);
         BerneoxUi.MakeButton(row, () => Go(() => { if (now) BerneoxStory.GoOn(); else BerneoxStory.PlayAgain(index); }));

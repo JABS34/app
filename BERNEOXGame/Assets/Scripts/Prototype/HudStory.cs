@@ -84,8 +84,8 @@ public sealed class HudStory : IDisposable
         words = BerneoxUi.CreateText(card, "Words", string.Empty, 28, BerneoxPalette.Mist, TextAnchor.UpperLeft);
         words.rectTransform.Fill(212f, 58f, 74f, 12f);
         BerneoxUi.CreateIcon(card, "next", BerneoxPalette.Lantern).rectTransform.Place(1f, 0f, -22f, 22f, 34f, 34f);
-        Button all = BerneoxUi.CreateButton(room, "Saltar", BerneoxPalette.Night.WithAlpha(0.8f), BerneoxPalette.Mist, Skip, 24);
-        ((RectTransform)all.transform).Place(1f, 1f, -24f, -20f, 132f, 64f);
+        Button all = BerneoxUi.CreateButton(room, "Saltar", BerneoxPalette.Raised, BerneoxPalette.Mist, Skip, 24);
+        ((RectTransform)all.transform).Place(0.5f, 0f, 395f, 222f, 150f, 72f);
         skip = all.gameObject;
         talk.SetActive(false);
 

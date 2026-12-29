@@ -326,12 +326,24 @@ namespace Berneox.Playtest
             Halt();
         }
 
+        /// <summary>Somebody who is still learning: goes straight at them, strikes late and neither rolls nor steps back.</summary>
+        public bool IsNew;
+        private float nextTry;
+
         /// <summary>One moment against one of them: keep out of reach, and strike when ready.</summary>
         private void Duel(PrototypeZombieEnemy zombie)
         {
             Vector3 gap = zombie.transform.position - Here;
             gap.y = 0f;
             float distance = gap.magnitude - zombie.BodyRadius - 0.38f, reach = Session.Combat.Stats.Reach;
+            if (IsNew)
+            {
+                if (distance > reach * 0.85f) { Release(); Steer(Clear(gap.normalized)); }
+                else if (Session.Combat.Readiness > 0.85f && Time.time > nextTry) { Steer(gap); Hold("Attack"); nextTry = Time.time + 0.35f + (float)random.NextDouble() * 0.5f; }
+                else { Release(); Halt(); }
+                Advance();
+                return;
+            }
             if (Session.Skills.Fury.IsFull && Session.Horde.ActiveZombies.Count > 1 && Shows("Fury")) { Release(); Tap("Fury"); Count("furias"); return; }
             // Nobody sees all of them coming.
             if (Session.Horde.IsBlowNear(0.3f) && Session.Movement.CanDodge && random.NextDouble() < 0.12)

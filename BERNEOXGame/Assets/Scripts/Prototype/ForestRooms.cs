@@ -39,6 +39,8 @@ public sealed class ForestRooms
         }
         room.Roof = roof.GetComponentsInChildren<Renderer>(true);
         foreach (Renderer part in room.Roof) view.Add(part);
+        // Whoever begins inside was there before the roof.
+        if (room.IsOpen) room.Show(false);
     }
 
     public void Follow(Vector3 survivor)
@@ -58,6 +60,7 @@ public sealed class ForestRooms
         public readonly Vector3 Center;
         public readonly float Turn, HalfWidth, HalfLength, Height;
         internal Renderer[] Roof;
+        internal bool IsOpen { get; private set; }
         private readonly Quaternion back;
 
         internal Room(Landmark place, Vector3 center, float turn, float halfWidth, float halfLength, float height)
@@ -79,6 +82,7 @@ public sealed class ForestRooms
 
         internal void Show(bool roof)
         {
+            IsOpen = !roof;
             if (Roof == null) return;
             foreach (Renderer part in Roof) if (part != null) part.shadowCastingMode = roof ? ShadowCastingMode.On : ShadowCastingMode.ShadowsOnly;
         }

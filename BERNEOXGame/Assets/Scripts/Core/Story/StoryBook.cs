@@ -54,7 +54,7 @@ namespace Berneox.Survival
 
         private static StoryChapter Darkness() => new StoryChapter(1, "La ciudad apagada", "Despiertas sin nada en una ciudad a oscuras.", ZoneId.City)
         {
-            Hour = 18.2f, Wanderers = 5, Strength = 1,
+            Hour = 18.2f, Wanderers = 7, Strength = 1,
             Opening = new[]
             {
                 Thinks("Tres días sin luz. La calle está en silencio, y eso es lo que más asusta."),
@@ -97,7 +97,7 @@ namespace Berneox.Survival
 
         private static StoryChapter Refuge() => new StoryChapter(2, "El refugio", "El lugar seguro ya no lo es. Hay que salir de la ciudad.", ZoneId.City)
         {
-            Start = "refuge", Hour = 19.4f, Wanderers = 7, Strength = 1,
+            Start = "refuge", Hour = 19.4f, Wanderers = 9, Strength = 2, RoundsBefore = 1,
             Pack = new[] { Stack(ItemId.Bat), Stack(ItemId.Food, 4) },
             Opening = new[] { Thinks("Adentro se oyen pasos, pero también alguien que golpea una tubería. Tres golpes, una pausa, tres golpes.") },
             Goals = new[]
@@ -149,7 +149,7 @@ namespace Berneox.Survival
 
         private static StoryChapter Country() => new StoryChapter(3, "El campo", "Sin combustible, en un campo donde también llegan de noche.", ZoneId.Countryside)
         {
-            Start = "checkpoint", Hour = 7.5f, Wanderers = 3, Strength = 2, HordesFrom = 3,
+            Start = "checkpoint", Hour = 7.5f, Wanderers = 5, Strength = 3, RoundsBefore = 1, HordesFrom = 3,
             Pack = new[] { Stack(ItemId.Bat), Stack(ItemId.Hammer), Stack(ItemId.Food, 4), Stack(ItemId.Scrap, 4), Stack(ItemId.Fiber, 3) },
             Opening = new[]
             {
@@ -190,7 +190,7 @@ namespace Berneox.Survival
 
         private static StoryChapter Valley() => new StoryChapter(4, "Valle Claro", "Una comunidad que resiste y tres personas que no han vuelto.", ZoneId.Countryside)
         {
-            Start = "antenna", Hour = 9f, Wanderers = 5, Strength = 3, RoundsBefore = 2,
+            Start = "antenna", Hour = 9f, Wanderers = 7, Strength = 4, RoundsBefore = 3,
             Pack = new[] { Stack(ItemId.Axe), Stack(ItemId.Hammer), Stack(ItemId.Food, 5), Stack(ItemId.Wood, 8), Stack(ItemId.Fiber, 4), Stack(ItemId.Scrap, 5) },
             Opening = new[] { Says(PersonId.Nora, "Desde aquí se ven los muros. Bajemos por el camino del lago.") },
             Goals = new[]
@@ -246,7 +246,7 @@ namespace Berneox.Survival
 
         private static StoryChapter Return() => new StoryChapter(5, "Volver a la ciudad", "La doctora Salas sigue en el hospital, y no está sola.", ZoneId.City)
         {
-            Start = "station", Hour = 20.5f, Wanderers = 9, Strength = 4, RoundsBefore = 3,
+            Start = "station", Hour = 20.5f, Wanderers = 11, Strength = 5, RoundsBefore = 4,
             Pack = new[] { Stack(ItemId.Hammer), Stack(ItemId.Axe), Stack(ItemId.Bow), Stack(ItemId.Arrow, 22), Stack(ItemId.Food, 6), Stack(ItemId.Fiber, 5), Stack(ItemId.Scrap, 6) },
             Opening = new[]
             {
@@ -287,7 +287,7 @@ namespace Berneox.Survival
 
         private static StoryChapter Cure() => new StoryChapter(6, "La cura", "Tres muestras, un laboratorio y una última noche.", ZoneId.Countryside)
         {
-            Start = "hall", Hour = 15f, Wanderers = 6, Strength = 5, RoundsBefore = 3,
+            Start = "hall", Hour = 15f, Wanderers = 9, Strength = 6, RoundsBefore = 5,
             Pack = new[] { Stack(ItemId.Hammer), Stack(ItemId.Axe), Stack(ItemId.Bow), Stack(ItemId.Arrow, 26), Stack(ItemId.Food, 8), Stack(ItemId.Wood, 12), Stack(ItemId.Fiber, 6), Stack(ItemId.Scrap, 8) },
             Opening = new[] { Says(PersonId.Marta, "La doctora ya está en el laboratorio, en el oeste. Todo Valle Claro está contigo. Ve.") },
             Goals = new[]

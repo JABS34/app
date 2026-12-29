@@ -44,9 +44,9 @@ namespace UnityEngine
             if (Math.Abs(turn) > 0.01f || Math.Abs(scale - 1f) > 0.001f || Math.Abs(tall - 1f) > 0.001f) style.Append($"transform-origin:{F(at.pivot.x * 100f)}% {F(100f - at.pivot.y * 100f)}%;transform:rotate({F(-turn)}deg) scale({F(scale)},{F(tall)});");
             if (at.TryGetComponent(out CanvasGroup group)) style.Append($"opacity:{F(group.alpha)};");
             if (at.TryGetComponent(out RectMask2D _)) style.Append("overflow:hidden;");
-            // The only mask of the game is a circle.
+            // The masks of the game are a circle, or a sheet with round corners.
             bool hidden = at.TryGetComponent(out Mask mask) && !mask.showMaskGraphic;
-            if (mask is object) style.Append("overflow:hidden;border-radius:50%;");
+            if (mask is object) style.Append("overflow:hidden;border-radius:" + (at.TryGetComponent(out Image shape) && shape.sprite == BerneoxUi.Circle ? "50%;" : "20px;"));
             string content = string.Empty, kind = string.Empty;
             if (at.TryGetComponent(out Graphic graphic) && graphic.enabled && !hidden)
             {

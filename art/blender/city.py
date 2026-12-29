@@ -476,6 +476,7 @@ def hospital(b, rng):
     windows = [("front", -5.0, 1.7, 4.6, 1.4, "lit"), ("front", 5.0, 1.7, 4.6, 1.4, "dark"), ("right", -2.4, 1.7, 2.4, 1.3, "dark"), ("right", 2.6, 1.7, 2.4, 1.3, "lit"), ("back", -4.6, 1.8, 3.0, 1.1, "dark"), ("back", 4.6, 1.8, 3.0, 1.1, "broken")]
     room(b, rng, w, l, h, ("wood_white", "concrete"), "wood_white", ("stone_light", "metal_light"), doors, windows, "metal_mid", None, planked=False)
     b.box((0, -l / 2 - 1.5, 3.0), (6.4, 3.0, .24), "metal_light")
+    b.solid((0, -l / 2 - 1.5, 3.0), (6.4, 3.0, .3))
     b.box((0, -l / 2 - 3.02, 3.0), (6.4, .06, .34), "paint")
     for x in (-2.9, 2.9):
         b.box((x, -l / 2 - 2.7, 1.45), (.24, .24, 2.9), "metal_mid")
@@ -580,6 +581,7 @@ def station(b, rng):
         b.solid((x, 2.0, 1.8), (.3, .3, 3.6))
         b.box((x, 1.0, 3.4), (.16, 3.0, .16), "metal_mid", (12, 0, 0))
     b.box((0, 1.2, 3.72), (14.0, 5.0, .14), "tin", (6, 0, 0))
+    b.solid((0, 1.2, 3.72), (14.0, 5.0, .5))         # Under it, the camera stays under it.
     b.box((0, -1.32, 3.6), (14.0, .1, .5), "paint_yellow")
     for i in range(14):
         b.box((-4.2 + i * .64, -1.39, 3.6), (.4, .03, .28), "rubber")
