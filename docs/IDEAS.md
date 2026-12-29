@@ -24,7 +24,7 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 
 ## Las cinco que haría primero
 
-1. ~~**«Te faltaron 2 zombis»**~~: hecho. El bosque dice a cuántos zombis quedó el amanecer, Memory cuántas parejas faltaron, y Piano y Trivia ya lo decían.
+1. ~~**«Te faltaron 2 zombis»**~~: hecho. El bosque dice a cuántos zombis quedó el amanecer, Memory cuántas parejas faltaron, y Piano ya lo decía.
 2. **El misterio del Acechador**: páginas de un diario escondidas en el bosque, una por noche superada, que cuentan quién es.
 3. **Compartir las misiones de hoy**: ya existen y son las mismas para todos. Falta una imagen bonita con el resultado para mandarla a los amigos: es publicidad gratis.
 4. ~~**Un solo anuncio con premio por partida**~~: hecho. Falta conectarlo con tu cuenta de AdMob.
@@ -34,7 +34,7 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 
 | Idea | Dónde | Por qué funciona | Trabajo |
 | --- | --- | --- | --- |
-| ~~Lo cerca que te quedaste y repetir en un toque~~: hecho | Zombie Survival, Piano, Memory y Trivia | El «casi» es lo que más invita a otra partida | — |
+| ~~Lo cerca que te quedaste y repetir en un toque~~: hecho | Zombie Survival, Piano y Memory | El «casi» es lo que más invita a otra partida | — |
 | ~~Tres misiones al día, de juegos distintos~~: hecho | Inicio | Lleva a probar juegos que no se habrían abierto | — |
 | ~~Racha de días~~: hecho de otra forma, como un camino que no se pierde aunque se falte un mes | Inicio | Crea costumbre sin castigar a nadie | — |
 | ~~Retar a un amigo con un código~~: hecho, y también jugar los dos a la vez cuando el servidor esté en marcha ([EN_LINEA.md](EN_LINEA.md)) | Todos | Es publicidad gratis y aquí se juega acompañado | — |
@@ -56,7 +56,6 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 | Piano | Seguir la canción al perder la última vida, una vez por canción | Al salir de los resultados |
 | Zombie Survival | Levantarse una vez por partida, o una caja de suministros entre hordas | Solo al salir de los resultados |
 | Memory | 15 segundos más en los niveles con tiempo | Entre niveles, no en todos |
-| Trivia | Quitar dos respuestas, una vez por partida | Al salir de los resultados |
 
 Límites que propongo (son míos, no de Google): **ningún anuncio en la primera sesión**, tres minutos como mínimo entre dos a pantalla completa, nunca dos seguidos y sin banderolas en el inicio, que estropearían la escena. Más adelante, una compra única para quitar los anuncios, que no los de premio.
 
@@ -101,11 +100,10 @@ Todos con imágenes reales del juego: enseñar algo que no existe trae malas not
 ## Camino hasta el primer dólar
 
 1. Abrir el proyecto en Unity, probarlo en un teléfono y corregir lo que salga.
-2. Revisar las 56 preguntas de Trivia.
-3. Política de privacidad, clasificación por edades y ficha de Google Play. En la ficha, **nada que parezca para niños pequeños**: Google [puede rechazarla](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en) si dices «desde 13» y parece infantil. El tono de terror ayuda.
-4. Prueba cerrada. Si tu cuenta de Google Play es personal y nueva, pide [12 personas durante 14 días seguidos](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en).
-5. Firebase Analytics: qué juego se abre, cuánto dura una partida, dónde se pierde y quién vuelve al día siguiente.
-6. AdMob, primero solo con los de premio. Los de pantalla completa, cuando se vea que la gente vuelve.
+2. Política de privacidad, clasificación por edades y ficha de Google Play. En la ficha, **nada que parezca para niños pequeños**: Google [puede rechazarla](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en) si dices «desde 13» y parece infantil. El tono de terror ayuda.
+3. Prueba cerrada. Si tu cuenta de Google Play es personal y nueva, pide [12 personas durante 14 días seguidos](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en).
+4. Firebase Analytics: qué juego se abre, cuánto dura una partida, dónde se pierde y quién vuelve al día siguiente.
+5. AdMob, primero solo con los de premio. Los de pantalla completa, cuando se vea que la gente vuelve.
 7. Lanzar en uno o dos países y mirar dos semanas de datos.
 8. Google Ads con poco presupuesto. La cifra que decide: **lo que deja un jugador tiene que ser más que lo que cuesta traerlo**. Hasta entonces, no subirlo.
 

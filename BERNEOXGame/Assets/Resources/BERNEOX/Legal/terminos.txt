@@ -21,7 +21,6 @@ BERNEOX es de {nombre}, con domicilio en {direccion}, {pais}. Para cualquier cos
 
 ## Qué vas a encontrar
 - Zombie Survival da miedo y tiene golpes. No tiene sangre.
-- Trivia es un juego. Lo que dice no es un consejo ni sustituye a un profesional.
 - Una parte de los textos, los dibujos, los sonidos y el código se ha hecho con ayuda de inteligencia artificial. Si ves un error, avisa a {correo}.
 [linea] - En las partidas en línea solo entra quien tiene el código. No hay mensajes ni nombres. Dale el código solo a quien conozcas.
 - Las canciones de Piano son obras de dominio público, tocadas para BERNEOX.

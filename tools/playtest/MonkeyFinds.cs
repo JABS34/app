@@ -6,7 +6,7 @@ using Berneox.Memory;
 using Berneox.Pass;
 using Berneox.Piano;
 using Berneox.Progress;
-using Berneox.Trivia;
+using Berneox.Chess;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -49,11 +49,11 @@ namespace Berneox.Playtest
             Gifts();
         }
         private void Open(string game) { player.Tap("Juegos"); player.Tap(game); player.Wait(0.3f); player.Tap("Jugar"); player.Wait(3f); }
-        private void Trivia()
+        private void Mates()
         {
-            player.Tap("Empezar"); player.Wait(0.5f);
-            TriviaGame game = Rules<TriviaGame>();
-            while (game.Phase != TriviaPhase.Finished) { if (game.Phase == TriviaPhase.Choosing) player.Tap("Libro 1"); player.Wait(0.2f); player.Tap("Answer " + (game.RightAnswer + 1)); player.Tap(game.Index + 1 == game.Count ? "Ver resultados" : "Siguiente"); }
+            if (!Player.Shows("Empezar")) player.Tap("Mates");
+            player.Wait(0.4f); player.Tap("Empezar"); player.Wait(0.8f);
+            ChessHand.FinishMates(player);
             player.Wait(1.5f);
         }
         private void Delete()
@@ -63,9 +63,11 @@ namespace Berneox.Playtest
         }
 
         /// <returns>What has gone wrong, or nothing.</returns>
-        public string All()
+        /// <param name="part">From 1 to 4, one of every four; anything else, all of them.</param>
+        public string All(int part)
         {
-            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, CardInTheAir, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, ClosedAfterGoingOn, TrialThatIsWon, OpenFoldable, ComeAndGo })
+            Action[] all = { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, CardInTheAir, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, ClosedAfterGoingOn, TrialThatIsWon, OpenFoldable, ComeAndGo };
+            foreach (Action each in all.Where((_, i) => part < 1 || part > 4 || i % 4 == part - 1))
                 try { each(); } catch (InvalidOperationException e) { back++; Console.WriteLine("SIN COMPROBAR " + each.Method.Name + ": " + e.Message); shoot("sin_comprobar_" + each.Method.Name); }
             return back > 0 ? back + " fallos han vuelto" : null;
         }
@@ -98,7 +100,7 @@ namespace Berneox.Playtest
             See("inicio");
             player.Tap("Pase"); player.Wait(1f); See("pase"); player.Tap("Estilos"); player.Wait(0.5f); See("estilos"); player.Tap("Cerrar pase"); player.Wait(0.5f);
             player.Tap("Billetes"); player.Wait(1f); See("billetes"); player.Tap("Cerrar billetes"); player.Wait(0.5f); Gifts();
-            foreach ((string game, string start) in new[] { ("Piano", null), ("Memory", "Empezar"), ("Trivia", "Empezar") })
+            foreach ((string game, string start) in new[] { ("Piano", null), ("Memory", "Empezar"), ("Ajedrez", "Jugar") })
             {
                 Open(game); See(game);
                 if (start != null) { player.Tap(start); player.Wait(2f); See(game + " jugando"); }
@@ -148,18 +150,19 @@ namespace Berneox.Playtest
         private void TwoFingersOnTheResults()
         {
             Start();
-            Open("Trivia"); player.Tap("Empezar"); player.Wait(0.5f);
-            TriviaGame game = Rules<TriviaGame>();
-            while (game.Index + 1 < game.Count || game.Phase != TriviaPhase.Explaining)
+            Open("Ajedrez"); player.Tap("Mates"); player.Wait(0.4f); player.Tap("Empezar"); player.Wait(0.8f);
+            MateRun run = ChessHand.Run;
+            while (run.Index + 1 < run.Count || run.Phase != MatePhase.Solved)
             {
-                if (game.Phase == TriviaPhase.Choosing) player.Tap("Libro 1");
-                player.Wait(0.2f); player.Tap("Answer " + (game.RightAnswer + 1));
-                if (game.Index + 1 < game.Count) player.Tap("Siguiente");
+                ChessHand.Settle(player);
+                if (run.Phase == MatePhase.Solving) ChessHand.Move(player, run.Way());
+                else ChessHand.Next(player);
+                ChessHand.Settle(player);
             }
             player.Wait(0.5f);
-            BothFingers("Ver resultados"); player.Wait(1.5f);
-            TriviaRecords records = TriviaScreen.LoadRecords();
-            Tell("dos dedos en «Ver resultados» apuntan la partida dos veces", records.gamesPlayed != 1 || records.asked.Sum() != game.Count, $"{records.gamesPlayed} partidas, {records.asked.Sum()} preguntas, {records.hits.Sum()} aciertos");
+            BothFingers("Ver resultado"); player.Wait(1.5f);
+            ChessRecords records = ChessScreen.LoadRecords();
+            Tell("dos dedos en «Ver resultado» apuntan la partida dos veces", records.runsPlayed != 1 || records.matesSolved != run.Count, $"{records.runsPlayed} partidas, {records.matesSolved} mates");
         }
 
         private void TwoFingersOnLeaving()
@@ -241,12 +244,12 @@ namespace Berneox.Playtest
         private void PointsAfterDeleting()
         {
             Start();
-            Open("Trivia"); Trivia();
+            Open("Ajedrez"); Mates();
             int first = BerneoxPass.Current.points;
             player.Tap("Volver al inicio"); player.Wait(2f); Gifts();
             int home = BerneoxPass.Current.points;
             Delete();
-            Open("Trivia"); Trivia();
+            Open("Ajedrez"); Mates();
             string note = Texts().FirstOrDefault(t => t.Contains("pase") || t.Contains("COINS")) ?? "(sin nota)";
             shoot("puntos_tras_borrar");
             int again = BerneoxPass.Current.points;
@@ -257,8 +260,10 @@ namespace Berneox.Playtest
         private void GiftsNotOffered()
         {
             Start();
-            Open("Trivia"); Trivia();
-            string note = Texts().FirstOrDefault(t => t.Contains("inicio")) ?? "(sin nota)";
+            // With the checkmates of this run there are 25: a medal, and its billete.
+            BerneoxStorage.Save("berneox.chess.records", new ChessRecords { matesSolved = 22 });
+            Open("Ajedrez"); Mates();
+            string note = Texts().FirstOrDefault(t => t.Contains("espera")) ?? "(sin nota)";
             player.Tap("Volver al inicio");
             for (int i = 0; i < 300 && !(World.SceneName == "BERNEOXHub" && Player.Shows("Pase") && !SceneCurtain.IsBusy); i++) World.Tick(1f / 30f);
             int waited = 0;
@@ -372,7 +377,7 @@ namespace Berneox.Playtest
                 Delete();
                 player.Tap("Juegos");
                 if (!hurry) player.Wait(1.5f);
-                player.Tap("Trivia"); player.Tap("Jugar"); player.Wait(3f);
+                player.Tap("Ajedrez"); player.Tap("Jugar"); player.Wait(3f); player.Tap("Mates"); player.Wait(0.4f);
                 int before = BerneoxWallet.Current.Balance;
                 Done();
                 player.Tap("Empezar"); player.Wait(0.5f); player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar"); player.Wait(3f); Gifts();
@@ -469,7 +474,8 @@ namespace Berneox.Playtest
         {
             player.Tap("Zombie Survival"); player.Tap("Jugar"); player.Wait(5f);
             // Whoever falls at once has nothing worth going on with, and is offered nothing.
-            for (float t = 0f; t < 80f && SurvivalSession.Current.ElapsedSeconds < 50f; t += 0.1f) player.Wait(0.1f);
+            for (float t = 0f; t < 80f && SurvivalSession.Current.ElapsedSeconds < 50f; t += 0.1f) { SurvivalSession.Current.Player.Protect(0.3f); player.Wait(0.1f); }
+            player.Wait(0.5f);
             for (int i = 0; i < 90 && SurvivalSession.Current.Player.IsAlive; i++) { SurvivalSession.Current.Player.TakeDamage(1000f); player.Wait(0.1f); }
             for (float t = 0f; t < 12f && !Player.Shows("No, gracias"); t += 0.1f) player.Wait(0.1f);
             player.Wait(0.9f);
@@ -536,7 +542,7 @@ namespace Berneox.Playtest
             Press("Cerrar pase"); player.Wait(0.6f);
             Press("Billetes"); Snap("08_billetes"); Press("Cerrar billetes"); player.Wait(0.6f);
             Press("Perfil"); Snap("09_perfil"); Press("Ver todos los récords");
-            foreach (string game in new[] { "Zombie Survival", "Piano", "Memory", "Trivia" })
+            foreach (string game in new[] { "Zombie Survival", "Piano", "Memory", "Ajedrez" })
             {
                 Press(game); player.Slide("Scroll", Screen.height * 0.4f); player.Slide("Scroll", Screen.height * 0.4f);
                 Snap("09_perfil_" + game.Split(' ')[0].ToLowerInvariant(), 0.8f);
@@ -562,17 +568,13 @@ namespace Berneox.Playtest
             Press("Empezar"); player.Wait(0.8f); Keys(40); shoot(tag + "19_piano"); LetGo(); player.Wait(1.5f); shoot(tag + "20_piano_seguir"); Press("No, gracias"); Snap("21_piano_resultado", 2.5f);
             Fingers.PressBack(); player.Wait(0.3f); Fingers.PressBack(); player.Wait(4f); if (Player.Shows("Recoger")) { Press("Recoger"); player.Wait(2.5f); }
 
-            Press("Trivia"); player.Wait(0.5f); Press("Jugar"); player.Wait(3f); shoot(tag + "22_trivia_portada"); Press("Empezar"); Snap("23_trivia_pregunta");
-            TriviaGame trivia = Rules<TriviaGame>();
-            for (int turn = 0; trivia.Phase != TriviaPhase.Finished && turn < 40; turn++)
-            {
-                if (trivia.Phase == TriviaPhase.Choosing) Press("Libro 1");
-                player.Wait(0.2f);
-                Press("Answer " + ((turn == 1 ? trivia.RightAnswer + 1 : trivia.RightAnswer) % 4 + 1));
-                if (turn < 2) Snap(turn == 0 ? "24_trivia_acierto" : "25_trivia_fallo", 1.2f);
-                Press(trivia.Index + 1 == trivia.Count ? "Ver resultados" : "Siguiente");
-            }
-            Snap("26_trivia_resultado", 2.5f);
+            Press("Ajedrez"); player.Wait(0.5f); Press("Jugar"); player.Wait(3f); shoot(tag + "22_ajedrez_portada");
+            Press("Jugar"); player.Wait(0.8f); shoot(tag + "23_ajedrez_tablero");
+            ChessHand.Move(player, ChessMove.Parse("e2e4")); ChessHand.Settle(player); Snap("24_ajedrez_responde");
+            Press("Pause"); Press("Salir al inicio"); Press("Aceptar"); player.Wait(4f); if (Player.Shows("Recoger")) { Press("Recoger"); player.Wait(2.5f); }
+            Press("Jugar"); player.Wait(3f); Press("Mates"); Snap("25_ajedrez_mates"); Press("Empezar"); player.Wait(0.8f);
+            ChessHand.FinishMates(player, index => index == 1);
+            Snap("26_ajedrez_resultado", 2.5f);
             Press("Volver al inicio"); player.Wait(4f); if (Player.Shows("Recoger")) { Press("Recoger"); player.Wait(2.5f); }
         }
 

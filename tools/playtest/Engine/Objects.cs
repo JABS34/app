@@ -562,6 +562,7 @@ namespace UnityEngine
         public static void Log(object message) { }
         public static void LogWarning(object message) => Add("Aviso: ", message);
         public static void LogError(object message) => Add("Error: ", message);
+        public static void LogException(System.Exception exception) => Add("Excepción: ", exception);
         private static void Add(string kind, object message) { string text = kind + message; if (!World.Problems.Contains(text)) World.Problems.Add(text); }
     }
 }

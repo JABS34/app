@@ -28,7 +28,9 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `misiones` | Las tres misiones del día, cambiar una y el camino de los días |
 | `retos` | Un reto con código en cada juego, los errores al escribirlo, y Piano, Memory y Zombie Survival a la vez con un amigo simulado contra las salas de verdad del servidor (`rooms.mjs`, hace falta Node): conexión cortada, sala equivocada y un amigo que se va |
 | `legal` | Privacidad, condiciones y borrado de datos en los ajustes |
-| `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
+| `ajedrez` | Los rivales, una partida que se deja a medias y sigue, y la primera victoria. Conviene darle su propia carpeta |
+| `derrota` | Con las oscuras contra el Coloso: jaque mate, seguir por un billete y otra derrota |
+| `mates` | Cinco mates con una pista y fallos, dos personas en un teléfono y un peón que llega al final |
 | `dread` | Provoca los sustos del bosque y comprueba que ninguno hace daño |
 | `dia` | Un día entero del bosque, de 20 minutos: el reloj que ninguna horda acelera, el sol y la luna, las sombras que giran despacio, la niebla de una horda de día y el sonido de cada hora |
 | `imagen` | Los tres niveles de imagen junto a la laguna y en el campamento, el espejo del agua, un teléfono que no puede con el suyo y la elección en los ajustes |
@@ -37,7 +39,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `boons` | Cada don hace lo que dice su carta, y elegirlos, la furia, caer y levantarse no dejan nada a medias |
 | `tour` | Visita los 17 lugares del bosque, las horas del día y al jefe, y guarda una imagen de cada uno |
 | `monkey` | Alguien que lo toca todo sin leer: dobles toques, dos dedos, pantallas que cambian de forma, pausas y la app cerrada a medias. Tras cada paso comprueba lo que siempre debe cumplirse |
-| `finds` | El camino más corto a cada fallo que encontró `monkey`, para que ninguno vuelva |
+| `finds` | El camino más corto a cada fallo que encontró `monkey`, para que ninguno vuelva. Con 1, 2, 3 o 4, una de cada cuatro comprobaciones, para repartirlas; con 0, todas |
 | `look` | Todas las páginas en una pantalla: 0 baja, 2 plegable abierto, 4 normal, 6 muy larga y 8 tableta; el número siguiente es la misma con el tema claro |
 | `soak` | Una partida larga, con el resultado de cada horda |
 | `inspect` | Objetos en el aire y cantidad de objetos a la vista |
@@ -51,7 +53,7 @@ python tools/playtest/measure.py Zombie_Walker
 
 Cuenta trabajo, no tiempo.
 
-El número es la semilla. En `catalog`, `billetes`, `pase`, `piano`, `memory` y `trivia`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados. `node contrast.js <carpeta>` mide el contraste de cada texto de esas imágenes.
+El número es la semilla. En `catalog`, `billetes`, `pase`, `piano`, `memory`, `ajedrez`, `derrota` y `mates`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js <carpeta> [imagen…]` compone la interfaz y busca textos cortados o controles solapados. `node contrast.js <carpeta>` mide el contraste de cada texto de esas imágenes.
 
 `monkey` da 400 pasos; se cambia con `MONKEY_STEPS`. Con `MONKEY_SHOTS=40` guarda además hasta 40 pantallas distintas, y con `MONKEY_TELL=1` cuenta cada paso. `monkey-shots.js` revisa las imágenes de `look` y de `monkey` con más detalle que `shots.js`: textos que se pisan, botones encima de textos y botones de menos de 48 dp.
 

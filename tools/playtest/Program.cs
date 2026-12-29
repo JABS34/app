@@ -7,14 +7,14 @@ using Berneox.Memory;
 using Berneox.Pass;
 using Berneox.Piano;
 using Berneox.Survival;
-using Berneox.Trivia;
+using Berneox.Chess;
 using Berneox.Wallet;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Berneox.Playtest
 {
-    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|boons|bones|tour|dread|piano|memory|trivia|billetes|pase|misiones|legal|soak|load|inspect|monkey|finds|look] [seed] [output folder]</summary>
+    /// <summary>Plays the scripted sessions. Usage: playtest [catalog|entries|damage|run|cases|zombies|limbs|moves|boons|bones|tour|dread|piano|memory|ajedrez|derrota|mates|billetes|pase|misiones|legal|soak|load|inspect|monkey|finds|look] [seed] [output folder]</summary>
     public static partial class Program
     {
         private static string folder;
@@ -37,11 +37,11 @@ namespace Berneox.Playtest
             try
             {
                 // Even seeds of the portrait sessions use a short phone and the light theme.
-                bool small = seed % 2 == 0 && (session == "catalog" || session == "billetes" || session == "pase" || session == "misiones" || session == "legal" || session == "piano" || session == "camino" || session == "memory" || session == "trivia" || session == "retos");
+                bool small = seed % 2 == 0 && (session == "catalog" || session == "billetes" || session == "pase" || session == "misiones" || session == "legal" || session == "piano" || session == "camino" || session == "memory" || session == "ajedrez" || session == "derrota" || session == "mates" || session == "retos");
                 Tall = small ? 1920 : 2340;
                 Screen.Resize(1080, Tall, small ? 0f : 90f);
                 BerneoxPreferences.DarkTheme = !small;
-                // The catalog is seen as in a release build, where Trivia only has reviewed questions.
+                // The catalog is seen as in a release build.
                 UnityEngine.Debug.isDebugBuild = session != "catalog";
                 World.Boot("BERNEOXHub");
                 if (session == "catalog") Catalog();
@@ -55,7 +55,9 @@ namespace Berneox.Playtest
                 else if (session == "pase") Pase(seed);
                 else if (session == "misiones") Misiones(seed);
                 else if (session == "legal") Documents();
-                else if (session == "trivia") Trivia();
+                else if (session == "ajedrez") ChessWon();
+                else if (session == "derrota") ChessLost();
+                else if (session == "mates") ChessMates();
                 else if (session == "retos") Challenges(seed);
                 else if (session == "zombies") Zombies();
                 else if (session == "limbs") Limbs();
@@ -75,7 +77,7 @@ namespace Berneox.Playtest
                 else if (session == "soak") Soak();
                 else if (session == "load") Weigh(seed);
                 else if (session == "bones") Bones();
-                else if (session == "finds") failure = new MonkeyFinds(player, Shoot).All();
+                else if (session == "finds") failure = new MonkeyFinds(player, Shoot).All(seed);
                 else if (session == "look") new MonkeyFinds(player, Shoot).Look(seed);
                 else if (session == "monkey")
                 {
@@ -139,20 +141,20 @@ namespace Berneox.Playtest
             Shoot("cat_2_zombie");
             Expect(BerneoxAccount.Current.Kind == Berneox.Account.AccountKind.Guest, "queda dentro como invitado");
             Expect(Player.Shows("Jugar"), "Zombie Survival ofrece Jugar");
-            string[] games = { "Zombie Survival", "Piano", "Memory", "Trivia" };
+            string[] games = { "Zombie Survival", "Piano", "Memory", "Ajedrez" };
             for (int i = 1; i < games.Length; i++)
             {
                 player.Swipe("Clearing", -420f);
                 Expect(Player.Reads(games[i]), "deslizar el dedo lleva a " + games[i]);
                 player.Wait(2f);
-                Shoot("cat_2_" + new[] { "zombie", "piano", "memory", "trivia" }[i]);
+                Shoot("cat_2_" + new[] { "zombie", "piano", "memory", "ajedrez" }[i]);
             }
-            Expect(Player.Shows("Jugar") == TriviaScreen.IsReady, "Trivia se ofrece solo con preguntas revisadas: " + (TriviaScreen.IsReady ? "sí" : "no"));
+            Expect(Player.Shows("Jugar") && ChessScreen.IsReady, "Ajedrez está listo para jugar");
             player.Swipe("Clearing", -60f);
-            Expect(Player.Reads("Trivia"), "un roce corto no cambia de juego");
+            Expect(Player.Reads("Ajedrez"), "un roce corto no cambia de juego");
             player.Tap("Misiones de hoy");
             player.Wait(0.8f); Shoot("cat_3_misiones");
-            Expect(MissionPage.IsOpen && PlayerProgress.LoadDaily().marks.Count == 3 && PlayerProgress.LoadDaily().marks.All(m => m.Mission.Game != "trivia"), "las tres misiones son de juegos que se pueden jugar");
+            Expect(MissionPage.IsOpen && PlayerProgress.LoadDaily().marks.Count == 3 && PlayerProgress.LoadDaily().marks.All(m => BerneoxCatalog.IsPlayable(m.Mission.Game)), "las tres misiones son de juegos que se pueden jugar");
             player.Tap("Cerrar misiones"); player.Wait(0.3f);
             player.Tap("Zombie Survival");
 
@@ -209,7 +211,7 @@ namespace Berneox.Playtest
             player.Tap("Continuar con Google"); player.Wait(0.5f); Shoot("ent_sin_google");
             Expect(Player.Shows("Entrar como invitado"), "si Google no responde se puede seguir como invitado");
             player.Tap("Entrar como invitado"); player.Wait(1.5f); CollectGifts();
-            foreach (string game in new[] { "Trivia", "Memory", "Piano", "Zombie Survival" })
+            foreach (string game in new[] { "Ajedrez", "Memory", "Piano", "Zombie Survival" })
             {
                 string name = game == "Zombie Survival" ? "zombie" : game.ToLowerInvariant();
                 player.Tap(game);
@@ -224,7 +226,7 @@ namespace Berneox.Playtest
                 for (int i = 0; i < 3; i++) { player.Wait(0.15f); Shoot($"ent_{name}_{step++:00}"); }
                 player.Wait(0.6f);
                 if (name == "zombie") break;
-                Expect(Player.Shows("Empezar"), game + " se ve y se puede tocar");
+                Expect(Player.Shows(game == "Ajedrez" ? "Mates" : "Empezar"), game + " se ve y se puede tocar");
                 player.Tap("Volver");
                 player.Wait(1.2f);
                 Expect(Player.Shows("Jugar") && Player.Reads(game), "al volver se ve el mismo juego");
@@ -254,7 +256,7 @@ namespace Berneox.Playtest
         /// <summary>Saved data that was cut short or edited by hand, little memory, and a page that nobody touches.</summary>
         private static void Damage()
         {
-            string[] games = { "Trivia", "Memory", "Piano" };
+            string[] games = { "Ajedrez", "Memory", "Piano" };
             string[][] all =
             {
                 new[] { "berneox.zombie.records", "{\"runsPlayed\":-5,\"bestSeconds\":2147483647,\"totalSeconds\":2147483647,\"totalZombies\":-9}", "{\"runsPlayed\":", "[]" },
@@ -264,7 +266,8 @@ namespace Berneox.Playtest
                 new[] { "berneox.wallet", "{\"gifts\":-5,\"bought\":2147483647,\"spent\":-9,\"collected\":[\"\",\"no-existe\"],\"challenges\":-2}", "{\"gifts\":", "{\"collected\":null}" },
                 new[] { "berneox.piano.records", "{\"gamesPlayed\":-8,\"bestStreak\":-9,\"songs\":[{\"id\":\"no-existe\",\"bestScore\":-4},{\"id\":\"elisa\",\"bestScore\":-1,\"stars\":90,\"plays\":-3,\"bestFevers\":-2,\"bestGolden\":2147483647},{\"id\":\"elisa\"}]}", "{\"songs\":3", "{\"songs\":[null]}" },
                 new[] { "berneox.memory.records", "{\"timed\":{\"highestLevel\":-50,\"sizes\":[]},\"relaxed\":{\"highestLevel\":2000000000,\"sizes\":[{\"timesSolved\":-1}]},\"pouch\":{\"held\":[9,-1],\"told\":[2147483647,-3]}}", "x", "{\"timed\":{},\"pouch\":null}" },
-                new[] { "berneox.trivia.records", "{\"hits\":[1,2],\"asked\":[],\"recent\":[\"\",\"no-existe\"],\"bestStreak\":-4,\"helped\":[-1,2147483647],\"lastGame\":-7}", "{\"hits\":", "{\"recent\":[],\"helped\":null,\"lastGame\":2147483647}" },
+                new[] { "berneox.chess.records", "{\"gamesPlayed\":-3,\"wins\":[-4,2147483647],\"crowns\":[],\"bestStreak\":-4,\"movesMade\":-7}", "{\"wins\":", "{\"wins\":null,\"shortest\":null,\"bestRun\":2147483647}" },
+                new[] { "berneox.chess.memo", "{\"rival\":\"nadie\",\"moves\":\"e2e4\"}", "{\"rival\":", "{\"rival\":\"rabbit\",\"side\":9,\"moves\":\"e2e4 zz e9e9 a1a1\",\"hints\":-5}" },
                 // What came with the missions, the pass, the powers, the helps and the fever.
                 new[] { "berneox.pass", "{\"points\":-90,\"seen\":[-5,2147483647],\"collected\":[\"\",\"no-existe\",\"no-existe\"]}", "{\"points\":2147483647,\"seen\":[]}", "{\"seen\":null,\"collected\":null}" },
                 new[] { "berneox.wardrobe", "{\"owned\":[\"\",\"no-existe\",\"fuego_verde\",\"fuego_verde\"],\"worn\":[\"no-existe\"]}", "{\"owned\":[\"dorso_luna\"],\"worn\":[\"dorso_luna\",\"dorso_luna\",\"\",\"\",\"\",\"\"]}", "{\"worn\":null}" }
@@ -276,13 +279,13 @@ namespace Berneox.Playtest
                 // As when the app is opened again: these two are only read once.
                 foreach (Type kept in new[] { typeof(BerneoxPass), typeof(BerneoxWallet) })
                     kept.GetMethod("ResetCache", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
-                foreach (string number in new[] { "berneox.memory.timed", "berneox.trivia.timed", "berneox.piano.mode" }) PlayerPrefs.SetInt(number, kind * 1000 - 2000);
+                foreach (string number in new[] { "berneox.memory.timed", "berneox.chess.way", "berneox.chess.side", "berneox.piano.mode" }) PlayerPrefs.SetInt(number, kind * 1000 - 2000);
                 PlayerPrefs.SetFloat("berneox.camera.sensitivity", kind == 1 ? float.NaN : kind == 2 ? -4f : 1e9f);
                 foreach (string game in games)
                 {
                     player.Tap(game); player.Wait(0.5f); player.Tap("Jugar"); player.Wait(2.6f);
-                    Expect(Player.Shows("Empezar"), game + " abre con datos dañados " + kind);
-                    player.Tap("Empezar"); player.Wait(1.5f);
+                    Expect(Player.Shows(game == "Ajedrez" ? "Mates" : "Empezar"), game + " abre con datos dañados " + kind);
+                    player.Tap(Player.Shows("Empezar") ? "Empezar" : "Jugar"); player.Wait(1.5f);
                     for (int step = 0; step < 8 && World.SceneName != "BERNEOXHub"; step++)
                     {
                         string way = new[] { "Aceptar", "Salir al inicio", "Volver" }.FirstOrDefault(Player.Shows);
@@ -293,7 +296,7 @@ namespace Berneox.Playtest
                     Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), game + " vuelve al inicio");
                     CollectGifts(false);
                 }
-                foreach (object read in new object[] { SurvivalSession.LoadRecords(), PianoScreen.LoadRecords(), MemoryScreen.LoadRecords(), TriviaScreen.LoadRecords(), PlayerProgress.LoadDaily(), BerneoxPass.Current, BerneoxPass.Wardrobe, BerneoxWallet.Current })
+                foreach (object read in new object[] { SurvivalSession.LoadRecords(), PianoScreen.LoadRecords(), MemoryScreen.LoadRecords(), ChessScreen.LoadRecords(), PlayerProgress.LoadDaily(), BerneoxPass.Current, BerneoxPass.Wardrobe, BerneoxWallet.Current })
                     Expect(!System.Text.RegularExpressions.Regex.IsMatch(JsonUtility.ToJson(read), "[:\\[,]-[0-9]|[:\\[,][0-9]{10}"), read.GetType().Name + " se lee sin cifras imposibles: " + JsonUtility.ToJson(read));
                 player.Tap("Perfil"); player.Wait(1.5f); Shoot("dam_perfil_" + kind);
                 Expect(!UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => System.Text.RegularExpressions.Regex.IsMatch(t.text ?? "", "-[0-9]|NaN|Infinity")), "el perfil no enseña cifras imposibles");
@@ -340,14 +343,13 @@ namespace Berneox.Playtest
             BerneoxStorage.Save("berneox.zombie.records", runs);
         }
 
-        /// <summary>As if a game of Trivia had just ended.</summary>
-        private static void PlayedTrivia(int hits)
+        /// <summary>As if a game of chess had just ended.</summary>
+        private static void PlayedChess(int moves)
         {
-            TriviaRecords quiz = TriviaScreen.LoadRecords();
-            quiz.gamesPlayed++;
-            quiz.hits[0] += hits;
-            quiz.asked[0] += 10;
-            BerneoxStorage.Save("berneox.trivia.records", quiz);
+            ChessRecords table = ChessScreen.LoadRecords();
+            table.gamesPlayed++;
+            table.movesMade += moves;
+            BerneoxStorage.Save("berneox.chess.records", table);
         }
 
         /// <summary>Goes into a game and comes back, which reads the records again.</summary>
@@ -664,212 +666,6 @@ namespace Berneox.Playtest
         private static int CardsInSight() => CardBodies().Count();
         private static System.Collections.Generic.IEnumerable<float> CardWidths() => CardBodies().Select(b => b.localScale.x);
 
-        /// <summary>A game of Trivia with every help, the books and every kind of answer, two more to look for repeated questions, and the longest texts.</summary>
-        private static void Trivia()
-        {
-            Arrive();
-            player.Tap("Memory"); player.Swipe("Memory", -500f); player.Tap("Trivia"); player.Tap("Jugar"); player.Wait(3f);
-            Expect(World.SceneName == "Trivia", "Jugar abre Trivia");
-            Shoot("trivia_1_inicio");
-            player.Tap("Ver Segunda oportunidad"); player.Wait(0.4f);
-            Expect(Player.Reads(TriviaHelpBar.Meanings[(int)TriviaHelp.SecondChance]), "la portada explica cada comodín");
-            Shoot("trivia_1b_que_hace");
-            player.Tap("Empezar"); player.Wait(0.6f);
-            TriviaGame game = Rules<TriviaScreen, TriviaGame>();
-            var read = new System.Collections.Generic.HashSet<string>();
-            Shoot("trivia_2_pregunta");
-            player.Tap("Pause");
-            double stopped = game.SecondsLeft;
-            player.Wait(3f);
-            Expect(game.SecondsLeft == stopped && !Player.Shows("Answer 1") && !Player.Shows("Comodín 50 y 50") && !Player.Reads(game.Question.question), "la pausa detiene el reloj y esconde la pregunta");
-            player.Tap("Continuar");
-            player.Tap("Comodín Vale doble"); player.Wait(0.4f);
-            Expect(game.StateOf(TriviaHelp.Double) == TriviaHelpState.Locked && Player.Reads("«Vale doble» se gana con 3 aciertos seguidos."), "«Vale doble» no se regala, y dice cómo se gana");
-            Shoot("trivia_2b_por_ganar");
-
-            // First question: right, without help.
-            int worth = game.Worth;
-            read.Add(game.Question.id);
-            player.Tap("Answer " + (game.RightAnswer + 1));
-            Expect(game.Score == worth && Player.Reads("¡Correcto! +" + worth + " puntos") && Player.Reads(game.Question.explanation), "un acierto suma y se explica");
-            Shoot("trivia_3_acierto"); player.Wait(1.2f); Shoot("trivia_3b_acierto");
-            Expect(Player.Reads(game.Score + " puntos"), "los puntos llegan al contador");
-            Expect(!Player.Shows("Answer 1") && !Player.Shows("Comodín Otra pregunta"), "no se puede cambiar la respuesta");
-
-            // Second: «50 y 50». A finger that taps twice does not spend it: the helps come up where the button was.
-            player.Tap("Siguiente"); player.Tap("Comodín 50 y 50"); player.Wait(0.5f);
-            Expect(game.StateOf(TriviaHelp.Half) == TriviaHelpState.Ready, "tocar dos veces «Siguiente» no gasta un comodín");
-            read.Add(game.Question.id);
-            player.Tap("Comodín 50 y 50"); player.Wait(0.12f); Shoot("trivia_4_cincuenta_cayendo"); player.Wait(0.8f); Shoot("trivia_4b_cincuenta");
-            int[] left = Enumerable.Range(0, 4).Where(i => Player.Shows("Answer " + (i + 1))).ToArray();
-            Expect(left.Length == 2 && left.Contains(game.RightAnswer), "quedan dos respuestas y una es la buena");
-            Expect(!Player.Shows("Comodín 50 y 50") && game.StateOf(TriviaHelp.Half) == TriviaHelpState.Spent, "«50 y 50» se ve gastado y no se puede repetir");
-            player.Tap("Answer " + (game.RightAnswer + 1));
-
-            // Third: the streak earns «Vale doble».
-            player.Tap("Siguiente"); player.Wait(0.5f); Shoot("trivia_5_dos_seguidas");
-            read.Add(game.Question.id);
-            player.Tap("Answer " + (game.RightAnswer + 1)); player.Wait(0.4f); Shoot("trivia_5b_racha");
-            Expect(game.StateOf(TriviaHelp.Double) == TriviaHelpState.Ready && Player.Reads("Has ganado «Vale doble»"), "tres seguidas dan «Vale doble»");
-
-            // The books: whoever wants more points takes the one that gives them.
-            player.Tap("Siguiente"); player.Wait(0.7f); Shoot("trivia_6_libros");
-            Expect(game.Phase == TriviaPhase.Choosing && !Player.Shows("Answer 1") && !Player.Shows("Comodín Vale doble") && !Player.Reads(game.Book(0).question) && !Player.Reads(game.Book(1).question), "llegan dos libros cerrados");
-            player.Wait(40f);
-            Expect(game.Phase == TriviaPhase.Choosing, "no hay prisa para elegir");
-            int side = game.BookPoints(1) > game.BookPoints(0) ? 1 : 0;
-            int told = game.BookPoints(side);
-            player.Tap("Libro " + (side + 1)); Shoot("trivia_6b_se_abre"); player.Wait(0.12f); Shoot("trivia_6c_se_abre"); player.Wait(0.5f);
-            Expect(game.Phase == TriviaPhase.Asking && game.Worth == told && Player.Reads(told + " puntos"), "la pregunta vale lo que decía su libro");
-            read.Add(game.Question.id);
-            int before = game.Score;
-            player.Tap("Comodín Vale doble"); player.Wait(0.3f); Shoot("trivia_7_doble");
-            Expect(game.Worth == told * 2 && Player.Reads(told * 2 + " puntos"), "«Vale doble» dobla la pregunta");
-            player.Tap("Answer " + (game.RightAnswer + 1)); player.Wait(0.15f); Shoot("trivia_7b_doble_acierto");
-            Expect(game.Score == before + told * 2 + 30, "y se cobra una vez, con la racha aparte");
-
-            // Fifth: another question, and it is failed.
-            player.Tap("Siguiente"); player.Wait(0.5f); Shoot("trivia_8_antes_de_cambiar");
-            TriviaQuestion old = game.Question;
-            read.Add(old.id);
-            player.Tap("Comodín Otra pregunta"); Shoot("trivia_8b_cambiando"); player.Wait(0.6f); Shoot("trivia_8c_otra");
-            Expect(game.Question.id != old.id && !read.Contains(game.Question.id) && game.Question.difficulty == old.difficulty && Player.Reads(game.Question.question) && !Player.Reads(old.question), "sale otra del mismo nivel que no había salido");
-            read.Add(game.Question.id);
-            before = game.Score;
-            player.Tap("Answer " + ((game.RightAnswer + 1) % 4 + 1)); player.Wait(0.4f);
-            Expect(game.Score == before && Player.Reads("No era esa"), "un fallo no suma ni quita");
-            Shoot("trivia_9_fallo");
-
-            // Sixth: the second chance.
-            player.Tap("Siguiente"); player.Wait(0.5f);
-            read.Add(game.Question.id);
-            player.Tap("Comodín Segunda oportunidad"); player.Wait(0.4f); Shoot("trivia_10_segunda");
-            worth = game.Worth;
-            player.Tap("Answer " + ((game.RightAnswer + 1) % 4 + 1)); player.Wait(0.4f); Shoot("trivia_10b_perdonado");
-            Expect(game.Phase == TriviaPhase.Asking && game.Worth == worth / 2 && !Player.Shows("Answer " + ((game.RightAnswer + 1) % 4 + 1)), "el primer fallo no cuenta");
-            player.Tap("Answer " + (game.RightAnswer + 1)); player.Wait(0.4f); Shoot("trivia_10c_a_la_segunda");
-            Expect(game.Score == before + worth / 2 && Player.Reads("¡A la segunda! +" + worth / 2 + " puntos"), "a la segunda se gana la mitad");
-
-            // Seventh: the time runs out.
-            player.Tap("Siguiente"); player.Wait(0.5f); player.Tap("Libro 2"); player.Wait(0.4f);
-            read.Add(game.Question.id);
-            player.Wait((float)game.SecondsLeft - 3.3f); Shoot("trivia_11_pocos_segundos"); player.Wait(3.6f);
-            Expect(game.Phase == TriviaPhase.Explaining && Player.Reads("Se acabó el tiempo"), "sin tiempo se pasa a la explicación");
-            Shoot("trivia_11b_sin_tiempo");
-            player.Tap("Siguiente");
-            FinishTrivia(game, read);
-            Expect(game.Hits == 8 && Player.Reads("8 de 10 aciertos"), "aparecen los resultados: " + game.Score + " puntos");
-            player.Wait(1.5f); Shoot("trivia_12_resultados");
-            player.Tap("Pregunta 5"); player.Wait(0.4f); Shoot("trivia_12b_repaso");
-            Expect(Player.Reads(game.Questions[4].question) && Player.Reads("Respuesta: " + game.Questions[4].answers[0]), "se puede repasar cada pregunta");
-            player.Tap("Búho"); player.Wait(0.4f);
-            Expect(Player.Reads("Para la próxima"), "el búho dice qué puede ir mejor");
-            TriviaRecords saved = TriviaScreen.LoadRecords();
-            Expect(saved.bestTimedScore == game.Score && saved.asked.Sum() == 10 && saved.helped.Sum() == 2, "el récord queda guardado, y aparte lo que se acertó con ayuda");
-            Expect(read.Count == 11 && read.All(saved.recent.Contains), "la que se cambió también cuenta como vista");
-
-            for (int i = 0; i < 2; i++)
-            {
-                player.Tap("Jugar otra vez"); player.Wait(0.3f);
-                game = Rules<TriviaScreen, TriviaGame>();
-                var more = new System.Collections.Generic.HashSet<string>();
-                FinishTrivia(game, more);
-                Expect(more.Count == 10 && !read.Overlaps(more), "otra partida sin repetir ninguna pregunta");
-                read.UnionWith(more);
-            }
-            Expect(game.Hits == 10 && game.BestStreak == 10, "todo bien: " + game.Score + " puntos");
-            player.Wait(1.5f); Shoot("trivia_13_record");
-
-            // Somebody who knows little about history: its book gives more.
-            saved = TriviaScreen.LoadRecords();
-            saved.asked[3] = 9; saved.hits[3] = saved.helped[3] = 0;
-            BerneoxStorage.Save("berneox.trivia.records", saved);
-            player.Tap("Jugar otra vez"); player.Wait(0.3f);
-            game = Rules<TriviaScreen, TriviaGame>();
-            bool offered = false;
-            while (game.Phase != TriviaPhase.Finished && !offered)
-            {
-                if (game.Phase == TriviaPhase.Choosing)
-                {
-                    side = game.IsPractice(0) ? 0 : 1;
-                    if (offered = game.IsPractice(side)) { player.Wait(0.7f); Shoot("trivia_14_libro_por_repasar"); }
-                    told = game.BookPoints(side);
-                    player.Tap("Libro " + (side + 1));
-                    player.Wait(0.2f);
-                    Expect(game.Worth == told && (!offered || told == TriviaGame.PointsFor(game.Question.difficulty) + 50), "el libro da " + told + " puntos");
-                }
-                player.Wait(0.2f);
-                player.Tap("Answer " + (game.RightAnswer + 1));
-                player.Tap(game.Index + 1 == game.Count ? "Ver resultados" : "Siguiente");
-            }
-            Expect(offered, "el tema que más cuesta sale entre los libros");
-            int games = TriviaScreen.LoadRecords().gamesPlayed;
-            Fingers.PressBack(); player.Wait(0.3f); player.Tap("Empezar de nuevo"); player.Tap("Aceptar"); player.Wait(0.3f);
-
-            // Without movement everything is in its place at once.
-            BerneoxPreferences.ReducedMotion = true;
-            Fingers.PressBack(); player.Wait(0.3f); player.Tap("Empezar de nuevo"); player.Tap("Aceptar"); player.Wait(0.2f);
-            game = Rules<TriviaScreen, TriviaGame>();
-            player.Tap("Comodín 50 y 50"); Shoot("trivia_15_sin_movimiento");
-            player.Tap("Answer " + (game.RightAnswer + 1)); Shoot("trivia_15b_sin_movimiento");
-            Expect(Player.Reads(game.Score + " puntos") && !UiMotion.IsMoving, "con movimiento reducido nada espera");
-            BerneoxPreferences.ReducedMotion = false;
-
-            // A bank whose texts all have the greatest length that review.py admits.
-            string words = "Nombre muy largo que ocupa mucho espacio para comprobar que cabe entero en la pantalla sin cortarse nunca y sin salirse";
-            System.Collections.Generic.List<TriviaQuestion> longest = Enumerable.Range(0, 60).Select(i => new TriviaQuestion
-            {
-                id = "largo" + i, category = i % 2 == 0 ? "entretenimiento" : "cultura", difficulty = i < 24 ? 1 : i < 48 ? 2 : 3,
-                question = "¿" + words.Substring(0, 88) + "?", explanation = words.Substring(0, 110), source = "Comité Olímpico Internacional",
-                answers = Enumerable.Range(0, 4).Select(a => words.Substring(a * 7, 27) + a).ToArray()
-            }).ToList();
-            System.Reflection.FieldInfo bank = typeof(TriviaScreen).GetField("available", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-            object real = bank.GetValue(null);
-            bank.SetValue(null, longest);
-            BerneoxPreferences.LargeText = true;
-            void Leave() { player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar"); player.Wait(1.6f); }
-            Leave(); CollectGifts(false); player.Tap("Trivia"); player.Tap("Jugar"); player.Wait(3f);
-            player.Tap("Sin tiempo"); player.Tap("Empezar"); player.Wait(30f);
-            game = Rules<TriviaScreen, TriviaGame>();
-            Expect(game.Phase == TriviaPhase.Asking, "sin tiempo se puede pensar");
-            Shoot("trivia_16_letra_grande");
-            player.Tap("Answer " + ((game.RightAnswer + 1) % 4 + 1)); player.Wait(0.5f); Shoot("trivia_16b_letra_grande_fallo");
-            for (int i = 0; i < 2; i++) { player.Tap("Siguiente"); player.Wait(0.2f); player.Tap("Answer " + (game.RightAnswer + 1)); }
-            player.Wait(0.8f); Shoot("trivia_16c_letra_grande_acierto");
-            player.Tap("Siguiente"); player.Wait(0.8f); Shoot("trivia_16d_letra_grande_libros");
-            FinishTrivia(game);
-            player.Wait(1f); player.Tap("Pregunta 1"); player.Wait(0.5f); Shoot("trivia_16e_letra_grande_repaso");
-
-            // So few questions that there is nothing to change them for.
-            bank.SetValue(null, longest.Take(15).Concat(longest.Skip(30).Take(15)).ToList());
-            player.Tap("Jugar otra vez"); player.Wait(0.6f); Shoot("trivia_17_pocas_preguntas");
-            game = Rules<TriviaScreen, TriviaGame>();
-            Expect(!Player.Shows("Comodín Otra pregunta") && Player.Reads("No hay otra"), "con muy pocas preguntas no se ofrece cambiarlas");
-            Leave();
-            bank.SetValue(null, real);
-            Expect(TriviaScreen.LoadRecords().gamesPlayed == games + 1, "las partidas abandonadas no cuentan");
-            Expect(World.SceneName == "BERNEOXHub" && Player.Shows("Jugar"), "se vuelve al catálogo con Trivia elegido");
-            CollectGifts(false);
-            Shoot("trivia_18_catalogo");
-            player.Tap("Trivia");
-            player.Tap("Perfil"); Shoot("trivia_19_perfil");
-            DeleteRecords();
-            Expect(TriviaScreen.LoadRecords().gamesPlayed == 0, "borrar los récords incluye Trivia");
-        }
-        /// <summary>Everything right from here to the end. It opens the first book of each pair.</summary>
-        private static void FinishTrivia(TriviaGame game, System.Collections.Generic.HashSet<string> read = null)
-        {
-            while (game.Phase != TriviaPhase.Finished)
-            {
-                if (game.Phase == TriviaPhase.Choosing) player.Tap("Libro 1");
-                read?.Add(game.Question.id);
-                player.Wait(0.2f);
-                player.Tap("Answer " + (game.RightAnswer + 1));
-                player.Tap(game.Index + 1 == game.Count ? "Ver resultados" : "Siguiente");
-            }
-            player.Wait(0.2f);
-        }
-
         private static bool Says(string part) => UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>().Any(t => t.text != null && Player.Plain(t).Contains(part));
 
         /// <summary>A song played well up to its crowns, another that ends in a slip, and one at an easy pace that loses its lives.</summary>
@@ -1120,17 +916,17 @@ namespace Berneox.Playtest
             Screen.Resize(1080, 2340, 90f); player.Wait(0.5f); CollectGifts(false);
 
             // Two games in a row without going through the start screen: the second one does not announce the billetes of the first.
-            PlayedTrivia(10);
+            PlayedChess(50);
             string one = PlayerProgress.PrizeNote(out _);
-            PlayedTrivia(1);
+            PlayedChess(5);
             string two = PlayerProgress.PrizeNote(out _);
-            Expect(one.Contains("billete") && !two.Contains("billete") && (two.Contains("+8 puntos") || two.Contains("+38 puntos")), "cada partida dice solo lo que ha dado ella: «" + one + "» y «" + two + "»");
+            Expect(one.Contains("billete") && !two.Contains("billete") && (two.Contains("+12 puntos") || two.Contains("+42 puntos")), "cada partida dice solo lo que ha dado ella: «" + one + "» y «" + two + "»");
 
             // The records are deleted, and the next game gives its points as any other. The challenge of today is not paid again.
             int completed = PlayerProgress.LoadDaily().completed;
             player.Tap("Ajustes"); player.Wait(0.5f); player.Tap("Más opciones"); player.Wait(0.3f); player.Tap("Borrar mis récords"); player.Wait(0.3f); player.Tap("Toca otra vez para borrarlos"); player.Wait(0.3f);
             int kept = pass.points;
-            PlayedTrivia(3); PlayerProgress.PrizeNote(out _);
+            PlayedChess(10); PlayerProgress.PrizeNote(out _);
             Expect((pass.points - kept - 24) % PassSources.OfAMission.Points == 0 && pass.points >= kept + 24 && PlayerProgress.LoadDaily().completed == completed, "borrar los récords no quita puntos ni deja la partida siguiente sin ellos");
             player.Tap("Juegos"); player.Wait(0.5f);
 
@@ -1291,8 +1087,10 @@ namespace Berneox.Playtest
             player.Tap("Zombie Survival"); player.Wait(1f); player.Tap("Jugar"); player.Wait(3.5f);
             Screen.Resize(2400, 1080, 100f); player.Wait(0.5f);
             SurvivalSession s = SurvivalSession.Current;
-            player.Wait(46f);
-            player.Tap("Start Horde"); player.Wait(14f);
+            for (float t = 0f; t < 46f; t += 0.5f) { player.Wait(0.5f); s.Player.Protect(1f); }
+            if (Player.Shows("Start Horde")) player.Tap("Start Horde");
+            for (float t = 0f; t < 14f; t += 0.5f) { player.Wait(0.5f); s.Player.Protect(1f); }
+            player.Wait(1f);
             int wood = s.Backpack.GetAmount(ItemId.Knife);
             foreach (PrototypeZombieEnemy each in s.Horde.ActiveZombies.Take(3).ToArray()) each.transform.position = s.Player.transform.position + new Vector3(1.4f, 0f, 0.6f);
             while (s.Player.IsAlive) { s.Player.TakeDamage(1000f); player.Wait(0.05f); }

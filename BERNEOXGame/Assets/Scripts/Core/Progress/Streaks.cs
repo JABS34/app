@@ -10,7 +10,7 @@ namespace Berneox.Progress
     {
         public static readonly int[] Piano = { 10, 25, 50, 100 };
         public static readonly int[] Memory = { 2, 4, 6, 8 };
-        public static readonly int[] Trivia = { 3, 5, 7, 10 };
+        public static readonly int[] Chess = { 2, 3, 4, 5 };
         private static readonly string[] Words = { string.Empty, "¡Genial!", "¡En racha!", "¡Imparable!", "¡De leyenda!" };
 
         /// <summary>How many marks a streak has passed.</summary>

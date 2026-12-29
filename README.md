@@ -1,6 +1,6 @@
 # BERNEOX
 
-Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos los juegos parten de un mismo claro de bosque alrededor de una hoguera. Ya se pueden jugar Zombie Survival, Piano y Memory. Trivia funciona en las versiones de desarrollo y espera que una persona revise sus preguntas. La referencia de producto es `docs/BERNEOX final 2.docx`.
+Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos los juegos parten de un mismo claro de bosque alrededor de una hoguera. Se pueden jugar los cuatro: Zombie Survival, Piano, Memory y Ajedrez. La referencia de producto es `docs/BERNEOX final 2.docx`.
 
 ## Dónde está cada cosa
 
@@ -11,7 +11,7 @@ Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos
 | `art/` | Fuentes de los modelos, texturas, iconos y sonidos, y cómo exportarlos. |
 | `tools/core-tests/` | Pruebas de las reglas fuera de Unity. |
 | `tools/playtest/` | Partidas simuladas fuera de Unity. |
-| `tools/trivia/` | Comprueba las preguntas de Trivia y anota quién las revisó. |
+| `tools/chess/` | Busca los mates de Ajedrez y mide a los rivales entre ellos. |
 | `tools/shaders/` | Lee los sombreadores del bosque fuera de Unity y busca errores de escritura. |
 | `server/` | El servidor que confirma los pagos y lleva las salas en línea, con sus pruebas y la prueba de carga. |
 | `docs/PROGRESS.md` | Qué funciona, qué se comprobó y qué falta. |
@@ -48,13 +48,13 @@ En Unity, con el proyecto `BERNEOXGame/` abierto: menú **BERNEOX > Crear APK de
 
 Antes, **BERNEOX > Comprobar las escenas** abre cada juego unos segundos dentro de Unity y deja las imágenes y los errores en `BERNEOXGame/Builds/escenas/`.
 
-El .apk es una versión de desarrollo: trae los borradores de Trivia y los anuncios de prueba, y va más lenta que la de los jugadores. No sirve para Google Play.
+El .apk es una versión de desarrollo: trae los anuncios de prueba, y va más lenta que la de los jugadores. No sirve para Google Play.
 
 ## Decisiones confirmadas
 
 - Android primero; Unity 6 y C#.
 - Zombie Survival en 3D y horizontal, con cámara detrás del personaje o en primera persona y joystick en pantalla.
 - AdMob para los anuncios, Google Play para las compras y un servidor en Firebase (`server/`) que confirma los pagos. Todo escrito y sin conectar.
-- Cuatro juegos: Zombie Survival, Piano, Memory y Trivia. ¿Qué prefieres? se retiró el 29 de diciembre a petición del propietario, y Reflex el 23.
+- Cuatro juegos: Zombie Survival, Piano, Memory y Ajedrez. A petición del propietario se retiraron Reflex (23 de diciembre), ¿Qué prefieres? y Trivia (29 de diciembre); el sitio de Trivia lo ocupa Ajedrez.
 - COINS es una moneda interna: no se retira ni se canjea por dinero, tarjetas o criptomonedas.
 - Las recompensas y los resultados críticos se validan en el servidor antes de dar COINS.

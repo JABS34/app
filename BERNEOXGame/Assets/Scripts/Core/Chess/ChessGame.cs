@@ -165,6 +165,13 @@ namespace Berneox.Chess
             return true;
         }
 
+        /// <summary>The help that had been used before the game was left halfway.</summary>
+        internal void Remember(int hints, int regrets)
+        {
+            HintsUsed = Math.Max(0, Math.Min(MostHints, hints));
+            RegretsUsed = Math.Max(0, Math.Min(MostRegrets, regrets));
+        }
+
         public void GiveUp()
         {
             if (IsOver) return;

@@ -85,7 +85,6 @@ La tabla vale para la versión con anuncios, tienda y partidas en línea. AdMob 
 
 - [ ] Copia de seguridad de la base de datos activada: `server/README.md`
 - [ ] Prueba de carga pasada: `docs/RENDIMIENTO.md`
-- [ ] Las preguntas de Trivia, revisadas por una persona
 - [ ] Una partida entera de cada juego en un teléfono de verdad
 
 BERNEOX le pide a Unity que no mande estadísticas del teléfono (`submitAnalytics`). Compruébalo en *Project Settings* al abrir el proyecto: algunas licencias no dejan apagarlo, y entonces hay que decirlo en la privacidad.

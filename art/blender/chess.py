@@ -4,6 +4,7 @@ alive. Both share the same foot and the same rings, so that they read as a singl
 the game makes them as small as it needs. Metres, Z up, and the front looks at -Y.
 """
 import math
+import bpy
 from hub import TAU, hoop
 from nature import around, mushrooms
 
@@ -164,6 +165,28 @@ def board(b, rng):
             n = (i + 1) % len(low_ring)
             b.face((low_ring[i], low_ring[n], high_ring[n], high_ring[i]), "wood_burnt")
     b.smooth = False
+    # The names of the files and of the ranks, for whoever sits on each side.
+    for turn in (0, 180):
+        with b.at((0, 0, 0), turn):
+            for i in range(8):
+                engrave(b, "abcdefgh"[i if turn == 180 else 7 - i], (i - 3.5, -HALF - .34, .053), .3)
+                engrave(b, str(i + 1 if turn == 180 else 8 - i), (-HALF - .34, i - 3.5, .053), .3)
+
+
+def engrave(b, text, center, size):
+    """A letter lying on the wood, painted in the light colour. It is read from the front."""
+    curve = bpy.data.curves.new("letter", "FONT")
+    curve.body, curve.size, curve.resolution_u = text, size, 2
+    item = bpy.data.objects.new("letter", curve)
+    bpy.context.scene.collection.objects.link(item)
+    mesh = item.to_mesh()
+    middle = [(min(v.co[k] for v in mesh.vertices) + max(v.co[k] for v in mesh.vertices)) / 2 for k in (0, 1)]
+    ids = [b.vert((center[0] + v.co.x - middle[0], center[1] + v.co.y - middle[1], center[2])) for v in mesh.vertices]
+    for face in mesh.polygons:
+        b.face([ids[i] for i in face.vertices], "wood_end", [(.5, .5)] * len(face.vertices))
+    item.to_mesh_clear()
+    bpy.data.objects.remove(item)
+    bpy.data.curves.remove(curve)
 
 
 def table(b, rng):

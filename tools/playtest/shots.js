@@ -1,14 +1,14 @@
 // Turns the exported frames into pictures and checks their layout.
-// Usage: node shots.js <folder>       Uses <frame>.view.png, made by view.py, as the background when it exists.
+// Usage: node shots.js <folder> [frame…]       Uses <frame>.view.png, made by view.py, as the background when it exists.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-const folder = path.resolve(process.argv[2]);
+const folder = path.resolve(process.argv[2]), only = process.argv.slice(3);
 (async () => {
   const browser = await chromium.launch({ args: ['--allow-file-access-from-files'] });
   let faults = 0;
-  for (const file of fs.readdirSync(folder).filter(f => f.endsWith('.html')).sort()) {
+  for (const file of fs.readdirSync(folder).filter(f => f.endsWith('.html') && (!only.length || only.includes(f.slice(0, -5)))).sort()) {
     const name = file.slice(0, -5);
     const page = await browser.newPage();
     await page.goto('file://' + path.join(folder, file));

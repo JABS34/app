@@ -11,7 +11,7 @@ Todos los juegos ocurren en el mismo claro de bosque, de noche, alrededor de una
 | Zombie Survival | Alguien hace guardia junto al fuego y el bosque le devuelve la mirada |
 | Piano | Un piano viejo, abandonado en el bosque, que toca solo a la luz de dos velas |
 | Memory | Seis piedras que enseñan su símbolo de dos en dos |
-| Trivia | Un búho subido a los libros que ha leído |
+| Ajedrez | Un búho sabio que juega solo una partida sobre un tocón |
 
 Con el tema oscuro es de noche. Con el claro, amanece.
 
@@ -26,9 +26,9 @@ Con el tema oscuro es de noche. Con el claro, amanece.
 | Zombie Survival | Una ráfaga apaga la hoguera, y uno de ellos estaba mucho más cerca de lo que parecía |
 | Piano | Una mano invisible recorre todas las teclas, y la cámara la sigue y cae entre dos de ellas |
 | Memory | Las piedras giran en ola y la del centro se suelta, dando vueltas, hasta taparlo todo |
-| Trivia | El búho nos mira, abre las alas y viene a picar la pantalla, que se queda negra |
+| Ajedrez | El caballo salta del tablero y viene a la pantalla, que se queda negra |
 
-- **Al abrirse el juego**, el telón se retira a su manera: dos párpados en Zombie Survival y Trivia, cuatro teclas que se hunden una tras otra en Piano y una mesa de cartas en Memory.
+- **Al abrirse el juego**, el telón se retira a su manera: dos párpados en Zombie Survival, las casillas de un tablero en Ajedrez, cuatro teclas que se hunden una tras otra en Piano y una mesa de cartas en Memory.
 
 - **Lo que es adorno no se mueve solo**: los dibujos del fondo se mecen un momento al tocar algo y vuelven a quedarse quietos, y el brillo cruza el botón principal una sola vez.
 
@@ -105,8 +105,8 @@ El permiso de internet vuelve solo al conectar los anuncios o la tienda. Los ré
 - **El camino de los días**: cada día con las tres misiones es un paso y da un billete; el quinto da tres. Los pasos 5, 10, 15 y 20 regalan un estilo que no se vende ni está en el pase. **No tiene fechas**: quien falta un día, o un mes, sigue donde estaba. No hay rachas de días que perder ni cuenta atrás.
 - **Medallas**: cinco por juego. Se calculan con los récords guardados, así que no se pueden perder.
 - **Tu récord** aparece en el inicio, junto al siguiente objetivo.
-- **Rachas**: en Piano, Memory y Trivia, varios aciertos seguidos traen una palabra grande, un sonido y luz en los bordes. Con movimiento reducido solo queda la palabra.
-- **Jugar bien da algo especial en cada juego**: la furia y los dones en el bosque, la Fiebre en Piano, los poderes en Memory, «Vale doble» en Trivia. Todo se gana jugando y nada se vende.
+- **Rachas**: en Piano, Memory y los mates de Ajedrez, varios aciertos seguidos traen una palabra grande, un sonido y luz en los bordes. Con movimiento reducido solo queda la palabra.
+- **Jugar bien da algo especial en cada juego**: la furia y los dones en el bosque, la Fiebre en Piano, los poderes en Memory, la corona de los rivales vencidos sin ayuda en Ajedrez. Todo se gana jugando y nada se vende.
 
 Las misiones y las medallas dan billetes, que se recogen en el inicio y sirven para [seguir una partida perdida](MONETIZACION.md). No dan COINS. Las reglas están en `Scripts/Core/Progress/` y tienen pruebas.
 

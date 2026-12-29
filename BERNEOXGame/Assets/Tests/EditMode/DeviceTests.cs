@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
+using Berneox.Chess;
 using Berneox.Device;
 using Berneox.Memory;
 using Berneox.Piano;
 using Berneox.Progress;
-using Berneox.Trivia;
 using NUnit.Framework;
 
 namespace Berneox.Survival.Tests
@@ -123,11 +123,13 @@ namespace Berneox.Survival.Tests
             memory.Register(new MemoryResult { level = 3, timed = true, won = true, milliseconds = 1000 });
             Assert.That(MemoryLevels.SizeOf(new MemoryModeRecords { highestLevel = 9999 }.NextLevel, true), Is.Not.Null);
 
-            var trivia = new TriviaRecords { hits = new[] { 9 }, asked = new[] { 4, 2, 1, 1, 1, 1, 1, 1, 50 }, recent = new List<string> { "a", null, "a", "", "b" }, bestStreak = int.MaxValue };
-            trivia.Check();
-            Assert.That(trivia.hits, Is.EqualTo(new[] { 4, 0, 0, 0, 0, 0, 0 }));
-            Assert.That(trivia.recent, Is.EqualTo(new[] { "a", "b" }));
-            Assert.That(trivia.bestStreak, Is.EqualTo(TriviaDraw.QuestionsPerGame));
+            var chess = new ChessRecords { gamesPlayed = 3, gamesWon = 9, wins = new[] { 2, -1 }, crowns = new[] { 5, 5, 5, 5, 5, 5, 5, 5 }, shortest = null, bestStreak = int.MaxValue };
+            chess.Check();
+            Assert.That(chess.gamesWon, Is.EqualTo(3));
+            Assert.That(chess.wins, Is.EqualTo(new[] { 2, 0, 0, 0, 0, 0 }));
+            Assert.That(chess.crowns, Is.EqualTo(new[] { 2, 0, 0, 0, 0, 0 }), "nobody wins more times without help than in all");
+            Assert.That(chess.shortest.Length, Is.EqualTo(ChessRivals.Count));
+            Assert.That(chess.bestStreak, Is.EqualTo(MateRun.Order.Count));
 
             var piano = new PianoRecords { gamesPlayed = -4, songs = new List<PianoSongRecord> { null, new PianoSongRecord { id = "otra" }, new PianoSongRecord { id = "elisa", stars = 900, bestScore = -1 }, new PianoSongRecord { id = "elisa", stars = 1 } } };
             piano.Check();
@@ -149,19 +151,6 @@ namespace Berneox.Survival.Tests
             daily.Check();
             Assert.That(daily.Refresh(100, new PlayerRecords(), g => true), Is.False);
             Assert.That(daily.completed, Is.Zero);
-        }
-
-        [Test]
-        public void AnIncompleteQuestionIsNotShown()
-        {
-            var question = new TriviaQuestion { id = "x", category = "ciencia", question = "¿?", answers = new[] { "a", "b", "c", "d" } };
-            Assert.That(question.IsComplete, Is.True);
-            question.answers[3] = "a";
-            Assert.That(question.IsComplete, Is.False, "two equal answers");
-            question.answers = new[] { "a", "b", "c" };
-            Assert.That(question.IsComplete, Is.False);
-            question.answers = null;
-            Assert.That(question.IsComplete, Is.False);
         }
     }
 }

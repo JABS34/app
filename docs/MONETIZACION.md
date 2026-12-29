@@ -18,7 +18,7 @@ Al perder una partida que iba bien, una sola pregunta y tres respuestas:
 | Memory | Se acaba el tiempo con alguna pareja hecha | Con un 40 % más del tiempo del nivel, 20 segundos como mínimo |
 | Zombie Survival | Tras 45 segundos o más | Se levanta con el 60 % de la vida, los zombis cercanos retroceden y hay 3 segundos sin daño |
 
-Trivia no se pierde, así que no pregunta. **Empezar otra partida es siempre gratis.**
+En Ajedrez pregunta tras un jaque mate: seguir vuelve tres jugadas atrás. Los mates y la partida entre dos personas no se pierden, así que no preguntan. **Empezar otra partida es siempre gratis.**
 
 ### Billetes
 
@@ -40,7 +40,7 @@ Los precios son una propuesta. El de verdad se pone en Play Console y la app ens
 
 ## Qué engancha y qué no se ha usado
 
-Lo que hace que apetezca otra: rachas con palabra, luz y sonido propios (Piano, Memory y Trivia), billetes que vuelan al recogerlos, una tarjeta de cinco sellos, ver lo cerca que se quedó uno y poder seguir justo ahí.
+Lo que hace que apetezca otra: rachas con palabra, luz y sonido propios (Piano, Memory y Ajedrez), billetes que vuelan al recogerlos, una tarjeta de cinco sellos, ver lo cerca que se quedó uno y poder seguir justo ahí.
 
 Lo que se ha dejado fuera a propósito, porque se juega desde los 13 años:
 

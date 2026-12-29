@@ -74,7 +74,10 @@ namespace Berneox.Chess
         }
 
         /// <summary>The same seed brings the same five.</summary>
-        public static MateRun Deal(IReadOnlyList<MateProblem> bank, int seed)
+        public static MateRun Deal(IReadOnlyList<MateProblem> bank, int seed) => new MateRun(Pick(bank, seed));
+
+        /// <summary>The five of a number, always the same ones.</summary>
+        public static List<MateProblem> Pick(IReadOnlyList<MateProblem> bank, int seed)
         {
             Random luck = new Random(seed);
             List<MateProblem> dealt = new List<MateProblem>();
@@ -84,7 +87,7 @@ namespace Berneox.Chess
                 foreach (MateProblem each in bank) if (each.Moves == moves && !dealt.Contains(each)) options.Add(each);
                 dealt.Add(options[luck.Next(options.Count)]);
             }
-            return new MateRun(dealt);
+            return dealt;
         }
 
         public int Count => problems.Count;

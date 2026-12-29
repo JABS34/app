@@ -8,7 +8,7 @@ using Berneox.Pass;
 using Berneox.Piano;
 using Berneox.Progress;
 using Berneox.Survival;
-using Berneox.Trivia;
+using Berneox.Chess;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -376,7 +376,7 @@ namespace Berneox.Playtest
             if (SceneCurtain.IsBusy) { Note("espera al telón"); Wait(0.3f); return; }
             if (Rules<MemoryGame>() is MemoryGame memory && Stage == "Playing") { Solve(memory); return; }
             if (Rules<PianoGame>() is PianoGame piano && Stage == "Playing") { Perform(piano); return; }
-            if (Rules<TriviaGame>() is TriviaGame trivia && Stage == "Playing") { Answer(trivia); return; }
+            if (Game is ChessScreen && Stage == "Playing") { PlayChess(); return; }
             if (Stage == "Start" || Stage == "Results") { foreach (string name in new[] { "Empezar", "Tocar", "Siguiente nivel", "Repetir nivel", "Jugar otra vez", "Jugar otra vez" }) if (TapNamed(name)) return; }
             if (World.SceneName == "ZombiePrototype") { Survive(); return; }
             if (DuelPage.IsOpen) { Dare(); return; }
@@ -401,7 +401,7 @@ namespace Berneox.Playtest
 
         private void Enter()
         {
-            string[] games = { "Zombie Survival", "Piano", "Memory", "Trivia" };
+            string[] games = { "Zombie Survival", "Piano", "Memory", "Ajedrez" };
             TapNamed("Juegos");
             TapNamed(games[random.Next(games.Length)]);
             if (random.Next(2) == 0) Wait(0.4f);
@@ -413,7 +413,7 @@ namespace Berneox.Playtest
         private void Dare()
         {
             Tick();
-            string[] games = { "Zombie Survival", "Piano", "Memory", "Trivia" };
+            string[] games = { "Zombie Survival", "Piano", "Memory", "Ajedrez" };
             if (random.Next(2) == 0)
             {
                 TapNamed(games[random.Next(games.Length)]);
@@ -477,21 +477,35 @@ namespace Berneox.Playtest
             if (random.Next(2) == 0) Wait(5f);
         }
 
-        private void Answer(TriviaGame game)
+        /// <summary>Some moves with sense, some without it, and touches anywhere on the board.</summary>
+        private void PlayChess()
         {
-            Note("responde Trivia");
-            int most = random.Next(1, 16);
-            for (int i = 0; i < most && Stage == "Playing"; i++)
+            Note("juega al ajedrez");
+            int most = random.Next(1, 14);
+            for (int i = 0; i < most && Stage == "Playing" && !SceneCurtain.IsBusy; i++)
             {
-                if (game.Phase == TriviaPhase.Choosing) TapNamed("Libro " + random.Next(1, 3));
-                Wait(0.2f);
-                for (int help = 0; help < TriviaHelpBar.Names.Length; help++) if (random.Next(5) == 0) { TapNamed("Comodín " + TriviaHelpBar.Names[help]); CheckTrivia(); }
-                int option = random.Next(3) == 0 ? random.Next(4) : game.RightAnswer;
-                TapNamed("Answer " + (option + 1));
-                CheckTrivia();
-                if (random.Next(5) == 0) Wait(0.5f);
-                if (!TapNamed("Siguiente")) TapNamed("Ver resultados");
-                CheckTrivia();
+                if (((GameObject)Field(Game, "pause")).activeSelf || (bool)Field(Game, "choosing")) { if (!TapNamed("Dama")) TapNamed("Continuar"); }
+                if (Stage != "Playing") return;
+                List<ChessMove> moves = new ChessBoard(ChessHand.Board).Moves();
+                if (ChessHand.Run != null && random.Next(3) > 0 && ChessHand.Run.Phase == MatePhase.Solving && moves.Count > 0 && !(bool)(Field(Game, "thought") != null)) moves = new List<ChessMove> { ChessHand.Run.Way() };
+                if (moves.Count > 0)
+                {
+                    ChessMove move = moves[random.Next(moves.Count)];
+                    foreach (int square in new[] { move.From, move.To })
+                    {
+                        Fingers.Press(Keyboard, ChessHand.At(square)); Tick();
+                        if (random.Next(6) == 0) { Fingers.Move(Keyboard, ChessHand.At(move.To)); Tick(); }
+                        Fingers.Lift(Keyboard); Tick();
+                        Taps++;
+                    }
+                    if (move.Promotion != ChessKind.None) TapNamed("Dama");
+                }
+                CheckChess();
+                if (random.Next(6) == 0) TapNamed("Pista");
+                if (random.Next(6) == 0) TapNamed("Deshacer");
+                for (int wait = 0; wait < random.Next(1, 40); wait++) { Wait(0.05f); System.Threading.Thread.Sleep(1); }
+                if (!TapNamed("Siguiente")) TapNamed("Ver resultado");
+                CheckChess();
             }
         }
 
@@ -615,7 +629,7 @@ namespace Berneox.Playtest
             if (AudioListener.pause && !Has<TestAd>()) Broken("el sonido se queda parado en " + where);
             if (World.SceneName == "BERNEOXHub" && !SceneCurtain.IsBusy) CheckGains();
             if (Game is MemoryScreen && !SceneCurtain.IsBusy) CheckCards();
-            if (Game is TriviaScreen && !SceneCurtain.IsBusy) CheckTrivia();
+            if (Game is ChessScreen && Stage == "Playing" && !SceneCurtain.IsBusy) CheckChess();
             if (Game is PianoScreen && Stage == "Playing" && !SceneCurtain.IsBusy) CheckFever();
             Look(where);
         }
@@ -713,34 +727,35 @@ namespace Berneox.Playtest
             }
         }
 
-        private TriviaGame quiz;
-        private int quizScore;
-        private readonly TriviaHelpState[] quizHelps = new TriviaHelpState[TriviaGame.HelpCount];
+        private MateRun mates;
+        private int matesScore;
 
-        /// <summary>The points of a game only go up, each help is spent once, and on the table there is what the rules say: always with the right answer among what can be touched.</summary>
-        private void CheckTrivia()
+        /// <summary>What stands on the table is what the rules say, there is one king of each side, and the points of the checkmates only go up.</summary>
+        private void CheckChess()
         {
-            TriviaGame game = Rules<TriviaGame>();
-            if (game == null || Stage != "Playing") return;
-            bool same = ReferenceEquals(game, quiz);
-            if (same && game.Score < quizScore) Broken($"Trivia quita puntos: de {quizScore} a {game.Score}");
-            quizScore = game.Score;
-            quiz = game;
-            for (int i = 0; i < quizHelps.Length; i++)
+            if (!(Game is ChessScreen) || Stage != "Playing") return;
+            MateRun run = ChessHand.Run;
+            if (run != null && ReferenceEquals(run, mates) && run.Score < matesScore) Broken($"los mates quitan puntos: de {matesScore} a {run.Score}");
+            matesScore = run == null ? 0 : run.Score;
+            mates = run;
+            // What has been tried and is not right is seen for a moment, although it is not in the rules.
+            if (Field(Game, "thought") != null) return;
+            ChessBoard board = ChessHand.Board;
+            Dictionary<int, string> stands = new Dictionary<int, string>();
+            foreach (object piece in (System.Collections.IEnumerable)Field(ChessHand.Table, "pieces"))
             {
-                TriviaHelpState now = game.StateOf((TriviaHelp)i);
-                if (same && now < quizHelps[i]) Broken($"el comodín {TriviaHelpBar.Names[i]} pasa de {quizHelps[i]} a {now}");
-                quizHelps[i] = now;
+                int square = (int)Field(piece, "Square");
+                if (square == ChessSquare.None) continue;
+                ChessKind kind = (ChessKind)Field(piece, "Becomes") == ChessKind.None ? (ChessKind)Field(piece, "Kind") : (ChessKind)Field(piece, "Becomes");
+                if (!stands.TryAdd(square, kind + " " + Field(piece, "Side"))) Broken("dos piezas en " + ChessSquare.Name(square));
             }
-            if (game.Questions.Select(q => q.id).Distinct().Count() != game.Count) Broken("Trivia repite una pregunta en la misma partida");
-            if (((GameObject)Field(Game, "pause")).activeSelf) return;
-            for (int i = 0; i < 4; i++)
+            for (int square = 0; square < ChessSquare.Numbers; square++)
             {
-                bool should = game.Phase == TriviaPhase.Asking && !game.IsRemoved(i);
-                if (Player.Shows("Answer " + (i + 1)) != should) Broken($"la respuesta {i + 1} de Trivia {(should ? "no se puede tocar" : "se puede tocar")} en {game.Phase}");
+                if (!ChessSquare.IsInside(square)) continue;
+                string should = board.IsEmpty(square) ? null : board.KindAt(square) + " " + board.SideAt(square);
+                stands.TryGetValue(square, out string seen);
+                if (seen != should) { Broken($"en {ChessSquare.Name(square)} se ve {seen ?? "nada"} y hay {should ?? "nada"}"); return; }
             }
-            if (game.Phase == TriviaPhase.Asking && game.IsRemoved(game.RightAnswer)) Broken("un comodín quita la respuesta buena");
-            if (Player.Shows("Libro 1") != (game.Phase == TriviaPhase.Choosing)) Broken("los libros de Trivia no están cuando toca");
         }
 
         // ---- What is seen ------------------------------------------------------------------------

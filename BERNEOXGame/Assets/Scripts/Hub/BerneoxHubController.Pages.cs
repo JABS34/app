@@ -6,7 +6,7 @@ using Berneox.Device;
 using Berneox.Memory;
 using Berneox.Progress;
 using Berneox.Piano;
-using Berneox.Trivia;
+using Berneox.Chess;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -228,8 +228,8 @@ public sealed partial class BerneoxHubController
                 return new[] { records.Piano.BestScore.ToString(), "Puntos", records.Piano.Stars.ToString(), "Estrellas", records.Piano.bestStreak.ToString(), "Mejor racha" };
             case "memory":
                 return new[] { records.Memory.timed.highestLevel.ToString(), "Nivel con límite", records.Memory.relaxed.highestLevel.ToString(), "Nivel sin límite", records.BoardsSolved.ToString(), "Tableros" };
-            case "trivia":
-                return new[] { Mathf.Max(records.Trivia.bestTimedScore, records.Trivia.bestRelaxedScore).ToString(), "Puntos", records.Trivia.bestStreak.ToString(), "Mejor racha", records.RightAnswers.ToString(), "Aciertos" };
+            case "chess":
+                return new[] { records.Chess.RivalsBeaten + " de " + ChessRivals.Count, "Rivales", records.Chess.matesSolved.ToString(), "Mates", records.Chess.bestRun.ToString(), "Puntos" };
             default:
                 return new[] { records.Survival.bestHordesCleared.ToString(), "Hordas", HudFormat.Clock(records.Survival.bestSeconds), "Mejor tiempo", records.Survival.bestScore.ToString(), "Puntos" };
         }
@@ -262,13 +262,14 @@ public sealed partial class BerneoxHubController
                 for (int i = 0; i < MemoryLevels.Sizes.Length; i++)
                     AddRecord(page, ref top, MemoryLevels.Sizes[i].ToString(), Describe(records.Memory.timed.sizes[i]), Describe(records.Memory.relaxed.sizes[i]), theme.Text);
                 break;
-            case "trivia":
-                AddRecord(page, ref top, "Tema", "Aciertos", string.Empty, theme.Dim);
-                for (int i = 0; i < TriviaCategories.Count; i++)
-                {
-                    int asked = records.Trivia.asked[i], hits = records.Trivia.hits[i];
-                    AddRecord(page, ref top, TriviaCategories.Names[i], asked == 0 ? "–" : hits + " de " + asked, asked == 0 ? string.Empty : Mathf.RoundToInt(hits * 100f / asked) + " %", theme.Text);
-                }
+            case "chess":
+                AddRecord(page, ref top, "Rival", "Victorias", "Sin ayuda", theme.Dim);
+                for (int i = 0; i < ChessRivals.Count; i++)
+                    AddRecord(page, ref top, ChessRivals.All[i].Name, Measured(records.Chess.wins[i], string.Empty), Measured(records.Chess.crowns[i], string.Empty), theme.Text);
+                AddRecord(page, ref top, "Total", string.Empty, string.Empty, theme.Dim);
+                AddRecord(page, ref top, "Partidas", records.Chess.gamesPlayed.ToString(), string.Empty, theme.Text);
+                AddRecord(page, ref top, "Jugadas", records.Chess.movesMade.ToString(), string.Empty, theme.Text);
+                AddRecord(page, ref top, "Piezas comidas", records.Chess.piecesTaken.ToString(), string.Empty, theme.Text);
                 break;
             default:
                 AddRecord(page, ref top, "Total", string.Empty, string.Empty, theme.Dim);
@@ -305,7 +306,7 @@ public sealed partial class BerneoxHubController
         AddToggle(page, ref top, "Efectos de sonido", "Golpes, avisos y botones", BerneoxPreferences.Effects, value => BerneoxPreferences.Effects = value);
         AddToggle(page, ref top, "Música y ambiente", "También los sonidos del bosque", BerneoxPreferences.Music, value => BerneoxPreferences.Music = value);
         AddToggle(page, ref top, "Tema oscuro", "De noche junto a la hoguera, o al amanecer", BerneoxPreferences.DarkTheme, value => BerneoxPreferences.DarkTheme = value);
-        AddToggle(page, ref top, "Letra grande", "En Trivia y en los textos legales", BerneoxPreferences.LargeText, value => BerneoxPreferences.LargeText = value);
+        AddToggle(page, ref top, "Letra grande", "En los textos legales", BerneoxPreferences.LargeText, value => BerneoxPreferences.LargeText = value);
         AddToggle(page, ref top, "Movimiento reducido", "Sin viajes de cámara ni balanceos", BerneoxPreferences.ReducedMotion, value => BerneoxPreferences.ReducedMotion = value);
 
         AddLink(page, ref top, showingMore ? "Menos opciones" : "Más opciones", () =>

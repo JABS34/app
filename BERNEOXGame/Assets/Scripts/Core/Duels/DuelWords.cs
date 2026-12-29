@@ -27,7 +27,7 @@ namespace Berneox.Duels
                 case DuelGame.Zombie: return "Zombie Survival";
                 case DuelGame.Piano: return duel.Song.Title + (duel.Mode == PianoMode.Calm ? ", en Piano tranquilo" : ", en Piano");
                 case DuelGame.Memory: return "Memory, nivel " + duel.Level + (duel.Timed ? " con límite" : " sin límite");
-                default: return duel.Timed ? "Trivia con tiempo" : "Trivia sin tiempo";
+                default: return "Ajedrez, cinco mates";
             }
         }
 
@@ -47,7 +47,7 @@ namespace Berneox.Duels
                 case DuelGame.Zombie: return "Los dones salen de la misma baraja para los dos.";
                 case DuelGame.Piano: return "La misma canción, con las mismas teclas.";
                 case DuelGame.Memory: return "El mismo tablero, con las cartas en el mismo sitio.";
-                default: return "Las mismas preguntas, y los mismos libros para elegir.";
+                default: return "Los mismos cinco mates, en el mismo orden.";
             }
         }
 

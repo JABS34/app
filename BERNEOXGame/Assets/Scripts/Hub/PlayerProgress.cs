@@ -24,7 +24,7 @@ public static class PlayerProgress
         Survival = SurvivalSession.LoadRecords(),
         Piano = PianoScreen.LoadRecords(),
         Memory = MemoryScreen.LoadRecords(),
-        Trivia = TriviaScreen.LoadRecords()
+        Chess = ChessScreen.LoadRecords()
     };
 
     /// <summary>The missions as they were the last time that the start screen looked at them.</summary>
@@ -112,7 +112,7 @@ public static class PlayerProgress
         SurvivalSession.DeleteRecords();
         PianoScreen.DeleteRecords();
         MemoryScreen.DeleteRecords();
-        TriviaScreen.DeleteRecords();
+        ChessScreen.DeleteRecords();
         BerneoxDuels.DeleteLog();
         PlayerPrefs.Save();
     }

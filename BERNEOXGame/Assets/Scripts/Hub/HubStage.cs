@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Berneox.Pass;
 using Berneox.Survival;
+using Berneox.Chess;
 using UnityEngine;
 
 /// <summary>
@@ -129,7 +130,7 @@ public sealed class HubStage : MonoBehaviour
         });
         work.Add(0f, () => AddCorner(new PianoCorner(), "piano", CornerTurn));
         work.Add(0f, () => AddCorner(new StoneCorner(), "memory", CornerTurn * 2f));
-        work.Add(0f, () => AddCorner(new OwlCorner(), "trivia", CornerTurn * 3f));
+        work.Add(0f, () => AddCorner(new ChessCorner(), "chess", CornerTurn * 3f));
         work.Add(0f, Dress);
     }
 
@@ -789,113 +790,159 @@ public sealed class HubStage : MonoBehaviour
         }
     }
 
-    /// <summary>Trivia: an owl that has read all of its books.</summary>
-    private sealed class OwlCorner : Corner
+    /// <summary>Chess: an owl that plays the oldest trick there is, over and over, on the same stump as in the game.</summary>
+    private sealed class ChessCorner : Corner
     {
-        private readonly Transform[] pages = new Transform[9];
-        private Transform owl;
-        private Light candle;
+        private const float Size = 0.17f, WoodLevel = 0.42f, Top = 1.12f, OwlSize = 1.08f, Beat = 1.15f;
+        /// <summary>The queen gives herself up and the horse closes the door: the smothered mate, known for five centuries.</summary>
+        private const string Start = "5r1k/p5pp/1p6/6N1/2Q5/8/5PPP/6K1 w - - 0 1";
+        private static readonly string[] Way = { "g5f7", "h8g8", "f7h6", "g8h8", "c4g8", "f8g8", "h6f7" };
+        /// <summary>Beats that the last position stays before everything goes back.</summary>
+        private const int Rest = 4;
+        private static readonly string[] Names = { null, "Pawn", "Knight", "Bishop", "Rook", "Queen", "King" };
 
-        public override float HalfWidth => 0.24f;
+        private sealed class Piece
+        {
+            public Transform Body;
+            public Vector3 Home;
+            public Quaternion Facing;
+            /// <summary>Its square at each moment of the way, or none once it has been taken.</summary>
+            public readonly int[] Squares = new int[Way.Length + 1];
+            public bool Leaps;
+        }
+
+        private readonly List<Piece> pieces = new List<Piece>();
+        private Transform board, owl;
+        private Piece horse, king;
+        private Light candle;
+        private float start = -1f;
+        private int heard = -1;
+        private bool landed;
+
+        public override float HalfWidth => 0.2f;
         public override float HalfHeight => 0.24f;
-        protected override Vector3 Seat => new Vector3(0f, 1.7f, 6.1f);
-        protected override Vector3 Middle => new Vector3(0f, 1.36f, 0f);
+        protected override Vector3 Seat => new Vector3(0.55f, 3.1f, 5.7f);
+        protected override Vector3 Middle => new Vector3(0f, 1.3f, -0.1f);
 
         protected override void Furnish()
         {
-            Place(Root, "Tree_Stump", Vector3.zero, 30f, 1.7f);
-            Place(Root, "Hub_Books", new Vector3(0f, 0.55f, 0f), 0f, 0.92f);
-            owl = Stand(Root, "Animal_Owl_Wise", new Vector3(0f, Perch, 0f), 0f, Size, 0f);
-            for (int i = 0; i < pages.Length; i++)
+            Place(Root, "Chess_Table", Vector3.up * Top, 0f, Size);
+            board = new GameObject("Board").transform;
+            board.SetParent(Root, false);
+            board.localPosition = Vector3.up * Top;
+            // The light ones are on the side of the fire.
+            board.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            board.localScale = Vector3.one * Size;
+            Place(board, "Chess_Board", Vector3.up * WoodLevel, 0f, 1f);
+            owl = Stand(Root, "Animal_Owl_Wise", new Vector3(0f, Top, -1.02f), 0f, OwlSize, 0f);
+
+            ChessBoard position = new ChessBoard(Start);
+            for (int square = 0; square < ChessSquare.Numbers; square++)
             {
-                pages[i] = Place(Root, "Hub_Page", Vector3.zero, i * 40f);
-                if (pages[i] != null) pages[i].gameObject.SetActive(false);
+                if (!ChessSquare.IsInside(square) || position.IsEmpty(square)) continue;
+                ChessSide side = position.SideAt(square);
+                Piece piece = new Piece { Home = At(square), Facing = Quaternion.Euler(0f, side == ChessSide.Light ? 0f : 180f, 0f), Leaps = position.KindAt(square) == ChessKind.Knight };
+                piece.Body = Place(board, "Chess_" + side + "_" + Names[(int)position.KindAt(square)], piece.Home, side == ChessSide.Light ? 0f : 180f, 1f);
+                piece.Squares[0] = square;
+                pieces.Add(piece);
+                if (piece.Leaps) horse = piece;
+                if (side == ChessSide.Dark && position.KindAt(square) == ChessKind.King) king = piece;
             }
-            Place(Root, "Prop_Signpost", new Vector3(-1.5f, 0f, -1.4f), 200f, 0.95f);
-            candle = Glow(new Vector3(-0.75f, 1.2f, 0.6f), BerneoxPalette.Lantern, 5f);
+            for (int i = 0; i < Way.Length; i++)
+            {
+                ChessMove move = ChessMove.Parse(Way[i]);
+                foreach (Piece each in pieces) each.Squares[i + 1] = each.Squares[i] == move.From ? move.To : each.Squares[i] == move.To ? ChessSquare.None : each.Squares[i];
+            }
+            candle = Glow(new Vector3(-0.9f, 1.9f, 0.9f), BerneoxPalette.Lantern, 5f);
         }
+
+        private static Vector3 At(int square) => new Vector3((float)ChessReach.X(square), WoodLevel, (float)ChessReach.Z(square));
 
         public override void Live(SurvivalParticles sparks, float time, float since, bool still, float night)
         {
-            candle.intensity = (1.7f + (still ? 0f : 0.5f * Mathf.PerlinNoise(time * 4f, 0.2f))) * Mathf.Lerp(0.2f, 1f, night);
-            // It looks at one side and the other, as if waiting for an answer.
-            if (owl == null || still) return;
-            float turn = Mathf.Sin(time * 0.8f), hop = Mathf.Max(0f, Swing(since - 0.4f, 7f));
-            owl.localRotation = Quaternion.Euler(0f, 16f * Mathf.SmoothStep(-1f, 1f, 0.5f + 1.5f * turn) * Mathf.Clamp01(since - 1f), 0f);
-            // It ruffles its feathers for whoever arrives, and then it only breathes.
-            float breath = 0.012f * Mathf.Sin(time * 2.1f);
-            owl.localScale = new Vector3(1f + breath + 0.05f * hop, 1f - breath + 0.04f * hop, 1f + breath + 0.05f * hop) * Size;
-            owl.localPosition = new Vector3(0f, Perch + 0.1f * hop, 0f);
+            candle.intensity = (1.6f + (still ? 0f : 0.4f * Mathf.PerlinNoise(time * 4f, 0.2f))) * Mathf.Lerp(0.25f, 1f, night);
+            if (still) return;
+            if (start < 0f) start = time + 1.1f;
+            float beat = Mathf.Max(0f, (time - start) / Beat) % (Way.Length + Rest);
+            Set(beat);
+            int now = Mathf.FloorToInt(beat);
+            if (now != heard)
+            {
+                heard = now;
+                // It answers with a small hop when it is its turn, and shrinks when it sees what has happened.
+                if (now == Way.Length) sparks.Sparkle(board.TransformPoint(At(horse.Squares[Way.Length]) + Vector3.up * 1.4f), BerneoxPalette.Lantern);
+            }
+            if (owl == null) return;
+            float hop = now < Way.Length && now % 2 == 1 ? Mathf.Sin(Mathf.Clamp01((beat - now) * 2f) * Mathf.PI) : 0f, sad = Mathf.InverseLerp(Way.Length, Way.Length + 0.4f, beat) * Mathf.InverseLerp(Way.Length + Rest, Way.Length + Rest - 0.5f, beat);
+            owl.localPosition = new Vector3(0f, Top + 0.05f * hop, -1.02f);
+            owl.localRotation = Quaternion.Euler(9f * sad + 6f * hop, 5f * Mathf.Sin(time * 0.9f) + 10f * sad * Mathf.Sin(time * 11f) * Mathf.Exp(-(beat - Way.Length) * 2f), 0f);
         }
 
-        private const float Perch = 1.31f, Size = 2.1f;
-        private int act;
+        /// <summary>Every piece where it is at a moment of the way.</summary>
+        private void Set(float beat)
+        {
+            int from = Mathf.Min(Way.Length, Mathf.FloorToInt(beat));
+            float moved = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((beat - from) * 1.7f)), back = Mathf.SmoothStep(0f, 1f, beat - (Way.Length + Rest - 1));
+            foreach (Piece each in pieces)
+            {
+                if (each.Body == null) continue;
+                int here = each.Squares[from], next = from < Way.Length ? each.Squares[from + 1] : here;
+                float size = here == ChessSquare.None ? 0f : next == ChessSquare.None ? 1f - Mathf.InverseLerp(0.7f, 1f, moved) : 1f;
+                if (back > 0f) size = Mathf.Max(size, back);
+                Vector3 at = here == ChessSquare.None ? each.Home : next == ChessSquare.None || next == here ? At(here) : Vector3.Lerp(At(here), At(next), moved) + Vector3.up * (each.Leaps ? 1.9f : 0.3f) * 4f * moved * (1f - moved);
+                if (back > 0f && here != ChessSquare.None) at = Vector3.Lerp(at, each.Home, back) + Vector3.up * (here == each.Squares[0] ? 0f : 1.6f * back * (1f - back) * 4f);
+                each.Body.localPosition = at;
+                each.Body.localScale = Vector3.one * size;
+            }
+            // The king lies down.
+            float fall = Mathf.SmoothStep(0f, 1f, (beat - Way.Length - 0.6f) * 2f) * (1f - back);
+            if (king.Body == null) return;
+            king.Body.localRotation = king.Facing * Quaternion.Euler(0f, 0f, -84f * fall);
+            king.Body.localPosition += Vector3.up * 0.32f * fall;
+        }
 
-        public override float EntrySeconds => 1.75f;
-        public override Color EntryColor => Color.black;
-        public override SceneCurtain.Opening EntryOpening => SceneCurtain.Opening.Eyes;
-        public override float Cover(float t) => t >= 0.94f ? 1f : 0f;
+        public override void Leave()
+        {
+            start = -1f;
+            Set(0f);
+        }
+
+        public override float EntrySeconds => 1.6f;
+        public override Color EntryColor => BerneoxPalette.Hex(0x1C1210);
+        public override SceneCurtain.Opening EntryOpening => SceneCurtain.Opening.Squares;
+        public override float Cover(float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.86f, 0.97f, t));
 
         public override void Begin(HubStage stage)
         {
-            act = 0;
-            BerneoxSound.Play(Sfx.Owl, 0.9f);
+            landed = false;
+            Set(0f);
+            BerneoxSound.Play(Sfx.Owl, 0.7f);
         }
 
-        /// <summary>It looks at us over its glasses, opens its wings among flying pages and comes straight to peck the screen.</summary>
+        /// <summary>We go down to the board like one more piece; the horse rises, turns over the others and lands before us.</summary>
         public override void Enter(float t, HubStage stage, ref Vector3 position, ref Quaternion look)
         {
-            // The camera leans in, curious, and draws back when it sees what is coming.
-            position += Root.TransformDirection(new Vector3(0.25f * Part(t, 0f, 0.4f) * (1f - Part(t, 0.45f, 0.8f)), 0f, -1.1f * Part(t, 0f, 0.38f) + 0.8f * Part(t, 0.44f, 0.75f)));
-            Whirl(t, stage);
-            if (owl == null) return;
-            Animation player = owl.GetComponentInChildren<Animation>();
-            Vector3 lens = Root.InverseTransformPoint(position), perch = new Vector3(0f, Perch, 0f);
-            if (act == 0 && t >= 0.42f)
+            Vector3 lens = board.InverseTransformPoint(position), end = new Vector3(0.6f, 2.3f, -6.4f);
+            float near = Part(t, 0f, 0.62f), jump = Mathf.InverseLerp(0.4f, 0.8f, t), last = Part(t, 0.8f, 1f);
+            Vector3 at = Vector3.Lerp(Curve(lens, new Vector3(4.5f, 9f, -16f), end, near), new Vector3(0.5f, 1.9f, -3.5f), last);
+            position = board.TransformPoint(at);
+            if (horse == null || horse.Body == null) return;
+            Vector3 from = horse.Home, to = new Vector3(0.5f, WoodLevel, -2.5f);
+            float eased = Mathf.SmoothStep(0f, 1f, jump);
+            horse.Body.localPosition = Vector3.Lerp(from, to, eased) + Vector3.up * 3.4f * 4f * jump * (1f - jump);
+            // It turns to look at us in the air.
+            horse.Body.localRotation = Quaternion.Euler(-28f * Mathf.Sin(jump * Mathf.PI), 180f * eased, 0f);
+            if (jump >= 1f && !landed)
             {
-                act = 1;
-                BerneoxSound.Play(Sfx.Wings, 1f);
-                stage.sparks.Dust(owl.position, 6, 1.1f);
-                if (player != null && player["Dive"] != null)
-                {
-                    player["Dive"].wrapMode = WrapMode.ClampForever;
-                    player.CrossFade("Dive", 0.1f);
-                }
+                landed = true;
+                BerneoxSound.Play(Sfx.WoodHit, 0.9f, 0f);
+                stage.sparks.Dust(board.TransformPoint(to), 8, 0.4f);
+                stage.sparks.Sparkle(board.TransformPoint(to + Vector3.up), BerneoxPalette.Lantern);
             }
-            if (act == 1 && t >= 0.94f)
-            {
-                act = 2;
-                BerneoxSound.Play(Sfx.WoodHit, 1f, 0f);
-            }
-            float crouch = Part(t, 0.28f, 0.4f) * (1f - Part(t, 0.4f, 0.47f)), fly = Mathf.InverseLerp(0.44f, 0.95f, t), near = fly * fly * (0.35f + 0.65f * fly);
-            // First it stops moving its head: it has seen us. In the air it tilts into the curve.
-            Quaternion facing = Quaternion.LookRotation(new Vector3(lens.x, 0f, lens.z)) * Quaternion.Euler(0f, 0f, 22f * Mathf.Sin(fly * Mathf.PI * 2f) * (1f - fly));
-            owl.localRotation = Quaternion.Slerp(owl.localRotation, facing, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
-            owl.localScale = new Vector3(1f + 0.12f * crouch, 1f - 0.2f * crouch, 1f + 0.12f * crouch) * Size;
-            // The beak is what arrives: a little under the lens and in front of it.
-            Vector3 end = lens + new Vector3(0f, -0.86f, -0.52f), bend = Vector3.Lerp(perch, end, 0.42f) + new Vector3(-0.8f, 0.95f, 0f);
-            owl.localPosition = Curve(perch, bend, end, near);
-            Vector3 head = Root.TransformPoint(owl.localPosition + Vector3.up * 0.95f);
-            if (t < 0.44f)
-                foreach (float side in new[] { -0.115f, 0.115f }) stage.sparks.Halo(owl.TransformPoint(new Vector3(side, 1f, 0.44f) / Size), 0.17f, BerneoxPalette.Lantern, 0.8f * Part(t, 0.1f, 0.3f));
-            stage.Widen = 14f * near;
-            look = Quaternion.Slerp(look, Quaternion.LookRotation(head - position), Part(t, 0.1f, 0.6f)) * Quaternion.Euler(-3f * near, 0f, Mathf.Sin(t * 60f) * 1.5f * near);
-        }
-
-        /// <summary>The wind of its wings lifts loose pages, which go up around it, turning.</summary>
-        private void Whirl(float t, HubStage stage)
-        {
-            for (int i = 0; i < pages.Length; i++)
-            {
-                if (pages[i] == null) continue;
-                float p = Mathf.InverseLerp(0.36f + i * 0.012f, 0.98f, t);
-                pages[i].gameObject.SetActive(p > 0f);
-                if (p <= 0f) continue;
-                float eased = 1f - (1f - p) * (1f - p), angle = i * 137f + 260f * eased, away = 0.45f + (0.9f + i % 3 * 0.45f) * eased;
-                pages[i].localPosition = new Vector3(Mathf.Sin(angle * Mathf.Deg2Rad) * away, 0.95f + (0.9f + i % 4 * 0.4f) * eased, Mathf.Cos(angle * Mathf.Deg2Rad) * away);
-                pages[i].localRotation = Quaternion.Euler(300f * p + i * 50f, angle, 200f * p + i * 80f);
-                pages[i].localScale = Vector3.one * Mathf.Min(1f, p * 6f);
-            }
+            float shake = landed ? Mathf.Exp(-(t - 0.8f) * 26f) * Mathf.Sin(t * 130f) : 0f;
+            Vector3 goal = Vector3.Lerp(At(ChessSquare.At(4, 3)), horse.Body.localPosition + Vector3.up * 1.1f, Part(t, 0.36f, 0.62f));
+            look = Quaternion.Slerp(look, Quaternion.LookRotation(board.TransformPoint(goal) - position), Part(t, 0f, 0.4f)) * Quaternion.Euler(1.6f * shake, 0f, 0f);
+            stage.Widen = 12f * near;
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Berneox.Chess;
 
 namespace Berneox.Progress
 {
@@ -56,11 +57,11 @@ namespace Berneox.Progress
             new Medal("memory", "memory_mushroom", "Cabeza llena", "Resuelve 30 tableros", 30, r => r.BoardsSolved),
             new Medal("memory", "memory_crown", "Memoria de elefante", "Llega al nivel 12 con límite", 12, r => r.Memory.timed.highestLevel),
 
-            new Medal("trivia", "game_trivia", "Primera ronda", "Termina una partida", 1, r => r.Trivia.gamesPlayed),
-            new Medal("trivia", "fire", "De carrerilla", "Acierta 8 seguidas", 8, r => r.Trivia.bestStreak),
-            new Medal("trivia", "memory_leaf", "De todo un poco", "Acierta en los siete temas", 7, r => r.Trivia.hits.Count(h => h > 0)),
-            new Medal("trivia", "memory_star", "Buena cabeza", "Acierta 50 preguntas en total", 50, r => r.RightAnswers),
-            new Medal("trivia", "memory_crown", "Biblioteca andante", "Acierta 200 preguntas en total", 200, r => r.RightAnswers)
+            new Medal("chess", "chess_pawn", "Primer movimiento", "Mueve 10 veces en Ajedrez", 10, r => r.Chess.movesMade),
+            new Medal("chess", "game_chess", "Jaque mate", "Gana a un rival", 1, r => r.Chess.RivalsBeaten),
+            new Medal("chess", "hint", "Lo vi venir", "Resuelve 25 mates en total", 25, r => r.Chess.matesSolved),
+            new Medal("chess", "chess_queen", "Sin ayuda", "Gana a 3 rivales sin pistas ni deshacer", 3, r => r.Chess.Crowns),
+            new Medal("chess", "memory_crown", "Dueño del tablero", "Gana a los seis rivales", ChessRivals.Count, r => r.Chess.RivalsBeaten)
         };
 
         public static IEnumerable<Medal> Of(string game) => All.Where(m => m.Game == game);

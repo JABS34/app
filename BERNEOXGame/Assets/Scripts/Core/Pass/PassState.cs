@@ -45,8 +45,9 @@ namespace Berneox.Pass
             new PassSource("zombie", "Derrotar a un zombi", 1, 4, (r, _) => r.Survival.totalZombies),
             new PassSource("piano", "Tocar 10 teclas", 10, 2, (r, _) => r.Piano.totalKeys),
             new PassSource("memory", "Cada pareja de un tablero resuelto", 1, 3, (r, _) => r.PairsSolved),
-            new PassSource("trivia", "Acertar una pregunta", 1, 8, (r, _) => r.RightAnswers),
-            OfAMission
+            new PassSource("chess", "Hacer 5 jugadas en el tablero", 5, 12, (r, _) => r.Chess.movesMade),
+            OfAMission,
+            new PassSource("chess", "Resolver un mate", 1, 10, (r, _) => r.Chess.matesSolved)
         };
     }
 

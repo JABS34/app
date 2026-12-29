@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Berneox.Chess;
 using Berneox.Account;
 using Berneox.Piano;
 using Berneox.Progress;
@@ -383,7 +384,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
                 int level = Mathf.Max(records.Memory.timed.highestLevel, records.Memory.relaxed.highestLevel);
                 return level == 0 ? "Empiezas por el nivel 1" : "Nivel " + level + " superado. Te espera el " + (level + 1);
             default:
-                return records.Trivia.bestStreak == 0 ? "Aún sin racha que batir" : "Tu mejor racha: " + Counted(records.Trivia.bestStreak, "acierto", "aciertos");
+                int beatenRivals = records.Chess.RivalsBeaten;
+                return beatenRivals == ChessRivals.Count ? "Has vencido a los seis rivales" : beatenRivals == 0 ? "El Conejo te espera con el tablero puesto" : "Tu próximo rival: el " + ChessRivals.All[records.Chess.NextRival].Name;
         }
     }
 

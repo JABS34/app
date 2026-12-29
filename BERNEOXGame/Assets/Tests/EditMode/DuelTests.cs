@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Berneox.Chess;
 using Berneox.Memory;
 using Berneox.Piano;
-using Berneox.Trivia;
 using NUnit.Framework;
 
 namespace Berneox.Duels.Tests
@@ -18,7 +18,7 @@ namespace Berneox.Duels.Tests
                 case 0: return Challenge.OfZombie(random.Next(60), seed, edition, mark);
                 case 1: return Challenge.OfPiano(PianoSongs.All[random.Next(PianoSongs.All.Count)], random.Next(2) == 0 ? PianoMode.Normal : PianoMode.Calm, seed, edition, mark);
                 case 2: return Challenge.OfMemory(1 + random.Next(120), random.Next(2) == 0, seed, edition, mark * 100);
-                default: return Challenge.OfTrivia(random.Next(2) == 0, seed, edition, mark);
+                default: return Challenge.OfChess(seed, edition, mark);
             }
         }
 
@@ -112,7 +112,7 @@ namespace Berneox.Duels.Tests
                     Assert.AreEqual(code, found);
                 }
             }
-            string room = DuelWords.InviteToRoom("K7RM3X", Challenge.OfTrivia(true, 1, 1));
+            string room = DuelWords.InviteToRoom("K7RM3X", Challenge.OfChess(1, 1));
             Assert.AreEqual(CodeKind.Room, ChallengeCode.Find(room, out string seat));
             Assert.AreEqual("K7RM3X", seat);
             Assert.AreEqual(CodeKind.Room, ChallengeCode.Find("k7rm3x", out _));
@@ -122,11 +122,11 @@ namespace Berneox.Duels.Tests
         [Test]
         public void WithTheSameCodeBothPlayTheSame()
         {
-            List<TriviaQuestion> questions = Enumerable.Range(0, 120).Select(i => new TriviaQuestion { id = "q" + i, difficulty = 1 + i % 3 }).ToList();
+            List<MateProblem> bank = Enumerable.Range(0, 300).Select(i => new MateProblem("mate " + i, 1 + i % 3)).ToList();
             HashSet<string> different = new HashSet<string>();
             for (int seed = 0; seed < 60; seed++)
             {
-                string[] Hand() => TriviaDraw.Deal(questions, new string[0], new Random(seed)).Questions.Select(q => q.id).ToArray();
+                string[] Hand() => MateRun.Pick(bank, seed).Select(p => p.Position).ToArray();
                 CollectionAssert.AreEqual(Hand(), Hand());
                 different.Add(string.Join(",", Hand()));
                 MemoryGame one = new MemoryGame(9, true, seed), other = new MemoryGame(9, true, seed);
@@ -139,7 +139,7 @@ namespace Berneox.Duels.Tests
         [Test]
         public void OtherContentsAreNoticed()
         {
-            string[] bank = Enumerable.Range(0, 300).Select(i => "question_" + i).ToArray();
+            string[] bank = Enumerable.Range(0, 300).Select(i => "mate_" + i).ToArray();
             int mine = Challenge.EditionOf(bank), equal = 0;
             Assert.AreEqual(mine, Challenge.EditionOf(bank.ToArray()));
             for (int i = 0; i < bank.Length; i++) if (Challenge.EditionOf(bank.Where((_, at) => at != i)) == mine) equal++;
@@ -150,7 +150,7 @@ namespace Berneox.Duels.Tests
         [Test]
         public void TheBestOneWins()
         {
-            Assert.AreEqual(DuelVerdict.Won, DuelWords.Judge(DuelGame.Trivia, 1240, 980));
+            Assert.AreEqual(DuelVerdict.Won, DuelWords.Judge(DuelGame.Chess, 1240, 980));
             Assert.AreEqual(DuelVerdict.Lost, DuelWords.Judge(DuelGame.Piano, 10, 20));
             Assert.AreEqual(DuelVerdict.Tied, DuelWords.Judge(DuelGame.Zombie, 7, 7));
             Assert.AreEqual(DuelVerdict.Won, DuelWords.Judge(DuelGame.Memory, 483, 512));
@@ -158,7 +158,7 @@ namespace Berneox.Duels.Tests
             Assert.AreEqual(DuelVerdict.Tied, DuelWords.Judge(DuelGame.Memory, Challenge.Unfinished, Challenge.Unfinished));
             Assert.AreEqual("0:48,3", DuelWords.Mark(DuelGame.Memory, 483));
             Assert.AreEqual("Fuiste 2,9 s más rápido.", DuelWords.Detail(DuelGame.Memory, 483, 512));
-            Assert.AreEqual("Te faltó 1 punto.", DuelWords.Detail(DuelGame.Trivia, 99, 100));
+            Assert.AreEqual("Te faltó 1 punto.", DuelWords.Detail(DuelGame.Chess, 99, 100));
         }
 
         [Test]
@@ -173,11 +173,11 @@ namespace Berneox.Duels.Tests
         public void ARepeatedChallengeDoesNotCount()
         {
             DuelLog log = new DuelLog();
-            Challenge duel = Challenge.OfTrivia(true, 77, 3, 500);
+            Challenge duel = Challenge.OfChess(77, 3, 500);
             Assert.IsTrue(log.Begin(duel));
             Assert.IsFalse(log.Begin(duel.With(900)));
-            Assert.IsTrue(log.Begin(Challenge.OfTrivia(false, 77, 3)));
-            for (int i = 0; i < 100; i++) log.Begin(Challenge.OfTrivia(true, 1000 + i, 3));
+            Assert.IsTrue(log.Begin(Challenge.OfChess(78, 3)));
+            for (int i = 0; i < 100; i++) log.Begin(Challenge.OfChess(1000 + i, 3));
             Assert.LessOrEqual(log.played.Count, 60);
             log.played = null;
             log.Check();
@@ -221,7 +221,7 @@ namespace Berneox.Duels.Tests
         }
 
         private static readonly int[] Editions = { 0, 0, 0, 4, 0 };
-        private static DuelRoom Host() => DuelRoom.Open(Challenge.OfTrivia(true, 900, 4), new string('a', 32));
+        private static DuelRoom Host() => DuelRoom.Open(Challenge.OfChess(900, 4), new string('a', 32));
         private static DuelRoom Guest(int edition = 4) => DuelRoom.Join("K7RM3X", new string('b', 32), new[] { 0, 0, 0, edition, 0 });
 
         /// <summary>Time goes by for all of them, a tenth of a second at a time.</summary>

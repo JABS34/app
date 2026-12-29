@@ -134,11 +134,10 @@ Se repite con `npm run load:rooms` en `server/`.
 
 La primera persona dibuja algo menos que la vista desde atrás, medido con el simulador (sesión `load`): de día, 116 mil triángulos frente a 127 mil, y en el bosque 121 mil frente a 127 mil. Las manos solo se cargan si alguien entra en esa vista.
 
-Cuando algo se mueve, Unity vuelve a montar todo lo que comparte lienzo con ello. Los poderes de Memory y los farolillos de Trivia hacían montar de nuevo páginas enteras que estaban quietas. Ahora lo que se mueve tiene su propio lienzo.
+Cuando algo se mueve, Unity vuelve a montar todo lo que comparte lienzo con ello. Los poderes de Memory hacían montar de nuevo páginas enteras que estaban quietas. Ahora lo que se mueve tiene su propio lienzo.
 
 | Piezas de pantalla rehechas en cada imagen | Antes de lo nuevo | Con lo nuevo | Arreglado |
 | --- | --- | --- | --- |
-| Trivia | 19 | 61 | 27 |
 | Memory | 45 | 73 | 38 |
 | Inicio, con el pase | 28 | 35 | 22 |
 | Inicio, con las misiones | | 27 | 17 |
@@ -179,5 +178,4 @@ El que toca al azar se ha quedado en el proyecto: `tools/playtest -- monkey 7` j
 
 También jugaron miles de partidas simuladas con personas inventadas, una principiante, una normal y una buena. De ahí salieron tres cambios: «La cucaracha», «Para Elisa» y «Claro de luna» empiezan más despacio, Memory sigue subiendo hasta el nivel 40 y, sin límite de tiempo, ya no baja de 30 cartas a 12 en el nivel 6.
 
-En Trivia se dejó una cosa como estaba: en unas 15 de cada 100 partidas no sale ninguna pregunta difícil. Las preguntas son totalmente al azar, como pidió el propietario, y lo que sube siempre es la prisa: de 20 segundos a 12.
 

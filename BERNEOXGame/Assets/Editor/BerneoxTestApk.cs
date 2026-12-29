@@ -8,7 +8,7 @@ using UnityEngine;
 /// <summary>
 /// One file to put on a phone and try the game, from the menu or from a terminal:
 /// Unity -batchmode -quit -projectPath BERNEOXGame -buildTarget Android -executeMethod BerneoxTestApk.Build
-/// It is a development build: it brings the drafts of Trivia and the test advertisements, and it runs slower than
+/// It is a development build: it brings the test advertisements, and it runs slower than
 /// the version for players. Unity signs it with its own test key, which Google Play does not accept.
 /// </summary>
 public static class BerneoxTestApk

@@ -11,7 +11,7 @@ namespace Berneox.Survival.Tests
     public sealed class ProgressTests
     {
         private static bool Everything(string game) => true;
-        private static bool Reviewed(string game) => game != "trivia";
+        private static bool Reviewed(string game) => game != "chess";
 
         [Test]
         public void EveryGameHasFiveMedalsWithDifferentNames()
@@ -70,7 +70,7 @@ namespace Berneox.Survival.Tests
         private static readonly Dictionary<string, double> Minutes = new Dictionary<string, double>
         {
             ["zombies"] = 5, ["resources"] = 5, ["minutes"] = 6, ["hunt"] = 7, ["piano"] = 2, ["songs"] = 4, ["concert"] = 3.5,
-            ["boards"] = 4, ["timed"] = 3.5, ["relaxed"] = 3.5, ["pairs"] = 2.5, ["marathon"] = 4, ["answers"] = 4, ["quizzes"] = 4
+            ["boards"] = 4, ["timed"] = 3.5, ["relaxed"] = 3.5, ["pairs"] = 2.5, ["marathon"] = 4, ["mates"] = 4, ["captures"] = 4.5
         };
 
         [Test]
@@ -291,9 +291,9 @@ namespace Berneox.Survival.Tests
         {
             PlayerRecords records = new PlayerRecords();
             DailyState state = new DailyState();
-            int day = DayOf("answers");
+            int day = DayOf("mates");
             state.Refresh(day, records, Everything);
-            Assert.That(state.marks.Any(m => m.Mission.Game == "trivia"));
+            Assert.That(state.marks.Any(m => m.Mission.Game == "chess"));
             state.Refresh(day, records, Reviewed);
             Assert.That(state.marks.Count, Is.EqualTo(Missions.PerDay));
             Assert.That(state.marks.All(m => Reviewed(m.Mission.Game)));
@@ -379,8 +379,8 @@ namespace Berneox.Survival.Tests
             else if (game == "memory") (turn % 2 == 0 ? records.Memory.timed : records.Memory.relaxed).Register(new MemoryResult { level = turn + 1, won = true, milliseconds = 30000, mistakes = 4 });
             else
             {
-                records.Trivia.gamesPlayed++;
-                records.Trivia.hits[turn % records.Trivia.hits.Length] += 5;
+                records.Chess.matesSolved += 3;
+                records.Chess.piecesTaken += 6;
             }
         }
 
@@ -389,7 +389,7 @@ namespace Berneox.Survival.Tests
         [Test]
         public void AStreakIsAnsweredAtItsMarksAndNowhereElse()
         {
-            foreach (int[] marks in new[] { Streaks.Piano, Streaks.Memory, Streaks.Trivia })
+            foreach (int[] marks in new[] { Streaks.Piano, Streaks.Memory, Streaks.Chess })
             {
                 Assert.That(marks, Is.Ordered.Ascending);
                 Assert.That(Streaks.Level(0, marks), Is.Zero);

@@ -154,6 +154,72 @@ public sealed class ChessTests
         Assert.That(game.Played.Count, Is.EqualTo(2));
     }
 
+    [Test]
+    public void AGameLeftHalfwayGoesOnAnotherDay()
+    {
+        ChessGame game = new ChessGame(ChessRivals.All[3], ChessSide.Dark, 91);
+        game.TryPlay(ChessMove.Parse("e2e4"));
+        game.TakeHint();
+        game.TryPlay(ChessMove.Parse("c7c5"));
+        ChessGame again = new ChessMemo(game).Open();
+        Assert.That(again.Board.Write(), Is.EqualTo(game.Board.Write()));
+        Assert.That(again.Rival, Is.SameAs(game.Rival));
+        Assert.That((again.Mine, again.Luck, again.HintsUsed, again.Played.Count), Is.EqualTo((game.Mine, 91, 1, 2)));
+
+        Assert.That(new ChessMemo().Open(), Is.Null);
+        foreach (string broken in new[] { "e2e5", "e2e4 e2e4", "hola", "e2e4  e7e5", "f2f3 e7e5 g2g4 d8h4" })
+        {
+            ChessMemo memo = new ChessMemo(game) { moves = broken, hints = 90 };
+            memo.Check();
+            Assert.That(memo.Open(), Is.Null, broken);
+        }
+    }
+
+    // ---- The finger ------------------------------------------------------------------------------
+
+    /// <summary>A camera like the one of the game looks at a point; the ray through it is the finger.</summary>
+    private static int Touch(ChessBoard board, double x, double y, double z, Func<int, bool> useful) =>
+        ChessReach.Find(board, 0, 14, -15, x, y - 14, z + 15, useful);
+
+    [Test]
+    public void AFingerFindsWhatItPointsAt()
+    {
+        ChessBoard board = new ChessBoard();
+        Func<int, bool> own = s => !board.IsEmpty(s) && board.SideAt(s) == ChessSide.Light;
+        for (int square = 0; square < ChessSquare.Numbers; square++)
+        {
+            if (!ChessSquare.IsInside(square)) continue;
+            double x = ChessReach.X(square), z = ChessReach.Z(square);
+            Assert.That(ChessReach.SquareAt(x, z), Is.EqualTo(square));
+            // The middle of the body of every piece of the player.
+            if (own(square)) Assert.That(Touch(board, x, ChessReach.HeightOf(board.KindAt(square)) * 0.4, z, own), Is.EqualTo(square), ChessSquare.Name(square));
+        }
+        Assert.That(Touch(board, 9, 0, 0, own), Is.EqualTo(ChessSquare.None));
+        Assert.That(ChessReach.Find(board, 0, 5, 0, 0, 1, 0, own), Is.EqualTo(ChessSquare.None), "up to the sky");
+    }
+
+    [Test]
+    public void AnEmptySquareBehindAPieceCanBeReached()
+    {
+        // The pawn of e2 hides a part of e3 and e4, where it can go.
+        ChessBoard board = new ChessBoard();
+        int e2 = ChessSquare.Parse("e2"), e3 = ChessSquare.Parse("e3"), e4 = ChessSquare.Parse("e4");
+        Func<int, bool> useful = s => s == e3 || s == e4 || !board.IsEmpty(s) && board.SideAt(s) == ChessSide.Light;
+        Assert.That(Touch(board, ChessReach.X(e3), 0, ChessReach.Z(e3), useful), Is.EqualTo(e3));
+        Assert.That(Touch(board, ChessReach.X(e4), 0, ChessReach.Z(e4), useful), Is.EqualTo(e4));
+        Assert.That(Touch(board, ChessReach.X(e2), 0.35, ChessReach.Z(e2), useful), Is.EqualTo(e2));
+        // A tall queen does not hide the square behind it once it has been chosen, not even from a lower seat.
+        ChessBoard late = new ChessBoard("5k2/3QR3/8/1p6/5P1p/1p2P3/2P5/6K1 w - - 0 2");
+        int d7 = ChessSquare.Parse("d7"), d8 = ChessSquare.Parse("d8");
+        Func<int, bool> asks = s => s == d8 || !late.IsEmpty(s) && late.SideAt(s) == ChessSide.Light;
+        double low = ChessReach.Z(d8) + 12.6;
+        Assert.That(ChessReach.Find(late, 0, 16.8, -12.6, ChessReach.X(d8), -16.8, low, asks, d7), Is.EqualTo(d8));
+        Assert.That(ChessReach.Find(late, 0, 16.8, -12.6, ChessReach.X(d7), -16.8, low - 1, asks, d7), Is.EqualTo(d7), "and it can still be let go");
+        // The head of a king that can be taken is enough, even if there is wood behind it.
+        int e8 = ChessSquare.Parse("e8");
+        Assert.That(Touch(board, ChessReach.X(e8), 1.3, ChessReach.Z(e8), s => s == e8), Is.EqualTo(e8));
+    }
+
     // ---- The rivals ------------------------------------------------------------------------------
 
     [Test]

@@ -48,6 +48,7 @@ public sealed class CurtainCloth : MaskableGraphic
         else if (way == SceneCurtain.Opening.Eyes) DrawEyes(mesh, area);
         else if (way == SceneCurtain.Opening.Card) DrawCards(mesh, area);
         else if (way == SceneCurtain.Opening.Keys) DrawKeys(mesh, area);
+        else if (way == SceneCurtain.Opening.Squares) DrawSquares(mesh, area);
         else DrawLight(mesh, area);
     }
 
@@ -126,6 +127,24 @@ public sealed class CurtainCloth : MaskableGraphic
             Quad(mesh, new Vector2(right - gap, area.yMin), new Vector2(right - gap, high), new Vector2(right, high), new Vector2(right, area.yMin), dark, dark, dark, dark);
             // The light of the game comes in over the edge of the key.
             Quad(mesh, new Vector2(left, high - 26f), new Vector2(left, high), new Vector2(right, high), new Vector2(right, high - 26f), clear, Fade(Color.white, 0.6f * parted), Fade(Color.white, 0.6f * parted), clear);
+        }
+    }
+
+    /// <summary>The board of chess: the light squares shrink from the far side to the near one, and the dark ones follow.</summary>
+    private void DrawSquares(VertexHelper mesh, Rect area)
+    {
+        float size = area.width / Columns, parted = Smooth(0f, 0.14f);
+        int rows = Mathf.Max(2, Mathf.CeilToInt(area.height / size));
+        size = Mathf.Max(size, area.height / rows);
+        for (int y = 0; y < rows; y++)
+        for (int x = 0; x < Columns; x++)
+        {
+            bool light = (x + y) % 2 == 0;
+            float delay = (rows - 1 - y) / (float)rows * 0.36f + (light ? 0f : 0.2f), gone = Smooth(0.06f + delay, 0.42f + delay);
+            if (gone >= 1f) continue;
+            Vector2 at = new Vector2(area.center.x + (x - (Columns - 1) * 0.5f) * size, area.yMin + (y + 0.5f) * size), half = Vector2.one * size * 0.5f * (1f - gone);
+            Color tint = Shade(color, (light ? 0.16f : -0.2f) * parted), edge = Shade(tint, 0.1f * parted);
+            Quad(mesh, at - half, at + new Vector2(-half.x, half.y), at + half, at + new Vector2(half.x, -half.y), tint, edge, edge, tint);
         }
     }
 

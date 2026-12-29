@@ -5,7 +5,7 @@ using Berneox.Piano;
 namespace Berneox.Duels
 {
     /// <summary>The games in which a friend can be challenged. The number travels in the codes: new ones go at the end.</summary>
-    public enum DuelGame { Zombie, Piano, Memory, Trivia }
+    public enum DuelGame { Zombie, Piano, Memory, Chess }
 
     /// <summary>
     /// A game that two people play from the same beginning, and what one of them did in it. It fits in a code that
@@ -21,9 +21,9 @@ namespace Berneox.Duels
         public readonly DuelGame Game;
         /// <summary>The song and its way, the level and its clock… Each game knows its own.</summary>
         public readonly int Variant;
-        /// <summary>With the same one the cards, the questions or the keys come out the same.</summary>
+        /// <summary>With the same one the cards, the checkmates or the keys come out the same.</summary>
         public readonly int Seed;
-        /// <summary>The contents of the version. With other questions it would not be the same game.</summary>
+        /// <summary>The contents of the version. With other checkmates it would not be the same game.</summary>
         public readonly int Edition;
         /// <summary>Points or tenths of a second.</summary>
         public readonly int Mark;
@@ -42,7 +42,7 @@ namespace Berneox.Duels
             new Challenge(DuelGame.Piano, IndexOf(song) * 2 + (mode == PianoMode.Calm ? 1 : 0), seed, edition, Fit(points, MostMark));
         public static Challenge OfMemory(int level, bool timed, int seed, int edition, int milliseconds = 0) =>
             new Challenge(DuelGame.Memory, Fit(level, MostVariant / 2) * 2 + (timed ? 1 : 0), seed, edition, Fit(milliseconds / 100, MostMark));
-        public static Challenge OfTrivia(bool timed, int seed, int edition, int points = 0) => new Challenge(DuelGame.Trivia, timed ? 1 : 0, seed, edition, Fit(points, MostMark));
+        public static Challenge OfChess(int seed, int edition, int points = 0) => new Challenge(DuelGame.Chess, 0, seed, edition, Fit(points, MostMark));
 
         /// <summary>The same game, with what somebody did in it.</summary>
         public Challenge With(int mark) => new Challenge(Game, Variant, Seed, Edition, mark);
@@ -64,7 +64,7 @@ namespace Berneox.Duels
                     case DuelGame.Zombie: return true;
                     case DuelGame.Piano: return Variant / 2 < PianoSongs.All.Count;
                     case DuelGame.Memory: return Level >= 1;
-                    case DuelGame.Trivia: return Variant <= 1;
+                    case DuelGame.Chess: return Variant == 0;
                     default: return false;
                 }
             }

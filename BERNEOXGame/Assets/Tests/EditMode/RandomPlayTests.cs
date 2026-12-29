@@ -27,7 +27,7 @@ namespace Berneox.Survival.Tests
                 case 0: records.Survival.Register(new RunResult { round = 3, hordesCleared = 2, zombiesDefeated = random.Next(60), secondsSurvived = random.Next(480), resourcesGathered = random.Next(60) }); break;
                 case 1: records.Piano.Register(new PianoResult { song = "alegria", keys = random.Next(300), rounds = random.Next(4) }); break;
                 case 2: records.Memory.Register(new MemoryResult { level = 1 + random.Next(12), timed = random.Next(2) == 0, won = random.Next(4) > 0, milliseconds = 9000 }); break;
-                default: records.Trivia.hits[0] += random.Next(4); break;
+                default: records.Chess.movesMade += random.Next(40); records.Chess.matesSolved += random.Next(6); break;
             }
         }
 
@@ -51,7 +51,7 @@ namespace Berneox.Survival.Tests
                         counted = new int[counted.Length];
                         // The days and the missions done are not deleted with them.
                         counted[0] = daily.completed;
-                        counted[counted.Length - 1] = daily.missions;
+                        counted[PassSources.All.ToList().IndexOf(PassSources.OfAMission)] = daily.missions;
                     }
                     else
                     {

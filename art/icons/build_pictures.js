@@ -1,5 +1,5 @@
-// Draws the coloured pictures of the interface: the four games, the cards of Memory, the helps and
-// subjects of Trivia, the boons and the medals. 512 px, with their own light and a clear glaze.
+// Draws the coloured pictures of the interface: the four games, the cards of Memory,
+// the boons and the medals. 512 px, with their own light and a clear glaze.
 // Usage: node art/icons/build_pictures.js [name…]   (needs Playwright with Chromium)
 const { chromium } = require('playwright');
 const path = require('path');
@@ -48,7 +48,6 @@ const ticket = (x, y, w, h, turn, top = '#7fe6d4', bottom = '#178a8c') => ({ d: 
   part(star(x + w * 0.37, y + h / 2 + 1, h * 0.36, h * 0.155), '#ffe890', '#f09a22', { thin: true }),
   mark(box(x + w * 0.8, y + h * 0.24, w * 0.1, h * 0.52, 3), '#0b4a52', 0.35)
 ] });
-const owlEye = x => [part(circle(x, 50, 21), '#fff8e6', '#e2cfa8', { thin: true }), mark(circle(x, 50, 14), '#ffc23d'), mark(circle(x, 50, 14), '#ff8a1e', 0.35), mark(circle(x, 51, 8.500), '#1a100b'), mark(circle(x + 3.500, 46, 3.200), '#fff')];
 
 const pictures = {
   // ---- Games -------------------------------------------------------------------------------------
@@ -81,83 +80,18 @@ const pictures = {
     card(10, 32, -14, [stroke(box(17, 39, 40, 60, 6), '#b9a6ff', 3, 0.7), mark(star(37, 69, 17, 7, 4), '#e3d8ff', 0.95), mark(circle(37, 69, 26), '#b9a6ff', 0.16)], true),
     card(60, 26, 11, [part('M95 42a22 22 0 1 0 15 30A19 19 0 0 1 95 42z', '#ffd45e', '#ee8f1c', { thin: true }), mark(star(100, 54, 6, 2.600, 4), '#8d63e6'), mark(star(72, 40, 4, 1.700, 4), '#8d63e6'), mark(star(103, 88, 4, 1.700, 4), '#8d63e6')], false)
   ] },
-  trivia: { ground: '#4a2c14', parts: [
-    part('M12 104c18-8 38-8 52 2 14-10 34-10 52-2v16c-18-7-38-7-52 3-14-10-34-10-52-3z', '#fffaf0', '#d8c094'),
-    stroke('M64 107v15', '#8d6a3c', 3, 0.7), stroke('M22 112c12-3 24-2 34 3M106 112c-12-3-24-2-34 3', '#b79a68', 2.500, 0.8),
-    part('M24 64c-4 22 6 44 40 44s44-22 40-44z', '#a9713d', '#5d3417'),
-    part('M42 76c2-8 42-8 44 0 2 18-6 30-22 30S40 94 42 76z', '#f3dcb1', '#c99a5e', { thin: true }),
-    stroke('M50 84l5 4 5-4M68 84l5 4 5-4M58 94l6 4 6-4', '#8a5a2b', 3),
-    part('M14 6l24 13c16-6 36-6 52 0L114 6c4 18 2 26-1 34 3 26-17 44-49 44S12 66 15 40c-3-8-5-16-1-34z', '#bb8049', '#6e401d'),
-    ...owlEye(42), ...owlEye(86),
-    part('M56 62h16l-8 17z', '#ffc24a', '#d9761a', { thin: true }),
-    stroke('M22 26c10-2 20 0 30 10M106 26c-10-2-20 0-30 10', '#4c2a11', 6)
-  ] },
-
-  // ---- Helps and subjects of Trivia --------------------------------------------------------------
-  help_half: { parts: [
-    { ...part(box(4, 72, 54, 34, 10), '#8d7a94', '#4a3a58', { clear: 0.75 }), turn: [-13, 31, 89], group: [stroke('M17 89h28', '#2a1f36', 5, 0.5)] },
-    { ...part(box(70, 86, 54, 34, 10), '#8d7a94', '#4a3a58', { clear: 0.75 }), turn: [15, 97, 103], group: [stroke('M83 103h28', '#2a1f36', 5, 0.5)] },
-    part(box(2, 12, 60, 42, 12), '#ffe58c', '#f0941f'), part(box(66, 12, 60, 42, 12), '#8fe6d3', '#1f8f88'),
-    stroke('M18 33h28', '#7a3a0c', 6, 0.75), stroke('M82 33h28', '#0b4a52', 6, 0.75),
-    mark(star(56, 66, 6, 2.200, 4), '#fff'), mark(star(72, 74, 5, 2, 4), '#fff'), mark(star(48, 112, 5, 2, 4), '#fff', 0.8)
-  ] },
-  help_swap: { parts: [
-    stroke('M16 58A49 49 0 0 1 100 30', INK, 21), stroke('M112 70A49 49 0 0 1 28 98', INK, 21),
-    part('M122 40L88 46 104 12z', '#ffd66b', '#e8831c', { thin: true }), part('M6 88l34-6-16 34z', '#8fe6d3', '#1f8f88', { thin: true }),
-    stroke('M16 58A49 49 0 0 1 100 30', '#ffb63d', 12), stroke('M112 70A49 49 0 0 1 28 98', '#4fc4b4', 12),
-    part(circle(64, 64, 29), '#fffaf0', '#dcc69c', { thin: true }),
-    stroke('M54 56c0-14 21-14 21 0 0 9-11 8-11 16', '#7a3a12', 7), mark(circle(64, 82, 4.200), '#7a3a12')
-  ] },
-  help_again: { parts: [
-    part(`${circle(64, 64, 58)}${circle(64, 64, 25)}`, '#ff7a68', '#b3232c'),
-    ...[45, 135, 225, 315].map(a => ({ ...part('M50 7.500a58 58 0 0 1 28 0L73 40.500a25 25 0 0 0-18 0z', '#fffaf0', '#dccab0', { thin: true }), turn: [a, 64, 64], group: [] })),
-    stroke('M23 50a43 43 0 0 1 14-22', '#fff', 6, 0.75)
-  ] },
-  help_double: { parts: [
-    glow(64, 66, 62, '#ffd66b', 0.5),
-    part('M64 2c4 0 6 3 9 8l15 30 33 5c9 1 12 9 5 16L102 85l6 34c1 9-6 13-14 9L64 112l-30 16c-8 4-15 0-14-9l6-34L2 61c-7-7-4-15 5-16l33-5 15-30c3-5 5-8 9-8z', '#ffe27a', '#ee7f18'),
-    stroke('M38 62l17 19M55 62L38 81', '#6b2708', 8.500), stroke('M66 62c1-16 26-15 25 0-1 9-14 13-25 23h26', '#6b2708', 8.500)
-  ] },
-  subject_cultura: { parts: [
-    stroke('M84 10A56 56 0 1 1 26 100', INK, 17), part(box(38, 112, 52, 13, 6), '#ffd66b', '#b8661a', { thin: true }), stroke('M84 10A56 56 0 1 1 26 100', '#f0a22a', 8),
-    part(circle(58, 58, 45), '#7fd0ff', '#1f62b0'),
-    mark('M38 22c10-6 24-6 32-1 2 8-6 10-8 17-3 8-14 4-16 12-2 7 8 8 6 16-3 9-14 8-18 0-4-9-16-10-19-16 2-12 10-22 23-28z', '#7ac65a'), mark('M76 48c8-4 18-2 25 3 1 12-3 24-10 33-7 3-13-2-12-10-6-6-9-20-3-26z', '#7ac65a'), mark('M48 88c7-4 18-3 22 3-3 6-9 9-15 9-5-2-9-6-7-12z', '#7ac65a'),
-    mark('M26 34c7-10 16-15 27-17-12 8-20 18-24 30z', '#fff', 0.5)
-  ] },
-  subject_tecnologia: { parts: [
-    stroke('M64 26V10', INK, 13), stroke('M64 26V10', '#9fb8cc', 5), part(circle(64, 9, 8), '#ff8a7a', '#c01f45', { thin: true }),
-    part(box(2, 52, 18, 34, 7), '#ffc873', '#c9641f', { thin: true }), part(box(108, 52, 18, 34, 7), '#ffc873', '#c9641f', { thin: true }),
-    part(box(14, 25, 100, 92, 24), '#cfe3f2', '#6d8ca8'), part(box(25, 42, 78, 42, 17), '#1d3450', '#0c1626', { thin: true }),
-    glow(46, 63, 17, '#6ff0ff', 0.7), glow(82, 63, 17, '#6ff0ff', 0.7), mark(circle(46, 63, 9), '#8ff6ff'), mark(circle(82, 63, 9), '#8ff6ff'), mark(circle(48, 60, 3), '#fff'), mark(circle(84, 60, 3), '#fff'),
-    stroke('M47 99h34', '#33485e', 6), stroke('M56 95v8M64 95v8M72 95v8', '#cfe3f2', 2.500)
-  ] },
-  subject_ciencia: { parts: [
-    part('M46 10h36v34l35 58c7 11 1 22-12 22H23c-13 0-19-11-12-22l35-58z', '#f2fbff', '#a9c6d6', { clear: 0.95 }),
-    mark('M36 74h56l18 30c4 7 1 13-7 13H25c-8 0-11-6-7-13z', '#5fcf6a'), mark('M36 74c9-6 18 5 28 0s19-5 28 0l4 7c-10 5-20-4-32 1s-23 3-32-1z', '#a8f08a'),
-    mark(circle(48, 98, 7), '#d8ffc0', 0.85), mark(circle(74, 104, 5), '#d8ffc0', 0.85), mark(circle(66, 88, 4), '#d8ffc0', 0.85),
-    part(box(38, 3, 52, 14, 6), '#ffd66b', '#c9741a', { thin: true }), mark(circle(58, 50, 5), '#5fcf6a', 0.9), mark(circle(70, 36, 3.500), '#5fcf6a', 0.9), stroke('M54 24v18', '#fff', 5, 0.8)
-  ] },
-  subject_historia: { parts: [
-    part(box(18, 50, 20, 56, 3), '#fff6e2', '#c9a878', { thin: true }), part(box(54, 50, 20, 56, 3), '#fff6e2', '#c9a878', { thin: true }), part(box(90, 50, 20, 56, 3), '#fff6e2', '#c9a878', { thin: true }),
-    stroke('M25 56v44M31 56v44M61 56v44M67 56v44M97 56v44M103 56v44', '#a57c4c', 2.500, 0.7),
-    part('M64 4l58 32c4 3 3 8-2 8H8c-5 0-6-5-2-8z', '#ffe0a8', '#c98a3c'), part(circle(64, 29, 8), '#ff8a5c', '#b3401c', { thin: true }),
-    part(box(9, 40, 110, 13, 4), '#fff6e2', '#d2ad74', { thin: true }), part(box(4, 104, 120, 18, 5), '#ffe0a8', '#b87a34')
-  ] },
-  subject_entretenimiento: { parts: [
-    ...[[34, 38, 17], [94, 38, 17], [52, 24, 18], [78, 22, 18], [64, 42, 18]].map(([x, y, r]) => part(circle(x, y, r), '#fffbe6', '#f0c86a', { thin: true })),
-    ...[[40, 34], [58, 22], [84, 24], [68, 40], [92, 40]].map(([x, y]) => mark(circle(x, y, 4), '#d99a3a', 0.45)),
-    part('M12 50h104l-14 68c-1 5-4 7-9 7H35c-5 0-8-2-9-7z', '#ff6f5c', '#a81a2a'),
-    mark('M31 50h17l5 75H42zM80 50h17L86 125H75z', '#fff6ea'), mark('M12 50h104l-2 10H14z', '#7a0f1c', 0.35)
-  ] },
-  subject_videojuegos: { parts: [
-    part('M34 30h60c18 0 28 14 31 38 3 20 1 40-13 40-11 0-15-10-22-18H38c-7 8-11 18-22 18C2 108 0 88 3 68 6 44 16 30 34 30z', '#a88bff', '#4a2fae'),
-    part('M31 48h12v11h11v12H43v11H31V71H20V59h11z', '#fffaf0', '#cbbbe8', { thin: true }),
-    part(circle(96, 52, 8), '#ffe27a', '#ee8f1c', { thin: true }), part(circle(96, 80, 8), '#8fe6d3', '#1f8f88', { thin: true }), part(circle(82, 66, 8), '#ff9fb0', '#c0305a', { thin: true }), part(circle(110, 66, 8), '#8fd0ff', '#1f6bb8', { thin: true }),
-    stroke('M58 42h12', '#2a1670', 5, 0.6)
-  ] },
-  subject_deportes: { parts: [
-    part(circle(64, 64, 58), '#ffa552', '#c9521a'),
-    stroke('M64 7v114M7 64h114M24 23c18 24 18 58 0 82M104 23c-18 24-18 58 0 82', '#4a1c0a', 5.500), mark('M22 42c7-14 18-23 33-27-10 9-18 20-22 33z', '#fff', 0.45)
+  // A light horse in front and the dark king behind it, with the embers that are still alive.
+  chess: { ground: '#4a2414', parts: [
+    glow(88, 44, 46, '#ff8a3c', 0.5),
+    part('M84 4h9v8h9v9h-9v8h-9v-8h-9v-9h9z', '#ffd873', '#e0721f', { thin: true }),
+    part('M88 26c22-6 34 6 29 22-4 11-12 14-13 27l4 22H68l4-22c-1-13-9-16-13-27-5-16 7-28 29-22z', '#544a56', '#1b151c'),
+    part('M60 92h58c5 0 8 4 8 9v17c0 4-3 6-7 6H62c-4 0-7-3-7-7V98c0-4 2-6 5-6z', '#4c434f', '#151016'),
+    stroke('M60 101h62', '#ff9a3d', 5),
+    part('M16 100c0-20 22-26 22-42-9 7-18 13-26 11-9-1-14-11-9-19l21-27 2-19 15 11c30 0 47 20 47 48 0 14-4 23-4 37z', '#fffaf0', '#d9c4a0'),
+    stroke('M46 24c17 5 28 19 28 41 0 12-3 21-4 33', '#b98a5a', 7, 0.8),
+    mark(circle(36, 36, 5), '#3a2116'), mark(circle(37.500, 34.500, 1.700), '#fff'), stroke('M10 57l6-3', '#8d6a4a', 3.500),
+    part('M10 98h76c5 0 8 4 8 9v11c0 5-3 8-8 8H10c-5 0-8-3-8-8v-11c0-5 3-9 8-9z', '#fff3dd', '#cfb68c'),
+    stroke('M4 108h88', '#d0683f', 5)
   ] },
 
   // ---- Cards of Memory ---------------------------------------------------------------------------
@@ -282,8 +216,8 @@ function svg(picture) {
   let count = 0;
   for (const [name, picture] of Object.entries(pictures)) {
     if (wanted.length && !wanted.includes(name)) continue;
-    // The boons, the powers and what belongs to Trivia are many and are seen small.
-    const size = /^(boon_|power_|fury|ember|help_|subject_)/.test(name) ? SIZE / 2 : SIZE;
+    // The boons, and the powers are many and are seen small.
+    const size = /^(boon_|power_|fury|ember)/.test(name) ? SIZE / 2 : SIZE;
     await page.setViewportSize({ width: size, height: size });
     await page.setContent(`<body style="margin:0;background:transparent">${svg(picture).replace(`width="${SIZE}" height="${SIZE}"`, `width="${size}" height="${size}"`)}</body>`);
     await page.screenshot({ path: path.join(out, 'pic_' + name + '.png'), omitBackground: true });

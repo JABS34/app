@@ -35,7 +35,7 @@ public static class BerneoxCatalog
         new BerneoxGame("zombie", "Zombie Survival", "zombis", "Recolecta, construye y resiste cada horda", "ZombiePrototype"),
         new BerneoxGame("piano", "Piano", "piano", "Toca las teclas mientras pasa la música", "Piano"),
         new BerneoxGame("memory", "Memory", "parejas", "Encuentra las parejas antes que el reloj", "Memory"),
-        new BerneoxGame("trivia", "Trivia", "preguntas", "Diez preguntas al azar, con su explicación", "Trivia", () => TriviaScreen.IsReady)
+        new BerneoxGame("chess", "Ajedrez", "ajedrez", "Reta a los animales del bosque junto al fuego", "Chess", () => ChessScreen.IsReady)
     };
 
     public static BerneoxGame Find(string id)

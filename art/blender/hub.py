@@ -344,82 +344,8 @@ def stone(b, rng, sign=None):
         b.blob((x, rng.uniform(-.04, .04), .405), (rng.uniform(.05, .09), .07, .026), ["moss", "leaf_mid"], rng, .16, 0)
 
 
-# ---- Trivia: the books ----------------------------------------------------------------------------------
-def book(b, wide, deep, high, tile, trim="paint_yellow"):
-    """A bound book lying down, with its spine to the left and its pages to the right."""
-    cover = .026
-    b.box((.02, 0, high / 2), (wide - .08, deep - .07, high - cover * 1.6), "paper")
-    for k in range(3):
-        b.box((.02, 0, high * (.3 + .2 * k)), (wide - .076, deep - .066, .007), "bandage")
-    for z in (cover / 2, high - cover / 2):
-        b.box((.01, 0, z), (wide, deep, cover), tile)
-    b.smooth = True
-    b.loft([((-wide / 2 + .02, s * deep / 2, high / 2), high * .36, high / 2, None) for s in (-1, 1)], tile, 14)
-    for k in (-.36, -.18, .18, .36):
-        b.loft([((-wide / 2 + .02, k * deep + s * .017, high / 2), high * .36 + .012, high / 2 + .01, None) for s in (-1, 1)], trim, 14)
-    b.smooth = False
-    # Metal on the corners of the lid.
-    for s in (-1, 1):
-        b.box((wide / 2 - .055, s * (deep / 2 - .055), high + .001), (.13, .13, .012), trim)
-    b.box((.05, 0, high + .001), (wide * .4, deep * .36, .01), trim)
-    b.box((.05, 0, high + .004), (wide * .36, deep * .3, .01), tile)
-
-
-def books(b, rng):
-    """A tower of big books, for an owl to stand on."""
-    z = 0
-    for wide, deep, high, turn, tile, trim in ((1.15, .86, .2, 8, "paint_teal", "paint_yellow"), (1.02, .78, .15, -14, "label", "bandage"), (.96, .72, .19, 19, "leather", "paint_yellow"), (.84, .64, .13, -6, "jacket", "scarf"), (.78, .6, .17, 27, "plaid_green", "paint_yellow")):
-        with b.at((0, 0, z), turn):
-            book(b, wide, deep, high, tile, trim)
-            if tile in ("label", "jacket"):
-                b.box((wide / 2 - .02, -deep / 2 + .02, high * .3), (.05, .012, high * 1.15), "rag_red" if tile == "jacket" else "scarf", (0, 0, 12))
-        z += high
-    # Candles that have dripped over their dish.
-    for x, y, high in ((.8, -.42, .3), (.98, -.2, .19), (1.02, -.46, .12)):
-        b.smooth = True
-        b.loft([((x, y, h), r, r, None) for h, r in ((0, .1), (.012, .12), (.03, .125), (.022, .07))], "metal_mid", 14)
-        b.loft([((x, y, h), r, r, None) for h, r in ((.015, .066), (high * .5, .058), (high - .012, .056), (high, .044))], "bandage", 12)
-        for k in range(4):
-            a = rng.random() * TAU
-            b.blob((x + math.cos(a) * .056, y + math.sin(a) * .056, high - rng.uniform(.03, .1)), (.013, .013, rng.uniform(.03, .06)), "bandage", rng, 0, 0)
-        path(b, [(x, y, high - .01), (x + .004, y, high + .03)], .006, "rubber", 5)
-        b.smooth = False
-        drop(b, (x + .004, y, high + .012), .16, .034, (.012, 0), 9, 8, .012)
-    # An open one, with its pages in a curve.
-    with b.at((-.9, -.4, .012), 24):
-        for s in (-1, 1):
-            b.box((s * .2, 0, .012), (.42, .56, .022), "leather")
-            b.smooth = True
-            rows = [[b.vert((s * x, y, h)) for y in (-.255, .255)] for x, h in ((0, .045), (.06, .088), (.16, .094), (.28, .07), (.385, .05))]
-            for i in range(4):
-                quad = (rows[i][0], rows[i + 1][0], rows[i + 1][1], rows[i][1])
-                b.face(quad if s > 0 else quad[::-1], "paper")
-            b.smooth = False
-            b.box((s * .386, 0, .035), (.008, .51, .03), "bandage")
-            b.box((s * .2, -.25, .046), (.36, .012, .05), "bandage")
-            for k in range(6):
-                b.box((s * .215, -.19 + k * .075, .0905 - abs(.2 - .16) * .2), (.24 - (k % 3) * .05, .014, .004), "rag_grey", (0, s * 10, 0))
-        b.box((.03, -.26, .06), (.03, .16, .006), "rag_red", (24, 0, 0))
-
-
-def page(b, rng):
-    """A loose page that bends in the air, with its lines of ink on both sides."""
-    for way in (1, -1):
-        off = way * .0015
-        for part in range(4):
-            x0, x1 = -.13 + part * .065, -.065 + part * .065
-            h0, h1 = (.035 * math.sin((x + .13) / .26 * math.pi) for x in (x0, x1))
-            quad = [b.vert(p) for p in ((x0, -.18, h0 + off), (x1, -.18, h1 + off), (x1, .18, h1 + off), (x0, .18, h0 + off))]
-            b.face(quad if way > 0 else quad[::-1], "paper")
-        for k in range(5):
-            y, wide = .12 - k * .055, .17 - (k % 3) * .04
-            quad = [b.vert(p) for p in ((-wide / 2, y - .008, .036 + off * 2), (wide / 2, y - .008, .036 + off * 2), (wide / 2, y + .008, .036 + off * 2), (-wide / 2, y + .008, .036 + off * 2))]
-            b.face(quad if way > 0 else quad[::-1], "rag_grey")
-
-
 PLACES = {
     "Hub_Campfire": campfire, "Hub_Flame_A": lambda b, r: flame(b, r, "A"), "Hub_Flame_B": lambda b, r: flame(b, r, "B"), "Hub_Flame_C": lambda b, r: flame(b, r, "C"),
     "Hub_Piano": piano, "Hub_Key_White": white_key, "Hub_Key_Black": black_key, "Hub_Rack": rack,
     "Hub_Stone_Moon": lambda b, r: stone(b, r, "moon"), "Hub_Stone_Star": lambda b, r: stone(b, r, "star"), "Hub_Stone_Leaf": lambda b, r: stone(b, r, "leaf"),
-    "Hub_Books": books, "Hub_Page": page,
 }

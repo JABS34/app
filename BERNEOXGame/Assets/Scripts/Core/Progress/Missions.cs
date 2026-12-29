@@ -61,8 +61,8 @@ namespace Berneox.Progress
             new Mission("relaxed", "memory", "Resuelve 3 tableros sin límite", 3, r => Solved(r.Memory.relaxed)),
             new Mission("pairs", "memory", "Resuelve 24 parejas de Memory", 24, Pairs),
             new Mission("marathon", "memory", "Resuelve 40 parejas de Memory", 40, Pairs),
-            new Mission("answers", "trivia", "Acierta 12 preguntas de Trivia", 12, r => r.RightAnswers),
-            new Mission("quizzes", "trivia", "Termina 2 partidas de Trivia", 2, r => r.Trivia.gamesPlayed)
+            new Mission("mates", "chess", "Resuelve 4 mates de Ajedrez", 4, r => r.Chess.matesSolved),
+            new Mission("captures", "chess", "Come 10 piezas en Ajedrez", 10, r => r.Chess.piecesTaken)
         };
 
         private static int Solved(MemoryModeRecords mode) => mode.sizes.Sum(s => s.timesSolved);

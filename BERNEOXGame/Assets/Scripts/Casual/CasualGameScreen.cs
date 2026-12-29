@@ -24,7 +24,7 @@ public abstract partial class CasualGameScreen : MonoBehaviour
     private RectTransform page;
     private GameObject pause;
     private GameObject confirm;
-    private Text confirmTitle;
+    private Text confirmTitle, confirmNote;
     private Text confirmLabel;
     private Button restart, exit;
     private Action pending;
@@ -64,6 +64,9 @@ public abstract partial class CasualGameScreen : MonoBehaviour
     protected virtual bool CloseInside() => false;
 
     private bool IsPaused => pause.activeSelf || confirm.activeSelf;
+
+    /// <summary>What is told to whoever is about to leave.</summary>
+    protected virtual string LeaveNote => "La partida acaba aquí. Tus récords se guardan en este dispositivo.";
 
     /// <summary>Whether it may be drawn less often while nobody touches it.</summary>
     protected virtual bool Rests => true;
@@ -291,13 +294,13 @@ public abstract partial class CasualGameScreen : MonoBehaviour
         RectTransform card = BerneoxUi.CreateDialog(safe, "Pause Menu", 840f, 640f, out pause, Theme.Background);
         AddCardTitle(card, "Partida en pausa");
         AddCardButton(card, 160f, "Continuar", Theme.Accent, Theme.OnAccent, Resume);
-        restart = AddCardButton(card, 314f, "Empezar de nuevo", Theme.Raised, Theme.Text, () => Ask("¿Empezar de nuevo?", "Sí, empezar de nuevo", () =>
+        restart = AddCardButton(card, 314f, "Empezar de nuevo", Theme.Raised, Theme.Text, () => Ask("¿Empezar de nuevo?", "Sí, empezar de nuevo", "La partida acaba aquí. Tus récords se guardan en este dispositivo.", () =>
         {
             CloseDialogs();
             Abandon();
             Begin();
         }));
-        exit = AddCardButton(card, 468f, "Salir al inicio", Theme.Raised, Theme.Text, () => Ask("¿Salir de la partida?", "Sí, salir", () =>
+        exit = AddCardButton(card, 468f, "Salir al inicio", Theme.Raised, Theme.Text, () => Ask("¿Salir de la partida?", "Sí, salir", LeaveNote, () =>
         {
             // Two fingers may come up at once, and a game is written down once.
             if (SceneCurtain.IsBusy) return;
@@ -307,15 +310,16 @@ public abstract partial class CasualGameScreen : MonoBehaviour
 
         RectTransform question = BerneoxUi.CreateDialog(safe, "Confirm", 840f, 580f, out confirm, Theme.Background);
         confirmTitle = AddCardTitle(question, string.Empty);
-        BerneoxUi.CreateText(question, "Detail", "La partida acaba aquí. Tus récords se guardan en este dispositivo.", 38, Theme.Dim, TextAnchor.UpperLeft)
-            .rectTransform.Row(136f, 110f, 48f, 48f);
+        confirmNote = BerneoxUi.CreateText(question, "Detail", string.Empty, 38, Theme.Dim, TextAnchor.UpperLeft);
+        confirmNote.rectTransform.Row(136f, 110f, 48f, 48f);
         confirmLabel = AddCardButton(question, 260f, "Aceptar", BerneoxPalette.Ember, BerneoxPalette.Night, () => pending?.Invoke()).GetComponentInChildren<Text>();
         AddCardButton(question, 414f, "Cancelar", Theme.Raised, Theme.Text, () => confirm.SetActive(false));
         CloseDialogs();
     }
 
-    private void Ask(string title, string action, Action onAccept)
+    private void Ask(string title, string action, string note, Action onAccept)
     {
+        confirmNote.text = note;
         confirmTitle.text = title;
         confirmLabel.text = action;
         pending = onAccept;

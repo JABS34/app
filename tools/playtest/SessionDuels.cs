@@ -7,7 +7,7 @@ using Berneox.Duels;
 using Berneox.Memory;
 using Berneox.Piano;
 using Berneox.Survival;
-using Berneox.Trivia;
+using Berneox.Chess;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Networking;
@@ -42,7 +42,7 @@ namespace Berneox.Playtest
 
             ChallengePiano(hand);
             ChallengeMemory();
-            ChallengeTrivia();
+            ChallengeChess();
             ChallengeZombie();
             using (Process rooms = OpenServer())
             {
@@ -58,18 +58,18 @@ namespace Berneox.Playtest
             GUIUtility.systemCopyBuffer = "Hola, ¿qué tal?";
             player.Tap("Pegar"); player.Wait(0.2f);
             Expect(Player.Reads("No hay ningún código copiado."), "un mensaje sin código no hace nada raro");
-            string good = ChallengeCode.Write(Challenge.OfTrivia(true, 77, TriviaScreen.Edition, 900));
+            string good = ChallengeCode.Write(Challenge.OfChess(77, ChessScreen.Edition, 900));
             string bad = good.Substring(0, 11) + (good[11] == '2' ? '3' : '2');
             foreach (char letter in bad) player.Tap(letter.ToString());
             Expect(Player.Reads("Ese código no existe"), "una letra equivocada se nota");
             Shoot("retos_2b_equivocado");
             player.Tap("Borrar"); player.Tap(good[11].ToString()); player.Wait(0.1f);
-            Expect(Player.Reads("Trivia con tiempo") && Player.Reads("Supera 900 puntos."), "con el código se ve qué se juega y qué hay que superar");
-            Shoot("retos_2c_trivia");
-            string old = ChallengeCode.Write(Challenge.OfTrivia(true, 77, TriviaScreen.Edition + 1, 900));
+            Expect(Player.Reads("Ajedrez, cinco mates") && Player.Reads("Supera 900 puntos."), "con el código se ve qué se juega y qué hay que superar");
+            Shoot("retos_2c_ajedrez");
+            string old = ChallengeCode.Write(Challenge.OfChess(77, ChessScreen.Edition + 1, 900));
             GUIUtility.systemCopyBuffer = "Te reto en BERNEOX.\nCódigo: " + ChallengeCode.Show(old);
             player.Tap("Pegar"); player.Wait(0.1f);
-            Expect(Says("Ese reto es de otra versión"), "con otras preguntas no se puede jugar el mismo reto, y se dice");
+            Expect(Says("Ese reto es de otra versión"), "con otros mates no se puede jugar el mismo reto, y se dice");
             Fingers.PressBack(); player.Wait(0.3f);
             Expect(DuelPage.IsOpen && Player.Shows("Escribir un código"), "atrás vuelve a la página de los retos");
         }
@@ -221,37 +221,36 @@ namespace Berneox.Playtest
             GoHome();
         }
 
-        private static void ChallengeTrivia()
+        private static void ChallengeChess()
         {
-            Make("Trivia");
-            player.Tap("Empezar"); player.Wait(0.6f);
-            TriviaGame game = Rules<TriviaScreen, TriviaGame>();
-            List<string> asked = new List<string>();
-            FinishTrivia(game, null);
-            player.Wait(0.8f);
-            Expect(Player.Reads("Tu reto está listo"), "Trivia deja su marca");
+            Make("Ajedrez");
+            Expect(World.SceneName == "Chess" && Player.Reads("Tu reto"), "Ajedrez también, siempre con los cinco mates");
+            player.Tap("Empezar"); player.Wait(0.8f);
+            List<string> asked = Positions();
+            ChessHand.FinishMates(player);
+            player.Wait(1.2f);
+            Expect(Player.Reads("Tu reto está listo"), "Ajedrez deja su marca");
             string message = Sent();
-            player.Tap("Ver mi partida"); player.Wait(0.8f); Shoot("retos_15_trivia_partida");
+            player.Tap("Ver mi partida"); player.Wait(0.8f); Shoot("retos_15_ajedrez_partida");
             GoHome();
             Accept(message);
-            player.Tap("Empezar"); player.Wait(0.6f);
-            TriviaGame theirs = Rules<TriviaScreen, TriviaGame>();
-            for (int i = 0; theirs.Phase != TriviaPhase.Finished; i++)
+            player.Tap("Empezar"); player.Wait(0.8f);
+            Expect(asked.SequenceEqual(Positions()), "son los mismos mates en el mismo orden");
+            int failed = 0;
+            ChessHand.FinishMates(player, index =>
             {
-                if (theirs.Phase == TriviaPhase.Choosing) player.Tap("Libro 1");
-                asked.Add(theirs.Question.id);
-                player.Wait(0.2f);
-                if (i == 3) Shoot("retos_16_trivia_carrera");
-                player.Tap("Answer " + ((theirs.RightAnswer + (i == 4 ? 1 : 0)) % 4 + 1));
-                player.Tap(theirs.Index + 1 == theirs.Count ? "Ver resultados" : "Siguiente");
-            }
-            player.Wait(0.8f);
-            Expect(asked.SequenceEqual(game.Questions.Select(q => q.id)), "son las mismas preguntas en el mismo orden");
-            Expect(Player.Reads("Esta vez no"), "con un fallo se pierde contra quien no tuvo ninguno");
-            Shoot("retos_17_trivia_perdido");
+                if (index == 3 && failed == 0) Shoot("retos_16_ajedrez_carrera");
+                return index == 3 && failed++ < 2;
+            });
+            player.Wait(1.2f);
+            Expect(Player.Reads("Esta vez no"), "con dos fallos se pierde contra quien no tuvo ninguno");
+            Shoot("retos_17_ajedrez_perdido");
             player.Tap("Ver mi partida"); player.Wait(0.8f);
             GoHome();
         }
+
+        private static List<string> Positions() =>
+            ((IEnumerable<MateProblem>)typeof(MateRun).GetField("problems", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(ChessHand.Run)).Select(p => p.Position).ToList();
 
         private static void ChallengeZombie()
         {

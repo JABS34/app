@@ -17,7 +17,7 @@ Está en el botón «Retos», al lado de «Jugar», y en «Retar a un amigo» al
 | Zombie Survival | Los dones salen de la misma baraja. El bosque y los zombis no son idénticos | Más puntos |
 | Piano | La misma canción, con las mismas teclas y las mismas doradas | Más puntos |
 | Memory | El mismo tablero, con las cartas en el mismo sitio | Menos tiempo |
-| Trivia | Las mismas preguntas y los mismos libros para elegir | Más puntos |
+| Ajedrez | Los mismos cinco mates, en el mismo orden | Más puntos |
 
 Mientras se juega, arriba corren un gato (tú) y un pez (tu rival).
 

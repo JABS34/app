@@ -1,10 +1,10 @@
 using System;
 using System.Linq;
+using Berneox.Chess;
 using Berneox.Device;
 using Berneox.Memory;
 using Berneox.Piano;
 using Berneox.Survival;
-using Berneox.Trivia;
 
 namespace Berneox.Progress
 {
@@ -14,12 +14,11 @@ namespace Berneox.Progress
         public RunRecords Survival = new RunRecords();
         public PianoRecords Piano = new PianoRecords();
         public MemoryRecords Memory = new MemoryRecords();
-        public TriviaRecords Trivia = new TriviaRecords();
+        public ChessRecords Chess = new ChessRecords();
 
         public int BoardsSolved => Memory.timed.sizes.Concat(Memory.relaxed.sizes).Sum(s => s.timesSolved);
         /// <summary>Those of the boards that were solved, not the ones found in a board that was left.</summary>
         public int PairsSolved => (int)Math.Min(Saved.Most, Pairs(Memory.timed) + Pairs(Memory.relaxed));
-        public int RightAnswers => Trivia.hits.Sum();
 
         private static long Pairs(MemoryModeRecords mode) => mode.sizes.Select((size, i) => (long)size.timesSolved * MemoryLevels.Sizes[i].Pairs).Sum();
 

@@ -40,13 +40,13 @@ Actualizado: 2026-12-29
 | Casi todos los zombis pierden brazos, piernas o la cabeza, sin sangre, y eso cambia cómo pelean | Simulado y con pruebas |
 | Bosque de miedo: árboles muertos, colores marchitos, niebla baja, el Acechador, señales junto a los senderos, espantapájaros que se giran, pasos detrás, aullidos y caja de música | Simulado; **nadie ha oído los sonidos** |
 | Noche de miedo: niebla cerrada, luna enorme, ojos entre los árboles, faroles que fallan, silencio antes de la horda, susurros y latidos | Simulado |
-| 3 minutos entre el final de una y el inicio de la siguiente | Simulado y con pruebas |
+| Entre 40 y 60 segundos de una horda a la siguiente, y la primera ya aprieta | Simulado y con pruebas |
 | Pausa, reinicio con confirmación, resultados y récords en el dispositivo | Simulado y con pruebas |
 | Modelos, animaciones, iconos y texturas originales | Importados y vistos en Unity en las cinco escenas; no todos uno a uno |
 | Pase «Noches de hoguera»: 20 niveles, camino para todos y camino dorado, estilos para el piano, las cartas, la chaqueta y la hoguera, que se pueden probar gratis en su juego. Detalles en [PASE.md](PASE.md) | Simulado y con pruebas |
-| Dificultad que sube poco a poco: Piano empieza lento y acelera sin tope con cada metro, Memory da menos tiempo y mueve cartas, Trivia da menos segundos | Simulado y con pruebas |
-| Seguir una partida perdida con un anuncio, con un billete o no seguir, en Piano, Memory y Zombie Survival | Simulado y con pruebas |
-| Billetes: regalo de bienvenida, reto de hoy, medallas, cartera y tienda; rachas celebradas en Piano, Memory y Trivia | Simulado y con pruebas |
+| Dificultad que sube poco a poco: Piano empieza lento y acelera sin tope con cada metro, Memory da menos tiempo y mueve cartas, y los rivales de Ajedrez piensan cada vez más lejos | Simulado y con pruebas |
+| Seguir una partida perdida con un anuncio, con un billete o no seguir, en los cuatro juegos | Simulado y con pruebas |
+| Billetes: regalo de bienvenida, reto de hoy, medallas, cartera y tienda; rachas celebradas en Piano, Memory y Ajedrez | Simulado y con pruebas |
 | Anuncios de AdMob y compras de Google Play | Código completo y compilado con las bibliotecas de Google; **falta conectarlos**: pasos en [MONETIZACION.md](MONETIZACION.md) |
 | Servidor que confirma los pagos y el pase, con cola de trabajo, repaso cada 6 horas y aviso de peticiones lentas | Con pruebas, también en los emuladores de Firebase, y [prueba de carga](RENDIMIENTO.md#prueba-de-carga); **sin desplegar** |
 | COINS | No implementadas |
@@ -59,7 +59,11 @@ Actualizado: 2026-12-29
 | Página legal (condiciones, privacidad, devoluciones, licencias y uso de IA), borrado de cuenta y lista para publicar en [PUBLICAR.md](PUBLICAR.md) | Escrito; **faltan los datos del responsable y la revisión de un abogado** |
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords. La Fiebre: tocar bien enciende el teclado y todo vale el doble; teclas doradas en la nota más alta de cada trozo | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
-| Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande. Cuatro comodines (50 y 50, Otra pregunta, Segunda oportunidad y Vale doble), dos libros para elegir el tema de la siguiente y un búho que dice qué repasar | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
+| Ajedrez en 3D, con las maderas, la luz y los animales de la app: seis rivales de menos a más, 300 mates de una, dos y tres jugadas, dos personas en un teléfono, pistas, deshacer y partidas que se guardan solas. Detalles en [AJEDREZ.md](juegos/AJEDREZ.md) | Simulado y con pruebas; **sin probar en un teléfono** |
+
+## Trivia por Ajedrez, el 29 de diciembre
+
+El propietario pidió quitar **Trivia** y poner un ajedrez en 3D con el estilo de la app. Ya no están ni el juego, ni sus preguntas, ni sus dibujos, misiones, medallas y puntos del pase. Si algún día hace falta, está en el historial de Git, en el cambio `6867c42`.
 
 ## Quitado el 29 de diciembre
 
@@ -198,8 +202,6 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 2. Medir en ese teléfono el rendimiento del bosque y del inicio, con una versión que no sea de desarrollo. Comprobar también en Unity que cada `Zombie_` tiene un `LOD Group` con dos niveles.
 3. Conectar la entrada con Google ([pasos](CUENTA.md)), los anuncios y la tienda, y subir el servidor ([pasos](MONETIZACION.md#ponerlo-en-marcha)). Después, repetir la prueba de carga contra una copia en la nube, nunca contra la que usen los jugadores.
 4. Probar entre dos teléfonos un reto con código y, con el servidor en marcha, una partida a la vez. Si se conecta, el cuestionario de Google Play tiene que decir que los jugadores se relacionan en línea.
-5. Revisar las 56 preguntas de Trivia. Sin eso, el juego no aparece en la versión final.
-6. Escuchar los sonidos y ajustar los que no convenzan.
-7. Ajustar dificultad, costes, espera inicial y cuánto miedo da con personas jugando, también de 13 años.
-8. Escribir las 294 preguntas de Trivia que faltan para las 350 previstas.
-9. Resolver países, clasificación y consentimiento antes de integrar Firebase o recoger datos.
+5. Escuchar los sonidos y ajustar los que no convenzan.
+6. Ajustar dificultad, costes, espera inicial y cuánto miedo da con personas jugando, también de 13 años.
+7. Resolver países, clasificación y consentimiento antes de integrar Firebase o recoger datos.

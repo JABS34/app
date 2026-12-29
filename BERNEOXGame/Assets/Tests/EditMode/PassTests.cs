@@ -115,7 +115,8 @@ namespace Berneox.Survival.Tests
                 records.Survival.totalZombies = i == 2 ? 1 : 0;
                 records.Piano.totalKeys = i == 3 ? 10 : 0;
                 records.Memory.timed.sizes[0].timesSolved = i == 4 ? 1 : 0;
-                records.Trivia.hits[2] = i == 5 ? 1 : 0;
+                records.Chess.movesMade = i == 5 ? 5 : 0;
+                records.Chess.matesSolved = i == 7 ? 1 : 0;
                 int expected = i == 4 ? 3 * source.Points : source.Points;
                 Assert.That(new PassState().Gain(records, new DailyState { completed = i == 0 ? 1 : 0, missions = i == 6 ? 1 : 0 }), Is.EqualTo(expected), source.Text);
             }
@@ -126,7 +127,7 @@ namespace Berneox.Survival.Tests
         {
             PassState pass = new PassState();
             PlayerRecords records = new PlayerRecords();
-            records.Trivia.hits[0] = 50;
+            records.Chess.movesMade = 50;
             pass.Gain(records, Days(0));
             int points = pass.points;
             Assert.That(pass.Gain(new PlayerRecords(), Days(0), out bool changed), Is.Zero);
@@ -135,8 +136,8 @@ namespace Berneox.Survival.Tests
             Assert.That(changed, Is.False);
             Assert.That(pass.points, Is.EqualTo(points));
             PlayerRecords again = new PlayerRecords();
-            again.Trivia.hits[0] = 2;
-            Assert.That(pass.Gain(again, Days(0)), Is.EqualTo(16), "from there it counts as for anybody");
+            again.Chess.movesMade = 5;
+            Assert.That(pass.Gain(again, Days(0)), Is.EqualTo(12), "from there it counts as for anybody");
         }
 
         [Test]
@@ -223,7 +224,7 @@ namespace Berneox.Survival.Tests
                 Assert.That(trial.Begin(look, wardrobe), Is.True);
                 Assert.That(Looks.All.Where(l => l.IsFirst).Count(l => trial.Over(l) != l), Is.EqualTo(1));
                 string game = LookTrial.GameOf(look.Kind);
-                Assert.That(trial.ComeBack(game.Length == 0 ? "trivia" : game), Is.SameAs(look));
+                Assert.That(trial.ComeBack(game.Length == 0 ? "chess" : game), Is.SameAs(look));
                 Assert.That(trial.Look, Is.Null);
             }
         }
@@ -314,7 +315,7 @@ namespace Berneox.Survival.Tests
             PassState pass = new PassState { points = -4, seen = new[] { 7, -2 }, collected = null };
             pass.Check();
             Assert.That(pass.points, Is.Zero);
-            Assert.That(pass.seen, Is.EqualTo(new[] { 7, 0, 0, 0, 0, 0, 0 }));
+            Assert.That(pass.seen, Is.EqualTo(new[] { 7, 0, 0, 0, 0, 0, 0, 0 }));
             Assert.That(pass.collected, Is.Empty);
 
             Wardrobe wardrobe = new Wardrobe { owned = new List<string> { "teclas_oro", "no_existe", "teclas_oro", null }, worn = new[] { "teclas_oro", "teclas_oro", "chaqueta_roja" } };
