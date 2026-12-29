@@ -28,9 +28,10 @@ public sealed class ResourceNode : SurvivalInteractable
     public override string Verb => verb;
     public override string Icon => HudFormat.Icon(resource);
     public override float InteractionRange => reach;
-    public override float RepeatSeconds => UsesRightTool(SurvivalSession.Current) ? 0.45f : 0.6f;
+    public override float RepeatSeconds => HasGoodTool(SurvivalSession.Current) ? 0.45f : 0.6f;
 
-    public override string GestureWith(ItemId? tool) => SurvivorMoves.Work(resource, tool);
+    public override string GestureWith(ItemId? tool) => SurvivorMoves.Work(resource);
+    public override ItemId? Tool => SurvivorMoves.ToolFor(resource);
     // The tree shakes when the axe gets there, not when the button is pressed.
     public override float ContactSeconds => SurvivorMoves.WorkContact;
 
@@ -56,7 +57,8 @@ public sealed class ResourceNode : SurvivalInteractable
 
     public override void Interact(SurvivalSession session)
     {
-        effortLeft -= UsesRightTool(session) ? 2 : 1;
+        bool good = HasGoodTool(session);
+        effortLeft -= good ? 2 : 1;
         BerneoxSound.Play(WorkSound, 0.75f, 0.1f);
         Vector3 side = session.Player.transform.position - transform.position;
         side.y = 0f;
@@ -69,7 +71,7 @@ public sealed class ResourceNode : SurvivalInteractable
         }
 
         int amount = Random.Range(minimumYield, maximumYield + 1);
-        if (resource == ItemId.Wood && session.Combat.Equipped == ItemId.Axe) amount *= 2;
+        if (good && (resource == ItemId.Wood || resource == ItemId.Stone)) amount *= 2;
         if (!session.TryCollect(resource, amount))
         {
             effortLeft = 1;
@@ -112,14 +114,8 @@ public sealed class ResourceNode : SurvivalInteractable
         : resource == ItemId.Scrap ? Sfx.Metal
         : Sfx.Rustle;
 
-    private bool UsesRightTool(SurvivalSession session)
-    {
-        if (session == null) return false;
-        ItemId? tool = session.Combat.Equipped;
-        return resource == ItemId.Wood ? tool == ItemId.Axe
-            : resource == ItemId.Stone || resource == ItemId.Scrap ? tool == ItemId.Hammer
-            : tool == ItemId.Knife;
-    }
+    /// <summary>The simple tools always do; the ones made or found, and still whole, do it in half the time.</summary>
+    private bool HasGoodTool(SurvivalSession session) => session != null && session.Backpack.HasUsableWeapon(Tool ?? ItemId.Knife);
 
     private void SetCollidersEnabled(bool value)
     {

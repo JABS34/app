@@ -76,7 +76,7 @@ namespace Berneox.Survival
     {
         private static readonly Dictionary<string, HandTrack>[] Works = new Dictionary<string, HandTrack>[Grips];
         private static readonly HandTrack[,] Blows = new HandTrack[Grips, StrikeCombo.Length + 3];
-        private const int Grips = (int)HandGrip.Bow + 1;
+        private const int Grips = (int)HandGrip.Pickaxe + 1;
         /// <summary>Seconds that the hand takes to go through whatever it hit, and to come back.</summary>
         private const float Through = 0.1f, Back = 0.3f;
 
@@ -102,6 +102,7 @@ namespace Berneox.Survival
                 case ItemId.Bat: return HandGrip.Bat;
                 case ItemId.Axe: return HandGrip.Axe;
                 case ItemId.Hammer: return HandGrip.Hammer;
+                case ItemId.Pickaxe: return HandGrip.Pickaxe;
                 case ItemId.Bow: return HandGrip.Bow;
                 default: return HandGrip.Fists;
             }
@@ -115,6 +116,7 @@ namespace Berneox.Survival
                 case HandGrip.Bat: return ItemCatalog.Get(ItemId.Bat).Weapon;
                 case HandGrip.Axe: return ItemCatalog.Get(ItemId.Axe).Weapon;
                 case HandGrip.Hammer: return ItemCatalog.Get(ItemId.Hammer).Weapon;
+                case HandGrip.Pickaxe: return ItemCatalog.Get(ItemId.Pickaxe).Weapon;
                 case HandGrip.Bow: return ItemCatalog.Get(ItemId.Bow).Weapon;
                 default: return ItemCatalog.Unarmed;
             }
@@ -160,6 +162,7 @@ namespace Berneox.Survival
                     }
                 case HandGrip.Axe:
                 case HandGrip.Hammer:
+                case HandGrip.Pickaxe:
                     switch (mood)
                     {
                         case HandMood.Ready: return Hold(.15f, -.165f, .50f, .10f, .92f, .37f, -.55f, -.2f, .8f);
@@ -316,6 +319,7 @@ namespace Berneox.Survival
                 case HandGrip.Axe:
                     return step == 1 ? FromRight(windUp, .36f, .55f) : step == 2 ? FromLeft(windUp, .36f, .55f) : FromAbove(windUp, .36f, .42f);
                 case HandGrip.Hammer:
+                case HandGrip.Pickaxe:
                     return step == 1 ? FromAbove(windUp, .34f, .42f) : step == 2 ? FromBelow(windUp) : FromAbove(windUp, .34f, .5f);
                 case HandGrip.Bow: return Shot(windUp);
                 default: return Punch(step, windUp);
@@ -472,10 +476,6 @@ namespace Berneox.Survival
                 bounce.RightTurn = HandPose.Aim(-.04f, .72f, .70f, 0f, -.7f, .7f);
                 all["Mine"] = Swing(hit, Hold(.14f, -.0f, .42f, .12f, .80f, -.58f, 0f, .6f, .8f).Raise(.06f, .06f, 0f).RaiseLeft(-.04f, .04f, 0f), down, bounce, .24f, .08f);
             }
-            if (grip == HandGrip.Knife)
-                all["Hack"] = Swing(hit, Hold(.24f, -.03f, .42f, .20f, .90f, -.20f, 0f, .2f, .9f).Fist(-.20f, -.25f, .48f, .5f, .8f, .2f), Centred(.07f, -.16f, .25f, -.4f, -.9f, .2f).Fist(-.20f, -.26f, .47f, .5f, .8f, .2f),
-                    Hold(.07f, -.20f, .56f, -.20f, .50f, .84f, -.4f, -.9f, .2f).Fist(-.20f, -.26f, .47f, .5f, .8f, .2f), .24f, .07f);
-
             HandPose Other(float x, float y, float z, float thumbX, float thumbY, float thumbZ, float fingersX, float fingersY, float fingersZ)
             {
                 // With the bow in the left one, the right hand does everything else.

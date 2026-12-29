@@ -10979,8 +10979,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1628fd71d1eb4770a3cfef2e7a640c8e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeHordeDirector
-  firstHordeDelay: 120
-  preparationInterval: 180
   player: {fileID: 1734128849}
   zombieTemplate: {fileID: 822411080}
 --- !u!4 &1733704229

@@ -51,9 +51,17 @@ public sealed class SurvivorModelView : MonoBehaviour
     // A whole turn is made by the body and not by the clip, so that the boots never cross.
     private const float SpinSeconds = 0.34f;
     private float spunSince = -10f;
+    // The tool goes back to its place a moment after the last stroke.
+    private const float ToolSeconds = 1.3f;
+    private ItemId? tool;
+    private float toolUntil;
 
     /// <summary>A movement begins, with its name. The hands of the first person follow it.</summary>
     public event System.Action<string> Gestured;
+    /// <summary>What is in the hand has changed, for a while or for good.</summary>
+    public event System.Action HandChanged;
+    /// <summary>The weapon, or the tool while there is something to fell, to mine or to take apart.</summary>
+    public ItemId? InHand => tool ?? combat.Equipped;
     /// <summary>Somebody is near, or there has just been a blow: the weapon is held in front.</summary>
     public bool IsOnGuard => threatened || Time.time < guardUntil;
 
@@ -191,6 +199,7 @@ public sealed class SurvivorModelView : MonoBehaviour
     {
         if (Time.timeScale <= 0f) return;
         flash.Tick();
+        if (tool.HasValue && Time.time >= toolUntil) PutToolAway(true);
         if (upAt >= 0f && Time.time >= upAt)
         {
             upAt = -1f;
@@ -209,7 +218,7 @@ public sealed class SurvivorModelView : MonoBehaviour
     // ---- Steps ------------------------------------------------------------------------------
     private void UpdateSteps(float speed)
     {
-        ItemId? weapon = combat.Equipped;
+        ItemId? weapon = InHand;
         bool guards = IsThreatened();
         float rate = 1f;
         bool moves = speed >= SurvivorMoves.Still;
@@ -330,6 +339,7 @@ public sealed class SurvivorModelView : MonoBehaviour
     private void OnAttacked()
     {
         guardUntil = Time.time + GuardSeconds;
+        PutToolAway(false);
         if (combat.Style == BlowStyle.Chain)
         {
             Play(SurvivorMoves.Blow(combat.Equipped, combat.ComboStep));
@@ -356,7 +366,35 @@ public sealed class SurvivorModelView : MonoBehaviour
         SetGestureSpeed(0.05f);
     }
 
-    private void OnInteracted(SurvivalInteractable target) => Play(target.GestureWith(combat.Equipped));
+    private void OnInteracted(SurvivalInteractable target)
+    {
+        ItemId? needed = target.Tool;
+        if (needed.HasValue)
+        {
+            toolUntil = Time.time + ToolSeconds;
+            if (needed != InHand)
+            {
+                tool = needed;
+                Hold();
+                HandChanged?.Invoke();
+            }
+            else if (tool == null) tool = needed;
+        }
+        else PutToolAway(false);
+        Play(target.GestureWith(InHand));
+    }
+
+    /// <param name="calmly">With the movement of changing what is in the hand.</param>
+    private void PutToolAway(bool calmly)
+    {
+        if (!tool.HasValue) return;
+        bool same = tool == combat.Equipped;
+        tool = null;
+        if (same) return;
+        Hold();
+        HandChanged?.Invoke();
+        if (calmly && !movement.IsBusy) Play("Draw");
+    }
     private void OnDodged() => Play("Dodge");
     private void OnSlid() => Play("Slide");
     private void OnJumped() => Play("Jump");
@@ -373,6 +411,7 @@ public sealed class SurvivorModelView : MonoBehaviour
     private void OnRideStarted()
     {
         Release(GestureIn);
+        PutToolAway(false);
         if (heldItem != null) heldItem.SetActive(false);
     }
 
@@ -402,7 +441,9 @@ public sealed class SurvivorModelView : MonoBehaviour
 
     private void OnEquipmentChanged()
     {
+        tool = null;
         Hold();
+        HandChanged?.Invoke();
         if (!movement.IsBusy) Play("Draw");
     }
 
@@ -445,8 +486,8 @@ public sealed class SurvivorModelView : MonoBehaviour
         if (heldItem != null) Destroy(heldItem);
         heldItem = null;
         heldSkins = System.Array.Empty<Renderer>();
-        if (!combat.Equipped.HasValue) return;
-        ItemId weapon = combat.Equipped.Value;
+        if (!InHand.HasValue) return;
+        ItemId weapon = InHand.Value;
         Transform grip = SurvivorMoves.IsLeftHanded(weapon) && leftGrip != null ? leftGrip : rightGrip;
         if (grip == null || !BerneoxModels.TrySpawn("Item_" + weapon, grip, out heldItem)) return;
         heldSkins = Remember(heldItem.transform, out heldModes);

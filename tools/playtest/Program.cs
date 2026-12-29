@@ -440,7 +440,7 @@ namespace Berneox.Playtest
             Expect(s.Horde.HordeActive, "la horda empieza al pedirla");
             player.Fight(180f);
             Expect(s.Horde.Cycle.CompletedRounds == 1 && s.Player.IsAlive, "la primera horda se supera");
-            Expect(Math.Abs(s.Horde.Cycle.TimeToNextHorde - 180f) < 1f, "quedan 3 minutos hasta la siguiente");
+            Expect(Math.Abs(s.Horde.Cycle.TimeToNextHorde - HordeRest.After(1)) < 1f && s.Horde.Cycle.TimeToNextHorde <= 60f, "queda menos de un minuto hasta la siguiente");
 
             Shelter(s);
             Prepare(s);
@@ -1467,6 +1467,7 @@ namespace Berneox.Playtest
                 List<PrototypeZombieEnemy> active = (List<PrototypeZombieEnemy>)s.Horde.ActiveZombies;
                 foreach (PrototypeZombieEnemy z in active.ToArray()) { active.Remove(z); z.gameObject.SetActive(false); }
             }
+            var view = s.Player.GetComponent<SurvivorModelView>();
             void Back()
             {
                 s.Movement.Teleport(stand);
@@ -1534,8 +1535,8 @@ namespace Berneox.Playtest
                 player.Wait(0.4f);
             }
 
-            foreach (ItemId weapon in new[] { ItemId.Knife, ItemId.Axe, ItemId.Hammer }) s.Backpack.TryAdd(weapon, 1);
-            foreach ((ItemId? tool, ItemId resource, string gesture) in new (ItemId?, ItemId, string)[] { (null, ItemId.Wood, "Tug"), (ItemId.Axe, ItemId.Wood, "Chop"), (ItemId.Hammer, ItemId.Stone, "Mine"), (ItemId.Hammer, ItemId.Scrap, "Mine"), (ItemId.Knife, ItemId.Stone, "Hack"), (ItemId.Knife, ItemId.Fiber, "Gather"), (ItemId.Axe, ItemId.Food, "Gather") })
+            foreach (ItemId weapon in new[] { ItemId.Knife, ItemId.Bat }) s.Backpack.TryAdd(weapon, 1);
+            foreach ((ItemId? tool, ItemId resource, string gesture) in new (ItemId?, ItemId, string)[] { (null, ItemId.Wood, "Chop"), (ItemId.Knife, ItemId.Wood, "Chop"), (ItemId.Knife, ItemId.Stone, "Mine"), (ItemId.Bat, ItemId.Scrap, "Mine"), (ItemId.Knife, ItemId.Fiber, "Gather"), (ItemId.Bat, ItemId.Food, "Gather") })
             {
                 if (tool.HasValue) s.Combat.Equip(tool.Value);
                 ResourceNode node = SurvivalInteractable.All.OfType<ResourceNode>().Where(n => n.Resource == resource && n.isActiveAndEnabled).OrderBy(n => (n.transform.position - stand).sqrMagnitude).First();
@@ -1554,8 +1555,11 @@ namespace Berneox.Playtest
                 Shoot("mov_trabajo_" + gesture + "_" + resource + "_b");
                 player.LetGo();
                 Expect(seen == gesture, resource + " con " + (tool?.ToString() ?? "las manos") + ": " + seen);
-                player.Wait(0.7f);
+                Expect(view.InHand == (SurvivorMoves.ToolFor(resource) ?? s.Combat.Equipped), resource + ": en la mano lleva " + view.InHand);
+                player.Wait(2f);
+                Expect(view.InHand == s.Combat.Equipped, "y después vuelve a llevar " + (s.Combat.Equipped?.ToString() ?? "nada"));
             }
+            foreach (ItemId weapon in new[] { ItemId.Axe, ItemId.Hammer }) s.Backpack.TryAdd(weapon, 1);
 
             Back();
             s.Player.TakeDamage(20f);
@@ -1761,7 +1765,9 @@ namespace Berneox.Playtest
             SurvivalSession s = SurvivalSession.Current;
             Vector3 stand = SurvivalWorld.YardCenter + new Vector3(0f, s.Player.transform.position.y, -2f);
             player.Tap("Start Horde");
-            while (s.Horde.ActiveZombies.Count < 3) player.Wait(0.2f);
+            // Once they are all here nobody else comes while one of them is looked at.
+            int came = HordePlan.ForRound(1).Total;
+            while (s.Horde.ActiveZombies.Count < came) { s.Player.Heal(100f); player.Wait(0.2f); }
             PrototypeZombieEnemy[] all = s.Horde.ActiveZombies.ToArray();
             void Face(ZombieKind kind, float distance, bool lies = false, int who = 0, float side = 1.7f)
             {
@@ -1801,7 +1807,7 @@ namespace Berneox.Playtest
             player.Wait(0.15f); Shoot("zombi_hinchado_estalla");
             Expect(s.Player.CurrentHealth <= health - Burst.DamageToPlayer, "estallar al lado hace daño");
             int left = s.Horde.Cycle.Active;
-            Expect(left == 2, "el que estalla cuenta como derrotado");
+            Expect(left == came - 1, "el que estalla cuenta como derrotado");
             player.Wait(1.5f);
             all = s.Horde.ActiveZombies.ToArray();
             one = all[0];

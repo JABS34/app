@@ -38,6 +38,9 @@ public abstract class SurvivalInteractable : MonoBehaviour
     /// <param name="tool">What is in the hand, or null with bare hands.</param>
     public virtual string GestureWith(ItemId? tool) => "Push";
 
+    /// <summary>What the survivor takes out for it, or null when it is done with whatever is in the hand.</summary>
+    public virtual ItemId? Tool => null;
+
     /// <summary>Seconds from the start of that movement until it has an effect.</summary>
     public virtual float ContactSeconds => 0f;
 

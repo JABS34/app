@@ -9,7 +9,7 @@ public sealed class HudControls : IDisposable
 {
     private const int QuickSlots = 6;
     private const float SkipThreshold = 8f;
-    private static readonly ItemId[] QuickItems = { ItemId.Knife, ItemId.Bat, ItemId.Axe, ItemId.Hammer, ItemId.Bow, ItemId.Food };
+    private static readonly ItemId[] QuickItems = { ItemId.Knife, ItemId.Bat, ItemId.Axe, ItemId.Pickaxe, ItemId.Hammer, ItemId.Bow, ItemId.Food };
 
     // The domes darken towards their base, so their colour begins a little lighter than on a flat surface.
     private static readonly Color Dark = BerneoxPalette.Hex(0x54412F).WithAlpha(0.94f), BagTone = BerneoxPalette.Hex(0x8A6A48);

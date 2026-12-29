@@ -9,6 +9,8 @@ namespace Berneox.Survival
     public readonly struct RoundStrength
     {
         private const float HealthStep = 0.04f, DamageStep = 0.03f, PaceStep = 0.012f, IntervalStep = 0.02f;
+        // The first round already asks for care: nobody has to wait ten minutes for the forest to be dangerous.
+        private const float FirstHealth = 1.1f, FirstDamage = 1.1f, FirstPace = 1.03f;
         // The boons of the survivor multiply each other, so the forest also has to grow faster and faster.
         private const float HealthRush = 0.009f, DamageRush = 0.0055f;
         // Blows that kill at once or zombies that cannot be outrun would not be a challenge.
@@ -31,8 +33,8 @@ namespace Berneox.Survival
         public static RoundStrength For(int round)
         {
             int passed = Math.Max(0, round - 1);
-            return new RoundStrength(1f + passed * (HealthStep + passed * HealthRush), Math.Min(MostDamage, 1f + passed * (DamageStep + passed * DamageRush)),
-                Math.Min(MostPace, 1f + passed * PaceStep), Math.Max(ShortestInterval, FirstInterval - passed * IntervalStep));
+            return new RoundStrength(FirstHealth + passed * (HealthStep + passed * HealthRush), Math.Min(MostDamage, FirstDamage + passed * (DamageStep + passed * DamageRush)),
+                Math.Min(MostPace, FirstPace + passed * PaceStep), Math.Max(ShortestInterval, FirstInterval - passed * IntervalStep));
         }
     }
 
@@ -69,7 +71,7 @@ namespace Berneox.Survival
         public int Count(ZombieKind kind) => counts[(int)kind];
 
         /// <summary>
-        /// Round one stays at three walkers so the player can learn. Every round up to the eleventh brings
+        /// Round one already brings one that runs and another one that crawls. Every round up to the eleventh brings
         /// somebody new and a Colossus closes every fifth one. From there on, three of the five that came last take
         /// turns, so no two hordes in a row are the same. Health, blows, pace and hurry grow in all of them.
         /// </summary>
@@ -77,14 +79,15 @@ namespace Berneox.Survival
         {
             switch (Math.Max(1, round))
             {
-                case 1: return new HordePlan(1, (ZombieKind.Walker, 3));
-                case 2: return new HordePlan(2, (ZombieKind.Walker, 4), (ZombieKind.Crawler, 1));
-                case 3: return new HordePlan(3, (ZombieKind.Walker, 4), (ZombieKind.Runner, 2), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1));
-                case 4: return new HordePlan(4, (ZombieKind.Walker, 5), (ZombieKind.Runner, 2), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1), (ZombieKind.Armed, 2));
-                case 5: return new HordePlan(5, (ZombieKind.Walker, 5), (ZombieKind.Runner, 3), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1), (ZombieKind.Armed, 1),
-                    (ZombieKind.Fallen, 2), (ZombieKind.Colossus, 1));
+                case 1: return new HordePlan(1, (ZombieKind.Walker, 4), (ZombieKind.Runner, 1), (ZombieKind.Crawler, 1));
+                case 2: return new HordePlan(2, (ZombieKind.Walker, 5), (ZombieKind.Runner, 1), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1));
+                case 3: return new HordePlan(3, (ZombieKind.Walker, 5), (ZombieKind.Runner, 2), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1), (ZombieKind.Armed, 2));
+                case 4: return new HordePlan(4, (ZombieKind.Walker, 6), (ZombieKind.Runner, 3), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1), (ZombieKind.Armed, 2),
+                    (ZombieKind.Fallen, 1));
+                case 5: return new HordePlan(5, (ZombieKind.Walker, 6), (ZombieKind.Runner, 3), (ZombieKind.Crawler, 1), (ZombieKind.Bloater, 1), (ZombieKind.Armed, 2),
+                    (ZombieKind.Fallen, 3), (ZombieKind.Colossus, 1));
             }
-            int total = 14 + (round - 5) * 3;
+            int total = FifthRound + (round - 5) * 3;
             int bosses = HasBoss(round) ? 1 : 0;
             // The Colossus takes the place of a brute, and the round after it brings one more: without its
             // guardian it would be easier than the one before.
@@ -103,7 +106,7 @@ namespace Berneox.Survival
         }
 
         // One in each round from the seventh.
-        private const int FirstNewcomer = 7, NewAtOnce = 3;
+        private const int FirstNewcomer = 7, NewAtOnce = 3, FifthRound = 17;
         private const double NewcomerShare = 0.065;
         private static readonly ZombieKind[] Newcomers = { ZombieKind.Leaper, ZombieKind.Spitter, ZombieKind.Shielded, ZombieKind.Burrower, ZombieKind.Shade };
 
@@ -163,6 +166,18 @@ namespace Berneox.Survival
     }
 
     /// <summary>
+    /// How long the forest leaves in peace. Never more than a minute, and a little less after each horde. Who
+    /// beats a Colossus gets the whole minute again.
+    /// </summary>
+    public static class HordeRest
+    {
+        public const float First = 45f, Longest = 60f, Shortest = 36f;
+        private const float Step = 3f;
+
+        public static float After(int round) => HordePlan.HasBoss(round) ? Longest : Math.Max(Shortest, Longest - Step * Math.Max(0, round - 1));
+    }
+
+    /// <summary>
     /// The round clock. Preparation counts down, a horde releases its zombies in groups up to
     /// a simultaneous cap, and the next preparation starts only when the last one is defeated.
     /// </summary>
@@ -170,14 +185,17 @@ namespace Berneox.Survival
     {
         public const int MaximumActive = 25;
 
-        private readonly float preparationSeconds;
+        private readonly Func<int, float> rest;
         private HordePlan plan = HordePlan.None;
         private int released;
         private float spawnTimer;
 
-        public HordeCycle(float firstPreparationSeconds, float preparationSeconds)
+        public HordeCycle() : this(HordeRest.First, HordeRest.After) { }
+
+        /// <param name="rest">Seconds in peace after that round.</param>
+        public HordeCycle(float firstPreparationSeconds, Func<int, float> rest)
         {
-            this.preparationSeconds = Math.Max(1f, preparationSeconds);
+            this.rest = rest;
             TimeToNextHorde = Math.Max(0f, firstPreparationSeconds);
             PhaseDuration = Math.Max(1f, firstPreparationSeconds);
         }
@@ -249,8 +267,7 @@ namespace Berneox.Survival
             Defeated++;
             if (Active > 0 || released < plan.Total) return;
             Phase = HordePhase.Preparation;
-            TimeToNextHorde = preparationSeconds;
-            PhaseDuration = preparationSeconds;
+            TimeToNextHorde = PhaseDuration = Math.Max(1f, rest(Round));
             HordeCleared?.Invoke(Round);
         }
 

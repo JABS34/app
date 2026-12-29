@@ -92,7 +92,7 @@ namespace Berneox.Survival
         public const int Cards = 3;
         /// <summary>When there is nothing left to learn the lantern heals instead.</summary>
         public const float HealingWithoutBoons = 25f;
-        private const int FirstCost = 4, CostStep = 3;
+        private const int FirstCost = 6, CostStep = 3;
         private const int CommonWeight = 10, RareWeight = 7, EpicWeight = 4;
         // Something already begun comes up more often, so that a plan can be finished.
         private const float KnownWeight = 1.8f;

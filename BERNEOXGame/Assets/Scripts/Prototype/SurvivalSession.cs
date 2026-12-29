@@ -14,7 +14,7 @@ public sealed class SurvivalSession : MonoBehaviour
     private const string RecordsKey = "berneox.zombie.records";
     private const string UnfinishedKey = "berneox.zombie.unfinished";
     private const float RepelRadius = 9f;
-    private const float FirstEncounter = 25f;
+    private const float FirstEncounter = 12f;
 
     private readonly List<KeyValuePair<float, ResourceNode>> respawns = new List<KeyValuePair<float, ResourceNode>>();
     private float nextRespawnCheck;

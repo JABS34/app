@@ -46,11 +46,21 @@ namespace Berneox.Survival.Tests
         [Test]
         public void TheRightToolWorksWithItsOwnMovement()
         {
-            Assert.That(SurvivorMoves.Work(ItemId.Wood, ItemId.Axe), Is.EqualTo("Chop"));
-            Assert.That(SurvivorMoves.Work(ItemId.Stone, ItemId.Hammer), Is.EqualTo("Mine"));
-            Assert.That(SurvivorMoves.Work(ItemId.Scrap, ItemId.Hammer), Is.EqualTo("Mine"));
-            Assert.That(SurvivorMoves.Work(ItemId.Fiber, ItemId.Knife), Is.EqualTo("Gather"));
-            Assert.That(SurvivorMoves.Work(ItemId.Wood, null), Is.EqualTo("Tug"));
+            Assert.That(SurvivorMoves.Work(ItemId.Wood), Is.EqualTo("Chop"));
+            Assert.That(SurvivorMoves.Work(ItemId.Stone), Is.EqualTo("Mine"));
+            Assert.That(SurvivorMoves.Work(ItemId.Scrap), Is.EqualTo("Mine"));
+            Assert.That(SurvivorMoves.Work(ItemId.Fiber), Is.EqualTo("Gather"));
+        }
+
+        [Test]
+        public void ATreeIsFelledWithAnAxeAndARockIsBrokenWithAPick()
+        {
+            Assert.That(SurvivorMoves.ToolFor(ItemId.Wood), Is.EqualTo(ItemId.Axe));
+            Assert.That(SurvivorMoves.ToolFor(ItemId.Stone), Is.EqualTo(ItemId.Pickaxe));
+            Assert.That(SurvivorMoves.ToolFor(ItemId.Scrap), Is.EqualTo(ItemId.Hammer));
+            Assert.That(SurvivorMoves.ToolFor(ItemId.Food), Is.Null);
+            foreach (ItemId resource in ItemCatalog.Resources)
+                if (SurvivorMoves.ToolFor(resource) is ItemId tool) Assert.That(HandLayout.NeedsBoth(HandMoves.GripOf(tool)), Is.True, tool.ToString());
         }
     }
 }

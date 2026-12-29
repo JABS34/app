@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 public sealed class ForestDayTests
 {
-    private static HordeCycle NewCycle() => new HordeCycle(120f, 180f);
+    private static HordeCycle NewCycle() => new HordeCycle(120f, _ => 180f);
 
     [Test]
     public void TheClockAlwaysRunsAtTheSameSlowPace()

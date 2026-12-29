@@ -101,7 +101,7 @@ namespace Berneox.Survival.Tests
                     Assert.That(HandMoves.Blow(grip, BlowStyle.Chain, step).Contact, Is.EqualTo(stats.WindUp), grip + " " + step);
                 Assert.That(HandMoves.Blow(grip, BlowStyle.Charge, 0).Contact, Is.EqualTo(SpecialBlow.Charge.WindUp));
                 Assert.That(HandMoves.Blow(grip, BlowStyle.Spin, 0).Contact, Is.EqualTo(SpecialBlow.Spin.WindUp));
-                if (grip != HandGrip.Bow && grip != HandGrip.Hammer) Assert.That(HandMoves.Work(grip, grip == HandGrip.Fists ? "Tug" : grip == HandGrip.Knife ? "Hack" : "Chop").Contact, Is.EqualTo(SurvivorMoves.WorkContact));
+                if (HandLayout.NeedsBoth(grip)) Assert.That(HandMoves.Work(grip, "Chop").Contact, Is.EqualTo(SurvivorMoves.WorkContact));
             }
         }
 
@@ -114,7 +114,7 @@ namespace Berneox.Survival.Tests
                 HandPose rest = HandMoves.Rest(grip, HandMood.Ready);
                 foreach ((string name, HandTrack track) in Tracks(grip))
                 {
-                    if (!name.StartsWith("Golpe") && name != "Chop" && name != "Mine" && name != "Hack") continue;
+                    if (!name.StartsWith("Golpe") && name != "Chop" && name != "Mine") continue;
                     HandLayout layout = HandLayout.Of(grip, track.Sample(rest, rest, track.Contact));
                     Vector3 end = grip != HandGrip.Fists ? layout.Item.Point(0f, HandLayout.SlideOf(grip) + HandLayout.LengthOf(grip), 0f)
                         : layout.RightHand.At.Z > layout.LeftHand.At.Z ? layout.RightHand.At : layout.LeftHand.At;
@@ -236,7 +236,7 @@ namespace Berneox.Survival.Tests
             {
                 ItemId? weapon = WeaponOf(grip);
                 foreach (ItemId resource in new[] { ItemId.Wood, ItemId.Stone, ItemId.Scrap, ItemId.Fiber, ItemId.Food })
-                    Assert.That(HandMoves.Work(grip, SurvivorMoves.Work(resource, weapon)), Is.Not.Null, grip + " " + resource);
+                    Assert.That(HandMoves.Work(HandMoves.GripOf(SurvivorMoves.ToolFor(resource) ?? weapon), SurvivorMoves.Work(resource)), Is.Not.Null, grip + " " + resource);
                 foreach (string gesture in new[] { "Push", "PickUp", "Search", "Repair", "Eat", "Draw", "Cheer", "Fury" })
                     Assert.That(HandMoves.Work(grip, gesture), Is.Not.Null, grip + " " + gesture);
             }

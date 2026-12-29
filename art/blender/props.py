@@ -97,6 +97,16 @@ def item_axe(b, rng):
         b.face((left[n], left[i], right[i], right[n]), "metal_mid")
 
 
+def item_pickaxe(b, rng):
+    b.loft([((0, .01, -.16), .024, .032, None), ((0, 0, .1), .02, .027, None), ((0, 0, .6), .022, .03, None)], "wood_light", 8, cap_tile="wood_end")
+    # One curved bar of iron: a point ahead and a flat edge behind.
+    b.loft([((0, -.37, .43), .005, .006, None), ((0, -.29, .488), .015, .017, None), ((0, -.15, .535), .023, .026, None), ((0, 0, .55), .03, .034, None),
+            ((0, .15, .535), .026, .022, None), ((0, .27, .492), .036, .012, None), ((0, .31, .468), .042, .004, None)],
+           ["metal_light", "metal_mid", "metal_dark", "metal_dark", "metal_mid", "metal_light"], 8)
+    b.box((0, 0, .55), (.075, .1, .1), "metal_mid")
+    b.box((0, 0, .606), (.05, .066, .018), "metal_dark")
+
+
 def item_hammer(b, rng):
     b.loft([((0, 0, -.16), .026, .03, None), ((0, 0, .5), .022, .026, None)], "wood_mid", 8, cap_tile="wood_end")
     b.box((0, 0, .5), (.12, .3, .13), "metal_mid")
@@ -245,7 +255,7 @@ def workbench(b, rng):
 
 
 ITEMS = {"Wood": item_wood, "Stone": item_stone, "Fiber": item_fiber, "Scrap": item_scrap, "Food": item_food, "Knife": item_knife, "Bat": item_bat,
-         "Axe": item_axe, "Hammer": item_hammer, "Bow": item_bow, "Arrow": item_arrow}
+         "Axe": item_axe, "Hammer": item_hammer, "Pickaxe": item_pickaxe, "Bow": item_bow, "Arrow": item_arrow}
 SHELTER = {"Wall": shelter_wall, "Doorway": shelter_doorway, "Door": shelter_door, "Roof": shelter_roof, "Barricade": shelter_barricade}
 
 # name: (function of builder, generator and "low" flag, whether a second level of detail is exported)

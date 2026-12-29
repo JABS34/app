@@ -10,33 +10,37 @@ namespace Berneox.Survival.Tests
         [Test]
         public void FirstHordeWaitsForTheInitialPreparation()
         {
-            var cycle = new HordeCycle(60f, 180f);
+            var cycle = new HordeCycle(60f, _ => 180f);
             Assert.That(SecondsUntilHorde(cycle), Is.EqualTo(60f).Within(0.2f));
             Assert.That(cycle.Round, Is.EqualTo(1));
         }
 
         [Test]
-        public void ThreeMinutesPassFromTheEndOfAHordeToTheNextOne()
+        public void AMinuteAtMostPassesFromTheEndOfAHordeToTheNextOne()
         {
-            var cycle = new HordeCycle(1f, 180f);
-            SecondsUntilHorde(cycle);
-            for (int round = 1; round <= 4; round++)
+            var cycle = new HordeCycle();
+            Assert.That(SecondsUntilHorde(cycle), Is.EqualTo(HordeRest.First).Within(0.2f));
+            float before = float.MaxValue;
+            for (int round = 1; round <= 12; round++)
             {
                 DefeatWholeHorde(cycle);
                 Assert.That(cycle.Phase, Is.EqualTo(HordePhase.Preparation));
-                Assert.That(SecondsUntilHorde(cycle), Is.EqualTo(180f).Within(0.2f));
+                float rest = SecondsUntilHorde(cycle);
+                Assert.That(rest, Is.InRange(HordeRest.Shortest - 0.2f, 60.2f), "round " + round);
                 Assert.That(cycle.Round, Is.EqualTo(round + 1));
+                if (HordePlan.HasBoss(round)) Assert.That(rest, Is.EqualTo(HordeRest.Longest).Within(0.2f), "a Colossus has just fallen");
+                else Assert.That(rest, Is.LessThanOrEqualTo(before + 0.2f), "round " + round);
+                before = rest;
             }
         }
 
         [Test]
         public void TheClockNeverStartsWhileAZombieIsStanding()
         {
-            var cycle = new HordeCycle(1f, 180f);
+            var cycle = new HordeCycle(1f, _ => 180f);
             SecondsUntilHorde(cycle);
             Release(cycle);
-            cycle.ReportDefeated();
-            cycle.ReportDefeated();
+            for (int i = 0; i < 5; i++) cycle.ReportDefeated();
             for (int i = 0; i < 6000; i++) cycle.Tick(Step);
             Assert.That(cycle.Phase, Is.EqualTo(HordePhase.Horde));
             Assert.That(cycle.Remaining, Is.EqualTo(1));
@@ -48,10 +52,9 @@ namespace Berneox.Survival.Tests
         [Test]
         public void RoundsGrowGraduallyAndIntroduceNewZombies()
         {
-            Assert.That(HordePlan.ForRound(1).Total, Is.EqualTo(3));
-            Assert.That(HordePlan.ForRound(1).Runners + HordePlan.ForRound(1).Brutes, Is.Zero);
-            Assert.That(HordePlan.ForRound(2).Runners, Is.Zero);
-            Assert.That(HordePlan.ForRound(3).Runners, Is.GreaterThan(0));
+            Assert.That(HordePlan.ForRound(1).Total, Is.EqualTo(6));
+            Assert.That(HordePlan.ForRound(1).Runners, Is.EqualTo(1), "somebody hurries from the first night");
+            Assert.That(HordePlan.ForRound(1).Brutes, Is.Zero);
             Assert.That(HordePlan.ForRound(4).Brutes, Is.Zero);
             Assert.That(HordePlan.ForRound(5).Bosses, Is.EqualTo(1));
             for (int round = 2; round <= 40; round++)
@@ -78,10 +81,12 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
-        public void TheFirstRoundIsTheOneToLearn()
+        public void TheFirstRoundAsksForCareAndCanBeBeaten()
         {
             RoundStrength first = HordePlan.ForRound(1).Strength;
-            Assert.That(new[] { first.Health, first.Damage, first.Pace }, Is.All.EqualTo(1f));
+            Assert.That(first.Health, Is.InRange(1.05f, 1.2f));
+            Assert.That(first.Damage, Is.InRange(1.05f, 1.2f));
+            Assert.That(first.Pace, Is.InRange(1f, 1.06f));
         }
 
         private static float Sum(HordePlan plan, System.Func<ZombieStats, float> value)
@@ -158,13 +163,13 @@ namespace Berneox.Survival.Tests
         [Test]
         public void WhoeverIsCalledByAScreamAlsoHasToFall()
         {
-            var cycle = new HordeCycle(1f, 180f);
+            var cycle = new HordeCycle(1f, _ => 180f);
             Assert.That(cycle.TryReinforce(), Is.False, "nobody comes during the preparation");
             SecondsUntilHorde(cycle);
             Release(cycle);
             Assert.That(cycle.TryReinforce(), Is.True);
-            Assert.That(cycle.Remaining, Is.EqualTo(4));
-            for (int i = 0; i < 3; i++) cycle.ReportDefeated();
+            Assert.That(cycle.Remaining, Is.EqualTo(7));
+            for (int i = 0; i < 6; i++) cycle.ReportDefeated();
             Assert.That(cycle.Phase, Is.EqualTo(HordePhase.Horde));
             cycle.ReportDefeated();
             Assert.That(cycle.Phase, Is.EqualTo(HordePhase.Preparation));
@@ -248,7 +253,7 @@ namespace Berneox.Survival.Tests
         [Test]
         public void NeverMoreThanTwentyFiveZombiesAtOnce()
         {
-            var cycle = new HordeCycle(0.1f, 1f);
+            var cycle = new HordeCycle(0.1f, _ => 1f);
             for (int round = 1; round < 14; round++)
             {
                 SecondsUntilHorde(cycle);
@@ -266,7 +271,7 @@ namespace Berneox.Survival.Tests
         [Test]
         public void SkippingOnlyWorksDuringPreparation()
         {
-            var cycle = new HordeCycle(60f, 180f);
+            var cycle = new HordeCycle(60f, _ => 180f);
             Assert.That(cycle.SkipPreparation(), Is.True);
             Assert.That(cycle.Round, Is.EqualTo(1));
             Assert.That(cycle.SkipPreparation(), Is.False);

@@ -48,12 +48,12 @@ namespace Berneox.Survival.Tests
         public void TheLanternAsksForMoreEmbersEachTime()
         {
             var boons = new BoonSet(new Random(1));
-            Assert.That(boons.Needed, Is.EqualTo(4));
-            boons.AddEmbers(3);
+            Assert.That(boons.Needed, Is.EqualTo(6));
+            boons.AddEmbers(5);
             Assert.That(boons.Owed, Is.Zero);
             boons.AddEmbers(1);
-            Assert.That(new[] { boons.Owed, boons.Embers, boons.Needed }, Is.EqualTo(new[] { 1, 0, 7 }));
-            boons.AddEmbers(20);
+            Assert.That(new[] { boons.Owed, boons.Embers, boons.Needed }, Is.EqualTo(new[] { 1, 0, 9 }));
+            boons.AddEmbers(24);
             Assert.That(new[] { boons.Owed, boons.Embers }, Is.EqualTo(new[] { 3, 3 }), "a Colossus can fill it twice");
         }
 

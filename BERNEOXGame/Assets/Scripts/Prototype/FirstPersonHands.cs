@@ -26,7 +26,7 @@ public sealed class FirstPersonHands : MonoBehaviour
     private static readonly int ShadowedId = Shader.PropertyToID("_Shadowed");
     // Each material of the game with its copy for the hands, that leaves out the shadow of the sun.
     private readonly Dictionary<Material, Material> lit = new Dictionary<Material, Material>();
-    private readonly GameObject[] weapons = new GameObject[(int)HandGrip.Bow + 1];
+    private readonly GameObject[] weapons = new GameObject[(int)HandGrip.Pickaxe + 1];
     private PrototypeFollowCamera view;
     private PrototypeMeleeAttack combat;
     private PrototypePlayerController movement;
@@ -78,7 +78,7 @@ public sealed class FirstPersonHands : MonoBehaviour
         skills = player.GetComponent<SurvivorSkills>();
         combat.Attacked += OnAttacked;
         combat.HitConfirmed += OnHitConfirmed;
-        combat.EquipmentChanged += OnEquipmentChanged;
+        body.HandChanged += OnHandChanged;
         health.Damaged += OnDamaged;
         body.Gestured += OnGestured;
         movement.RideStarted += OnRideChanged;
@@ -97,10 +97,13 @@ public sealed class FirstPersonHands : MonoBehaviour
         {
             combat.Attacked -= OnAttacked;
             combat.HitConfirmed -= OnHitConfirmed;
-            combat.EquipmentChanged -= OnEquipmentChanged;
         }
         if (health != null) health.Damaged -= OnDamaged;
-        if (body != null) body.Gestured -= OnGestured;
+        if (body != null)
+        {
+            body.Gestured -= OnGestured;
+            body.HandChanged -= OnHandChanged;
+        }
         if (movement != null)
         {
             movement.RideStarted -= OnRideChanged;
@@ -125,7 +128,7 @@ public sealed class FirstPersonHands : MonoBehaviour
         left = Arm("L");
         Dress();
         flash.Wear(arms);
-        grip = wanted = HandMoves.GripOf(combat.Equipped);
+        grip = wanted = HandMoves.GripOf(body.InHand);
         ShowWeapon();
         motion.Place(Rest());
         lastGaze = view.Gaze;
@@ -218,14 +221,16 @@ public sealed class FirstPersonHands : MonoBehaviour
         // Blows have their own way in, and another weapon too.
         if (root == null || combat.IsStriking && !clip.StartsWith("Slam", StringComparison.Ordinal) || clip == "Draw") return;
         if (clip.StartsWith("Slam", StringComparison.Ordinal)) clip = "Slam";
+        // The first stroke begins with the tool already in the hands.
+        if (swapsAt >= 0f && (clip == "Chop" || clip == "Mine")) Swap();
         motion.Play(HandMoves.Work(grip, clip), Time.time);
     }
 
-    private void OnEquipmentChanged()
+    private void OnHandChanged()
     {
         if (root == null) return;
         // Under a cable both hands are busy, and what is chosen meanwhile waits.
-        wanted = movement.IsRiding ? HandGrip.Fists : HandMoves.GripOf(combat.Equipped);
+        wanted = movement.IsRiding ? HandGrip.Fists : HandMoves.GripOf(body.InHand);
         if (wanted == grip) { swapsAt = -1f; return; }
         // The old one goes down, and the new one comes up from the same place.
         HandTrack draw = HandMoves.Work(grip, "Draw");
@@ -233,7 +238,7 @@ public sealed class FirstPersonHands : MonoBehaviour
         swapsAt = Time.time + draw.Contact;
     }
 
-    private void OnRideChanged() => OnEquipmentChanged();
+    private void OnRideChanged() => OnHandChanged();
 
     private void Swap()
     {

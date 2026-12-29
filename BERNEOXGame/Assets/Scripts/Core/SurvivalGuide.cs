@@ -29,7 +29,7 @@ namespace Berneox.Survival
                     : new GuideStep("Prepárate para la horda " + (cycle.Round + 1), "Repara, mejora tu equipo y registra las casas");
 
             bool hasWeapon = backpack.HasUsableWeapon(ItemId.Bat) || backpack.HasUsableWeapon(ItemId.Axe)
-                || backpack.HasUsableWeapon(ItemId.Hammer) || backpack.HasUsableWeapon(ItemId.Bow);
+                || backpack.HasUsableWeapon(ItemId.Hammer) || backpack.HasUsableWeapon(ItemId.Pickaxe) || backpack.HasUsableWeapon(ItemId.Bow);
             if (hasWeapon)
                 return shelterPieces == 0
                     ? new GuideStep("Levanta un refugio", "Entra en Construir y coloca paredes en el claro")

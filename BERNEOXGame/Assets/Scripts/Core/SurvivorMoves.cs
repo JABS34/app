@@ -23,6 +23,7 @@ namespace Berneox.Survival
             {
                 case ItemId.Bat:
                 case ItemId.Axe:
+                case ItemId.Pickaxe:
                 case ItemId.Hammer: return Heavy;
                 case ItemId.Bow: return Bow;
                 default: return Light;
@@ -47,7 +48,8 @@ namespace Berneox.Survival
         public static string Blow(ItemId? weapon, int step)
         {
             if (weapon == ItemId.Bow) return "Bow_1";
-            string family = weapon.HasValue ? weapon.Value.ToString() : "Fist";
+            // A pick falls like a hammer.
+            string family = weapon == ItemId.Pickaxe ? ItemId.Hammer.ToString() : weapon.HasValue ? weapon.Value.ToString() : "Fist";
             return family + "_" + (step < 1 ? 1 : step > StrikeCombo.Length ? StrikeCombo.Length : step);
         }
 
@@ -56,18 +58,26 @@ namespace Berneox.Survival
         /// <summary>The end of a falling blow, which begins when the feet touch the ground.</summary>
         public static string Slam(ItemId? weapon) => "Slam" + CarryOf(weapon);
 
-        /// <summary>One stroke of work on a tree, a rock, a wreck or a bush, with what is in the hand.</summary>
-        public static string Work(ItemId resource, ItemId? tool)
+        /// <summary>
+        /// What each material is worked with. The survivor carries the three simple ones on its back and takes out the right
+        /// one by itself: nobody fells a tree with a knife.
+        /// </summary>
+        public static ItemId? ToolFor(ItemId resource)
+        {
+            switch (resource)
+            {
+                case ItemId.Wood: return ItemId.Axe;
+                case ItemId.Stone: return ItemId.Pickaxe;
+                case ItemId.Scrap: return ItemId.Hammer;
+                default: return null;
+            }
+        }
+
+        /// <summary>One stroke of work on a tree, a rock, a wreck or a bush, with its own tool.</summary>
+        public static string Work(ItemId resource)
         {
             if (resource == ItemId.Fiber || resource == ItemId.Food) return "Gather";
-            switch (tool)
-            {
-                case ItemId.Axe: return resource == ItemId.Wood ? "Chop" : "Mine";
-                case ItemId.Hammer: return "Mine";
-                case ItemId.Bat: return resource == ItemId.Wood ? "Chop" : "Mine";
-                case ItemId.Knife: return "Hack";
-                default: return "Tug";
-            }
+            return resource == ItemId.Wood ? "Chop" : "Mine";
         }
 
         /// <summary>The bow goes in the left hand.</summary>

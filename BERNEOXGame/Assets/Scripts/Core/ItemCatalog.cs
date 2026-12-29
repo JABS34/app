@@ -19,7 +19,8 @@ namespace Berneox.Survival
         Axe = 7,
         Hammer = 8,
         Bow = 9,
-        Arrow = 10
+        Arrow = 10,
+        Pickaxe = 11
     }
 
     /// <summary>Combat numbers for a weapon. All figures are provisional (master document 4.5).</summary>
@@ -81,6 +82,7 @@ namespace Berneox.Survival
             { ItemId.Bat, new ItemDefinition(ItemId.Bat, "Bate", 1, new WeaponStats(18f, 1.4f, 0.7f, 80, 0.17f)) },
             { ItemId.Axe, new ItemDefinition(ItemId.Axe, "Hacha", 1, new WeaponStats(28f, 1.3f, 1.0f, 70, 0.21f)) },
             { ItemId.Hammer, new ItemDefinition(ItemId.Hammer, "Martillo", 1, new WeaponStats(35f, 1.2f, 1.4f, 60, 0.28f)) },
+            { ItemId.Pickaxe, new ItemDefinition(ItemId.Pickaxe, "Pico", 1, new WeaponStats(30f, 1.3f, 1.2f, 70, 0.25f)) },
             { ItemId.Bow, new ItemDefinition(ItemId.Bow, "Arco", 1, new WeaponStats(22f, 12f, 1.2f, 50, 0.16f, true)) },
             { ItemId.Arrow, new ItemDefinition(ItemId.Arrow, "Flechas", ResourceStackLimit) }
         };

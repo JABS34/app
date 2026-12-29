@@ -109,7 +109,7 @@ namespace Berneox.Playtest
             // ---- Work ----
             foreach (ItemId weapon in new[] { ItemId.Knife, ItemId.Bat, ItemId.Axe, ItemId.Hammer, ItemId.Bow }) if (s.Backpack.GetAmount(weapon) == 0) s.Backpack.TryAdd(weapon, 1);
             s.Backpack.TryAdd(ItemId.Arrow, 20);
-            foreach ((ItemId tool, ItemId resource) in new[] { (ItemId.Axe, ItemId.Wood), (ItemId.Hammer, ItemId.Stone), (ItemId.Knife, ItemId.Fiber) })
+            foreach ((ItemId tool, ItemId resource) in new[] { (ItemId.Axe, ItemId.Wood), (ItemId.Knife, ItemId.Stone), (ItemId.Knife, ItemId.Fiber) })
             {
                 s.Combat.Equip(tool);
                 ResourceNode node = SurvivalInteractable.All.OfType<ResourceNode>().Where(n => n.Resource == resource && n.isActiveAndEnabled).OrderBy(n => (n.transform.position - stand).sqrMagnitude).First();
@@ -125,8 +125,9 @@ namespace Berneox.Playtest
                 int had = s.Backpack.GetAmount(resource);
                 player.HoldDown("Interact");
                 player.Wait(0.2f);
+                Expect(Camera.main.GetComponent<FirstPersonHands>().Grip == HandMoves.GripOf(SurvivorMoves.ToolFor(resource) ?? tool), resource + ": las manos llevan " + Camera.main.GetComponent<FirstPersonHands>().Grip);
                 Shoot("c_" + resource);
-                player.Wait(1.4f);
+                player.Wait(3.2f);
                 player.LetGo();
                 Expect(s.Backpack.GetAmount(resource) > had, "y se recoge");
                 player.Turn(180f, 0f);

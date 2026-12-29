@@ -38,6 +38,7 @@ namespace Berneox.Survival
             new Recipe(ItemId.Bat, 1, false, Cost(ItemId.Wood, 6), Cost(ItemId.Fiber, 2)),
             new Recipe(ItemId.Arrow, 5, false, Cost(ItemId.Wood, 1), Cost(ItemId.Stone, 1)),
             new Recipe(ItemId.Axe, 1, true, Cost(ItemId.Wood, 4), Cost(ItemId.Stone, 3), Cost(ItemId.Fiber, 2)),
+            new Recipe(ItemId.Pickaxe, 1, true, Cost(ItemId.Wood, 4), Cost(ItemId.Stone, 4), Cost(ItemId.Fiber, 2)),
             new Recipe(ItemId.Hammer, 1, true, Cost(ItemId.Wood, 3), Cost(ItemId.Stone, 4), Cost(ItemId.Scrap, 2)),
             new Recipe(ItemId.Bow, 1, true, Cost(ItemId.Wood, 5), Cost(ItemId.Fiber, 4))
         };

@@ -108,7 +108,7 @@ namespace Berneox.Survival.Tests
         public void TheGuideLeadsFromGatheringToTheFirstWeapon()
         {
             var backpack = new SurvivalInventory();
-            var cycle = new HordeCycle(60f, 180f);
+            var cycle = new HordeCycle(60f, _ => 180f);
             Assert.That(SurvivalGuide.Next(backpack, cycle, 0, false).Title, Does.StartWith("Reúne madera"));
             backpack.TryAdd(ItemId.Wood, 6);
             Assert.That(SurvivalGuide.Next(backpack, cycle, 0, false).Title, Does.StartWith("Reúne fibra"));

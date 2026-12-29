@@ -18,8 +18,6 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     private const float LurkerDistance = 22f;
     private const float LurkerNearest = 2.6f, LurkerFarthest = 4.6f;
 
-    [SerializeField, Min(0f)] private float firstHordeDelay = 120f;
-    [SerializeField, Min(1f)] private float preparationInterval = 180f;
     [SerializeField] private PrototypePlayerHealth player;
     [SerializeField] private GameObject zombieTemplate;
 
@@ -35,7 +33,7 @@ public sealed class PrototypeHordeDirector : MonoBehaviour
     private int zombiesWanted;
     private float nextReady = float.MaxValue;
 
-    public HordeCycle Cycle => cycle ?? (cycle = new HordeCycle(firstHordeDelay, preparationInterval));
+    public HordeCycle Cycle => cycle ?? (cycle = new HordeCycle());
     public IReadOnlyList<PrototypeZombieEnemy> ActiveZombies => active;
     public int Round => Cycle.Round;
     public bool HordeActive => Cycle.Phase == HordePhase.Horde;

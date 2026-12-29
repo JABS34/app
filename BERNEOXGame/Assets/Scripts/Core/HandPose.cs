@@ -4,7 +4,7 @@ using System.Numerics;
 namespace Berneox.Survival
 {
     /// <summary>What the hands of the first person hold.</summary>
-    public enum HandGrip { Fists, Knife, Bat, Axe, Hammer, Bow }
+    public enum HandGrip { Fists, Knife, Bat, Axe, Hammer, Bow, Pickaxe }
 
     /// <summary>Where the arrow is.</summary>
     public enum HandArrow { None, Carried, Nocked }
@@ -120,9 +120,9 @@ namespace Berneox.Survival
         public Vector3 Notch;
 
         /// <summary>Metres along the handle from its origin to the right hand, and from there down to the left one.</summary>
-        public static float SlideOf(HandGrip grip) => grip == HandGrip.Axe ? 0.13f : grip == HandGrip.Hammer ? 0.12f : grip == HandGrip.Bat ? 0.08f : 0f;
+        public static float SlideOf(HandGrip grip) => grip == HandGrip.Axe || grip == HandGrip.Pickaxe ? 0.13f : grip == HandGrip.Hammer ? 0.12f : grip == HandGrip.Bat ? 0.08f : 0f;
         public const float BetweenHands = 0.135f;
-        public static bool NeedsBoth(HandGrip grip) => grip == HandGrip.Bat || grip == HandGrip.Axe || grip == HandGrip.Hammer;
+        public static bool NeedsBoth(HandGrip grip) => grip == HandGrip.Bat || grip == HandGrip.Axe || grip == HandGrip.Hammer || grip == HandGrip.Pickaxe;
         /// <summary>Metres from the right hand to the end that does the damage.</summary>
         public static float LengthOf(HandGrip grip)
         {
@@ -131,6 +131,7 @@ namespace Berneox.Survival
                 case HandGrip.Knife: return 0.24f;
                 case HandGrip.Bat: return 0.62f;
                 case HandGrip.Axe: return 0.33f;
+                case HandGrip.Pickaxe: return 0.38f;
                 case HandGrip.Hammer: return 0.31f;
                 default: return 0.05f;
             }

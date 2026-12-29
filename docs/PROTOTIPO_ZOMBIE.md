@@ -1,6 +1,6 @@
 # Zombie Survival
 
-Supervivencia en 3D y horizontal, con la cámara detrás del personaje o a través de sus ojos. Funciona sin conexión. Todas las cifras son provisionales salvo los 3 minutos entre hordas.
+Supervivencia en 3D y horizontal, con la cámara detrás del personaje o a través de sus ojos. Funciona sin conexión. Todas las cifras son provisionales salvo que entre hordas pasa un minuto como máximo.
 
 ## Controles
 
@@ -22,7 +22,7 @@ Supervivencia en 3D y horizontal, con la cámara detrás del personaje o a trav�
 ## El bosque
 
 - 17 lugares con nombre, todos con una estructura distinta: cabaña, granero, granja, molino, pozo, capilla, cementerio, tienda de carretera, autobús, torre de vigilancia, casa del árbol, caravana, invernadero, ruinas, mina, muelle y torre de agua. Un sendero lleva a cada uno.
-- Cada lugar se puede registrar una vez por ronda. Según el sitio da comida, chatarra, fibra, madera, piedra o flechas. El granero, la torre de vigilancia y la mina guardan además un hacha, un arco y un martillo la primera vez.
+- Cada lugar se puede registrar una vez por ronda. Según el sitio da comida, chatarra, fibra, madera, piedra o flechas. El granero, la torre de vigilancia y la mina guardan además un hacha, un arco y un pico la primera vez.
 - Los árboles, la hierba y los arbustos se mecen con el viento. Hay ciervos, zorros, conejos, cuervos y búhos, que huyen si te acercas.
 - El bosque está muerto en gran parte: árboles retorcidos con ramas como garras, zarzas, colores marchitos, niebla baja que se arrastra por el suelo y bordes oscuros. De día solo hay una luz gris; el atardecer es rojo sangre y de noche sale una luna enorme.
 - **El Acechador**, una figura muy alta con cráneo de ciervo, mira desde entre los árboles. Nunca se acerca ni hace daño: se deshace si caminas hacia él, si lo miras demasiado o si apartas la vista. No aparece con zombis cerca.
@@ -78,10 +78,10 @@ Las fórmulas se leen con un compilador (`tools/shaders/check.py`), que no susti
 
 ## Una partida
 
-1. Hay 120 s para reunir material antes de la primera horda. «Horda ya» la adelanta.
+1. Hay 45 s para reunir material antes de la primera horda, que ya trae seis zombis. «Horda ya» la adelanta.
 2. La primera horda tiene 3 zombis. Hasta la undécima, casi todas traen alguno nuevo.
 3. Cada cinco hordas llega el Coloso del bosque. Antes de golpear el suelo aparece un círculo rojo durante 1 s: hay que salir de él o esquivar. Los brutos dan un golpe parecido, más pequeño.
-4. Al derrotar al último zombi empiezan 3 minutos de preparación.
+4. Al derrotar al último zombi hay un descanso de un minuto como máximo, que se acorta con las rondas hasta 36 s.
 5. Al perder toda la vida tras 45 segundos o más se puede [levantar con un anuncio o un billete](MONETIZACION.md), hasta tres veces: vuelve con el 60 % de la vida, los zombis cercanos retroceden y hay 3 segundos sin daño. Si no, la partida acaba. El resumen muestra tiempo, horda, zombis, recursos, los dones aprendidos y los puntos: 10 por zombi, 100 por horda superada, 1 por segundo y los de la racha.
 
 ### Cada horda, más difícil
@@ -201,7 +201,7 @@ El tercer golpe seguido hace un 60 % más de daño y empuja más lejos. Esquivar
 | Martillo | Golpes lentos de arriba abajo |
 | Arco | Tensa, suelta y vuelve a cargar |
 | Sin arma | Tres puñetazos |
-| Trabajar | Talar con el hacha o el bate, picar con el martillo, cortar con el cuchillo, recoger plantas con las manos y tirar de lo que se resiste si no hay herramienta |
+| Trabajar | Talar con el hacha o el bate, picar con el pico, cortar con el cuchillo, recoger plantas con las manos y tirar de lo que se resiste si no hay herramienta |
 | Embestida, giro y furia | Salto con el arma por delante o por encima de la cabeza, vuelta entera con el brazo extendido y el grito de la furia |
 | Lo demás | Recoger, comer, reparar, registrar, empujar, rodar, forcejear, recibir un golpe, cansarse, celebrar y caer |
 
@@ -218,7 +218,7 @@ El daño y el material llegan cuando la herramienta toca, no al pulsar el botón
 | Martillo | 3 madera, 4 piedra, 2 chatarra | Banco |
 | Arco | 5 madera, 4 fibra | Banco |
 
-Las armas se gastan y se reparan por la mitad de sus materiales. El hacha da el doble de madera y el martillo repara más. «Soltar» deja el objeto en el suelo, con su desgaste.
+Las armas se gastan y se reparan por la mitad de sus materiales. El hacha da el doble de madera, el pico el doble de piedra y chatarra, y el martillo repara más. «Soltar» deja el objeto en el suelo, con su desgaste.
 
 ## Construcción
 
@@ -242,5 +242,5 @@ Zombie Survival será una partida de supervivencia en un bosque nocturno organiz
 - Cada ronda posterior será gradualmente más difícil, elevando la presión sin volver la partida injusta. La progresión puede aumentar la cantidad o resistencia de los zombis y se calibrará jugando.
 - La exploración y la recolección son actividades centrales, no solo matar zombis. Los materiales del concepto incluyen madera, piedra, fibra, chatarra y comida.
 - Los zombis pueden dañar el refugio; construir, reforzar y reparar deben ser decisiones útiles para sobrevivir.
-- El jugador confirmó 3 minutos desde el final de una horda hasta el inicio de la siguiente. La espera inicial es provisional: el documento maestro sugiere 60 segundos y el juego usa 120.
+- El propietario pidió el 29 de diciembre de 2026 un minuto entre hordas como máximo (antes eran 3) y que la primera ya fuera un poco difícil. La cuenta está en `HordeRest`.
 

@@ -12,7 +12,7 @@ public sealed class PrototypeMeleeAttack : MonoBehaviour
     private const float BlowHeight = 0.4f;
     private const float LongestLeap = 2.8f;
 
-    private static readonly ItemId[] FallbackOrder = { ItemId.Axe, ItemId.Bat, ItemId.Hammer, ItemId.Knife, ItemId.Bow };
+    private static readonly ItemId[] FallbackOrder = { ItemId.Axe, ItemId.Bat, ItemId.Pickaxe, ItemId.Hammer, ItemId.Knife, ItemId.Bow };
     private static readonly RaycastHit[] Hits = new RaycastHit[12];
 
     private readonly StrikeCombo combo = new StrikeCombo();

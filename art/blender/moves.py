@@ -491,11 +491,6 @@ def works(puppet):
     raise_it = but(TWO_HANDS, at=(0, -.05, -.05), hips=(-2, 0, 8), chest=(-8, 2, 8), head=(10, 0, 0), palmR=(.14, .2, .3), aimR=(.15, -.62, .75), edgeR=(0, .6, .7), **plant, **wide)
     down = but(TWO_HANDS, at=(0, .08, -.22), hips=(12, 0, 0), chest=(30, 0, -2), head=(20, 0, 0), palmR=(.05, .5, -.36), aimR=(.02, .97, -.22), edgeR=(0, -.2, -.97), **plant, **wide)
     puppet.play("Mine", [(0, but(down, palmR=(.08, .44, -.2), aimR=(.05, .8, .5), chest=(20, 0, 2))), (.1, raise_it), (hit, down, True), (hit + .07, but(down, palmR=(.06, .49, -.31), aimR=(.04, .95, .1))), (.5, but(down, palmR=(.08, .44, -.2), aimR=(.05, .8, .5), chest=(20, 0, 2)))])
-    # With one hand and something short.
-    ready = but(BLADE, palmR=(.22, .3, -.1), aimR=(0, .4, .9), **plant)
-    ready.update(plant)
-    puppet.play("Hack", [(0, ready), (.1, but(ready, chest=(2, 6, 24), palmR=(.3, .1, .26), aimR=(.2, -.5, .85), at=(0, -.03, -.06))), (hit, but(ready, at=(0, .06, -.14), chest=(22, 0, -10), palmR=(.1, .52, -.22), aimR=(-.1, .9, -.2), palmL=(-.2, .24, -.24)), True),
-                         (hit + .07, but(ready, at=(0, .06, -.14), chest=(20, 0, -8), palmR=(.11, .5, -.19), aimR=(-.1, .9, -.05), palmL=(-.2, .24, -.24))), (.5, ready)])
     # Bare hands: hold with both and pull with the weight of the body.
     hold = but(STAND, at=(0, .06, -.2), hips=(10, 0, 0), chest=(24, 0, 0), head=(12, 0, 0), palmR=(.1, .52, -.24), aimR=(-.7, .3, .6), palmL=(-.1, .52, -.24), aimL=(.7, .3, .6), footL=(-.08, .22, 0, 0, -8), footR=(.1, -.14, 0, 0, 20), **wide)
     puppet.play("Tug", [(0, hold), (.09, but(hold, at=(0, .1, -.2))), (hit + .04, but(hold, at=(0, -.16, -.24), hips=(-10, 0, 6), chest=(-4, 0, 10), head=(4, 0, 0), palmR=(.12, .42, -.24), palmL=(-.12, .42, -.24), footL=(-.08, .22, 0, 14, -8)), True), (.34, but(hold, at=(0, -.12, -.22), hips=(-6, 0, 4), chest=(4, 0, 6))), (.5, hold)])

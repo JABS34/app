@@ -32,7 +32,7 @@ namespace Berneox.Survival
             {
                 case LootKind.Farm: return ItemId.Axe;
                 case LootKind.Lookout: return ItemId.Bow;
-                case LootKind.Mine: return ItemId.Hammer;
+                case LootKind.Mine: return ItemId.Pickaxe;
                 default: return null;
             }
         }

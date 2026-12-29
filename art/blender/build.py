@@ -2,7 +2,7 @@
 Builds every BERNEOX model and exports it to the Unity project.
 
     python art/blender/build.py            everything (needs the `bpy` module, Blender 5.x)
-    python art/blender/build.py icons      only the item and piece icons
+    python art/blender/build.py icons Item_Axe   only the item and piece icons, or those that start like that
     python art/blender/build.py models Tree_ Place_Barn   only the models whose name starts like that
     python art/blender/build.py part 1 4   a quarter of the models, to share the work between processes
     python art/blender/build.py sheet X.png  contact sheet to review the result
@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 import animals  # noqa: E402
 import atlas  # noqa: E402
 import characters  # noqa: E402
+import chess  # noqa: E402
 import hands  # noqa: E402
 import hub  # noqa: E402
 import props  # noqa: E402
@@ -186,7 +187,7 @@ def jobs():
 
     work = [("Item_" + k, simple("Item_" + k, f)) for k, f in props.ITEMS.items()] + [("Shelter_" + k, simple("Shelter_" + k, f)) for k, f in props.SHELTER.items()]
     work += [(k, scenery(k, f, levels)) for k, (f, levels) in props.SCENERY.items()]
-    work += [(k, simple(k, f)) for k, f in {**structures.PLACES, **hub.PLACES}.items()]
+    work += [(k, simple(k, f)) for k, f in {**structures.PLACES, **hub.PLACES, **chess.PLACES}.items()]
     work += [(k, rigged(k, lambda material, k=k: characters.make(k, material))) for k in characters.CHARACTERS]
     work += [(k, simple(k, f)) for k, f in hands.HANDS.items()]
     work += [("Parts_" + k, pieces(k)) for k in characters.COMES_APART]
@@ -262,12 +263,15 @@ def frame(camera, item, direction, margin):
     camera.data.ortho_scale = max(high.x - low.x, high.y - low.y) * margin
 
 
-def build_icons():
+def build_icons(wanted=()):
+    """All of them, or only those whose name starts like that."""
     for prefix, table in (("Item_", props.ITEMS), ("Shelter_", props.SHELTER)):
         for key, function in table.items():
+            if wanted and not (prefix + key).startswith(tuple(wanted)):
+                continue
             material = reset()
             item = props.make(prefix + key, function, material)
-            weapon = key in ("Knife", "Bat", "Axe", "Hammer", "Bow")
+            weapon = key in ("Knife", "Bat", "Axe", "Hammer", "Pickaxe", "Bow")
             if weapon or key == "Arrow":
                 # Weapons read best leaning, with the blade towards the light.
                 turn = Matrix.Rotation(math.radians(-90 if key != "Arrow" else 0), 4, "Z")
@@ -305,4 +309,4 @@ if __name__ == "__main__":
     if task in ("all", "facts"):
         join_facts()
     if task in ("all", "icons"):
-        build_icons()
+        build_icons(arguments[1:] if task == "icons" else ())
