@@ -35,8 +35,6 @@ public abstract partial class CasualGameScreen
     protected abstract Challenge? Played { get; }
     /// <summary>Whether a usual game has to be played again to send it: its questions depended on what the player had already seen.</summary>
     protected virtual bool NeedsItsOwnGame => false;
-    /// <summary>What two rounds have in common, in the room between the marks and the buttons.</summary>
-    protected virtual bool BuildComparison(RectTransform room, int mine, int theirs) => false;
 
     protected bool IsDuel => duel != null;
     /// <summary>A challenge that is repeated is known already: it leaves no record.</summary>
@@ -64,7 +62,7 @@ public abstract partial class CasualGameScreen
         upper.offsetMax = new Vector2(-Margin, 1110f);
         AddLine(upper, 0, "check", DuelWords.Same(duel.Game.Game), duel.Role == DuelRole.Making ? "Empiezan igual tú y a quien se lo mandes." : "Empiezan igual tú y tu rival.");
         AddLine(upper, 1, duel.Role == DuelRole.Making ? "memory_star" : "trophy", duel.Role == DuelRole.Making ? "Juega y deja tu marca." : IsLive ? "Gana quien llegue más lejos." : DuelWords.Goal(duel.Game),
-            duel.Role == DuelRole.Making ? "Al terminar tendrás un código para enviar." : duel.Game.Game == DuelGame.Choices ? "Nadie gana ni pierde." : "Arriba, el gato eres tú y el pez es tu rival.");
+            duel.Role == DuelRole.Making ? "Al terminar tendrás un código para enviar." : "Arriba, el gato eres tú y el pez es tu rival.");
         AddLine(upper, 2, "heart", IsLive ? "Si se corta la conexión, sigue jugando." : "Aquí no se puede seguir con billetes.", IsLive ? "Lo que hagas le llega cuando vuelva." : "Los dos juegan en las mismas condiciones.");
         if (IsLive)
         {
@@ -107,7 +105,7 @@ public abstract partial class CasualGameScreen
         // Two at once are in different places of it each time, but one that is known counts once.
         if (duel.Counts) duel.Counts = BerneoxDuels.Begin(duel.Game);
         StartGame();
-        if (duel.Role == DuelRole.Making || Kind == DuelGame.Choices && !IsLive) return;
+        if (duel.Role == DuelRole.Making) return;
         track = DuelTrack.Create(page, Theme, Margin, Margin, 2f);
         tellAt = 0f;
         ShowRace();
@@ -211,7 +209,7 @@ public abstract partial class CasualGameScreen
         }
         else
         {
-            DuelCard.AddCode(content, 320f, Margin, Theme, ChallengeCode.Write(made), Kind == DuelGame.Choices ? "Al final verán en cuántas coinciden" : "Tu marca: " + DuelWords.Mark(Kind, mark));
+            DuelCard.AddCode(content, 320f, Margin, Theme, ChallengeCode.Write(made), "Tu marca: " + DuelWords.Mark(Kind, mark));
             AddParagraph(content, 660f, 110f, "Se escribe en «Retos», junto al botón de jugar. " + DuelWords.Same(Kind));
             AddHero(content, 790f, 460f, Picture);
             DuelCard.AddShare(content, Theme, DuelWords.Invite(made), Theme.Accent, Theme.OnAccent, Margin, 228f);
@@ -235,7 +233,7 @@ public abstract partial class CasualGameScreen
     private void ShowWaiting()
     {
         HowFar(out _, out int mark);
-        RectTransform content = NewEnd("Terminaste primero", Kind == DuelGame.Choices ? "Falta que tu rival conteste." : "Hiciste " + DuelWords.Mark(Kind, mark) + ".");
+        RectTransform content = NewEnd("Terminaste primero", "Hiciste " + DuelWords.Mark(Kind, mark) + ".");
         statusPicture = BerneoxUi.CreatePicture(content, DuelTrack.TheirFace, true).rectTransform.Place(0.5f, 0.5f, 0f, 60f, 420f, 420f);
         status = BerneoxUi.CreateText(content, "Status", string.Empty, 50, Theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold);
         status.rectTransform.Place(0.5f, 0.5f, 0f, -230f, 960f, 140f);
@@ -256,7 +254,7 @@ public abstract partial class CasualGameScreen
     private void Judge()
     {
         DuelRoom room = DuelLink.Room;
-        bool known = room != null && (room.TheyAreDone || Kind != DuelGame.Choices && Kind != DuelGame.Memory && room.TheirMark > 0);
+        bool known = room != null && (room.TheyAreDone || Kind != DuelGame.Memory && room.TheirMark > 0);
         string note = room == null ? "La sala se ha cerrado." : room.TheyAreDone ? null : room.Phase == DuelPhase.Lost ? "Se cortó la conexión: es lo último que se supo de tu rival." : "Tu rival se fue antes de terminar.";
         int theirs = !known ? -1 : room.TheirMark;
         DuelLink.Leave();
@@ -279,30 +277,25 @@ public abstract partial class CasualGameScreen
     {
         HowFar(out _, out int mine);
         bool known = theirs >= 0;
-        DuelVerdict verdict = known ? DuelWords.Judge(Kind, mine, theirs) : DuelVerdict.Compared;
+        DuelVerdict? verdict = known ? DuelWords.Judge(Kind, mine, theirs) : (DuelVerdict?)null;
         RectTransform content = NewEnd(known ? DuelWords.Title(Kind, mine, theirs) : "Sin respuesta", known ? DuelWords.Detail(Kind, mine, theirs) : note);
         float top = 330f;
-        if (Kind != DuelGame.Choices)
-        {
-            RectTransform row = BerneoxUi.CreateRect(content, "Marks").Row(top, 300f, Margin, Margin);
-            AddMark(row, 0, DuelTrack.MyFace, "Tú", DuelWords.Mark(Kind, mine), verdict == DuelVerdict.Won);
-            AddMark(row, 1, DuelTrack.TheirFace, "Tu rival", known ? DuelWords.Mark(Kind, theirs) : "No se sabe", verdict == DuelVerdict.Lost);
-            top += 330f;
-        }
+        RectTransform row = BerneoxUi.CreateRect(content, "Marks").Row(top, 300f, Margin, Margin);
+        AddMark(row, 0, DuelTrack.MyFace, "Tú", DuelWords.Mark(Kind, mine), verdict == DuelVerdict.Won);
+        AddMark(row, 1, DuelTrack.TheirFace, "Tu rival", known ? DuelWords.Mark(Kind, theirs) : "No se sabe", verdict == DuelVerdict.Lost);
+        top += 330f;
         if (note != null && known || !duel.Counts)
         {
             AddParagraph(content, top, 100f, note ?? "Ya habías jugado este reto: esta vez no cuenta para tus récords.");
             top += 100f;
         }
-        RectTransform room = BerneoxUi.CreateRect(content, "Room").Fill(Margin, top, Margin, 420f);
-        if (!known || !BuildComparison(room, mine, theirs))
-            AddHero(content, top, 420f, verdict == DuelVerdict.Won ? "crown" : verdict == DuelVerdict.Lost ? "moon" : Picture);
+        AddHero(content, top, 420f, verdict == DuelVerdict.Won ? "crown" : verdict == DuelVerdict.Lost ? "moon" : Picture);
         BerneoxSound.Play(verdict == DuelVerdict.Lost ? Sfx.TimeUp : Sfx.LevelWon, 0.8f);
         // To try again is what somebody who has lost wants; whoever has won wants to say it.
         if (verdict == DuelVerdict.Lost && !IsLive) AddActions(content, "Intentar otra vez", () => ShowDuel(duel), "Ver mi partida", ShowResults, false);
         else if (!IsLive && duel.Game.With(mine).IsSane)
         {
-            DuelCard.AddShare(content, Theme, DuelWords.Invite(duel.Game.With(mine)), Theme.Accent, Theme.OnAccent, Margin, 228f, Kind == DuelGame.Choices ? "Enviar mis respuestas" : "Devolver el reto");
+            DuelCard.AddShare(content, Theme, DuelWords.Invite(duel.Game.With(mine)), Theme.Accent, Theme.OnAccent, Margin, 228f, "Devolver el reto");
             PlaceAtBottom(BerneoxUi.CreateButton(content, "Ver mi partida", Theme.Raised, Theme.Text, ShowResults, 46, 36f), 56f);
         }
         else AddActions(content, "Ver mi partida", ShowResults, "Volver al inicio", Leave, false);

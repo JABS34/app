@@ -16,7 +16,6 @@ El primero se llama **Noches de hoguera** (`pase_1`). Se abre desde la insignia 
 | --- | --- |
 | Cumplir una misión de hoy | 30 |
 | Cumplir las tres | 120 más |
-| Terminar una ronda de ¿Qué prefieres? | 40 |
 | Aguantar un minuto en el bosque | 14 |
 | Acertar una pregunta | 8 |
 | Derrotar a un zombi | 4 |

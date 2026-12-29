@@ -57,18 +57,6 @@ public sealed class UiSkeleton : MaskableGraphic
         new Bone(0.5f, 0f, 0f, 440f, 380f, 380f, Round), new Bone(0.5f, 0f, 0f, 56f, 968f, 156f, 40f)
     };
 
-    /// <summary>The way back, the title, the two ways to play, the rule, the six topics and the main button.</summary>
-    private static readonly Bone[] Choices =
-    {
-        new Bone(0f, 1f, 48f, -30f, 112f, 112f, Round), new Bone(0f, 1f, 200f, -48f, 560f, 76f, 24f),
-        new Bone(0f, 1f, 56f, -196f, 472f, 176f, 36f), new Bone(1f, 1f, -56f, -196f, 472f, 176f, 36f),
-        new Bone(0.5f, 1f, 0f, -396f, 968f, 226f, 36f), new Bone(0f, 1f, 56f, -660f, 130f, 42f, Round),
-        new Bone(0f, 1f, 56f, -728f, 472f, 180f, 36f), new Bone(1f, 1f, -56f, -728f, 472f, 180f, 36f),
-        new Bone(0f, 1f, 56f, -932f, 472f, 180f, 36f), new Bone(1f, 1f, -56f, -932f, 472f, 180f, 36f),
-        new Bone(0f, 1f, 56f, -1136f, 472f, 180f, 36f), new Bone(1f, 1f, -56f, -1136f, 472f, 180f, 36f),
-        new Bone(0.5f, 0f, 0f, 56f, 968f, 148f, 36f)
-    };
-
     /// <summary>The way back, the title, the rule, the two paces, the albums, the first songs and the main button.</summary>
     private static readonly Bone[] Piano =
     {
@@ -80,13 +68,13 @@ public sealed class UiSkeleton : MaskableGraphic
         new Bone(0.5f, 1f, 0f, -1166f, 968f, 148f, 36f), new Bone(0.5f, 0f, 0f, 56f, 968f, 156f, 40f)
     };
 
-    /// <summary>The name, the pass, the billetes, the challenge of the day, the chosen game, the main button and the five tokens.</summary>
+    /// <summary>The name, the pass, the billetes, the challenge of the day, the chosen game, the main button and the four tokens.</summary>
     private static readonly Bone[] Hub =
     {
         new Bone(0f, 1f, 56f, -42f, 300f, 66f, 22f), new Bone(1f, 1f, -56f, -18f, 184f, 112f, Round), new Bone(1f, 1f, -256f, -18f, 268f, 112f, Round), new Bone(0.5f, 1f, 0f, -140f, 968f, 124f, 36f),
         new Bone(0f, 0f, 56f, 702f, 620f, 120f, 34f), new Bone(0f, 0f, 56f, 618f, 760f, 38f, Round), new Bone(0f, 0f, 56f, 562f, 520f, 34f, Round),
         new Bone(0.5f, 0f, 0f, 360f, 968f, 156f, 40f),
-        new Bone(0f, 0f, 56f, 188f, 132f, 132f, Round), new Bone(0.5f, 0f, -209f, 188f, 132f, 132f, Round), new Bone(0.5f, 0f, 0f, 188f, 132f, 132f, Round), new Bone(0.5f, 0f, 209f, 188f, 132f, 132f, Round), new Bone(1f, 0f, -56f, 188f, 132f, 132f, Round),
+        new Bone(0f, 0f, 56f, 188f, 132f, 132f, Round), new Bone(0.5f, 0f, -139f, 188f, 132f, 132f, Round), new Bone(0.5f, 0f, 139f, 188f, 132f, 132f, Round), new Bone(1f, 0f, -56f, 188f, 132f, 132f, Round),
         new Bone(0f, 0f, 110f, 40f, 200f, 90f, 30f), new Bone(0.5f, 0f, 0f, 40f, 200f, 90f, 30f), new Bone(1f, 0f, -110f, 40f, 200f, 90f, 30f)
     };
 
@@ -107,7 +95,7 @@ public sealed class UiSkeleton : MaskableGraphic
     public void Await(string scene, Color behind)
     {
         wide = scene == "ZombiePrototype";
-        bones = wide ? Survival : scene == "BERNEOXHub" ? Hub : scene == "Piano" ? Piano : scene == "Choices" ? Choices : Casual;
+        bones = wide ? Survival : scene == "BERNEOXHub" ? Hub : scene == "Piano" ? Piano : Casual;
         color = behind;
         wanted = enabled = true;
         waited = shown = shine = 0f;

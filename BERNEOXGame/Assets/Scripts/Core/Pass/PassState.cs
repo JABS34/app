@@ -46,7 +46,6 @@ namespace Berneox.Pass
             new PassSource("piano", "Tocar 10 teclas", 10, 2, (r, _) => r.Piano.totalKeys),
             new PassSource("memory", "Cada pareja de un tablero resuelto", 1, 3, (r, _) => r.PairsSolved),
             new PassSource("trivia", "Acertar una pregunta", 1, 8, (r, _) => r.RightAnswers),
-            new PassSource("choices", "Terminar una ronda de decisiones", 1, 40, (r, _) => r.Choices.rounds),
             OfAMission
         };
     }

@@ -142,7 +142,7 @@ Cuando algo se mueve, Unity vuelve a montar todo lo que comparte lienzo con ello
 | Memory | 45 | 73 | 38 |
 | Inicio, con el pase | 28 | 35 | 22 |
 | Inicio, con las misiones | | 27 | 17 |
-| Piano y ¿Qué prefieres? | 12 y 26 | 12 y 23 | 12 y 22 |
+| Piano | 12 | 12 | 12 |
 
 En Memory, además, las parejas ya encontradas se quedan quietas en lugar de moverse sin parar. El bosque no ha cambiado: de día se revisan los mismos 402 objetos y se dibujan los mismos 128 000 triángulos. **Son cuentas del simulador**: dicen cuánto trabajo hay, no cuánto tarda un teléfono.
 
@@ -158,7 +158,7 @@ Los cinco fallos más comunes de las apps hechas con IA, y la prueba de cada uno
 | Datos sin comprobar | Se comprueban | 960 mensajes raros: ninguno rompe nada ni da nada |
 | Sin límite de llamadas | Hay | 30 por minuto y cuenta. A quien no tiene cuenta se le contesta que no sin tocar la base de datos ni Google Play |
 
-Los estilos del camino de los días no se venden ni salen en el pase, y el servidor no sabe darlos. Los nombres de «¿Cuánto me conoces?» no se guardan en ningún sitio: el simulador los busca en todo lo guardado.
+Los estilos del camino de los días no se venden ni salen en el pase, y el servidor no sabe darlos.
 
 **Lo que queda, y por qué:** cambiar la fecha del teléfono trae misiones nuevas, aunque hay que jugarlas igual; sin cuenta obligatoria no se puede evitar, y nada de eso se paga. Quien llama sin cuenta no tiene un límite propio, solo el tope de 20 instancias: limitar por dirección dejaría fuera a gente que comparte la misma red del móvil.
 

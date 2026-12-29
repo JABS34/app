@@ -40,7 +40,7 @@ namespace Berneox.Progress
         public const int PerDay = 3;
 
         private static readonly Func<PlayerRecords, int> Zombies = r => r.Survival.totalZombies, Keys = r => r.Piano.totalKeys,
-            Pairs = r => r.PairsSolved, Rounds = r => r.Choices.rounds;
+            Pairs = r => r.PairsSolved;
 
         /// <summary>
         /// Whoever has never played and whoever has played for years can do any of them: none asks for a record,
@@ -62,9 +62,7 @@ namespace Berneox.Progress
             new Mission("pairs", "memory", "Resuelve 24 parejas de Memory", 24, Pairs),
             new Mission("marathon", "memory", "Resuelve 40 parejas de Memory", 40, Pairs),
             new Mission("answers", "trivia", "Acierta 12 preguntas de Trivia", 12, r => r.RightAnswers),
-            new Mission("quizzes", "trivia", "Termina 2 partidas de Trivia", 2, r => r.Trivia.gamesPlayed),
-            new Mission("rounds", "choices", "Termina 2 rondas de decisiones", 2, Rounds),
-            new Mission("dilemmas", "choices", "Termina 3 rondas de decisiones", 3, Rounds)
+            new Mission("quizzes", "trivia", "Termina 2 partidas de Trivia", 2, r => r.Trivia.gamesPlayed)
         };
 
         private static int Solved(MemoryModeRecords mode) => mode.sizes.Sum(s => s.timesSolved);

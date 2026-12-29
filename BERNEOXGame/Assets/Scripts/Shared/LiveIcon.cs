@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class LiveIcon : MonoBehaviour
 {
-    private enum Way { Beat, Spin, Swing, Hop, Flip, Nudge, Flicker, Shiver, Turn, Open }
+    private enum Way { Beat, Spin, Swing, Hop, Flip, Nudge, Flicker, Shiver, Turn }
 
     private const float Seconds = 0.62f;
 
@@ -16,8 +16,7 @@ public sealed class LiveIcon : MonoBehaviour
     {
         { "gear", Way.Spin }, { "rotate", Way.Spin }, { "clock", Way.Turn }, { "trophy", Way.Swing }, { "play", Way.Nudge }, { "next", Way.Nudge }, { "back", Way.Nudge },
         { "fire", Way.Flicker }, { "heart", Way.Beat }, { "moon", Way.Swing }, { "boss", Way.Shiver }, { "attack", Way.Turn }, { "backpack", Way.Hop },
-        { "pic_zombie", Way.Shiver }, { "pic_piano", Way.Hop }, { "pic_memory", Way.Flip }, { "pic_trivia", Way.Hop }, { "pic_choices", Way.Open },
-        { "pic_topic_viajes", Way.Spin }, { "pic_topic_imposibles", Way.Flip }, { "pic_topic_superpoderes", Way.Shiver }, { "pic_topic_comida", Way.Swing }, { "pic_topic_vida", Way.Hop },
+        { "pic_zombie", Way.Shiver }, { "pic_piano", Way.Hop }, { "pic_memory", Way.Flip }, { "pic_trivia", Way.Hop },
         { "pic_flame", Way.Flicker }, { "pic_bell", Way.Swing }, { "pic_umbrella", Way.Swing }, { "pic_leaf", Way.Swing }, { "pic_key", Way.Swing }, { "pic_moon", Way.Swing },
         { "pic_star", Way.Hop }, { "pic_mushroom", Way.Hop }, { "pic_cat", Way.Hop }, { "pic_fish", Way.Nudge }, { "pic_cloud", Way.Nudge }, { "pic_bolt", Way.Shiver }, { "pic_medal_won", Way.Flip },
         { "pic_heart", Way.Beat }, { "pic_ticket", Way.Hop }, { "pic_ticket_pile", Way.Hop }
@@ -108,10 +107,6 @@ public sealed class LiveIcon : MonoBehaviour
                 break;
             case Way.Turn:
                 turn = -360f * (playing ? Mathf.SmoothStep(0f, 1f, t) : 0f);
-                break;
-            case Way.Open:
-                wide = 1f + 0.28f * Mathf.Sin(t * Mathf.PI) * (playing ? 1f : 0f) + (alive ? 0.03f * Mathf.Sin(wave) : 0f);
-                tall = 1f + 0.08f * strength;
                 break;
             default:
                 wide = tall = 1f + 0.2f * Mathf.Sin(t * 9f) * strength + (alive ? 0.035f * Mathf.Sin(wave) : 0f);

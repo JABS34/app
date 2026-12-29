@@ -52,14 +52,21 @@ Actualizado: 2026-12-29
 | 74 efectos, 2 músicas y ambientes de día y de noche, con ajustes para quitarlos | Simulado; **nadie los ha escuchado todavía** |
 | Zombie Survival en primera persona, con un botón para cambiar de vista en cualquier momento: manos con cada arma, marca en el centro y avisos de quien viene por detrás | Simulado y con pruebas; **el tamaño de las manos y el mareo hay que juzgarlos en un teléfono** |
 | Piano en 3D: un solo mapa continuo, de la ciudad al bosque y más allá, donde cada uno de los ocho paisajes se convierte poco a poco en el siguiente. Cuenta los metros, unos banderines marcan el récord y el perfil recuerda hasta dónde se llegó | Simulado y con pruebas; **los colores no se han visto en un teléfono** |
-| Retar a un amigo con un código de 12 letras, en los cinco juegos y sin internet: los dos juegan lo mismo y se compara | Simulado (sesión `retos`) y con pruebas; **sin probar entre dos teléfonos** |
+| Retar a un amigo con un código de 12 letras, en los cuatro juegos y sin internet: los dos juegan lo mismo y se compara | Simulado (sesión `retos`) y con pruebas; **sin probar entre dos teléfonos** |
 | Jugar los dos a la vez, cada uno en su teléfono | Hecho y probado contra el servidor en un ordenador; **falta poner el servidor en marcha**: pasos en [EN_LINEA.md](EN_LINEA.md) |
 | Imagen en tres niveles: grietas, brillo de cada material, luz a través de las hojas, reflejos, sombras suaves y resplandor, según lo que pueda cada teléfono. Si va lento, baja solo. Lista en [IMAGEN.md](IMAGEN.md) | Simulado y con pruebas; **los sombreadores no se han compilado en Unity** |
 | Página legal (condiciones, privacidad, devoluciones, licencias y uso de IA), borrado de cuenta y lista para publicar en [PUBLICAR.md](PUBLICAR.md) | Escrito; **faltan los datos del responsable y la revisión de un abogado** |
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords. La Fiebre: tocar bien enciende el teclado y todo vale el doble; teclas doradas en la nota más alta de cada trozo | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
 | Trivia, con preguntas totalmente al azar de siete temas, reloj opcional, explicaciones y letra grande. Cuatro comodines (50 y 50, Otra pregunta, Segunda oportunidad y Vale doble), dos libros para elegir el tema de la siguiente y un búho que dice qué repasar | Simulado y con pruebas; 56 preguntas de 350, **sin revisar por una persona** |
-| ¿Qué prefieres?, con cinco temas, 150 decisiones y resumen. «¿Cuánto me conoces?»: dos personas con un solo teléfono, una elige en secreto y la otra adivina. Ni los nombres ni lo elegido se guardan | Simulado y con pruebas; decisiones **sin revisar por una persona** |
+
+## Quitado el 29 de diciembre
+
+El propietario pidió eliminar **¿Qué prefieres?**, también en su modo para dos. Ya no están ni el juego, ni su rincón del inicio, ni sus misiones, medallas, puntos del pase, retos, dibujos y textos legales. Quedan cuatro juegos y el inicio se ha repartido entre ellos. Si algún día hace falta, está en el historial de Git, en el cambio `e4ad1ba`.
+
+También descartó **dormir junto a la hoguera** para guardar la partida. No se llegó a hacer.
+
+Después del cambio: 403 pruebas de reglas y 57 del servidor, compilado contra las bibliotecas de Unity sin errores, y sin fallos las sesiones `catalog`, `entries`, `damage`, `retos`, `misiones`, `pase`, `billetes`, `legal`, `memory`, `trivia`, `load`, `look`, `finds` y `monkey`. **Las listas de comprobaciones de abajo son anteriores** y hablan todavía de cinco juegos.
 
 ## Comprobaciones del 29 de diciembre
 
@@ -182,7 +189,7 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 2. Generar un APK, instalarlo en un teléfono real y medir el rendimiento del bosque y del inicio.
 3. Conectar la entrada con Google ([pasos](CUENTA.md)), los anuncios y la tienda, y subir el servidor ([pasos](MONETIZACION.md#ponerlo-en-marcha)). Después, repetir la prueba de carga contra una copia en la nube, nunca contra la que usen los jugadores.
 4. Probar entre dos teléfonos un reto con código y, con el servidor en marcha, una partida a la vez. Si se conecta, el cuestionario de Google Play tiene que decir que los jugadores se relacionan en línea.
-5. Revisar las 56 preguntas de Trivia y las 150 decisiones de ¿Qué prefieres?. Sin eso, los dos juegos no aparecen en la versión final.
+5. Revisar las 56 preguntas de Trivia. Sin eso, el juego no aparece en la versión final.
 6. Escuchar los sonidos y ajustar los que no convenzan.
 7. Ajustar dificultad, costes, espera inicial y cuánto miedo da con personas jugando, también de 13 años.
 8. Escribir las 294 preguntas de Trivia que faltan para las 350 previstas.

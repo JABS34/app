@@ -1,5 +1,5 @@
-// Draws the coloured pictures of the interface: the five games, the cards of Memory,
-// the subjects of ¿Qué prefieres? and the medals. 512 px, with their own light and a clear glaze.
+// Draws the coloured pictures of the interface: the four games, the cards of Memory, the helps and
+// subjects of Trivia, the boons and the medals. 512 px, with their own light and a clear glaze.
 // Usage: node art/icons/build_pictures.js [name…]   (needs Playwright with Chromium)
 const { chromium } = require('playwright');
 const path = require('path');
@@ -48,13 +48,6 @@ const ticket = (x, y, w, h, turn, top = '#7fe6d4', bottom = '#178a8c') => ({ d: 
   part(star(x + w * 0.37, y + h / 2 + 1, h * 0.36, h * 0.155), '#ffe890', '#f09a22', { thin: true }),
   mark(box(x + w * 0.8, y + h * 0.24, w * 0.1, h * 0.52, 3), '#0b4a52', 0.35)
 ] });
-const door = (x, top, bottom, knob) => [
-  part(`M${x} 112V52a23 27 0 0 1 46 0v60z`, top, bottom),
-  mark(`M${x + 8} 104V54a15 18 0 0 1 30 0v50z`, '#000', 0.16),
-  mark(box(x + 13, 56, 20, 16, 4), '#fff', 0.4),
-  mark(box(x + 13, 78, 20, 20, 4), '#000', 0.14),
-  mark(circle(knob, 84, 3.6), '#fff3c4')
-];
 const owlEye = x => [part(circle(x, 50, 21), '#fff8e6', '#e2cfa8', { thin: true }), mark(circle(x, 50, 14), '#ffc23d'), mark(circle(x, 50, 14), '#ff8a1e', 0.35), mark(circle(x, 51, 8.500), '#1a100b'), mark(circle(x + 3.500, 46, 3.200), '#fff')];
 
 const pictures = {
@@ -98,13 +91,6 @@ const pictures = {
     ...owlEye(42), ...owlEye(86),
     part('M56 62h16l-8 17z', '#ffc24a', '#d9761a', { thin: true }),
     stroke('M22 26c10-2 20 0 30 10M106 26c-10-2-20 0-30 10', '#4c2a11', 6)
-  ] },
-  choices: { ground: '#1f3f46', parts: [
-    ...door(14, '#8fe6d3', '#2f8f8a', 52), ...door(68, '#ffc873', '#d9631f', 76),
-    mark('M10 112h108v6H10z', '#000', 0.35),
-    glow(64, 28, 26, '#fff', 0.35),
-    part(circle(64, 26, 19), '#fffaf0', '#e6d2ab'),
-    mark('M56 23c0-6 4-9 9-9s9 3 9 8c0 6-7 6-8 12h-5c0-8 7-8 7-12 0-2-1-3-3-3s-3 1-3 4z', '#7a3a12'), mark(circle(63.500, 38.500, 3), '#7a3a12')
   ] },
 
   // ---- Helps and subjects of Trivia --------------------------------------------------------------
@@ -245,14 +231,6 @@ const pictures = {
   boon_chainreaction: { parts: [glow(64, 64, 62, '#ffd66b', 0.5), stroke('M30 92L64 34l36 56z', '#ffd66b', 8, 0.9), ...[[64, 28, 26], [26, 94, 22], [102, 92, 24]].flatMap(([x, y, r]) => [part(star(x, y, r, r * 0.6, 9), '#e6ff9a', '#5f9e28', { thin: true }), part(circle(x, y, r * 0.4), '#fffbe0', '#ffb63d', { thin: true })])] },
   fury: { parts: [glow(64, 70, 62, '#ff6a2e', 0.5), part(flame, '#ff9a3b', '#c81e1e'), mark('M36 74l22 9-4 9c-10 0-17-7-18-18zM98 74l-22 9 4 9c10 0 17-7 18-18z', '#fff4b8'), stroke('M48 106c8-8 26-8 34 0', '#fff4b8', 6)] },
   ember: { parts: [glow(64, 64, 62, '#ff8a2e', 0.9), part(star(64, 64, 46, 20, 4), '#fff3b0', '#ff8a1e'), mark(circle(64, 64, 11), '#fffbe6')] },
-
-  // ---- Subjects of ¿Qué prefieres? ---------------------------------------------------------------
-  topic_all: { parts: [part(circle(38, 38, 25), '#8fe6d3', '#2f8f8a'), part(box(72, 14, 44, 44, 11), '#ffc873', '#d9631f'), part('M38 72c3 0 5 1 7 5l19 34c3 6 0 10-6 10H18c-6 0-9-4-6-10l19-34c2-4 4-5 7-5z', '#ff8fa6', '#b01e58'), part(star(94, 95, 29, 13), '#ffe27a', '#e0861a')] },
-  topic_superpoderes: { parts: [part('M64 6c16 11 34 15 50 15 2 48-14 84-50 101C28 105 12 69 14 21 30 21 48 17 64 6z', '#7aa8ff', '#2b3fa8'), mark('M64 18c-12 8-25 12-39 13 1 38 13 64 39 79z', '#fff', 0.2), part('M74 24L38 70h22l-8 36 40-48H70z', '#fff07a', '#f59a14', { thin: true })] },
-  topic_viajes: { parts: [part(circle(64, 64, 57), '#ffd98a', '#a85f20'), part(circle(64, 64, 45), '#eaf9ff', '#8cc4e6', { thin: true }), stroke('M64 25v8M64 95v8M25 64h8M95 64h8', '#2c5a7a', 5), part('M92 36L74 74 54 54z', '#ff7a5c', '#b3232c', { thin: true }), part('M36 92l18-38 20 20z', '#fffaf0', '#b9c6d2', { thin: true }), part(circle(64, 64, 7), '#ffe08a', '#c96a12', { thin: true })] },
-  topic_comida: { parts: [stroke('M64 38c0-14 4-22 12-28', INK, 12), stroke('M64 38c0-14 4-22 12-28', '#8a5227', 6), part('M72 26c8-16 24-18 36-14-3 14-14 22-34 20z', '#a6dc5e', '#3a8a3a', { thin: true }), part('M64 40C52 30 14 28 14 66c0 28 18 56 34 56 7 0 10-3 16-3s9 3 16 3c16 0 34-28 34-56 0-38-38-36-50-26z', '#ff7a68', '#a81a2a'), mark('M30 50c-8 8-7 28 0 40 4-2 4-8 2-16-3-10-2-18 5-26-2-2-5 0-7 2z', '#fff', 0.6)] },
-  topic_imposibles: { parts: [stroke('M64 64c-11-15-22-24-34-24a24 24 0 0 0 0 48c12 0 23-9 34-24s22-24 34-24a24 24 0 0 1 0 48c-12 0-23-9-34-24z', INK, 27), stroke('M64 64c-11-15-22-24-34-24a24 24 0 0 0 0 48c12 0 23-9 34-24s22-24 34-24a24 24 0 0 1 0 48c-12 0-23-9-34-24z', '#a06bff', 18), stroke('M64 64c-11 15-22 24-34 24a24 24 0 0 1-24-24', '#5a2fc4', 18, 0.75), stroke('M30 40c12 0 23 9 34 24s22 24 34 24', '#ff8ad8', 18, 0.75), stroke('M17 50c4-6 10-8 16-7M84 50c4-5 10-8 16-7', '#fff', 5, 0.7), mark(star(64, 26, 12, 4, 4), '#ffe27a'), mark(star(92, 112, 8, 3, 4), '#ffe27a'), mark(star(34, 110, 7, 2.600, 4), '#ffe27a')] },
-  topic_vida: { parts: [stroke('M88 62h8a14 14 0 0 1 0 30h-12', INK, 18), stroke('M88 62h8a14 14 0 0 1 0 30h-12', '#d9e6ee', 9), part('M14 48h78v44c0 18-11 28-29 28H43c-18 0-29-10-29-28z', '#fffaf0', '#a9bfd0'), part(circle(53, 49, 39, 9), '#8a5227', '#4a2410', { thin: true }), mark(circle(53, 48, 27, 4.500), '#c98a4a', 0.7), mark('M53 104c-14-9-19-15-19-22 0-6 5-10 10-10 4 0 7 2 9 6 2-4 5-6 9-6 5 0 10 4 10 10 0 7-5 13-19 22z', '#ff6f5c'), stroke('M36 32c-5-7 5-10 0-18M54 30c-5-8 5-12 0-20M72 32c-5-7 5-10 0-18', '#fff', 5, 0.6)] },
 
   // ---- Faces of the medals -------------------------------------------------------------------------
   medal_won: { parts: [part(star(64, 64, 62, 54, 16), '#ffe890', '#d27a14'), part(circle(64, 64, 47), '#ffd766', '#f0a22a', { thin: true }), stroke(circle(64, 64, 41), '#fff7d0', 2.500, 0.8)] },

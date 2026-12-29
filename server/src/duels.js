@@ -5,7 +5,7 @@ import { Refusal } from './tickets.js';
 export const LETTERS = '23456789BCDFGHJKMNPQRSTVWXYZ';
 const CODE = new RegExp(`^[${LETTERS}]{6}$`), KEY = /^[0-9a-f]{32}$/;
 /** What the app can send of each thing. The same limits as Challenge in the app. */
-const GAMES = 5, MOST = { variant: 255, seed: 65535, edition: 15, step: 1_000_000, mark: 131_071 };
+const GAMES = 4, MOST = { variant: 255, seed: 65535, edition: 15, step: 1_000_000, mark: 131_071 };
 
 const SECOND = 1000;
 /** A room that nobody touches in this long no longer exists. */

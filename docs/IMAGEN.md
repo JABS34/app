@@ -18,7 +18,7 @@ El propietario pidió el 28 de diciembre de 2026 que esta lista se tenga present
 
 | Técnica | ¿Se usa? | Dónde y cómo |
 | --- | --- | --- |
-| Ruido procedural (un plano se vuelve arena o tierra) | Sí, siempre | Suelo del bosque, terreno de Piano, cielo, niebla y todas las hojas de materiales, pintadas por fórmula en `art/blender/atlas.py`. Desde la media, también un grano muy fino en las páginas planas (Memory, Trivia, ¿Qué prefieres?, misiones, pase, tienda y retos): `Shared/UiGrain.cs`. Es un solo dibujo pequeño que se repite y no cambia la lectura: se midió el contraste |
+| Ruido procedural (un plano se vuelve arena o tierra) | Sí, siempre | Suelo del bosque, terreno de Piano, cielo, niebla y todas las hojas de materiales, pintadas por fórmula en `art/blender/atlas.py`. Desde la media, también un grano muy fino en las páginas planas (Memory, Trivia, misiones, pase, tienda y retos): `Shared/UiGrain.cs`. Es un solo dibujo pequeño que se repite y no cambia la lectura: se midió el contraste |
 | Mapa de normales (grietas en las rocas) | Media y completa | `Props_Surface.png` y `Road_Surface.png`, colores rojo y verde |
 | Mapa de rugosidad | Media y completa | El azul de las mismas hojas: el metal, el hielo y el asfalto mojado brillan; la tela y la tierra no |
 | Oclusión ambiental | Sí | Fija en cada modelo (gratis) y, desde la media, en el fondo de grietas y juntas (el canal alfa) |

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Berneox.Choices;
 using Berneox.Memory;
 using Berneox.Piano;
 using Berneox.Trivia;
@@ -19,8 +18,7 @@ namespace Berneox.Duels.Tests
                 case 0: return Challenge.OfZombie(random.Next(60), seed, edition, mark);
                 case 1: return Challenge.OfPiano(PianoSongs.All[random.Next(PianoSongs.All.Count)], random.Next(2) == 0 ? PianoMode.Normal : PianoMode.Calm, seed, edition, mark);
                 case 2: return Challenge.OfMemory(1 + random.Next(120), random.Next(2) == 0, seed, edition, mark * 100);
-                case 3: return Challenge.OfTrivia(random.Next(2) == 0, seed, edition, mark);
-                default: return Challenge.OfChoices(DilemmaCategories.All + random.Next(DilemmaCategories.Count + 1), seed, edition, random.Next(DuelAnswers.All));
+                default: return Challenge.OfTrivia(random.Next(2) == 0, seed, edition, mark);
             }
         }
 
@@ -125,16 +123,12 @@ namespace Berneox.Duels.Tests
         public void WithTheSameCodeBothPlayTheSame()
         {
             List<TriviaQuestion> questions = Enumerable.Range(0, 120).Select(i => new TriviaQuestion { id = "q" + i, difficulty = 1 + i % 3 }).ToList();
-            List<Dilemma> dilemmas = (from category in Enumerable.Range(0, DilemmaCategories.Count) from n in Enumerable.Range(0, 30)
-                                      select new Dilemma { id = category + "." + n, category = new[] { "superpoderes", "viajes", "comida", "imposibles", "vida" }[category], first = "a" + n, second = "b" + n }).ToList();
             HashSet<string> different = new HashSet<string>();
             for (int seed = 0; seed < 60; seed++)
             {
                 string[] Hand() => TriviaDraw.Deal(questions, new string[0], new Random(seed)).Questions.Select(q => q.id).ToArray();
                 CollectionAssert.AreEqual(Hand(), Hand());
                 different.Add(string.Join(",", Hand()));
-                string[] Round() => new ChoicesGame(ChoicesDraw.Draw(dilemmas, DilemmaCategories.All, new ChoicesRecords(), new Random(seed)), seed).Turns.Select(t => t.Upper + t.Lower + t.Dilemma.id).ToArray();
-                CollectionAssert.AreEqual(Round(), Round());
                 MemoryGame one = new MemoryGame(9, true, seed), other = new MemoryGame(9, true, seed);
                 CollectionAssert.AreEqual(Enumerable.Range(0, one.Size.Cards).Select(one.DrawingOf), Enumerable.Range(0, one.Size.Cards).Select(other.DrawingOf));
                 CollectionAssert.AreEqual(new PianoGame(PianoSongs.All[0], PianoMode.Normal, seed).Falling.Select(k => k.Lane), new PianoGame(PianoSongs.All[0], PianoMode.Normal, seed).Falling.Select(k => k.Lane));
@@ -168,23 +162,11 @@ namespace Berneox.Duels.Tests
         }
 
         [Test]
-        public void TwoRoundsOfDecisionsAreCompared()
+        public void ACodeOfAGameThatIsNotHereIsNotUnderstood()
         {
-            List<Dilemma> dilemmas = Enumerable.Range(0, 10).Select(i => new Dilemma { id = "d" + i, category = "vida", first = "a", second = "b" }).ToList();
-            ChoicesGame one = new ChoicesGame(dilemmas, 5), other = new ChoicesGame(dilemmas, 5);
-            for (int i = 0; i < 10; i++)
-            {
-                one.Choose(i == 9 ? Choice.Skipped : Choice.Upper);
-                other.Choose(i < 6 ? Choice.Upper : Choice.Lower);
-                one.Next();
-                other.Next();
-            }
-            int mine = DuelAnswers.Write(one.Turns), theirs = DuelAnswers.Write(other.Turns);
-            Assert.Less(Math.Max(mine, theirs), DuelAnswers.All);
-            CollectionAssert.AreEqual(one.Turns.Select(t => t.Choice), DuelAnswers.Read(mine));
-            Assert.AreEqual(6, DuelAnswers.Agreed(mine, theirs, out int both));
-            Assert.AreEqual(9, both);
-            Assert.AreEqual("Coinciden en 6 de 9", DuelWords.Title(DuelGame.Choices, mine, theirs));
+            // The last number that fits in a code is larger than the last game there is.
+            for (int game = Challenge.Games; game < 8; game++)
+                Assert.IsFalse(ChallengeCode.TryRead(ChallengeCode.Write(new Challenge((DuelGame)game, 0, 5, 1, 100)), out _));
         }
 
         [Test]

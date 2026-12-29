@@ -7,15 +7,14 @@ Guardamos lo mínimo para que BERNEOX funcione. No vendemos datos y no hacemos p
 
 ## Lo que se queda en tu teléfono
 - Tus récords, tus misiones, tus billetes ganados, tus aspectos y tus ajustes. Nosotros no los recibimos.
-- Los retos que has jugado. El código que mandas a un amigo solo lleva el juego y tu resultado: no dice quién eres. En ¿Qué prefieres? el resultado es lo que elegiste, para ver en cuántas coinciden.
-- Los nombres que se escriben en «¿Cuánto me conoces?» solo existen mientras dura la partida. Después se borran.
+- Los retos que has jugado. El código que mandas a un amigo solo lleva el juego y tu resultado: no dice quién eres.
 [google] - Si entras con Google, tu nombre para saludarte. No guardamos tu correo, tu foto ni tu contraseña.
 [!red] - BERNEOX no pide permiso para usar internet.
 
 [servidor] ## Lo que guarda nuestro servidor
 [tienda] - Si compras algo: un código que sale de tu cuenta de Google y que no permite saber quién eres, cuántos billetes has comprado y usado, y tu pase con sus puntos. No guarda ni tu nombre ni tu correo.
 [tienda] - De cada pago: qué producto fue, cuándo y su número de pedido de Google Play. Nunca vemos tu tarjeta.
-[linea] - Si juegas a la vez con un amigo: qué juego es, cómo van los dos, lo que elige cada uno en ¿Qué prefieres? y un número al azar de cada teléfono, que cambia en cada sala. No hay nombres, ni cuentas, ni mensajes.
+[linea] - Si juegas a la vez con un amigo: qué juego es, cómo van los dos y un número al azar de cada teléfono, que cambia en cada sala. No hay nombres, ni cuentas, ni mensajes.
 [servidor] - El servidor está en la Unión Europea, en Google Cloud. Como todos, anota durante un tiempo corto las visitas que recibe, con su dirección de internet, para protegerse de abusos.
 
 [google] ## Google

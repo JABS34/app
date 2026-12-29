@@ -31,7 +31,7 @@ public static class BerneoxDuels
 {
     private const string LogKey = "berneox.duels";
     /// <summary>In the order of <see cref="DuelGame"/>, as the catalog calls them.</summary>
-    private static readonly string[] Ids = { "zombie", "piano", "memory", "trivia", "choices" };
+    private static readonly string[] Ids = { "zombie", "piano", "memory", "trivia" };
     /// <summary>It goes up when a board or a run no longer comes out the same from the same number.</summary>
     private const int RulesEdition = 1;
 
@@ -66,8 +66,7 @@ public static class BerneoxDuels
             case DuelGame.Zombie: return Challenge.OfZombie(0, seed, EditionOf(game));
             case DuelGame.Piano: return PianoScreen.NextDuel(seed);
             case DuelGame.Memory: return MemoryScreen.NextDuel(seed);
-            case DuelGame.Trivia: return TriviaScreen.NextDuel(seed);
-            default: return ChoicesScreen.NextDuel(seed);
+            default: return TriviaScreen.NextDuel(seed);
         }
     }
 
@@ -77,7 +76,6 @@ public static class BerneoxDuels
         {
             case DuelGame.Piano: return PianoScreen.Edition;
             case DuelGame.Trivia: return TriviaScreen.Edition;
-            case DuelGame.Choices: return ChoicesScreen.Edition;
             default: return RulesEdition;
         }
     }

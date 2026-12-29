@@ -12,14 +12,13 @@ Todos los juegos ocurren en el mismo claro de bosque, de noche, alrededor de una
 | Piano | Un piano viejo, abandonado en el bosque, que toca solo a la luz de dos velas |
 | Memory | Seis piedras que enseñan su símbolo de dos en dos |
 | Trivia | Un búho subido a los libros que ha leído |
-| ¿Qué prefieres? | Dos puertas con luz detrás |
 
 Con el tema oscuro es de noche. Con el claro, amanece.
 
 ## Movimiento
 
 - **Al abrir**, el logo se arma desde los bordes hacia el centro. Después se elige entrar con Google o como invitado ([detalles](CUENTA.md)).
-- **Al tocar**, cada icono hace un gesto propio: el engranaje gira, la llama se aviva, el corazón late, las puertas se abren.
+- **Al tocar**, cada icono hace un gesto propio: el engranaje gira, la llama se aviva y el corazón late.
 - **Al entrar en un juego**, cada uno tiene su transición:
 
 | Juego | Transición |
@@ -28,9 +27,8 @@ Con el tema oscuro es de noche. Con el claro, amanece.
 | Piano | Una mano invisible recorre todas las teclas, y la cámara la sigue y cae entre dos de ellas |
 | Memory | Las piedras giran en ola y la del centro se suelta, dando vueltas, hasta taparlo todo |
 | Trivia | El búho nos mira, abre las alas y viene a picar la pantalla, que se queda negra |
-| ¿Qué prefieres? | Una de las dos puertas brilla y la cámara sube los escalones y la cruza |
 
-- **Al abrirse el juego**, el telón se retira a su manera: dos párpados en Zombie Survival y Trivia, cuatro teclas que se hunden una tras otra en Piano, una mesa de cartas en Memory y las dos hojas de una puerta en ¿Qué prefieres?
+- **Al abrirse el juego**, el telón se retira a su manera: dos párpados en Zombie Survival y Trivia, cuatro teclas que se hunden una tras otra en Piano y una mesa de cartas en Memory.
 
 - **Lo que es adorno no se mueve solo**: los dibujos del fondo se mecen un momento al tocar algo y vuelven a quedarse quietos, y el brillo cruza el botón principal una sola vez.
 
@@ -115,7 +113,7 @@ Las misiones y las medallas dan billetes, que se recogen en el inicio y sirven p
 ## Accesibilidad
 
 - «Movimiento reducido» quita los viajes de cámara y los balanceos, y deja la apertura en un instante fijo.
-- El inicio se maneja deslizando el dedo o tocando los cinco botones redondos.
+- El inicio se maneja deslizando el dedo o tocando los cuatro botones redondos.
 - La escena se encuadra sola en el hueco libre de cada pantalla: comprobado en simulación con pantallas largas, cortas y de tableta.
 - Cada página cabe entera en cualquier forma de pantalla, también en un plegable abierto: si sobra ancho, sobra a los lados.
 - Lo que se toca responde un poco más allá de su borde cuando su dibujo es pequeño, para llegar a los 48 dp que pide Android: `BerneoxUi.Reaching`.

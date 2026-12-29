@@ -24,7 +24,6 @@ namespace Berneox.Playtest
             BerneoxStorage.Save("berneox.piano.records", records.Piano);
             BerneoxStorage.Save("berneox.memory.records", records.Memory);
             BerneoxStorage.Save("berneox.trivia.records", records.Trivia);
-            BerneoxStorage.Save("berneox.choices.records", records.Choices);
         }
 
         private static void PlayedOnce(string game, PlayerRecords records, int turn)
@@ -32,7 +31,6 @@ namespace Berneox.Playtest
             if (game == "zombie") records.Survival.Register(new RunResult { round = 2, hordesCleared = 1, zombiesDefeated = 9, secondsSurvived = 150, resourcesGathered = 14 });
             else if (game == "piano") records.Piano.Register(new PianoResult { song = PianoSongs.All.First().Id, keys = 90, rounds = 1, score = 300, bestStreak = 20 });
             else if (game == "memory") records.Memory.Register(new MemoryResult { level = turn / 2 + 1, timed = turn % 2 == 0, won = true, milliseconds = 30000, mistakes = 4 });
-            else if (game == "choices") records.Choices.rounds++;
             else { records.Trivia.gamesPlayed++; records.Trivia.asked[0] += 10; records.Trivia.hits[0] += 6; }
         }
 

@@ -10,6 +10,8 @@ using UnityEngine;
 public sealed class HubStage : MonoBehaviour
 {
     private const float CornerDistance = 8.4f;
+    /// <summary>Degrees from one corner to the next: they share the whole turn around the fire.</summary>
+    private const float CornerTurn = 90f;
     private const float FloorSize = 90f;
     private const int MapPixels = 128;
     private const float MapSize = 44f;
@@ -125,10 +127,9 @@ public sealed class HubStage : MonoBehaviour
             AddCorner(forest, "zombie", 0f);
             survivor = forest.Survivor;
         });
-        work.Add(0f, () => AddCorner(new PianoCorner(), "piano", 72f));
-        work.Add(0f, () => AddCorner(new StoneCorner(), "memory", 144f));
-        work.Add(0f, () => AddCorner(new OwlCorner(), "trivia", 216f));
-        work.Add(0f, () => AddCorner(new DoorCorner(), "choices", 288f));
+        work.Add(0f, () => AddCorner(new PianoCorner(), "piano", CornerTurn));
+        work.Add(0f, () => AddCorner(new StoneCorner(), "memory", CornerTurn * 2f));
+        work.Add(0f, () => AddCorner(new OwlCorner(), "trivia", CornerTurn * 3f));
         work.Add(0f, Dress);
     }
 
@@ -281,8 +282,8 @@ public sealed class HubStage : MonoBehaviour
         for (int x = 0; x < MapPixels; x++)
         {
             Vector2 at = new Vector2((x + 0.5f) / MapPixels - 0.5f, (y + 0.5f) / MapPixels - 0.5f) * MapSize;
-            float away = at.magnitude, angle = Mathf.Repeat(Mathf.Atan2(at.x, at.y) * Mathf.Rad2Deg, 72f);
-            float beside = Mathf.Min(angle, 72f - angle) * Mathf.Deg2Rad * away;
+            float away = at.magnitude, angle = Mathf.Repeat(Mathf.Atan2(at.x, at.y) * Mathf.Rad2Deg, CornerTurn);
+            float beside = Mathf.Min(angle, CornerTurn - angle) * Mathf.Deg2Rad * away;
             float path = Mathf.InverseLerp(1.5f, 0.5f, beside) * Mathf.InverseLerp(11f, 8f, away);
             float earth = Mathf.Clamp01(Mathf.Max(path * 0.8f, Mathf.InverseLerp(4.4f, 2.6f, away)));
             float litter = Mathf.PerlinNoise(at.x * 0.31f + 40f, at.y * 0.31f + 40f) * Mathf.InverseLerp(4f, 9f, away);
@@ -323,7 +324,7 @@ public sealed class HubStage : MonoBehaviour
         {
             float angle = i * 360f / 34f + Between(-4f, 4f), away = i % 2 == 0 ? Between(11.5f, 14f) : Between(15f, 20f);
             // Room to breathe right behind each corner.
-            if (Mathf.Abs(Mathf.DeltaAngle(angle * 5f, 0f)) < 75f) away = Mathf.Max(away, 14.5f);
+            if (FromCorner(angle) < 15f) away = Mathf.Max(away, 14.5f);
             string model = trees[i % trees.Length];
             float yaw = Between(0f, 360f), scale = Between(0.95f, 1.35f);
             work.Add(0f, () => Place(transform, model, Around(angle, away), yaw, scale));
@@ -333,7 +334,7 @@ public sealed class HubStage : MonoBehaviour
         {
             float angle = i * 9f + Between(-3f, 3f);
             // Nothing in front of the corners.
-            bool open = Mathf.Abs(Mathf.DeltaAngle(angle % 72f, 0f)) < 15f;
+            bool open = FromCorner(angle) < 15f;
             string model = small[i % small.Length];
             // A stone near the fire would cover half of the next corner.
             float near = model == "Rock_B" ? 9.5f : open ? 9.6f : 4.6f;
@@ -353,6 +354,8 @@ public sealed class HubStage : MonoBehaviour
         corners[game] = corner;
     }
 
+    /// <summary>Degrees between a direction and the nearest corner.</summary>
+    private static float FromCorner(float angle) => Mathf.Abs(Mathf.Repeat(angle + CornerTurn * 0.5f, CornerTurn) - CornerTurn * 0.5f);
     private static Vector3 Around(float angle, float away) => Quaternion.Euler(0f, angle, 0f) * Vector3.forward * away;
     private static Color Rgb(int value) => BerneoxPalette.Hex(value);
 
@@ -893,85 +896,6 @@ public sealed class HubStage : MonoBehaviour
                 pages[i].localRotation = Quaternion.Euler(300f * p + i * 50f, angle, 200f * p + i * 80f);
                 pages[i].localScale = Vector3.one * Mathf.Min(1f, p * 6f);
             }
-        }
-    }
-
-    /// <summary>¿Qué prefieres?: two doors, and light behind both.</summary>
-    private sealed class DoorCorner : Corner
-    {
-        private const float Ajar = 46f;
-        private Light warm, cold;
-        private Transform warmLeaf, coldLeaf;
-
-        public override float HalfWidth => 0.27f;
-
-        protected override void Furnish()
-        {
-            warmLeaf = Hang(Place(Root, "Hub_Door_Warm", new Vector3(0.88f, 0f, 0f), -10f, 0.86f), "Hub_Leaf_Warm", 0.54f);
-            coldLeaf = Hang(Place(Root, "Hub_Door_Cold", new Vector3(-0.88f, 0f, 0f), 10f, 0.86f), "Hub_Leaf_Cold", -0.54f);
-            Turn(Ajar, Ajar);
-            warm = Glow(new Vector3(0.8f, 1.3f, 1.1f), BerneoxPalette.Lantern, 5f);
-            cold = Glow(new Vector3(-0.8f, 1.3f, 1.1f), Ice, 5f);
-        }
-
-        private static readonly Color Ice = BerneoxPalette.Hex(0x7CF0D8);
-
-        /// <summary>The leaf turns on its hinge, so it is a piece of its own.</summary>
-        private static Transform Hang(Transform door, string model, float hinge) => door == null ? null : Place(door, model, new Vector3(hinge, 0.2f, 0.2f), 0f);
-
-        /// <summary>How far each one is open, in degrees.</summary>
-        private void Turn(float warmTurn, float coldTurn)
-        {
-            if (warmLeaf != null) warmLeaf.localRotation = Quaternion.Euler(0f, warmTurn, 0f);
-            if (coldLeaf != null) coldLeaf.localRotation = Quaternion.Euler(0f, -coldTurn, 0f);
-        }
-
-        public override void Live(SurvivalParticles sparks, float time, float since, bool still, float night)
-        {
-            // The two call in turns: one opens a little and shines while the other almost closes.
-            float sway = still ? 0f : Mathf.Sin(time * 1.1f), level = Mathf.Lerp(0.3f, 1f, night), welcome = 16f * Swing(since - 0.3f, 4f);
-            Turn(Ajar + 17f * sway + welcome, Ajar - 17f * sway + welcome);
-            warm.intensity = (2.4f + sway) * level;
-            cold.intensity = (2.4f - sway) * level;
-            if (still || Random.value > 0.05f) return;
-            bool left = Random.value < 0.5f;
-            sparks.Fling(Root.TransformPoint(new Vector3((left ? -0.85f : 0.85f) + Random.Range(-0.3f, 0.3f), Random.Range(0.4f, 2f), 0.3f)), Root.TransformDirection(new Vector3(0f, 0.25f, 0.5f)), left ? Ice : BerneoxPalette.Lantern);
-        }
-
-        private bool warmDoor;
-
-        public override float EntrySeconds => 1.6f;
-        public override Color EntryColor => warmDoor ? BerneoxPalette.Hex(0xFFD08A) : BerneoxPalette.Hex(0xA6F7E2);
-        public override SceneCurtain.Opening EntryOpening => SceneCurtain.Opening.Doors;
-        public override float Cover(float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.72f, 0.96f, t));
-
-        /// <summary>Nobody asks which one: the first choice of the game is not made by the player.</summary>
-        public override void Begin(HubStage stage)
-        {
-            warmDoor = Random.value < 0.5f;
-            BerneoxSound.Play(Sfx.Creak, 0.8f);
-        }
-
-        /// <summary>One closes, the other opens wide and spills its light, and the camera walks up its steps and through it.</summary>
-        public override void Enter(float t, HubStage stage, ref Vector3 position, ref Quaternion look)
-        {
-            float side = warmDoor ? 1f : -1f, pull = Part(t, 0.05f, 0.5f), through = Mathf.InverseLerp(0.4f, 1f, t);
-            float opening = Mathf.Lerp(Ajar, 112f, Part(t, 0.02f, 0.4f)) + 9f * Swing(t * 1.6f - 0.6f, 9f), closing = Mathf.Lerp(Ajar, 3f, Mathf.Pow(Mathf.InverseLerp(0.02f, 0.26f, t), 2f));
-            Turn(warmDoor ? opening : closing, warmDoor ? closing : opening);
-            warm.intensity = warmDoor ? 2.4f + 6f * pull : 2.4f * (1f - pull);
-            cold.intensity = warmDoor ? 2.4f * (1f - pull) : 2.4f + 6f * pull;
-            Vector3 way = Quaternion.Euler(0f, -10f * side, 0f) * Vector3.forward, door = new Vector3(0.88f * side, 1.35f, 0f);
-            Vector3 start = Root.InverseTransformPoint(position), front = door + way * 2.4f;
-            // A bend first, to stand in front of the opening, and then straight in.
-            Vector3 at = Vector3.Lerp(Curve(start, new Vector3(start.x, start.y, front.z + 1.2f), front, pull), door + way * 0.12f, through * through);
-            position = Root.TransformPoint(at + Vector3.up * (Mathf.Sin(t * 22f) * 0.03f * (1f - through)));
-            Vector3 goal = Root.TransformPoint(door - way * 0.4f);
-            look = Quaternion.Slerp(look, Quaternion.LookRotation(goal - position), Part(t, 0f, 0.45f)) * Quaternion.Euler(0f, 0f, side * 3f * Mathf.Sin(pull * Mathf.PI));
-            Color light = warmDoor ? BerneoxPalette.Lantern : Ice;
-            stage.sparks.Halo(Root.TransformPoint(door + way * 0.25f), 1.3f + 1.2f * through, light, 0.45f * pull);
-            stage.Widen = 12f * through * through;
-            for (int i = 0; i < 2; i++)
-                stage.sparks.Fling(Root.TransformPoint(door + way * 0.3f + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-0.9f, 0.8f), 0f)), Root.TransformDirection(way * Random.Range(1f, 3f) + Vector3.up * 0.3f), light);
         }
     }
 }

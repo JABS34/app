@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Berneox.Account;
-using Berneox.Choices;
 using Berneox.Device;
 using Berneox.Memory;
 using Berneox.Progress;
@@ -231,8 +230,6 @@ public sealed partial class BerneoxHubController
                 return new[] { records.Memory.timed.highestLevel.ToString(), "Nivel con límite", records.Memory.relaxed.highestLevel.ToString(), "Nivel sin límite", records.BoardsSolved.ToString(), "Tableros" };
             case "trivia":
                 return new[] { Mathf.Max(records.Trivia.bestTimedScore, records.Trivia.bestRelaxedScore).ToString(), "Puntos", records.Trivia.bestStreak.ToString(), "Mejor racha", records.RightAnswers.ToString(), "Aciertos" };
-            case "choices":
-                return new[] { records.Choices.rounds.ToString(), "Rondas", records.TopicsCompleted.ToString(), "Temas enteros" };
             default:
                 return new[] { records.Survival.bestHordesCleared.ToString(), "Hordas", HudFormat.Clock(records.Survival.bestSeconds), "Mejor tiempo", records.Survival.bestScore.ToString(), "Puntos" };
         }
@@ -273,15 +270,6 @@ public sealed partial class BerneoxHubController
                     AddRecord(page, ref top, TriviaCategories.Names[i], asked == 0 ? "–" : hits + " de " + asked, asked == 0 ? string.Empty : Mathf.RoundToInt(hits * 100f / asked) + " %", theme.Text);
                 }
                 break;
-            case "choices":
-                AddRecord(page, ref top, "Tema", "Vistas", string.Empty, theme.Dim);
-                for (int i = 0; i < DilemmaCategories.Count; i++)
-                {
-                    int times = records.Choices.completed[i];
-                    AddRecord(page, ref top, DilemmaCategories.Names[i], ChoicesScreen.Progress(records.Choices, i), times == 0 ? string.Empty : times == 1 ? "1 vez entero" : times + " veces entero", theme.Text);
-                }
-                AddParagraph(page, ref top, 56f, "Lo que eliges no se guarda.");
-                break;
             default:
                 AddRecord(page, ref top, "Total", string.Empty, string.Empty, theme.Dim);
                 AddRecord(page, ref top, "Partidas", records.Survival.runsPlayed.ToString(), string.Empty, theme.Text);
@@ -317,7 +305,7 @@ public sealed partial class BerneoxHubController
         AddToggle(page, ref top, "Efectos de sonido", "Golpes, avisos y botones", BerneoxPreferences.Effects, value => BerneoxPreferences.Effects = value);
         AddToggle(page, ref top, "Música y ambiente", "También los sonidos del bosque", BerneoxPreferences.Music, value => BerneoxPreferences.Music = value);
         AddToggle(page, ref top, "Tema oscuro", "De noche junto a la hoguera, o al amanecer", BerneoxPreferences.DarkTheme, value => BerneoxPreferences.DarkTheme = value);
-        AddToggle(page, ref top, "Letra grande", "En Trivia y en ¿Qué prefieres?", BerneoxPreferences.LargeText, value => BerneoxPreferences.LargeText = value);
+        AddToggle(page, ref top, "Letra grande", "En Trivia y en los textos legales", BerneoxPreferences.LargeText, value => BerneoxPreferences.LargeText = value);
         AddToggle(page, ref top, "Movimiento reducido", "Sin viajes de cámara ni balanceos", BerneoxPreferences.ReducedMotion, value => BerneoxPreferences.ReducedMotion = value);
 
         AddLink(page, ref top, showingMore ? "Menos opciones" : "Más opciones", () =>

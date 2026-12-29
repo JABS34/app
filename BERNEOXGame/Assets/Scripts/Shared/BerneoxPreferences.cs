@@ -27,7 +27,7 @@ public static class BerneoxPreferences
 
     public static bool DarkTheme { get => Dark.Value; set => Dark.Value = value; }
     public static bool ReducedMotion { get => Still.Value; set => Still.Value = value; }
-    /// <summary>Bigger letters where there is something to read, such as in Trivia and ¿Qué prefieres?</summary>
+    /// <summary>Bigger letters where there is something to read, such as in Trivia and in the legal texts.</summary>
     public static bool LargeText { get => Large.Value; set => Large.Value = value; }
     public static bool Effects { get => Sounds.Value; set => Sounds.Value = value; }
     /// <summary>Music and the sounds of the surroundings.</summary>

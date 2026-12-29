@@ -45,7 +45,6 @@ public sealed class CurtainCloth : MaskableGraphic
             Quad(mesh, new Vector2(area.xMin, area.yMin), new Vector2(area.xMin, area.yMax), new Vector2(area.xMax, area.yMax), new Vector2(area.xMax, area.yMin), plain, plain, plain, plain);
         }
         else if (way == SceneCurtain.Opening.Eyes) DrawEyes(mesh, area);
-        else if (way == SceneCurtain.Opening.Doors) DrawDoors(mesh, area);
         else if (way == SceneCurtain.Opening.Card) DrawCards(mesh, area);
         else if (way == SceneCurtain.Opening.Keys) DrawKeys(mesh, area);
         else DrawLight(mesh, area);
@@ -75,38 +74,6 @@ public sealed class CurtainCloth : MaskableGraphic
             float u = i / (float)Slices * 2f - 1f, half = Mathf.Max(0f, gap * (1f - bend * u * u)), blur = Mathf.Min(soft * 0.5f, half), x = Mathf.Lerp(area.xMin, area.xMax, i / (float)Slices);
             thin = new Vector2(x, area.center.y + side * (half - blur));
             solid = new Vector2(x, area.center.y + side * (half + blur));
-        }
-    }
-
-    /// <summary>First a line of light where the two leaves meet, and then they swing away.</summary>
-    private void DrawDoors(VertexHelper mesh, Rect area)
-    {
-        float swing = Smooth(0.14f, 1f), turn = swing * Mathf.PI * 0.5f, near = Mathf.Cos(turn), away = Mathf.Sin(turn), carved = Smooth(0f, 0.2f);
-        Color leaf = Shade(color, -0.5f * away), edge = Shade(color, 0.6f), clear = Fade(edge, 0f);
-        for (int s = -1; s <= 1; s += 2)
-        {
-            float hinge = s < 0 ? area.xMin : area.xMax, wide = area.width * 0.5f;
-            Vector2 On(float u, float v)
-            {
-                // What is further away looks smaller: that alone turns a rectangle into a door.
-                float depth = 1f / (1f + 0.55f * away * u);
-                return new Vector2(hinge - s * wide * u * near * depth, area.center.y + (v - 0.5f) * area.height * depth);
-            }
-            void Panel(float u0, float v0, float u1, float v1, Color low, Color high) => Quad(mesh, On(u0, v0), On(u0, v1), On(u1, v1), On(u1, v0), low, high, high, low);
-            Panel(0f, 0f, 1f, 1f, leaf, leaf);
-            foreach (float low in new[] { 0.07f, 0.4f, 0.73f })
-            {
-                float high = low + (low > 0.7f ? 0.2f : 0.27f);
-                Panel(0.14f, low, 0.86f, high, Shade(leaf, 0.12f * carved), Shade(leaf, -0.22f * carved));
-                Panel(0.18f, low + 0.014f, 0.82f, high - 0.014f, Shade(leaf, -0.1f * carved), Shade(leaf, 0.05f * carved));
-            }
-            // The light that comes through the gap runs along the edge of each leaf.
-            float shine = Mathf.Sin(Mathf.PI * Mathf.Clamp01(open * 1.15f));
-            float reach = Smooth(0f, 0.16f) * 0.5f;
-            Vector2 bottom = On(1f, 0.5f - reach), top = On(1f, 0.5f + reach), across = new Vector2(s * (14f + 40f * shine), 0f);
-            Color line = Fade(edge, shine);
-            Quad(mesh, bottom, top, top + across, bottom + across, line, line, clear, clear);
-            Quad(mesh, bottom - across, top - across, top, bottom, clear, clear, line, line);
         }
     }
 

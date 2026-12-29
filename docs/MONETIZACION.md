@@ -18,7 +18,7 @@ Al perder una partida que iba bien, una sola pregunta y tres respuestas:
 | Memory | Se acaba el tiempo con alguna pareja hecha | Con un 40 % más del tiempo del nivel, 20 segundos como mínimo |
 | Zombie Survival | Tras 45 segundos o más | Se levanta con el 60 % de la vida, los zombis cercanos retroceden y hay 3 segundos sin daño |
 
-Trivia y ¿Qué prefieres? no se pierden, así que no preguntan. **Empezar otra partida es siempre gratis.**
+Trivia no se pierde, así que no pregunta. **Empezar otra partida es siempre gratis.**
 
 ### Billetes
 

@@ -29,6 +29,6 @@ Pedido el 28 de diciembre de 2026, para siempre y para cualquier juego o paisaje
 - Nada de compras, premios o entradas con cuenta que parezcan reales sin serlo. Lo que se paga lo confirma el servidor.
 - Las reglas de los juegos van en `BERNEOXGame/Assets/Scripts/Core`, sin Unity y con pruebas en `Assets/Tests/EditMode`. La interfaz se hace desde el código con `BerneoxUi`.
 - La música solo puede ser de dominio público: `PianoTests` lo comprueba.
-- No marques preguntas de Trivia ni decisiones de ¿Qué prefieres? como revisadas: solo lo hace una persona.
+- No marques preguntas de Trivia como revisadas: solo lo hace una persona.
 - Tras un cambio: `dotnet test tools/core-tests`, `npm test` en `server/` y las sesiones de `tools/playtest` que toque. Lo que enseña el simulador se llama siempre «simulado»: no es Unity.
 - Mantén al día `docs/PROGRESS.md`.

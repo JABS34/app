@@ -1,6 +1,6 @@
 # BERNEOX
 
-Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos los juegos parten de un mismo claro de bosque alrededor de una hoguera. Ya se pueden jugar Zombie Survival, Piano y Memory. Trivia y ¿Qué prefieres? funcionan en las versiones de desarrollo y esperan que una persona revise su contenido. La referencia de producto es `docs/BERNEOX final 2.docx`.
+Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos los juegos parten de un mismo claro de bosque alrededor de una hoguera. Ya se pueden jugar Zombie Survival, Piano y Memory. Trivia funciona en las versiones de desarrollo y espera que una persona revise sus preguntas. La referencia de producto es `docs/BERNEOX final 2.docx`.
 
 ## Dónde está cada cosa
 
@@ -11,7 +11,7 @@ Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos
 | `art/` | Fuentes de los modelos, texturas, iconos y sonidos, y cómo exportarlos. |
 | `tools/core-tests/` | Pruebas de las reglas fuera de Unity. |
 | `tools/playtest/` | Partidas simuladas fuera de Unity. |
-| `tools/trivia/` y `tools/choices/` | Comprueban las preguntas de Trivia y las decisiones de ¿Qué prefieres?, y anotan quién las revisó. |
+| `tools/trivia/` | Comprueba las preguntas de Trivia y anota quién las revisó. |
 | `tools/shaders/` | Lee los sombreadores del bosque fuera de Unity y busca errores de escritura. |
 | `server/` | El servidor que confirma los pagos y lleva las salas en línea, con sus pruebas y la prueba de carga. |
 | `docs/PROGRESS.md` | Qué funciona, qué se comprobó y qué falta. |
@@ -47,5 +47,6 @@ Dentro de Unity, las mismas pruebas de reglas aparecen en `Window > General > Te
 - Android primero; Unity 6 y C#.
 - Zombie Survival en 3D y horizontal, con cámara detrás del personaje o en primera persona y joystick en pantalla.
 - AdMob para los anuncios, Google Play para las compras y un servidor en Firebase (`server/`) que confirma los pagos. Todo escrito y sin conectar.
+- Cuatro juegos: Zombie Survival, Piano, Memory y Trivia. ¿Qué prefieres? se retiró el 29 de diciembre a petición del propietario, y Reflex el 23.
 - COINS es una moneda interna: no se retira ni se canjea por dinero, tarjetas o criptomonedas.
 - Las recompensas y los resultados críticos se validan en el servidor antes de dar COINS.

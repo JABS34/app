@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using Berneox.Choices;
 using Berneox.Memory;
 using Berneox.Pass;
 using Berneox.Piano;
@@ -378,9 +377,7 @@ namespace Berneox.Playtest
             if (Rules<MemoryGame>() is MemoryGame memory && Stage == "Playing") { Solve(memory); return; }
             if (Rules<PianoGame>() is PianoGame piano && Stage == "Playing") { Perform(piano); return; }
             if (Rules<TriviaGame>() is TriviaGame trivia && Stage == "Playing") { Answer(trivia); return; }
-            if (Rules<ChoicesGame>() is ChoicesGame choices && Stage == "Playing") { Choose(choices); return; }
-            if (Two() is PairGame two && Stage == "Playing") { ChooseForTwo(two); return; }
-            if (Stage == "Start" || Stage == "Results") { if (random.Next(4) == 0) TapNamed("Para dos"); foreach (string name in new[] { "Listo", "Empezar", "La revancha", "Tocar", "Siguiente nivel", "Repetir nivel", "Jugar otra vez", "Jugar otra vez" }) if (TapNamed(name)) return; }
+            if (Stage == "Start" || Stage == "Results") { foreach (string name in new[] { "Empezar", "Tocar", "Siguiente nivel", "Repetir nivel", "Jugar otra vez", "Jugar otra vez" }) if (TapNamed(name)) return; }
             if (World.SceneName == "ZombiePrototype") { Survive(); return; }
             if (DuelPage.IsOpen) { Dare(); return; }
             switch (random.Next(8))
@@ -404,7 +401,7 @@ namespace Berneox.Playtest
 
         private void Enter()
         {
-            string[] games = { "Zombie Survival", "Piano", "Memory", "Trivia", "¿Qué prefieres?" };
+            string[] games = { "Zombie Survival", "Piano", "Memory", "Trivia" };
             TapNamed("Juegos");
             TapNamed(games[random.Next(games.Length)]);
             if (random.Next(2) == 0) Wait(0.4f);
@@ -416,7 +413,7 @@ namespace Berneox.Playtest
         private void Dare()
         {
             Tick();
-            string[] games = { "Zombie Survival", "Piano", "Memory", "Trivia", "¿Qué prefieres?" };
+            string[] games = { "Zombie Survival", "Piano", "Memory", "Trivia" };
             if (random.Next(2) == 0)
             {
                 TapNamed(games[random.Next(games.Length)]);
@@ -424,7 +421,7 @@ namespace Berneox.Playtest
                 return;
             }
             if (!TapNamed("Escribir un código")) { if (random.Next(2) == 0) Back(); return; }
-            Berneox.Duels.Challenge duel = BerneoxDuels.New((Berneox.Duels.DuelGame)random.Next(5)).With(random.Next(1, 3000));
+            Berneox.Duels.Challenge duel = BerneoxDuels.New((Berneox.Duels.DuelGame)random.Next(Berneox.Duels.Challenge.Games)).With(random.Next(1, 3000));
             string code = Berneox.Duels.ChallengeCode.Write(duel);
             GUIUtility.systemCopyBuffer = random.Next(4) == 0 ? code.Substring(random.Next(6)) : Berneox.Duels.DuelWords.Invite(duel);
             Tick();
@@ -495,29 +492,6 @@ namespace Berneox.Playtest
                 if (random.Next(5) == 0) Wait(0.5f);
                 if (!TapNamed("Siguiente")) TapNamed("Ver resultados");
                 CheckTrivia();
-            }
-        }
-
-        private void Choose(ChoicesGame game)
-        {
-            Note("decide");
-            int most = random.Next(1, 14);
-            for (int i = 0; i < most && Stage == "Playing"; i++) { TapNamed(random.Next(5) == 0 ? "Saltar" : random.Next(2) == 0 ? "Upper" : "Lower"); Wait(random.Next(2) == 0 ? 0.1f : 0.9f); }
-        }
-
-        /// <summary>The game of ¿Qué prefieres? for two, if there is one.</summary>
-        private static PairGame Two() => Game is ChoicesScreen screen ? Field(screen, "pair") as PairGame : null;
-
-        private void ChooseForTwo(PairGame game)
-        {
-            Note("se conocen");
-            int most = random.Next(2, 45);
-            for (int i = 0; i < most && Stage == "Playing"; i++)
-            {
-                if (random.Next(6) == 0) TapNamed(random.Next(2) == 0 ? "Otra decisión" : "Mano en el fuego");
-                foreach (string name in new[] { "Tomar el teléfono", "Seguir", random.Next(2) == 0 ? "Upper" : "Lower" }) if (TapNamed(name)) break;
-                Wait(random.Next(3) == 0 ? 0.1f : 0.8f);
-                Check();
             }
         }
 
@@ -642,7 +616,6 @@ namespace Berneox.Playtest
             if (World.SceneName == "BERNEOXHub" && !SceneCurtain.IsBusy) CheckGains();
             if (Game is MemoryScreen && !SceneCurtain.IsBusy) CheckCards();
             if (Game is TriviaScreen && !SceneCurtain.IsBusy) CheckTrivia();
-            if (Two() is PairGame two && Stage == "Playing" && !SceneCurtain.IsBusy) CheckSecret(two);
             if (Game is PianoScreen && Stage == "Playing" && !SceneCurtain.IsBusy) CheckFever();
             Look(where);
         }
@@ -770,28 +743,12 @@ namespace Berneox.Playtest
             if (Player.Shows("Libro 1") != (game.Phase == TriviaPhase.Choosing)) Broken("los libros de Trivia no están cuando toca");
         }
 
-        /// <summary>Between both players nothing on the screen may tell what the first one chose.</summary>
-        private void CheckSecret(PairGame game)
-        {
-            string shown = Field(Game, "shown").ToString();
-            bool uncovered = (bool)Field(Game, "uncovered");
-            Text[] texts = UnityEngine.Object.FindObjectsByType<Text>().ToArray();
-            if (game.Stage == PairStage.Pass && Field(Game, "sign") is RectTransform sign && sign && texts.Any(t => Player.Plain(t) == game.Upper || Player.Plain(t) == game.Lower)) Broken("mientras el teléfono cambia de manos se lee una opción");
-            if (game.Stage == PairStage.Pass && shown != "Shut") Broken("la elección está hecha y la puerta no se cierra");
-            if (game.Stage == PairStage.Guess && game.Results.Count != game.Index) Broken("hay un resultado antes de adivinar");
-            if (game.Stage == PairStage.Guess && texts.Any(t => t.name == "Word" || t.name == "Line")) Broken("se comenta una respuesta que nadie ha dado");
-            if (game.Stage == PairStage.Reveal && !uncovered && texts.Any(t => Player.Plain(t) == game.Last.Word || Player.Plain(t) == game.Last.Line)) Broken("el resultado se lee antes de destaparlo");
-            if (PlayerPrefs.Keeps(game.NameOf(0)) || PlayerPrefs.Keeps(game.NameOf(1))) Broken("un nombre acaba en lo guardado");
-        }
-
         // ---- What is seen ------------------------------------------------------------------------
 
         /// <summary>Exports each different screen once, for shots.js, and looks for controls that a finger cannot reach.</summary>
         private void Look(string where)
         {
             if (SceneCurtain.IsBusy || UiMotion.IsMoving) return;
-            // The two doors of a dilemma come in from the sides.
-            if (Game is ChoicesScreen doors && Stage == "Playing" && Time.unscaledTime - (float)Field(doors, "changedAt") < 1f) return;
             // Cards that change places fly over the others.
             if (Game is MemoryScreen table && Field(table, "cards") is Array dealt && dealt.Cast<object>().Any(c => c is object && (bool)c.GetType().GetProperty("IsTravelling").GetValue(c))) return;
             string name = where + " " + Shapes[shape].Name;

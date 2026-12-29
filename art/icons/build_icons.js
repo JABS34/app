@@ -38,9 +38,6 @@ const glyphs = {
   gear: '<path fill="#fff" fill-rule="evenodd" d="M27 5h10l2 8 5 2 7-4 7 7-4 7 2 5 8 2v10l-8 2-2 5 4 7-7 7-7-4-5 2-2 8H27l-2-8-5-2-7 4-7-7 4-7-2-5-8-2V32l8-2 2-5-4-7 7-7 7 4 5-2zM32 23a11 11 0 1 0 0 22 11 11 0 0 0 0-22z" transform="translate(3.2 2) scale(.9)"/><circle cx="32" cy="32.600" r="9.600" fill="#fff" fill-opacity=".4"/>',
   game_memory: `<rect x="7" y="15" width="25" height="35" rx="5" fill="#fff" transform="rotate(-9 19 32)"/><rect x="33" y="13" width="24" height="35" rx="5" ${line} transform="rotate(9 45 31)"/>`,
   game_trivia: `<path ${line} stroke-width="9" d="M20 21c0-8 5-13 13-13s13 5 13 12c0 10-13 10-13 21"/><circle cx="33" cy="55" r="5.5" fill="#fff"/>`,
-  game_choices: `<path ${line} d="M32 58V38L14 24M32 38l18-14"/><path fill="#fff" d="M6 10l18 3L12 30zM58 10l-18 3 12 17z"/>`,
-  // Subjects of ¿Qué prefieres?
-  choice_vida: `<path fill="#fff" d="M9 24h36v18c0 8-5 14-13 14H22C14 56 9 50 9 42z"/><path ${line} d="M46 29h4a7 7 0 0 1 0 15h-5"/><path ${line} stroke-width="5" d="M19 8c-3 4 3 5 0 9M32 8c-3 4 3 5 0 9"/>`,
   next: `<path ${line} stroke-width="8" d="M26 12l20 20-20 20"/>`,
   back: `<path ${line} stroke-width="8" d="M38 12L18 32l20 20"/>`,
   game_piano: `<rect x="6" y="10" width="52" height="44" rx="7" ${line} stroke-width="5"/><path fill="#fff" fill-opacity=".5" d="M9 34h46v13a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z"/><path fill="#fff" d="M17 12h8v24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM28 12h8v24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM39 12h8v24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"/>`,

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using Berneox.Choices;
 using Berneox.Duels;
 using Berneox.Memory;
 using Berneox.Piano;
@@ -44,7 +43,6 @@ namespace Berneox.Playtest
             ChallengePiano(hand);
             ChallengeMemory();
             ChallengeTrivia();
-            ChallengeChoices();
             ChallengeZombie();
             using (Process rooms = OpenServer())
             {
@@ -252,38 +250,6 @@ namespace Berneox.Playtest
             Expect(Player.Reads("Esta vez no"), "con un fallo se pierde contra quien no tuvo ninguno");
             Shoot("retos_17_trivia_perdido");
             player.Tap("Ver mi partida"); player.Wait(0.8f);
-            GoHome();
-        }
-
-        private static void ChallengeChoices()
-        {
-            Make("¿Qué prefieres?");
-            Shoot("retos_18_choices");
-            player.Tap("Empezar"); player.Wait(0.6f);
-            ChoicesGame game = Rules<ChoicesScreen, ChoicesGame>();
-            string[] mine = game.Turns.Select(t => t.Dilemma.id).ToArray();
-            FinishRound(game);
-            player.Wait(0.8f);
-            string message = Sent();
-            Expect(message.StartsWith("¿Pensamos igual?"), "el mensaje pregunta si piensan igual");
-            player.Tap("Ver mi partida"); player.Wait(0.6f);
-            GoHome();
-            Accept(message);
-            player.Tap("Empezar"); player.Wait(0.6f);
-            ChoicesGame theirs = Rules<ChoicesScreen, ChoicesGame>();
-            Expect(mine.SequenceEqual(theirs.Turns.Select(t => t.Dilemma.id)), "son las mismas decisiones");
-            while (!theirs.IsFinished)
-            {
-                // The same as before in all but three, and one that is left.
-                bool upper = theirs.Index % 2 == 0 != theirs.Index < 3;
-                player.Tap(theirs.Index == 5 ? "Saltar" : upper ? "Upper" : "Lower");
-                player.Wait(0.9f);
-            }
-            player.Wait(1.2f);
-            Expect(Player.Reads("Coinciden en 6 de 9"), "se cuentan las que coinciden, sin las que alguien saltó");
-            Shoot("retos_19_coinciden");
-            player.Tap("Enviar mis respuestas"); player.Wait(0.2f);
-            player.Tap("Ver mi partida"); player.Wait(0.6f);
             GoHome();
         }
 

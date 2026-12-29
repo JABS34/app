@@ -8,7 +8,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 
 | Sesión | Qué hace |
 | --- | --- |
-| `catalog` | La apertura, los cinco rincones deslizando el dedo, el reto, las medallas, los ajustes y las pantallas cortas y de tableta |
+| `catalog` | La apertura, los cuatro rincones deslizando el dedo, el reto, las medallas, los ajustes y las pantallas cortas y de tableta |
 | `entries` | La entrada como invitado y la transición de cada juego |
 | `damage` | Datos guardados dañados, poca memoria y una página que nadie toca |
 | `run` | Una visita completa, del catálogo a la derrota y vuelta |
@@ -29,7 +29,6 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `retos` | Un reto con código en cada juego, los errores al escribirlo, y Piano, Memory y Zombie Survival a la vez con un amigo simulado contra las salas de verdad del servidor (`rooms.mjs`, hace falta Node): conexión cortada, sala equivocada y un amigo que se va |
 | `legal` | Privacidad, condiciones y borrado de datos en los ajustes |
 | `trivia` | Tres partidas de Trivia y otra con los textos más largos y letra grande |
-| `choices` | Siete rondas de ¿Qué prefieres?, un tema completo y los textos más largos con letra grande |
 | `dread` | Provoca los sustos del bosque y comprueba que ninguno hace daño |
 | `dia` | Un día entero del bosque, de 20 minutos: el reloj que ninguna horda acelera, el sol y la luna, las sombras que giran despacio, la niebla de una horda de día y el sonido de cada hora |
 | `imagen` | Los tres niveles de imagen junto a la laguna y en el campamento, el espejo del agua, un teléfono que no puede con el suyo y la elección en los ajustes |
@@ -52,7 +51,7 @@ python tools/playtest/measure.py Zombie_Walker
 
 Cuenta trabajo, no tiempo.
 
-El número es la semilla. En `catalog`, `billetes`, `pase`, `piano`, `memory`, `trivia` y `choices`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados. `node contrast.js <carpeta>` mide el contraste de cada texto de esas imágenes.
+El número es la semilla. En `catalog`, `billetes`, `pase`, `piano`, `memory` y `trivia`, las semillas pares usan una pantalla corta y el tema claro. Un tercer parámetro indica una carpeta donde guardar imágenes: `view.py` dibuja la escena con Blender y `shots.js` compone la interfaz y busca textos cortados o controles solapados. `node contrast.js <carpeta>` mide el contraste de cada texto de esas imágenes.
 
 `monkey` da 400 pasos; se cambia con `MONKEY_STEPS`. Con `MONKEY_SHOTS=40` guarda además hasta 40 pantallas distintas, y con `MONKEY_TELL=1` cuenta cada paso. `monkey-shots.js` revisa las imágenes de `look` y de `monkey` con más detalle que `shots.js`: textos que se pisan, botones encima de textos y botones de menos de 48 dp.
 

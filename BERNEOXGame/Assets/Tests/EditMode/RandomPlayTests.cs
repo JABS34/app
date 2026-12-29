@@ -22,13 +22,12 @@ namespace Berneox.Survival.Tests
 
         private static void Play(PlayerRecords records, Random random)
         {
-            switch (random.Next(5))
+            switch (random.Next(4))
             {
                 case 0: records.Survival.Register(new RunResult { round = 3, hordesCleared = 2, zombiesDefeated = random.Next(60), secondsSurvived = random.Next(480), resourcesGathered = random.Next(60) }); break;
                 case 1: records.Piano.Register(new PianoResult { song = "alegria", keys = random.Next(300), rounds = random.Next(4) }); break;
                 case 2: records.Memory.Register(new MemoryResult { level = 1 + random.Next(12), timed = random.Next(2) == 0, won = random.Next(4) > 0, milliseconds = 9000 }); break;
-                case 3: records.Trivia.hits[0] += random.Next(4); break;
-                default: records.Choices.rounds++; break;
+                default: records.Trivia.hits[0] += random.Next(4); break;
             }
         }
 

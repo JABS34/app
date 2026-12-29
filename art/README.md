@@ -15,7 +15,7 @@ Las únicas piezas externas son tres tipografías con licencia SIL Open Font Lic
 | `blender/omens.py` | Lo que da miedo: figuras de palos, cráneos, tumbas, velas, el columpio y el Acechador |
 | `blender/hands.py` | Las manos, las mangas, el arco y la flecha de la primera persona (`Hands_`) |
 | `blender/road.py` | El camino de Piano (`Road_`): las piezas de los ocho paisajes, las de paso entre uno y el siguiente (`Road_CityForest`…), los banderines del récord y su lámina de colores |
-| `blender/hub.py` | Los rincones del inicio (`Hub_`): hoguera, piano y sus teclas, piedras, libros y puertas, y el búho con gafas |
+| `blender/hub.py` | Los rincones del inicio (`Hub_`): hoguera, piano y sus teclas, piedras y libros, y el búho con gafas |
 | `blender/animals.py` | Ciervo, zorro, conejo, cuervo y búho |
 | `blender/props.py` | Objetos, refugio y banco |
 | `blender/characters.py` | Superviviente, las 14 clases de zombi, sus esqueletos y animaciones, y el barro del escupidor (`Mud_`) |

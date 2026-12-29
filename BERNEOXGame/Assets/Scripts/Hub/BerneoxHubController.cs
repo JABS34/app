@@ -329,7 +329,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         BerneoxUi.CreateText(words, "Best", selected.IsPlayable ? Hook(selected.Id) : "Sus textos están en revisión", 40, theme.Dim).rectTransform.Row(246f, 54f);
     }
 
-    /// <summary>Five round tokens: every game at one touch, without competing with the main button.</summary>
+    /// <summary>A round token for each one: every game at one touch, without competing with the main button.</summary>
     private void BuildTokens(RectTransform parent, float bottom)
     {
         RectTransform row = tokens = BerneoxUi.CreateRect(parent, "Tokens");
@@ -382,10 +382,8 @@ public sealed partial class BerneoxHubController : MonoBehaviour
             case "memory":
                 int level = Mathf.Max(records.Memory.timed.highestLevel, records.Memory.relaxed.highestLevel);
                 return level == 0 ? "Empiezas por el nivel 1" : "Nivel " + level + " superado. Te espera el " + (level + 1);
-            case "trivia":
-                return records.Trivia.bestStreak == 0 ? "Aún sin racha que batir" : "Tu mejor racha: " + Counted(records.Trivia.bestStreak, "acierto", "aciertos");
             default:
-                return records.Choices.rounds == 0 ? "Aquí no hay respuestas malas" : "Llevas " + Counted(records.Choices.rounds, "ronda", "rondas");
+                return records.Trivia.bestStreak == 0 ? "Aún sin racha que batir" : "Tu mejor racha: " + Counted(records.Trivia.bestStreak, "acierto", "aciertos");
         }
     }
 

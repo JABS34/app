@@ -101,7 +101,7 @@ test('nothing is written while there is nothing new', async () => {
 });
 
 test('what makes no sense is refused', async () => {
-  for (const wrong of [{ game: 5 }, { game: '3' }, { variant: 256 }, { seed: -1 }, { seed: 1.5 }, { edition: 16 }, { edition: undefined }, { key: 'x' }, { key: { $gt: '' } }])
+  for (const wrong of [{ game: 4 }, { game: '3' }, { variant: 256 }, { seed: -1 }, { seed: 1.5 }, { edition: 16 }, { edition: undefined }, { key: 'x' }, { key: { $gt: '' } }])
     assert.equal((await ask({ action: 'open', key: host, ...game, ...wrong })).status, 400, JSON.stringify(wrong));
   const room = await open();
   for (const wrong of [{ mark: 131_072 }, { mark: null }, { step: -1 }, { step: '4' }]) assert.equal((await tell(room, host, wrong)).status, 400, JSON.stringify(wrong));

@@ -18,7 +18,6 @@ Está en el botón «Retos», al lado de «Jugar», y en «Retar a un amigo» al
 | Piano | La misma canción, con las mismas teclas y las mismas doradas | Más puntos |
 | Memory | El mismo tablero, con las cartas en el mismo sitio | Menos tiempo |
 | Trivia | Las mismas preguntas y los mismos libros para elegir | Más puntos |
-| ¿Qué prefieres? | Las mismas diez decisiones | Nadie: se ve en cuántas coinciden |
 
 Mientras se juega, arriba corren un gato (tú) y un pez (tu rival).
 
@@ -98,5 +97,5 @@ La sala no sabe jugar: solo lleva a cada teléfono lo que ha hecho el otro. Se c
 - Las reglas y los códigos: pruebas automáticas, también con 20.000 códigos al azar mal escritos.
 - El servidor: 57 pruebas, con la base de datos simulada incluida.
 - [Prueba de carga](RENDIMIENTO.md#las-salas-de-las-partidas-en-línea): mil parejas a la vez con la base de datos simulada.
-- Los cinco juegos con código, y Piano, Memory y Zombie Survival a la vez contra las salas de verdad en este ordenador: cortar la conexión a media partida, equivocarse de sala y que el amigo se vaya. Es la sesión simulada `retos`.
+- Los cuatro juegos con código, y Piano, Memory y Zombie Survival a la vez contra las salas de verdad en este ordenador: cortar la conexión a media partida, equivocarse de sala y que el amigo se vaya. Es la sesión simulada `retos`.
 - **Sin comprobar**: el servidor en la nube, dos teléfonos de verdad y la lista de aplicaciones que abre Android al pulsar «Enviar a un amigo».

@@ -65,7 +65,7 @@ namespace Berneox.Playtest
         /// <returns>What has gone wrong, or nothing.</returns>
         public string All()
         {
-            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, OnlySkipping, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, CardInTheAir, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, ClosedAfterGoingOn, TrialThatIsWon, OpenFoldable, ComeAndGo })
+            foreach (Action each in new Action[] { PointsAfterDeleting, GiftsNotOffered, SwappedCard, PianoTwice, OldNote, Farm, RecordsInHand, AdThatFails, AdClosedTwice, AdLeftWithBack, BackOnResults, TwoFingersOnTheLevel, CardInTheAir, TwoFingersOnTheResults, TwoFingersOnLeaving, TwoFingersOnTheOffer, ClosedAfterGoingOn, TrialThatIsWon, OpenFoldable, ComeAndGo })
                 try { each(); } catch (InvalidOperationException e) { back++; Console.WriteLine("SIN COMPROBAR " + each.Method.Name + ": " + e.Message); shoot("sin_comprobar_" + each.Method.Name); }
             return back > 0 ? back + " fallos han vuelto" : null;
         }
@@ -98,7 +98,7 @@ namespace Berneox.Playtest
             See("inicio");
             player.Tap("Pase"); player.Wait(1f); See("pase"); player.Tap("Estilos"); player.Wait(0.5f); See("estilos"); player.Tap("Cerrar pase"); player.Wait(0.5f);
             player.Tap("Billetes"); player.Wait(1f); See("billetes"); player.Tap("Cerrar billetes"); player.Wait(0.5f); Gifts();
-            foreach ((string game, string start) in new[] { ("Piano", null), ("Memory", "Empezar"), ("Trivia", "Empezar"), ("¿Qué prefieres?", "Empezar") })
+            foreach ((string game, string start) in new[] { ("Piano", null), ("Memory", "Empezar"), ("Trivia", "Empezar") })
             {
                 Open(game); See(game);
                 if (start != null) { player.Tap(start); player.Wait(2f); See(game + " jugando"); }
@@ -361,25 +361,6 @@ namespace Berneox.Playtest
             Tell("las mismas misiones pagadas varias veces en un día", tickets[3] > tickets[1] || daily.missions > Missions.PerDay, daily.missions + " misiones, billetes " + string.Join(", ", tickets) + "; puntos " + string.Join(", ", points));
         }
 
-        private void OnlySkipping()
-        {
-            Start();
-            Open("¿Qué prefieres?");
-            float from = Time.unscaledTime;
-            int rounds = 0;
-            player.Tap("Empezar");
-            while (Time.unscaledTime - from < 60f)
-            {
-                if (Player.Shows("Saltar")) { player.Tap("Saltar"); continue; }
-                if (Player.Shows("Jugar otra vez")) { rounds++; player.Tap("Jugar otra vez"); continue; }
-                World.Tick(1f / 30f);
-            }
-            player.Tap(Player.Shows("Pause") ? "Pause" : "Volver al inicio");
-            if (Player.Shows("Salir al inicio")) { player.Tap("Salir al inicio"); player.Tap("Aceptar"); }
-            player.Wait(3f); Gifts();
-            Tell("puntos del pase solo por saltar decisiones", BerneoxPass.Current.points > 200, $"en un minuto {rounds} rondas saltadas enteras, {BerneoxPass.Current.points} puntos, nivel {BerneoxPass.Current.Level}");
-        }
-
         /// <summary>The records are deleted and the first missions are done before the start screen has looked again.</summary>
         private void RecordsInHand()
         {
@@ -555,10 +536,10 @@ namespace Berneox.Playtest
             Press("Cerrar pase"); player.Wait(0.6f);
             Press("Billetes"); Snap("08_billetes"); Press("Cerrar billetes"); player.Wait(0.6f);
             Press("Perfil"); Snap("09_perfil"); Press("Ver todos los récords");
-            foreach (string game in new[] { "Zombie Survival", "Piano", "Memory", "Trivia", "¿Qué prefieres?" })
+            foreach (string game in new[] { "Zombie Survival", "Piano", "Memory", "Trivia" })
             {
                 Press(game); player.Slide("Scroll", Screen.height * 0.4f); player.Slide("Scroll", Screen.height * 0.4f);
-                Snap("09_perfil_" + (game == "¿Qué prefieres?" ? "decisiones" : game.Split(' ')[0].ToLowerInvariant()), 0.8f);
+                Snap("09_perfil_" + game.Split(' ')[0].ToLowerInvariant(), 0.8f);
             }
             Press("Ajustes"); Snap("10_ajustes"); Press("Más opciones"); Snap("11_ajustes_mas"); Press("Juegos"); player.Wait(0.5f);
 
@@ -593,10 +574,6 @@ namespace Berneox.Playtest
             }
             Snap("26_trivia_resultado", 2.5f);
             Press("Volver al inicio"); player.Wait(4f); if (Player.Shows("Recoger")) { Press("Recoger"); player.Wait(2.5f); }
-
-            Press("¿Qué prefieres?"); player.Wait(0.5f); Press("Jugar"); player.Wait(3f); shoot(tag + "27_decisiones_portada"); Press("Empezar"); Snap("28_decision");
-            for (int i = 0; i < 10; i++) { Press(i % 3 == 0 ? "Saltar" : "Upper"); player.Wait(1f); }
-            Snap("29_decisiones_resultado", 2f);
         }
 
         /// <summary>Lets the keys of the piano go by until the piece ends. A fever forgives the first one, and then one more is touched.</summary>

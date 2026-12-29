@@ -22,7 +22,7 @@ public static class DuelCard
         ((RectTransform)close.transform).Place(1f, 1f, -36f, -32f, 108f, 108f);
         string what = DuelWords.What(duel);
         BerneoxUi.CreateText(card, "What", what, what.Length > 34 ? 36 : 44, theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(150f, 60f, 48f, 48f);
-        AddCode(card, 236f, 48f, theme, ChallengeCode.Write(duel), duel.Game == DuelGame.Choices ? "Al final verán en cuántas coinciden" : "Tu marca: " + DuelWords.Mark(duel.Game, duel.Mark));
+        AddCode(card, 236f, 48f, theme, ChallengeCode.Write(duel), "Tu marca: " + DuelWords.Mark(duel.Game, duel.Mark));
         BerneoxUi.CreateText(card, "How", DuelWords.Same(duel.Game) + " Se escribe en «Retos», junto al botón de jugar.", 38, theme.Dim, TextAnchor.UpperLeft).rectTransform.Row(576f, 110f, 48f, 48f);
         AddShare(card, theme, DuelWords.Invite(duel), theme.Accent, theme.OnAccent, 48f, 56f);
         UiMotion.Pop(card, 0f, 0.24f);

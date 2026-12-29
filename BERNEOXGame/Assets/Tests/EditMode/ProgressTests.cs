@@ -11,7 +11,7 @@ namespace Berneox.Survival.Tests
     public sealed class ProgressTests
     {
         private static bool Everything(string game) => true;
-        private static bool Reviewed(string game) => game != "trivia" && game != "choices";
+        private static bool Reviewed(string game) => game != "trivia";
 
         [Test]
         public void EveryGameHasFiveMedalsWithDifferentNames()
@@ -70,7 +70,7 @@ namespace Berneox.Survival.Tests
         private static readonly Dictionary<string, double> Minutes = new Dictionary<string, double>
         {
             ["zombies"] = 5, ["resources"] = 5, ["minutes"] = 6, ["hunt"] = 7, ["piano"] = 2, ["songs"] = 4, ["concert"] = 3.5,
-            ["boards"] = 4, ["timed"] = 3.5, ["relaxed"] = 3.5, ["pairs"] = 2.5, ["marathon"] = 4, ["answers"] = 4, ["quizzes"] = 4, ["rounds"] = 2, ["dilemmas"] = 3
+            ["boards"] = 4, ["timed"] = 3.5, ["relaxed"] = 3.5, ["pairs"] = 2.5, ["marathon"] = 4, ["answers"] = 4, ["quizzes"] = 4
         };
 
         [Test]
@@ -377,7 +377,6 @@ namespace Berneox.Survival.Tests
             if (game == "zombie") records.Survival.Register(new RunResult { round = 2, hordesCleared = 1, zombiesDefeated = 9, secondsSurvived = 150, resourcesGathered = 14 });
             else if (game == "piano") records.Piano.Register(new PianoResult { song = "elisa", keys = 90, rounds = 1 });
             else if (game == "memory") (turn % 2 == 0 ? records.Memory.timed : records.Memory.relaxed).Register(new MemoryResult { level = turn + 1, won = true, milliseconds = 30000, mistakes = 4 });
-            else if (game == "choices") records.Choices.rounds++;
             else
             {
                 records.Trivia.gamesPlayed++;

@@ -15,8 +15,6 @@ public sealed class SceneCurtain : MonoBehaviour
         Fade,
         /// <summary>Two eyelids part.</summary>
         Eyes,
-        /// <summary>Two leaves of a door swing away.</summary>
-        Doors,
         /// <summary>A table of cards that turn over.</summary>
         Card,
         /// <summary>A light that grows from a point.</summary>

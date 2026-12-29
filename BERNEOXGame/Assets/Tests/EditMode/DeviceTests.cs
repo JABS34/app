@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Berneox.Choices;
 using Berneox.Device;
 using Berneox.Memory;
 using Berneox.Piano;
@@ -130,11 +129,6 @@ namespace Berneox.Survival.Tests
             Assert.That(trivia.recent, Is.EqualTo(new[] { "a", "b" }));
             Assert.That(trivia.bestStreak, Is.EqualTo(TriviaDraw.QuestionsPerGame));
 
-            var choices = new ChoicesRecords { completed = null, seen = null, last = null, rounds = -1 };
-            choices.Check();
-            choices.StartRound();
-            Assert.That(choices.completed.Length, Is.EqualTo(DilemmaCategories.Count));
-
             var piano = new PianoRecords { gamesPlayed = -4, songs = new List<PianoSongRecord> { null, new PianoSongRecord { id = "otra" }, new PianoSongRecord { id = "elisa", stars = 900, bestScore = -1 }, new PianoSongRecord { id = "elisa", stars = 1 } } };
             piano.Check();
             Assert.That(piano.gamesPlayed, Is.Zero);
@@ -158,7 +152,7 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
-        public void AnIncompleteQuestionOrDecisionIsNotShown()
+        public void AnIncompleteQuestionIsNotShown()
         {
             var question = new TriviaQuestion { id = "x", category = "ciencia", question = "¿?", answers = new[] { "a", "b", "c", "d" } };
             Assert.That(question.IsComplete, Is.True);
@@ -168,9 +162,6 @@ namespace Berneox.Survival.Tests
             Assert.That(question.IsComplete, Is.False);
             question.answers = null;
             Assert.That(question.IsComplete, Is.False);
-            Assert.That(new Dilemma { id = "y", category = "viajes", first = "Mar", second = "Mar" }.IsComplete, Is.False);
-            Assert.That(new Dilemma { id = "y", category = "nada", first = "Mar", second = "Tierra" }.IsComplete, Is.False);
-            Assert.That(new Dilemma { id = "y", category = "viajes", first = "Mar", second = "Tierra" }.IsComplete, Is.True);
         }
     }
 }

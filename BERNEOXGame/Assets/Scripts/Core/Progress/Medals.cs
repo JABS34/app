@@ -60,13 +60,7 @@ namespace Berneox.Progress
             new Medal("trivia", "fire", "De carrerilla", "Acierta 8 seguidas", 8, r => r.Trivia.bestStreak),
             new Medal("trivia", "memory_leaf", "De todo un poco", "Acierta en los siete temas", 7, r => r.Trivia.hits.Count(h => h > 0)),
             new Medal("trivia", "memory_star", "Buena cabeza", "Acierta 50 preguntas en total", 50, r => r.RightAnswers),
-            new Medal("trivia", "memory_crown", "Biblioteca andante", "Acierta 200 preguntas en total", 200, r => r.RightAnswers),
-
-            new Medal("choices", "game_choices", "Primera decisión", "Termina una ronda", 1, r => r.Choices.rounds),
-            new Medal("choices", "check", "Las ideas claras", "Termina 10 rondas", 10, r => r.Choices.rounds),
-            new Medal("choices", "choice_vida", "Tema agotado", "Ve entero un tema", 1, r => r.TopicsCompleted),
-            new Medal("choices", "fire", "Alma de la hoguera", "Termina 30 rondas", 30, r => r.Choices.rounds),
-            new Medal("choices", "heart", "Sin dudas", "Ve enteros los cinco temas", 5, r => r.TopicsCompleted)
+            new Medal("trivia", "memory_crown", "Biblioteca andante", "Acierta 200 preguntas en total", 200, r => r.RightAnswers)
         };
 
         public static IEnumerable<Medal> Of(string game) => All.Where(m => m.Game == game);

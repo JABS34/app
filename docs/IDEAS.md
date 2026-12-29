@@ -19,7 +19,7 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 | Archero y Survivor.io enganchan con [elegir una habilidad entre tres](https://naavik.co/deep-dives/survivorio-archeros-footsteps/) en mitad de la partida | **Hecho**: la linterna y los dones de Zombie Survival |
 | «99 Nights in the Forest», de Roblox, llegó a [14,2 millones de personas a la vez](https://www.pcgamer.com/games/survival-crafting/with-a-peak-player-count-of-14-2-million-99-nights-in-the-forest-has-an-audience-other-multiplayer-games-would-kill-for-to-find-these-behemoth-playerbases-you-need-to-be-on-a-platform-like-roblox/) | Bosque, noches y fabricar gustan mucho. Su monstruo también es un ciervo: el Acechador tiene que seguir siendo distinto |
 | En Sudamérica, de cada 100 personas vuelven [unas 20 al día siguiente](https://www.gameanalytics.com/reports/2026-mobile-pc-gaming-benchmarks) | Lo primero es el primer minuto. **Hecho**: en la primera noche sale un zombi a los 25 segundos |
-| Aquí [se juega acompañado](https://medium.com/googleplaydev/engaging-players-and-unlocking-spend-in-spanish-speaking-latin-america-1cfef4ac08b) (encuesta de Google en México, Colombia, Chile y Perú, hacia 2021) | **Hecho**: «¿Cuánto me conoces?», para dos en un teléfono |
+| Aquí [se juega acompañado](https://medium.com/googleplaydev/engaging-players-and-unlocking-spend-in-spanish-speaking-latin-america-1cfef4ac08b) (encuesta de Google en México, Colombia, Chile y Perú, hacia 2021) | **Hecho**: los retos con código a un amigo |
 | Mil anuncios con premio dejan entre [1,8](https://blog.playio.co/mobile-game-ecpm-benchmarks-2026) y [3,2 dólares](https://adsondrama.com/guides/video-ad-cpm-benchmarks) en Android en la región | Los anuncios solos no bastan: hacen falta el pase y los billetes |
 
 ## Las cinco que haría primero
@@ -37,7 +37,6 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 | ~~Lo cerca que te quedaste y repetir en un toque~~: hecho | Zombie Survival, Piano, Memory y Trivia | El «casi» es lo que más invita a otra partida | — |
 | ~~Tres misiones al día, de juegos distintos~~: hecho | Inicio | Lleva a probar juegos que no se habrían abierto | — |
 | ~~Racha de días~~: hecho de otra forma, como un camino que no se pierde aunque se falte un mes | Inicio | Crea costumbre sin castigar a nadie | — |
-| Dormir junto a la hoguera: guardar la partida entre dos hordas y seguir otro día donde se dejó. Hoy, si se cierra la app, la partida se acaba | Zombie Survival | Una partida larga cabe en ratos cortos | Medio. **Explicada al propietario, sin aprobar** |
 | ~~Retar a un amigo con un código~~: hecho, y también jugar los dos a la vez cuando el servidor esté en marcha ([EN_LINEA.md](EN_LINEA.md)) | Todos | Es publicidad gratis y aquí se juega acompañado | — |
 | Dos supervivientes en el mismo bosque | Zombie Survival | Jugar juntos es lo que más piden los juegos de este tipo | Muy alto, con un servidor de pago siempre encendido |
 | Diario del Acechador, 20 páginas | Zombie Survival | Una historia a medias hace volver | Medio |
@@ -45,7 +44,6 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 | Una canción nueva cada semana, además de las que ya se abren con estrellas | Piano | Siempre hay algo por conseguir | Poco: las canciones son datos. Solo obras de dominio público |
 | ~~Tocar contra tu mejor intento~~: hecho como banderines en el camino, en el metro de tu récord | Piano | El rival perfecto es uno mismo | — |
 | El claro del inicio crece: cada medalla añade un objeto alrededor de la hoguera | Inicio | El progreso se ve, no solo se lee | Medio |
-| «El 62 % eligió lo mismo que tú», con datos reales | ¿Qué prefieres? | Curiosidad inmediata; necesita servidor | Alto |
 | Clasificación con amigos | Todos | Compararse con conocidos motiva más que con desconocidos | Alto |
 | Un aviso al día como mucho, y solo si el jugador lo pide | Todos | Recuerda sin molestar | Poco |
 
@@ -59,7 +57,6 @@ Leído el 24 de diciembre de 2026 a través de un buscador, sin poder abrir las 
 | Zombie Survival | Levantarse una vez por partida, o una caja de suministros entre hordas | Solo al salir de los resultados |
 | Memory | 15 segundos más en los niveles con tiempo | Entre niveles, no en todos |
 | Trivia | Quitar dos respuestas, una vez por partida | Al salir de los resultados |
-| ¿Qué prefieres? | Abrir un tema nuevo por hoy | Al terminar un tema |
 
 Límites que propongo (son míos, no de Google): **ningún anuncio en la primera sesión**, tres minutos como mínimo entre dos a pantalla completa, nunca dos seguidos y sin banderolas en el inicio, que estropearían la escena. Más adelante, una compra única para quitar los anuncios, que no los de premio.
 
@@ -97,7 +94,6 @@ Un grupo para cada público, porque a quien le gusta el terror no siempre le gus
 
 - **Terror**: 10 segundos caminando de noche, unos pasos detrás, el jugador se gira y el Acechador está ahí. Texto: «No te des la vuelta».
 - **Música**: manos que tocan cada vez más rápido y fallan en la última tecla. Texto: «¿Llegas al final?».
-- **Dilema**: una pregunta de ¿Qué prefieres? a pantalla completa. Quien la contesta en su cabeza ya está jugando.
 - **Jugable**: 15 segundos de Piano dentro del propio anuncio.
 
 Todos con imágenes reales del juego: enseñar algo que no existe trae malas notas y rechazos.
@@ -105,7 +101,7 @@ Todos con imágenes reales del juego: enseñar algo que no existe trae malas not
 ## Camino hasta el primer dólar
 
 1. Abrir el proyecto en Unity, probarlo en un teléfono y corregir lo que salga.
-2. Revisar las 56 preguntas de Trivia y las 150 decisiones.
+2. Revisar las 56 preguntas de Trivia.
 3. Política de privacidad, clasificación por edades y ficha de Google Play. En la ficha, **nada que parezca para niños pequeños**: Google [puede rechazarla](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en) si dices «desde 13» y parece infantil. El tono de terror ayuda.
 4. Prueba cerrada. Si tu cuenta de Google Play es personal y nueva, pide [12 personas durante 14 días seguidos](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en).
 5. Firebase Analytics: qué juego se abre, cuánto dura una partida, dónde se pierde y quién vuelve al día siguiente.
@@ -115,6 +111,8 @@ Todos con imágenes reales del juego: enseñar algo que no existe trae malas not
 
 ## Lo que no haría
 
+- **Dormir junto a la hoguera** para guardar la partida: descartado por el propietario el 29 de diciembre.
+- **¿Qué prefieres?**: retirado por el propietario el 29 de diciembre.
 - Energía que obliga a esperar o a ver un anuncio para jugar.
 - Cajas sorpresa de pago.
 - Rachas que se pierden enteras por faltar un día.

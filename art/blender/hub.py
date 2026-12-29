@@ -7,7 +7,7 @@ import math
 from mathutils import Vector
 from nature import around
 from shapes import seeded
-from structures import ivy, steps, weeds
+from structures import ivy, weeds
 
 TAU = 2 * math.pi
 
@@ -402,91 +402,6 @@ def books(b, rng):
         b.box((.03, -.26, .06), (.03, .16, .006), "rag_red", (24, 0, 0))
 
 
-# ---- ¿Qué prefieres?: the doors ---------------------------------------------------------------------------
-def door(b, rng, warm=True):
-    """A door with nothing behind it but light. Its leaf is another model, because it moves."""
-    paint, light = ("paint", "lantern") if warm else ("shingle_blue", "spore")
-    wall, pale = ("cobble", "stone_light") if warm else ("stone_dark", "stone_mid")
-    steps(b, 0, -.62, 1.7, 2, "stone_mid" if warm else "stone_dark", .1)
-    for s in (-1, 1):
-        for k in range(6):
-            b.box((s * (.68 + .022 * (k % 2)), 0, .2 + .4 * k + .2), (.27, .44, .385), wall, taper=.96)
-        # Foot and head of the pillar, and a moulding along the opening.
-        b.box((s * .68, 0, .26), (.36, .54, .13), pale)
-        b.box((s * .68, 0, 2.54), (.36, .54, .1), pale)
-        b.box((s * .545, -.03, 1.4), (.05, .4, 2.3), pale)
-    for k in range(9):
-        a = math.pi * (k + .5) / 9
-        key = k == 4
-        b.box((math.cos(a) * .7, 0, 2.6 + math.sin(a) * .54), (.34 if key else .29, .52 if key else .45, .265 if key else .25), pale if key else wall, (0, -math.degrees(a) + 90, 0), taper=1.14)
-    b.smooth = True
-    path(b, [(math.cos(math.pi * k / 12) * .55, -.2, 2.56 + math.sin(math.pi * k / 12) * .4) for k in range(13)], .036, pale, 7)
-    b.smooth = False
-    # The sign over each one: a sun and a flake of ice.
-    with b.at((0, -.285, 3.16)):
-        if warm:
-            b.smooth = True
-            b.blob((0, 0, 0), (.062, .03, .062), light, rng, 0, 1)
-            b.smooth = False
-            for k in range(8):
-                a = TAU * k / 8
-                b.box((math.cos(a) * .1, 0, math.sin(a) * .1), (.05, .018, .02), light, (0, -math.degrees(a), 0), taper=.5)
-        else:
-            for k in range(6):
-                a = TAU * k / 6 + math.pi / 6
-                b.box((math.cos(a) * .055, 0, math.sin(a) * .055), (.11, .018, .017), light, (0, -math.degrees(a), 0))
-                for s in (-1, 1):
-                    c = a + s * .45
-                    b.box((math.cos(c) * .085, 0, math.sin(c) * .085), (.036, .016, .012), light, (0, -math.degrees(a + s * 1.0), 0))
-    # The light, brighter towards its middle.
-    for scale, y, tile in ((1, .1, "flame" if warm else light), (.86, .092, light)):
-        b.box((0, y, .2 + 1.18), (1.1 * scale, .01, 2.36), tile)
-        middle = b.vert((0, y - .006, 2.54))
-        arc = [b.vert((math.cos(math.pi * k / 14) * .55 * scale, y - .006, 2.54 + math.sin(math.pi * k / 14) * .4 * scale)) for k in range(15)]
-        for i in range(14):
-            b.face((middle, arc[i], arc[i + 1]), tile)
-    # A lamp on an arm of iron, on the side where the leaf does not reach.
-    side = 1 if warm else -1
-    with b.at((side * .72, -.24, 2.06)):
-        b.smooth = True
-        path(b, [(0, .02, 0), (0, -.12, .06), (0, -.24, .05), (0, -.28, 0)], .015, "metal_dark", 7)
-        path(b, [(0, -.28, 0), (0, -.28, -.05)], .007, "metal_light", 5)
-        b.loft([((0, -.28, z), r, r, None) for z, r in ((-.04, .014), (-.07, .07), (-.09, .075))], "metal_dark", 12)
-        b.loft([((0, -.28, z), r, r, None) for z, r in ((-.09, .046), (-.15, .066), (-.21, .046))], light, 12)
-        b.loft([((0, -.28, z), r, r, None) for z, r in ((-.21, .068), (-.235, .06))], "metal_dark", 12)
-        b.smooth = False
-    if warm:
-        ivy(b, rng, .78, .3, .3, 1.9, y=-.25)
-        ivy(b, rng, -.8, .32, 1.7, 3.0, y=-.25)
-    else:
-        for x, z, tilt, size in ((-.78, 1.9, 18, 1), (-.6, 2.92, -30, 1.1), (.74, .9, -12, .9), (-.7, 1.2, 8, .7), (.45, 3.08, 24, .9), (-.8, .55, -20, .8)):
-            with b.at((x, -.24, z), 0, (62, tilt)):
-                b.loft([((0, 0, 0), .05 * size, .05 * size, None), ((0, 0, .13 * size), .042 * size, .042 * size, None), ((0, 0, .34 * size), .004, .004, None)], ["eye", "spore"], 6)
-    weeds(b, rng, [(-.98, -.1), (1.0, 0), (.92, -.32), (-.9, .2)], .4)
-
-
-def leaf(b, rng, warm=True):
-    """The leaf of a door, closed. It turns around its hinge, which is the origin: boards cut in an arch, straps of iron and a ring to knock with."""
-    way, paint, other, metal = (1, "paint", "wood_red", "paint_yellow") if warm else (-1, "shingle_blue", "wood_blue", "metal_light")
-    for i in range(5):
-        x = (i + .5) / 5
-        high = 2.34 + .38 * math.sin(math.pi * x)
-        b.box((way * 1.06 * x, 0, high / 2), (.205, .075, high - .02), paint if i % 2 else other)
-    for h in (.36, 1.2, 2.02):
-        for y in (-.05, .05):
-            b.box((way * .5, y, h), (.92, .026, .1), "metal_dark")
-            b.box((way * .97, y, h), (.07, .026, .07), "metal_dark", (0, 45, 0))
-            for k in range(4):
-                b.blob((way * (.1 + k * .26), y * 1.36, h), .019, "metal_light", rng, 0, 0)
-        b.smooth = True
-        path(b, [(0, 0, h - .09), (0, 0, h + .09)], .042, "metal_mid", 9)
-        b.smooth = False
-    b.smooth = True
-    b.blob((way * .9, -.075, 1.42), (.045, .03, .045), metal, rng, 0, 1)
-    hoop(b, (way * .9, -.1, 1.34), .08, .014, metal, 16, 5, True)
-    b.smooth = False
-
-
 def page(b, rng):
     """A loose page that bends in the air, with its lines of ink on both sides."""
     for way in (1, -1):
@@ -506,5 +421,5 @@ PLACES = {
     "Hub_Campfire": campfire, "Hub_Flame_A": lambda b, r: flame(b, r, "A"), "Hub_Flame_B": lambda b, r: flame(b, r, "B"), "Hub_Flame_C": lambda b, r: flame(b, r, "C"),
     "Hub_Piano": piano, "Hub_Key_White": white_key, "Hub_Key_Black": black_key, "Hub_Rack": rack,
     "Hub_Stone_Moon": lambda b, r: stone(b, r, "moon"), "Hub_Stone_Star": lambda b, r: stone(b, r, "star"), "Hub_Stone_Leaf": lambda b, r: stone(b, r, "leaf"),
-    "Hub_Books": books, "Hub_Page": page, "Hub_Leaf_Warm": leaf, "Hub_Leaf_Cold": lambda b, r: leaf(b, r, False), "Hub_Door_Warm": door, "Hub_Door_Cold": lambda b, r: door(b, r, False),
+    "Hub_Books": books, "Hub_Page": page,
 }
