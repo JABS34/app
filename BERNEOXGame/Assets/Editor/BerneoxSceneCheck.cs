@@ -90,8 +90,18 @@ public static class BerneoxSceneCheck
         }
         else if (shots == 2 && now - pressed > AfterStart)
         {
+            // Zombie Survival asks first: the story begins in the city, which no scene shows by itself.
+            Button story = FindBeginning("Empezar la historia", "Continuar capítulo", "Repetir el final");
+            if (story == null && now - pressed < Patience) return;
+            if (story == null) Problems.Add(Name + ": the page of the story does not open");
+            Keep();
+            if (story != null) Press(story); else Next();
+        }
+        else if (shots == 3 && now - pressed > AfterStart)
+        {
             bool left = SceneManager.GetActiveScene().name != Name;
             if (!left && now - pressed < Patience) return;
+            if (left && now - pressed < AfterStart * 2f) return;
             if (!left) Problems.Add(Name + ": its button to play opens nothing");
             Keep();
             Next();
@@ -100,6 +110,9 @@ public static class BerneoxSceneCheck
 
     private static Button Find(params string[] words) =>
         Object.FindObjectsByType<Button>().FirstOrDefault(b => b.IsInteractable() && b.GetComponentsInChildren<Text>().Any(t => words.Contains(t.text)));
+
+    private static Button FindBeginning(params string[] words) =>
+        Object.FindObjectsByType<Button>().FirstOrDefault(b => b.IsInteractable() && b.GetComponentsInChildren<Text>().Any(t => words.Any(t.text.StartsWith)));
 
     private static void Press(Button button)
     {
