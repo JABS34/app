@@ -1,5 +1,6 @@
 // What stands for Google and for the data base in the tests. Nothing here travels to the server.
 import { createServer } from 'node:http';
+import { LIMITS, createDuels } from '../src/duels.js';
 import { createHandler } from '../src/http.js';
 import { createJobs } from '../src/jobs.js';
 import { createLimit } from '../src/limit.js';
@@ -101,4 +102,39 @@ export async function pretendServer({ store = pretendStore(), play = pretendPlay
     return { status: response.status, headers: response.headers, body: await response.json() };
   };
   return { server, address, ask, store, play, jobs, queue, close: () => new Promise(done => server.close(done)) };
+}
+
+/** The same as the rooms of Firestore, in memory. */
+export function pretendRooms() {
+  const rooms = new Map();
+  return {
+    rooms, writes: 0,
+    async open(code, room) {
+      if (rooms.has(code)) return false;
+      rooms.set(code, structuredClone(room));
+      this.writes++;
+      return true;
+    },
+    async change(code, change) {
+      const room = rooms.get(code), next = change(room);
+      if (next !== room) {
+        rooms.set(code, structuredClone(next));
+        this.writes++;
+      }
+      return next;
+    }
+  };
+}
+
+/** A server that only has the rooms. The rehearsals of the app play against it (tools/playtest). */
+export async function pretendDuels({ rooms = pretendRooms(), now = Date.now, limits = LIMITS, port = 0 } = {}) {
+  const each = Object.fromEntries(Object.entries(limits).map(([what, most]) => [what, createLimit(most, now)]));
+  const server = createServer(createHandler(createDuels({ rooms, now, allow: (what, from) => each[what](from) })));
+  await new Promise(ready => server.listen(port, '127.0.0.1', ready));
+  const address = `http://127.0.0.1:${server.address().port}/`;
+  const ask = async (body, headers = {}) => {
+    const response = await fetch(address, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+    return { status: response.status, body: await response.json() };
+  };
+  return { server, address, ask, rooms, close: () => new Promise(done => server.close(done)) };
 }

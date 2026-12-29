@@ -8,11 +8,14 @@ using UnityEngine.UI;
 public sealed class HudMenus
 {
     private const float ResultsDelay = 1.6f;
+    // The card with the code is drawn for the 1080 units of an upright page.
+    private const float CardScale = 0.72f;
     private static readonly float[] CameraSpeeds = { 0.6f, 1f, 1.5f };
     private static readonly string[] CameraNames = { "lenta", "normal", "rápida" };
 
     private readonly RectTransform parent;
     private readonly SurvivalSession session;
+    private readonly HudDuel duel;
     private readonly Action restart;
     private readonly Action leave;
     private readonly GameObject pause;
@@ -28,13 +31,20 @@ public sealed class HudMenus
     private GameObject results;
     private CanvasGroup resultsGroup;
     private float resultsAt = float.MaxValue;
+    private Text resultsTitle, resultsScore;
+    private Image resultsPicture;
+    private Button again;
+    private Action send;
 
+    public bool HasResults => results != null;
     public bool IsOpen => pause.activeSelf || confirm.activeSelf || results != null;
 
-    public HudMenus(RectTransform parent, SurvivalSession session, Action resume, Action restart, Action leave)
+    public HudMenus(RectTransform parent, SurvivalSession session, HudDuel duel, Action resume, Action restart, Action leave)
     {
         this.parent = parent;
         this.session = session;
+        this.duel = duel;
+        duel.Told += TellDuel;
         this.resume = resume;
         this.restart = restart;
         this.leave = leave;
@@ -43,8 +53,8 @@ public sealed class HudMenus
         RectTransform card = BerneoxUi.CreateDialog(parent, "Pause", 860f, 500f, out pause);
         BerneoxUi.CreateText(card, "Title", "Partida en pausa", 46, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(19f, 58f, 34f, 440f);
         AddButton(card, 0, 130f, "Continuar", BerneoxPalette.Flame, resume);
-        AddButton(card, 0, 214f, "Empezar de nuevo", BerneoxPalette.Raised, () => Ask("¿Empezar de nuevo?", "Empezar de nuevo", restart));
-        AddButton(card, 0, 298f, "Salir al inicio", BerneoxPalette.Raised, () => Ask("¿Salir de la partida?", "Salir al inicio", leave));
+        if (!duel.IsLive) AddButton(card, 0, 214f, "Empezar de nuevo", BerneoxPalette.Raised, () => Ask("¿Empezar de nuevo?", "Empezar de nuevo", restart));
+        AddButton(card, 0, duel.IsLive ? 214f : 298f, "Salir al inicio", BerneoxPalette.Raised, () => Ask("¿Salir de la partida?", "Salir al inicio", leave));
         BerneoxUi.CreateText(card, "Options", "Ajustes", 24, BerneoxPalette.Dim, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(90f, 34f, 442f, 34f);
         viewLabel = AddButton(card, 1, 130f, "Vista", BerneoxPalette.Raised, ToggleView).GetComponentInChildren<Text>();
         cameraLabel = AddButton(card, 1, 214f, string.Empty, BerneoxPalette.Raised, CycleCamera).GetComponentInChildren<Text>();
@@ -102,8 +112,10 @@ public sealed class HudMenus
         int survived = run.hordesCleared;
         int left = session.Horde.Cycle.NearlyCleared;
         string title = left > 0 ? "¡A " + left + (left == 1 ? " zombi" : " zombis") + " de superar la horda!" : survived == 0 ? "La primera horda pudo contigo" : survived == 1 ? "Superaste 1 horda" : "Superaste " + survived + " hordas";
-        BerneoxUi.CreateText(card, "Title", title, 50, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 60f, 40f, 170f);
-        BerneoxUi.CreateText(card, "Score", run.Score + (run.bestStreak >= KillStreak.First ? " puntos, con una racha de " + run.bestStreak : " puntos"), 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(84f, 40f, 40f, 40f);
+        resultsTitle = BerneoxUi.CreateText(card, "Title", title, 50, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.Display);
+        resultsTitle.rectTransform.Row(24f, 60f, 40f, 170f);
+        resultsScore = BerneoxUi.CreateText(card, "Score", run.Score + (run.bestStreak >= KillStreak.First ? " puntos, con una racha de " + run.bestStreak : " puntos"), 30, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+        resultsScore.rectTransform.Row(84f, 40f, 40f, 170f);
 
         AddFigure(card, 0, "clock", HudFormat.Clock(run.secondsSurvived), "Tiempo", beaten.HasFlag(RecordKind.Time));
         AddFigure(card, 1, "moon", run.round.ToString(), "Última horda", beaten.HasFlag(RecordKind.Round));
@@ -114,12 +126,27 @@ public sealed class HudMenus
         BerneoxUi.CreateText(card, "Note", note + goneOn + prize.Replace('\n', ' '), 22, BerneoxPalette.Lantern, TextAnchor.UpperLeft)
             .rectTransform.Row(408f, 64f, 40f, 40f);
         ShowBoons(card);
-        Button again = BerneoxUi.CreateButton(card, "Jugar otra vez", BerneoxPalette.Flame, BerneoxPalette.Night, restart, 34);
-        ((RectTransform)again.transform).Place(0f, 0f, 40f, 36f, 360f, 88f);
+        // A run that has been continued, or in which nothing was done, is not a mark to beat.
+        bool sends = goneOn.Length == 0 && run.Score > 0;
+        send = sends ? () => DuelCard.Open(parent, BerneoxTheme.Dark, duel.Played(run), CardScale) : (Action)null;
+        again = BerneoxUi.CreateButton(card, duel.Repeats ? "Intentar otra vez" : "Jugar otra vez", BerneoxPalette.Flame, BerneoxPalette.Night, restart, sends ? 30 : 34);
+        ((RectTransform)again.transform).Place(0f, 0f, 40f, 36f, sends ? 264f : 360f, 88f);
         ButtonShine.Add(again);
-        BerneoxUi.CreatePicture(card, beaten == RecordKind.None ? "zombie" : "crown", true).rectTransform.Place(1f, 1f, -30f, -6f, 132f, 132f);
-        Button exit = BerneoxUi.CreateButton(card, "Volver al inicio", BerneoxPalette.Raised, BerneoxPalette.Mist, leave, 28);
-        ((RectTransform)exit.transform).Place(1f, 0f, -40f, 36f, 360f, 88f);
+        resultsPicture = BerneoxUi.CreatePicture(card, beaten == RecordKind.None ? "zombie" : "crown", true);
+        resultsPicture.rectTransform.Place(1f, 1f, -30f, -6f, 132f, 132f);
+        if (sends) ((RectTransform)BerneoxUi.CreateButton(card, "Retar a un amigo", BerneoxPalette.Raised, BerneoxPalette.Mist, send, 25).transform).Place(0f, 0f, 318f, 36f, 232f, 88f);
+        Button exit = BerneoxUi.CreateButton(card, "Volver al inicio", BerneoxPalette.Raised, BerneoxPalette.Mist, leave, sends ? 25 : 28);
+        ((RectTransform)exit.transform).Place(1f, 0f, -40f, 36f, sends ? 214f : 360f, 88f);
+        duel.Say();
+    }
+
+    /// <summary>Against somebody else, that is what is told first.</summary>
+    private void TellDuel(string title, string line, string picture)
+    {
+        if (results == null) return;
+        resultsTitle.text = title;
+        resultsScore.text = line;
+        resultsPicture.SetIcon("pic_" + picture);
     }
 
     public void Tick()
@@ -129,6 +156,8 @@ public sealed class HudMenus
         if (resultsGroup.alpha < 1f) return;
         resultsGroup.interactable = true;
         Time.timeScale = 0f;
+        // Whoever came to leave a mark for a friend finds it ready.
+        if (duel.IsMaking) send?.Invoke();
     }
 
     /// <summary>What was learned in this run: next time it can be something else.</summary>

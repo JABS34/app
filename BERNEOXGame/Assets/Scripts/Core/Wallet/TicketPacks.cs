@@ -57,10 +57,13 @@ namespace Berneox.Wallet
         public string adMobApplication = string.Empty;
         public string rewardedAd = string.Empty;
         public string server = string.Empty;
+        /// <summary>The address of the rooms where two people play at the same time. It works without a shop.</summary>
+        public string duels = string.Empty;
 
         public bool HasAds => IsAdMob(adMobApplication, '~') && IsAdMob(rewardedAd, '/');
         public bool IsTest => adMobApplication == TestApplication || rewardedAd == TestRewarded;
         public bool HasServer => IsServer(server);
+        public bool HasDuels => IsServer(duels);
 
         /// <summary>Sixteen digits of the publisher, a mark and ten digits.</summary>
         public static bool IsAdMob(string id, char mark)

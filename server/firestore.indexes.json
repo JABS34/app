@@ -1,6 +1,8 @@
 {
   "indexes": [],
   "fieldOverrides": [
+    { "collectionGroup": "rooms", "fieldPath": "expires", "ttl": true, "indexes": [] },
+    { "collectionGroup": "rooms", "fieldPath": "players", "indexes": [] },
     { "collectionGroup": "accounts", "fieldPath": "id", "indexes": [] },
     { "collectionGroup": "accounts", "fieldPath": "bought", "indexes": [] },
     { "collectionGroup": "accounts", "fieldPath": "passes", "indexes": [] },

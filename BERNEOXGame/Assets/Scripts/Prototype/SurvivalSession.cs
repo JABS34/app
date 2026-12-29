@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Berneox.Duels;
 using Berneox.Survival;
 using UnityEngine;
 
@@ -31,7 +32,11 @@ public sealed class SurvivalSession : MonoBehaviour
     public PrototypeShelterBuilder Shelter { get; private set; }
 
     /// <summary>What the lantern has taught in this run.</summary>
-    public BoonSet Boons { get; } = new BoonSet(new System.Random());
+    public BoonSet Boons { get; private set; }
+    /// <summary>Who this night is played against, or null.</summary>
+    public Duel Duel { get; private set; }
+    /// <summary>With the same one the boons come up the same.</summary>
+    public int Seed { get; private set; }
     public SurvivorSkills Skills { get; private set; }
 
     public float ElapsedSeconds { get; private set; }
@@ -50,6 +55,9 @@ public sealed class SurvivalSession : MonoBehaviour
     private void Awake()
     {
         Current = this;
+        Duel = BerneoxDuels.Take(DuelGame.Zombie);
+        Seed = Duel == null ? BerneoxDuels.NewSeed() : Duel.Game.Seed;
+        Boons = new BoonSet(new System.Random(Seed));
         RecoverUnfinishedRun();
         Player = FindAnyObjectByType<PrototypePlayerHealth>();
         Horde = FindAnyObjectByType<PrototypeHordeDirector>();
@@ -70,7 +78,8 @@ public sealed class SurvivalSession : MonoBehaviour
         Player.gameObject.AddComponent<SurvivorLessons>();
         // Whoever has already played begins with a choice: every run is different from the first second.
         // Whoever has not meets one zombie soon, to learn to fight before three of them come together.
-        isFirstNight = LoadRecords().runsPlayed == 0;
+        // Against a friend both begin the same.
+        isFirstNight = LoadRecords().runsPlayed == 0 && Duel == null;
         if (!isFirstNight) Boons.Grant();
         gameObject.AddComponent<SurvivalSounds>();
         gameObject.AddComponent<MudBalls>();

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using Berneox.Duels;
 using Berneox.Progress;
 using Berneox.Trivia;
 using UnityEngine;
@@ -121,10 +123,23 @@ public sealed partial class TriviaScreen : CasualGameScreen
         PlayerPrefs.Save();
     }
 
-    protected override void Awake()
+    // ---- Against a friend ------------------------------------------------------------------
+
+    protected override DuelGame Kind => DuelGame.Trivia;
+    public static int Edition => Challenge.EditionOf(Available.Select(q => q.id));
+    public static Challenge NextDuel(int seed) => Challenge.OfTrivia(IsTimed, seed, Edition);
+    private static bool IsTimed => PlayerPrefs.GetInt(TimedKey, 1) == 1;
+    protected override void Recall() => timed = IsTimed;
+    protected override void Adopt(Challenge duel) => timed = duel.Timed;
+    protected override int Steps => game.Count;
+    /// <summary>The questions of a usual game are those that this player had not seen for a while.</summary>
+    protected override bool NeedsItsOwnGame => true;
+    protected override Challenge? Played => IsDuel ? Challenge.OfTrivia(timed, Seed, Edition, game.Score) : (Challenge?)null;
+
+    protected override void HowFar(out int step, out int mark)
     {
-        timed = PlayerPrefs.GetInt(TimedKey, 1) == 1;
-        base.Awake();
+        step = game.Index + (game.Phase == TriviaPhase.Asking || game.Phase == TriviaPhase.Choosing ? 0 : 1);
+        mark = game.Score;
     }
 
     private static string SubjectOf(TriviaQuestion question) => TriviaCategories.Names[TriviaCategories.IndexOf(question.category)];
@@ -139,10 +154,11 @@ public sealed partial class TriviaScreen : CasualGameScreen
         saying = Random.Range(0, Sayings.Length);
         TriviaRecords records = LoadRecords();
         bestBefore = records.BestScore(timed);
-        TriviaHand hand = TriviaDraw.Deal(Available, records.recent, new System.Random(System.Environment.TickCount));
+        // In a duel nothing depends on who plays: neither what they have seen nor what they should practise.
+        TriviaHand hand = TriviaDraw.Deal(Available, IsDuel ? new List<string>() : records.recent, new System.Random(Seed));
         records.Remember(hand.Questions);
         BerneoxStorage.Save(RecordsKey, records);
-        game = new TriviaGame(hand.Questions, timed, System.Environment.TickCount, hand.Spares, records.SubjectToPractise());
+        game = new TriviaGame(hand.Questions, timed, Seed, hand.Spares, IsDuel ? -1 : records.SubjectToPractise());
 
         chain = TriviaChain.Create(page, Theme, Margin, 54f, game.Count);
         score = BerneoxUi.CreateText(page, "Score", "0 puntos", 72, Theme.Text, TextAnchor.MiddleLeft, UiWeight.SemiBold);
@@ -287,9 +303,13 @@ public sealed partial class TriviaScreen : CasualGameScreen
             ShowPlace();
             return;
         }
-        TriviaRecords records = LoadRecords();
-        beaten = records.Register(game);
-        BerneoxStorage.Save(RecordsKey, records);
+        beaten = TriviaRecordKind.None;
+        if (Counts)
+        {
+            TriviaRecords records = LoadRecords();
+            beaten = records.Register(game);
+            BerneoxStorage.Save(RecordsKey, records);
+        }
         BerneoxSound.Play(Sfx.LevelWon);
         Finish(0f);
     }

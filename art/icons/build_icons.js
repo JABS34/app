@@ -46,6 +46,9 @@ const glyphs = {
   game_piano: `<rect x="6" y="10" width="52" height="44" rx="7" ${line} stroke-width="5"/><path fill="#fff" fill-opacity=".5" d="M9 34h46v13a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z"/><path fill="#fff" d="M17 12h8v24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM28 12h8v24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM39 12h8v24a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"/>`,
   piano_note: '<path fill="#fff" fill-opacity=".6" d="M24 10l30-6v12l-30 6z"/><path fill="#fff" d="M24 14h5v34h-5zM49 9h5v32h-5z"/><ellipse cx="19" cy="49" rx="10.500" ry="8" fill="#fff" transform="rotate(-18 19 49)"/><ellipse cx="44" cy="42" rx="10.500" ry="8" fill="#fff" transform="rotate(-18 44 42)"/>',
   lock: `<path ${line} stroke-width="7" d="M20 29v-8a12 12 0 0 1 24 0v8"/><path fill="#fff" fill-opacity=".62" d="M12 28h40v24a7 7 0 0 1-7 7H19a7 7 0 0 1-7-7z"/><path fill="#fff" d="M32 36a5 5 0 0 1 3 9v6h-6v-6a5 5 0 0 1 3-9z"/>`,
+  // To play with somebody: one behind the other, and a signal in the air.
+  friends: `<g fill="#fff" fill-opacity=".62"><circle cx="43" cy="21" r="9"/><path d="M40 35c12-2 21 6 21 21H46c0-9-2-15-6-21z"/></g><circle cx="23" cy="19" r="11" fill="#fff"/><path fill="#fff" d="M3 57c0-15 8-23 20-23s20 8 20 23z"/>`,
+  wifi: `<path ${line} stroke-width="7" stroke-opacity=".55" d="M6 25a38 38 0 0 1 52 0"/><path ${line} stroke-width="7" d="M16 37a23 23 0 0 1 32 0"/><circle cx="32" cy="50" r="6" fill="#fff"/>`,
   // Drawings of Memory: fifteen outlines that can be told apart without colour.
   memory_moon: '<path fill="#fff" d="M42 6a28 28 0 1 0 17 39A24 24 0 0 1 42 6z"/>',
   memory_star: '<path fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M32 5l8 18 20 2-15 13 5 20-18-11-18 11 5-20L4 25l20-2z"/>',

@@ -115,6 +115,7 @@ public static class PlayerProgress
         MemoryScreen.DeleteRecords();
         TriviaScreen.DeleteRecords();
         ChoicesScreen.DeleteRecords();
+        BerneoxDuels.DeleteLog();
         PlayerPrefs.Save();
     }
 }

@@ -20,6 +20,7 @@ public sealed partial class BerneoxHubController : MonoBehaviour
     private const float NavigationHeight = 148f;
     private const float Margin = 56f;
     private const float TokenSize = 132f;
+    private const float DuelsWidth = 190f;
     private const float DailyTop = 140f;
     private const float DailyHeight = MissionRow.Height;
     // Share of the screen that a finger must cross to go to the next game.
@@ -147,11 +148,11 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         RefreshNote();
     }
 
-    private static bool IsCovered => TicketShop.IsOpen || PassPage.IsOpen || MissionPage.IsOpen;
+    private static bool IsCovered => TicketShop.IsOpen || PassPage.IsOpen || MissionPage.IsOpen || DuelPage.IsOpen;
 
     private void GoBack()
     {
-        if (LegalPage.Back() || TicketShop.Close() || PassPage.Close() || MissionPage.Close()) return;
+        if (LegalPage.Back() || TicketShop.Close() || PassPage.Close() || MissionPage.Close() || DuelPage.Back()) return;
         if (gift != null) gift.Take();
         else if (page != Page.Games) Open(Page.Games);
     }
@@ -291,8 +292,26 @@ public sealed partial class BerneoxHubController : MonoBehaviour
         action.interactable = selected.IsPlayable;
         ButtonShine.Add(action);
         PlaceRow((RectTransform)action.transform, bottom, 156f);
+        ((RectTransform)action.transform).offsetMax -= new Vector2(DuelsWidth + 20f, 0f);
+        BuildDuels(parent, bottom);
         wordsBottom = bottom + 156f + 34f;
         ShowSelected();
+    }
+
+    /// <summary>The way to play with a friend, quiet beside the main button.</summary>
+    private void BuildDuels(RectTransform parent, float bottom)
+    {
+        Image surface = BerneoxUi.CreatePanel(parent, "Retos", theme.Raised, 40f);
+        Button duels = BerneoxUi.MakeButton(surface, () =>
+        {
+            if (!leaving && gift == null) DuelPage.Open(theme, selected, PlayNow);
+        });
+        RectTransform rect = (RectTransform)duels.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
+        rect.anchoredPosition = new Vector2(-Margin, bottom);
+        rect.sizeDelta = new Vector2(DuelsWidth, 156f);
+        BerneoxUi.CreateIcon(surface.transform, "friends", theme.Text).rectTransform.Place(0.5f, 1f, 0f, -18f, 76f, 76f);
+        BerneoxUi.CreateText(surface.transform, "Label", "Retos", 36, theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Place(0.5f, 0f, 0f, 12f, DuelsWidth, 48f);
     }
 
     /// <summary>The words and the tokens of the chosen game. The rest of the page does not depend on it, and stays.</summary>

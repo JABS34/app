@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// What every quick game of the catalog shares: start page, game, pause with confirmation, results
 /// and the way back. A game only draws its own pages and keeps its own rules.
 /// </summary>
-public abstract class CasualGameScreen : MonoBehaviour
+public abstract partial class CasualGameScreen : MonoBehaviour
 {
     protected const float Margin = 56f;
     private const string HubScene = "BERNEOXHub";
@@ -18,7 +18,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     /// <summary>Panels let a little of what moves behind them through.</summary>
     protected const float Glass = 0.84f;
 
-    private enum Stage { Start, Playing, Ending, Offer, Results }
+    private enum Stage { Start, Meeting, Playing, Ending, Offer, Verdict, Results }
 
     private RectTransform safe;
     private RectTransform page;
@@ -26,6 +26,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     private GameObject confirm;
     private Text confirmTitle;
     private Text confirmLabel;
+    private Button restart, exit;
     private Action pending;
     private Stage stage;
     private float resultsAt;
@@ -70,6 +71,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     protected virtual bool HasScenery => false;
     protected Camera View { get; private set; }
     private GameObject backdrop;
+    private Duel opening;
 
     protected virtual void Awake()
     {
@@ -93,8 +95,20 @@ public abstract class CasualGameScreen : MonoBehaviour
         Sparks = UiSparks.Create("Bursts", reference, 20);
         safe = BerneoxUi.CreateSafeArea(canvas);
         BuildDialogs();
-        ShowStart(true);
+        Recall();
+        Duel brought = BerneoxDuels.Take(Kind);
+        if (brought == null) ShowStart(true);
+        else opening = brought;
     }
+
+    /// <summary>A game finishes getting ready in its own Awake. The page of a duel waits for it.</summary>
+    protected virtual void Start()
+    {
+        if (opening != null) ShowDuel(opening);
+        opening = null;
+    }
+
+    protected virtual void OnDestroy() => DuelLink.Leave();
 
     /// <summary>A landscape takes the place of the drawings that float behind the pages.</summary>
     protected void ShowBackdrop(bool shown) => backdrop.SetActive(shown);
@@ -104,7 +118,10 @@ public abstract class CasualGameScreen : MonoBehaviour
         // Android sends its back gesture as Escape.
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) GoBack();
+        if (stage == Stage.Meeting && IsLive) WaitForRival();
+        else if (stage == Stage.Verdict && IsLive) WaitForTheEnd();
         if (stage == Stage.Playing && !IsPaused) Advance();
+        if (stage == Stage.Playing) ShowRace();
         if (stage == Stage.Playing || stage == Stage.Ending) Animate();
         if (stage != Stage.Ending || Time.unscaledTime < resultsAt) return;
         if (lost != null && chance.HasOffer(RewardedAds.IsReady, BerneoxWallet.Current.Balance))
@@ -115,6 +132,12 @@ public abstract class CasualGameScreen : MonoBehaviour
             return;
         }
         lost = null;
+        if (IsDuel) ShowEnd();
+        else ShowResults();
+    }
+
+    private void ShowResults()
+    {
         stage = Stage.Results;
         RectTransform results = NewPage();
         BuildResults(results);
@@ -129,12 +152,15 @@ public abstract class CasualGameScreen : MonoBehaviour
     private void GoBack()
     {
         // Behind the curtain the game has already been left.
-        if (SceneCurtain.IsBusy || LegalPage.Back() || TicketShop.Close() || CloseInside()) return;
+        if (SceneCurtain.IsBusy || LegalPage.Back() || TicketShop.Close() || DuelCard.Close() || CloseInside()) return;
         if (confirm.activeSelf) confirm.SetActive(false);
         else if (pause.activeSelf) Resume();
         else if (stage == Stage.Offer) offered.GiveUp();
         else if (stage == Stage.Playing) Pause();
         else if (stage == Stage.Results) ShowStart(true);
+        else if (stage == Stage.Verdict) ShowResults();
+        else if (stage == Stage.Meeting && IsLive) Leave();
+        else if (stage == Stage.Meeting) ShowStart(true);
         else if (stage == Stage.Start) Leave();
     }
 
@@ -150,6 +176,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     private void ShowStart(bool arriving = false)
     {
         stage = Stage.Start;
+        ForgetDuel();
         RectTransform content = NewPage();
         Button back = BerneoxUi.MakeButton(BerneoxUi.CreateDisc(content, "Volver", "back", Theme.Raised, Theme.Text), Leave).Reaching();
         ((RectTransform)back.transform).Place(0f, 1f, Margin - 8f, -30f, 112f, 112f);
@@ -169,7 +196,24 @@ public abstract class CasualGameScreen : MonoBehaviour
 
     protected void Begin()
     {
+        ForgetDuel();
+        StartGame();
+    }
+
+    /// <summary>From here on the player plays their own game again.</summary>
+    private void ForgetDuel()
+    {
+        if (duel == null) return;
+        duel = null;
+        DuelLink.Leave();
+        Recall();
+    }
+
+    private void StartGame()
+    {
         stage = Stage.Playing;
+        Seed = duel == null ? BerneoxDuels.NewSeed() : duel.Game.Seed;
+        track = null;
         chance = new SecondChance();
         RewardedAds.Prepare();
         RectTransform content = NewPage();
@@ -183,6 +227,7 @@ public abstract class CasualGameScreen : MonoBehaviour
     {
         stage = Stage.Ending;
         resultsAt = Time.unscaledTime + delay;
+        TellTheEnd();
     }
 
     /// <summary>
@@ -192,6 +237,12 @@ public abstract class CasualGameScreen : MonoBehaviour
     /// <param name="share">How much of the way to the next prize was done.</param>
     protected void Lose(string title, string detail, float share, Action goOn, float delay = ResultsDelay)
     {
+        // Nobody pays to win against somebody else.
+        if (IsDuel)
+        {
+            Finish(delay);
+            return;
+        }
         lost = new GoOnOffer
         {
             Title = title, Detail = detail, Picture = "heart", Share = Mathf.Clamp01(share),
@@ -222,6 +273,9 @@ public abstract class CasualGameScreen : MonoBehaviour
     {
         if (stage != Stage.Playing) return;
         Suspend();
+        // In a duel there is no starting again: the questions and the cards would be known.
+        restart.gameObject.SetActive(!IsDuel);
+        ((RectTransform)exit.transform).Row(IsDuel ? 314f : 468f, 130f, 48f, 48f);
         pause.SetActive(true);
         UiMotion.Pop((RectTransform)pause.transform.GetChild(0), 0f, 0.24f);
     }
@@ -237,13 +291,13 @@ public abstract class CasualGameScreen : MonoBehaviour
         RectTransform card = BerneoxUi.CreateDialog(safe, "Pause Menu", 840f, 640f, out pause, Theme.Background);
         AddCardTitle(card, "Partida en pausa");
         AddCardButton(card, 160f, "Continuar", Theme.Accent, Theme.OnAccent, Resume);
-        AddCardButton(card, 314f, "Empezar de nuevo", Theme.Raised, Theme.Text, () => Ask("¿Empezar de nuevo?", "Sí, empezar de nuevo", () =>
+        restart = AddCardButton(card, 314f, "Empezar de nuevo", Theme.Raised, Theme.Text, () => Ask("¿Empezar de nuevo?", "Sí, empezar de nuevo", () =>
         {
             CloseDialogs();
             Abandon();
             Begin();
         }));
-        AddCardButton(card, 468f, "Salir al inicio", Theme.Raised, Theme.Text, () => Ask("¿Salir de la partida?", "Sí, salir", () =>
+        exit = AddCardButton(card, 468f, "Salir al inicio", Theme.Raised, Theme.Text, () => Ask("¿Salir de la partida?", "Sí, salir", () =>
         {
             // Two fingers may come up at once, and a game is written down once.
             if (SceneCurtain.IsBusy) return;
@@ -377,12 +431,24 @@ public abstract class CasualGameScreen : MonoBehaviour
     }
 
     /// <summary>Main and secondary actions, at the bottom where the thumb reaches.</summary>
-    protected void AddActions(RectTransform parent, string main, Action onMain, string secondary = null, Action onSecondary = null)
+    /// <param name="sends">On the page of results, whether the game can also be sent to a friend from here.</param>
+    protected void AddActions(RectTransform parent, string main, Action onMain, string secondary = null, Action onSecondary = null, bool sends = true)
     {
         float bottom = 56f;
         if (secondary != null)
         {
-            PlaceAtBottom(BerneoxUi.CreateButton(parent, secondary, Theme.Raised, Theme.Text, onSecondary, 46, 36f), bottom);
+            Button other = BerneoxUi.CreateButton(parent, secondary, Theme.Raised, Theme.Text, onSecondary, 46, 36f);
+            PlaceAtBottom(other, bottom);
+            Action challenge = sends && stage == Stage.Results ? WayToChallenge() : null;
+            if (challenge != null)
+            {
+                Button send = BerneoxUi.CreateButton(parent, "Retar a un amigo", Theme.Raised, Theme.Text, challenge, 44, 36f);
+                PlaceAtBottom(send, bottom);
+                ((RectTransform)send.transform).anchorMax = new Vector2(0.5f, 0f);
+                ((RectTransform)send.transform).offsetMax = new Vector2(-12f, bottom + 148f);
+                ((RectTransform)other.transform).anchorMin = new Vector2(0.5f, 0f);
+                ((RectTransform)other.transform).offsetMin = new Vector2(12f, bottom);
+            }
             bottom += 172f;
         }
         Button action = BerneoxUi.CreateButton(parent, main, Theme.Accent, Theme.OnAccent, onMain, 52, 36f);

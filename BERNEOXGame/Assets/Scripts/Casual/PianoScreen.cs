@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using Berneox.Duels;
 using Berneox.Piano;
 using Berneox.Progress;
 using UnityEngine;
@@ -86,12 +87,49 @@ public sealed class PianoScreen : CasualGameScreen
 
     public static string Name(PianoMode mode) => mode == PianoMode.Calm ? "Tranquilo" : "Normal";
 
+    // ---- Against a friend ------------------------------------------------------------------
+
+    protected override DuelGame Kind => DuelGame.Piano;
+    public static int Edition => Challenge.EditionOf(PianoSongs.All.Select(s => s.Id));
+    public static Challenge NextDuel(int seed) => Challenge.OfPiano(ChosenSong(), ChosenMode, seed, Edition);
+    private static PianoMode ChosenMode => PlayerPrefs.GetInt(ModeKey, 0) == 1 ? PianoMode.Calm : PianoMode.Normal;
+
+    private static PianoSong ChosenSong()
+    {
+        PianoSong chosen = PianoSongs.Find(PlayerPrefs.GetString(SongKey, string.Empty));
+        return chosen == null || !LoadRecords().IsOpen(chosen) ? PianoSongs.All[0] : chosen;
+    }
+
+    protected override void Recall()
+    {
+        mode = ChosenMode;
+        song = ChosenSong();
+        album = song.Album;
+        albumsScrolled = float.NaN;
+    }
+
+    /// <summary>The song of a duel is lent for it, even if this player has not opened it yet.</summary>
+    protected override void Adopt(Challenge duel)
+    {
+        mode = duel.Mode;
+        song = duel.Song;
+        StopPreview();
+        heard = null;
+        world.Hide();
+        ShowBackdrop(true);
+    }
+
+    protected override int Steps => 0;
+    protected override Challenge? Played => game.Score == 0 ? (Challenge?)null : Challenge.OfPiano(song, mode, Seed, Edition, game.Score);
+
+    protected override void HowFar(out int step, out int mark)
+    {
+        step = game.Keys;
+        mark = Mathf.Min(Challenge.MostMark, game.Score);
+    }
+
     protected override void Awake()
     {
-        mode = PlayerPrefs.GetInt(ModeKey, 0) == 1 ? PianoMode.Calm : PianoMode.Normal;
-        song = PianoSongs.Find(PlayerPrefs.GetString(SongKey, string.Empty));
-        if (song == null || !LoadRecords().IsOpen(song)) song = PianoSongs.All[0];
-        album = song.Album;
         voices = PianoVoices.Create();
         base.Awake();
         world = PianoWorld.Create(View, Theme);
@@ -264,7 +302,7 @@ public sealed class PianoScreen : CasualGameScreen
     {
         StopPreview();
         BerneoxSound.SetLoops(null, 0f);
-        game = new PianoGame(song, mode, System.Environment.TickCount);
+        game = new PianoGame(song, mode, Seed);
         before = null;
         game.Played += (pitch, own) => voices.Play(pitch, own ? OwnVolume : LeftVolume, own);
         game.Touched += OnTouched;
@@ -538,6 +576,8 @@ public sealed class PianoScreen : CasualGameScreen
     /// </summary>
     private void Register()
     {
+        beaten = PianoRecordKind.None;
+        if (!Counts) return;
         if (before == null) before = PlayerPrefs.GetString(RecordsKey, string.Empty);
         else PlayerPrefs.SetString(RecordsKey, before);
         PianoRecords records = LoadRecords();
@@ -583,7 +623,8 @@ public sealed class PianoScreen : CasualGameScreen
         StartCoroutine(Celebrate(row, Mathf.Min(PianoGame.StarRounds, result.Stars), flames));
 
         PianoSong gift = opened.FirstOrDefault();
-        if (gift == null) AddActions(page, "Jugar otra vez", Begin, "Elegir canción", Refresh);
+        if (IsDuel) AddActions(page, "Elegir canción", Refresh, "Volver al inicio", Leave);
+        else if (gift == null) AddActions(page, "Jugar otra vez", Begin, "Elegir canción", Refresh);
         else AddActions(page, "Tocar " + gift.Title, () =>
         {
             Take(gift);

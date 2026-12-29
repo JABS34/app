@@ -50,7 +50,7 @@ test('nobody but the server can read or write the data base, not even whoever ha
   // This is how the server enters: without going through the rules.
   assert.equal(await send('PATCH', documents + 'accounts/' + one, 'owner', mine), 200);
   for (const token of [null, signedIn]) {
-    for (const path of ['accounts/' + one, 'accounts', 'purchases']) assert.equal(await send('GET', documents + path, token), 403, path);
+    for (const path of ['accounts/' + one, 'accounts', 'purchases', 'rooms', 'rooms/BCDFGH']) assert.equal(await send('GET', documents + path, token), 403, path);
     assert.equal(await send('PATCH', documents + 'accounts/' + one, token, mine), 403);
     assert.equal(await send('DELETE', documents + 'accounts/' + one, token), 403);
   }
@@ -160,4 +160,22 @@ test('what the queue never heard about is finished later', { skip }, async t => 
   const left = await db.collection('purchases').where('unfinished', '==', true).get();
   assert.equal(left.size, 0);
   assert.ok(!JSON.stringify((await db.collection('purchases').get()).docs.map(each => each.data())).includes('token-that'));
+});
+
+test('two that sit down at once in the same room: one of them is told that it is full', { skip }, async () => {
+  const { createDuels } = await import('../src/duels.js'), { createRooms } = await import('../src/rooms.js');
+  let time = Date.now();
+  const rooms = createRooms(db), duels = createDuels({ rooms, allow: () => true, now: () => time });
+  const say = (action, key, more) => duels({ body: { action, key: key.repeat(32), step: 0, mark: 0, editions: [0, 0, 0, 0, 0], ...more } });
+  const { room } = await say('open', 'a', { game: 1, variant: 9, seed: 5, edition: 0 });
+  const ends = await Promise.allSettled(['b', 'c', 'd', 'e'].map(key => say('join', key, { room })));
+  assert.deepEqual(ends.map(end => end.status === 'fulfilled' ? 'in' : end.reason.code).sort(), ['full', 'full', 'full', 'in']);
+  const other = 'bcde'[ends.findIndex(end => end.status === 'fulfilled')];
+  // Both speak at the same time, over and over, and nothing of what they say is lost.
+  for (let i = 1; i <= 5; i++) await Promise.all([say('tell', 'a', { room, ready: true, step: i, mark: i * 10 }), say('tell', other, { room, ready: true, step: i, mark: i * 7 })]);
+  const seen = await say('tell', 'a', { room, step: 5, mark: 50 });
+  assert.deepEqual([seen.step, seen.mark, seen.startsIn], [5, 35, 4000]);
+  assert.equal(typeof (await db.collection('rooms').doc(room).get()).data().expires.toMillis(), 'number');
+  time += 30 * 60_000;
+  await assert.rejects(say('tell', 'a', { room }), { code: 'room' });
 });

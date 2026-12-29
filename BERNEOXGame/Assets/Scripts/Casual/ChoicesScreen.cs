@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using Berneox.Choices;
+using Berneox.Duels;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -79,11 +81,63 @@ public sealed partial class ChoicesScreen : CasualGameScreen
         PlayerPrefs.Save();
     }
 
-    protected override void Awake()
+    // ---- Against a friend ------------------------------------------------------------------
+
+    protected override DuelGame Kind => DuelGame.Choices;
+    public static int Edition => Challenge.EditionOf(Available.Select(d => d.id));
+    public static Challenge NextDuel(int seed) => Challenge.OfChoices(ChosenCategory, seed, Edition);
+    private static int ChosenCategory => Mathf.Clamp(PlayerPrefs.GetInt(CategoryKey, DilemmaCategories.All), DilemmaCategories.All, DilemmaCategories.Count - 1);
+
+    protected override void Recall()
     {
-        category = Mathf.Clamp(PlayerPrefs.GetInt(CategoryKey, DilemmaCategories.All), DilemmaCategories.All, DilemmaCategories.Count - 1);
+        category = ChosenCategory;
         forTwo = PlayerPrefs.GetInt(PairKey, 0) == 1;
-        base.Awake();
+    }
+
+    protected override void Adopt(Challenge duel)
+    {
+        category = duel.Category;
+        forTwo = false;
+    }
+
+    protected override int Steps => game.Count;
+    /// <summary>The decisions of a usual round are those that this player had not seen.</summary>
+    protected override bool NeedsItsOwnGame => pair == null;
+    protected override Challenge? Played => IsDuel ? Challenge.OfChoices(category, Seed, Edition, DuelAnswers.Write(game.Turns)) : (Challenge?)null;
+
+    protected override void HowFar(out int step, out int mark)
+    {
+        step = game.Index + (game.Current.Choice == Choice.None ? 0 : 1);
+        // What somebody answers is only told at the end, all of it.
+        mark = game.IsFinished ? DuelAnswers.Write(game.Turns) : 0;
+    }
+
+    /// <summary>The ten decisions with what each one chose. Where they agree there is a mark; where they do not, something to talk about.</summary>
+    protected override bool BuildComparison(RectTransform room, int mine, int theirs)
+    {
+        Choice[] others = DuelAnswers.Read(theirs);
+        bool large = BerneoxPreferences.LargeText;
+        for (int i = 0; i < game.Count; i++)
+        {
+            ChoicesTurn turn = game.Turns[i];
+            RectTransform row = BerneoxUi.CreateRect(room, "Row " + (i + 1));
+            row.anchorMin = new Vector2(0f, 1f - (i + 1f) / game.Count);
+            row.anchorMax = new Vector2(1f, 1f - (float)i / game.Count);
+            row.offsetMin = row.offsetMax = Vector2.zero;
+            string their = others[i] == Choice.Upper ? turn.Upper : others[i] == Choice.Lower ? turn.Lower : null;
+            bool same = turn.Chosen != null && turn.Choice == others[i], apart = turn.Chosen != null && their != null && !same;
+            Image mark = BerneoxUi.CreateImage(row, "Mark", BerneoxUi.Circle, same ? Theme.Good : apart ? Theme.Warm : Theme.Raised);
+            mark.rectTransform.Place(0f, 0.5f, 0f, 0f, 64f, 64f);
+            BerneoxUi.CreateIcon(mark.transform, same ? "heart" : apart ? "close" : "next", same || apart ? BerneoxPalette.Night : Theme.Dim).rectTransform.Fill(16f, 16f, 16f, 16f);
+            BerneoxUi.CreateText(row, "Mine", turn.Chosen ?? "La saltaste", large ? 42 : 38, turn.Chosen == null ? Theme.Dim : Theme.Text, TextAnchor.LowerLeft, UiWeight.SemiBold).rectTransform.Fill(92f, 0f, 0f, 48f);
+            RectTransform other = BerneoxUi.CreateText(row, "Theirs", same ? "Los dos igual" : their == null ? "Tu rival la saltó" : "Tu rival: " + LowerFirst(their), large ? 35 : 32, Theme.Dim, TextAnchor.UpperLeft).rectTransform;
+            other.anchorMin = Vector2.zero;
+            other.anchorMax = new Vector2(1f, 0f);
+            other.offsetMin = new Vector2(92f, 4f);
+            other.offsetMax = new Vector2(0f, 48f);
+            UiMotion.Arrive(row, same ? -120f : 120f, 0f, 0.2f + 0.05f * i);
+        }
+        return true;
     }
 
     // ---- Start ---------------------------------------------------------------------------
@@ -157,7 +211,7 @@ public sealed partial class ChoicesScreen : CasualGameScreen
             return;
         }
         pair = null;
-        game = new ChoicesGame(Draw(0), System.Environment.TickCount);
+        game = new ChoicesGame(Draw(0), Seed);
         BuildHeader(game.Count, 0f);
         question.text = "¿Qué prefieres?";
         PlaceBelow(BerneoxUi.CreateButton(page, "Saltar", Theme.Raised, Theme.Text, () => { if (IsSeen) Choose(Choice.Skipped); }, 46, 36f));
@@ -168,7 +222,8 @@ public sealed partial class ChoicesScreen : CasualGameScreen
     private List<Dilemma> Draw(int spares)
     {
         ChoicesRecords records = LoadRecords();
-        List<Dilemma> drawn = ChoicesDraw.Draw(Available, category, records, new System.Random(System.Environment.TickCount), spares);
+        // In a duel both get the same ones, whatever each has already seen.
+        List<Dilemma> drawn = ChoicesDraw.Draw(Available, category, IsDuel ? new ChoicesRecords() : records, new System.Random(Seed), spares);
         records.StartRound();
         BerneoxStorage.Save(RecordsKey, records);
         return drawn;
@@ -275,7 +330,7 @@ public sealed partial class ChoicesScreen : CasualGameScreen
             ShowDilemma();
             return;
         }
-        EndRound(game.IsPlayed);
+        EndRound(game.IsPlayed && Counts);
     }
 
     private void EndRound(bool counts)

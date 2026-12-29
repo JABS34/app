@@ -33,6 +33,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     private HudMenus menus;
     private HudBoons boons;
     private HudSight sight;
+    private HudDuel duel;
     private UiSparks sparks;
     private BoonPanel choosing;
     private float chooseAt;
@@ -63,7 +64,8 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         sight = new HudSight(safe, session);
         buildBar = new HudBuildBar(safe, session, () => session.Shelter.End());
         backpack = new HudBackpack(safe, session, CloseOverlay);
-        menus = new HudMenus(safe, session, CloseOverlay, Restart, ReturnToHub);
+        duel = new HudDuel(safe, session, ReturnToHub);
+        menus = new HudMenus(safe, session, duel, CloseOverlay, Restart, ReturnToHub);
         Image pauseDisc = BerneoxUi.CreateDisc(safe, "Pause", "pause", BerneoxPalette.Hex(0x54412F).WithAlpha(0.94f), BerneoxPalette.Mist, 0.42f);
         HudArt.Dress(pauseDisc);
         Button pause = BerneoxUi.MakeButton(pauseDisc, OpenPause);
@@ -91,6 +93,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         world?.Dispose();
         backpack?.Dispose();
         buildBar?.Dispose();
+        DuelLink.Leave();
         Time.timeScale = 1f;
     }
 
@@ -102,6 +105,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         boons.Tick();
         sight.Tick();
         menus.Tick();
+        duel.Tick(menus.HasResults);
         if (offerAt >= 0f && Time.unscaledTime >= offerAt) Offer();
         if (!IsPaused)
         {
@@ -124,12 +128,13 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (paused && session != null && !SceneCurtain.IsBusy && !IsPaused && session.Player.IsAlive) OpenPause();
     }
 
-    private bool IsPaused => backpack.IsOpen || menus.IsOpen || offered != null || choosing != null;
+    private bool IsPaused => backpack.IsOpen || menus.IsOpen || offered != null || choosing != null || duel.IsWaiting;
 
     private void GoBack()
     {
-        if (SceneCurtain.IsBusy) return;
-        if (offered != null) offered.GiveUp();
+        if (SceneCurtain.IsBusy || DuelCard.Close()) return;
+        if (duel.IsWaiting) ReturnToHub();
+        else if (offered != null) offered.GiveUp();
         else if (choosing != null) choosing.Pass();
         else if (menus.IsOpen) menus.GoBack();
         else if (backpack.IsOpen) CloseOverlay();
@@ -204,6 +209,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     {
         session.Shelter.End();
         controls.SetEnabled(false);
+        duel.Finish();
         if (session.ElapsedSeconds < WorthGoingOnSeconds || !HasOffer)
         {
             ShowResults();
@@ -213,7 +219,8 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         offerAt = Time.unscaledTime + OfferDelay;
     }
 
-    private bool HasOffer => chance.HasOffer(RewardedAds.IsReady, BerneoxWallet.Current.Balance);
+    /// <summary>Nobody pays to win against somebody else.</summary>
+    private bool HasOffer => !duel.IsDuel && chance.HasOffer(RewardedAds.IsReady, BerneoxWallet.Current.Balance);
 
     private void Offer()
     {
@@ -253,6 +260,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         // The game stays stopped under the curtain: nobody is attacked while leaving.
         if (SceneCurtain.IsBusy) return;
         session.FinishRun();
+        if (duel.Repeats) duel.Repeat();
         SceneCurtain.Go(SceneManager.GetActiveScene().name, BerneoxPalette.Night, SceneCurtain.Opening.Eyes);
     }
 

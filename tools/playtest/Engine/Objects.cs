@@ -175,7 +175,7 @@ namespace UnityEngine
     public class YieldInstruction { }
     public class AsyncOperation : YieldInstruction
     {
-        internal bool done;
+        internal virtual bool done { get; set; }
         public bool isDone => done;
         /// <summary>A scene that is ready waits behind the curtain until this is true.</summary>
         public bool allowSceneActivation { get; set; } = true;

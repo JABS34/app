@@ -1,3 +1,4 @@
+using Berneox.Duels;
 using Berneox.Memory;
 using Berneox.Pass;
 using Berneox.Progress;
@@ -71,11 +72,34 @@ public sealed class MemoryScreen : CasualGameScreen
     public static string Mistakes(int count) => count == 0 ? "Sin fallos" : count == 1 ? "1 fallo" : count + " fallos";
     public static string Clock(int milliseconds) => HudFormat.Clock(milliseconds / 1000f);
 
-    protected override void Awake()
+    // ---- Against a friend ------------------------------------------------------------------
+
+    protected override DuelGame Kind => DuelGame.Memory;
+    /// <summary>The highest level that fits in a code. From there on the boards no longer change.</summary>
+    private const int LastDuelLevel = Challenge.MostVariant / 2;
+    private static bool IsTimed => PlayerPrefs.GetInt(TimedKey, 1) == 1;
+    public static Challenge NextDuel(int seed) => Challenge.OfMemory(LoadRecords().For(IsTimed).NextLevel, IsTimed, seed, BerneoxDuels.EditionOf(DuelGame.Memory));
+
+    protected override void Recall()
     {
-        timed = PlayerPrefs.GetInt(TimedKey, 1) == 1;
+        timed = IsTimed;
         level = LoadRecords().For(timed).NextLevel;
-        base.Awake();
+    }
+
+    protected override void Adopt(Challenge duel)
+    {
+        timed = duel.Timed;
+        level = duel.Level;
+    }
+
+    protected override int Steps => game.Size.Pairs;
+    protected override Challenge? Played => game.Phase != MemoryPhase.Won || game.Level > LastDuelLevel ? (Challenge?)null
+        : Challenge.OfMemory(game.Level, game.Timed, Seed, BerneoxDuels.EditionOf(DuelGame.Memory), game.Result.RecordMilliseconds);
+
+    protected override void HowFar(out int step, out int mark)
+    {
+        step = game.PairsFound;
+        mark = game.Phase == MemoryPhase.TimeUp ? Challenge.Unfinished : Mathf.Min(Challenge.MostMark, game.Result.RecordMilliseconds / 100);
     }
 
     // ---- Start ---------------------------------------------------------------------------
@@ -168,7 +192,8 @@ public sealed class MemoryScreen : CasualGameScreen
     protected override void BuildGame(RectTransform page)
     {
         records = LoadRecords();
-        game = new MemoryGame(level, timed, System.Environment.TickCount, records.pouch);
+        // In a duel both begin without powers, and those that are won there stay there.
+        game = new MemoryGame(level, timed, Seed, IsDuel ? new MemoryPouch() : records.pouch);
         game.CardChanged += OnCardChanged;
         game.PairTried += OnPairTried;
         game.CardsMoved += OnCardsMoved;
@@ -342,7 +367,8 @@ public sealed class MemoryScreen : CasualGameScreen
         if (!game.IsOver) return;
         beaten = MemoryRecordKind.None;
         bool won = game.Phase == MemoryPhase.Won;
-        if (won) beaten = records.Register(game.Result);
+        // A friend can send a level that is still far: solving it does not skip those before.
+        if (won && Counts && level <= records.For(timed).NextLevel) beaten = records.Register(game.Result);
         BerneoxStorage.Save(RecordsKey, records);
         BerneoxSound.Play(won ? Sfx.LevelWon : Sfx.TimeUp);
         if (won)
@@ -447,6 +473,13 @@ public sealed class MemoryScreen : CasualGameScreen
             AddParagraph(page, top, 54f, "Incluye " + result.powers * MemoryPowers.RecordMilliseconds / 1000 + " s y " + Mistakes(result.powers * MemoryPowers.RecordMistakes)
                 + (result.powers == 1 ? " por usar 1 poder." : " por usar " + result.powers + " poderes."));
             top += 56f;
+        }
+        if (IsDuel)
+        {
+            AddPrizeNote(page, top);
+            AddHero(page, top + 130f, 404f, result.won ? Picture : "moon");
+            AddActions(page, "Volver a mi nivel", Begin, "Volver al inicio", Leave);
+            return;
         }
         if (result.won) level++;
         string news = MemoryLevels.HasJokers(level) ? " Hay comodines." : MemoryLevels.MovesEvery(level) > 0 ? " Hay cartas que se mueven." : string.Empty;
