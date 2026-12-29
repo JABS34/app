@@ -104,6 +104,65 @@ namespace Berneox.Playtest
             if (Player.Shows("No, gracias")) Decline();
         }
 
+        /// <summary>Once the story is over, those of the community are at home in the run without an end, and what there is in the houses can be used.</summary>
+        private static void Community()
+        {
+            BerneoxStorage.Save("berneox.zombie.story", new StoryRecords { done = StoryBook.Count, chapter = StoryBook.Count });
+            Arrive();
+            player.TakesEndless = false;
+            player.Tap("Jugar"); player.Wait(0.9f); Shoot("comunidad_0_pagina");
+            Expect(Player.Shows("Repetir el final"), "la historia terminada se puede repetir");
+            player.Tap("Sin fin"); player.Wait(3.5f);
+            Screen.Resize(2400, 1080, 100f); player.Wait(0.5f);
+            SurvivalSession s = SurvivalSession.Current;
+            s.Horde.enabled = false;
+            StoryTeller.CheckMarks();
+            // Those who live far away arrive with the rest of the land, some seconds later.
+            float waited = 0f;
+            for (; waited < 40f && UnityEngine.Object.FindObjectsByType<Villager>().Length < StoryBook.Homes.Count; waited += 0.5f) player.Wait(0.5f);
+            Log($"todos en casa a los {waited + 4f:0.0} s");
+            Villager[] people = UnityEngine.Object.FindObjectsByType<Villager>();
+            Expect(people.Length == StoryBook.Homes.Count, "las seis personas viven en la comunidad");
+            foreach (ItemId item in new[] { ItemId.Wood, ItemId.Stone, ItemId.Fiber, ItemId.Scrap, ItemId.Food }) s.Backpack.TryAdd(item, 12);
+            var tried = new List<string>();
+            var things = people.Cast<SurvivalInteractable>().Concat(UnityEngine.Object.FindObjectsByType<UsableThing>().Where(t => t.IsAvailable(s)))
+                .OrderBy(t => t is Villager ? 0 : 1).ThenBy(t => t.InteractionPoint.x).ToArray();
+            foreach (SurvivalInteractable thing in things)
+            {
+                // Hurt, and with a worn weapon: there is something to ask for.
+                s.Player.TakeDamage(Math.Max(0f, s.Player.CurrentHealth - 50f), s.Player.transform.position + Vector3.forward);
+                if (s.Combat.Equipped.HasValue) s.Backpack.WearWeapon(s.Combat.Equipped.Value);
+                Expect(StoryTeller.Reach(thing.InteractionPoint, thing.InteractionRange - 0.7f), "se llega a " + thing.Label);
+                for (int i = 0; i < 20 && s.Interactor.Target != thing; i++) player.Wait(0.1f);
+                if (s.Interactor.Target != thing) { Log($"se ofrece antes {(s.Interactor.Target ? s.Interactor.Target.Label : "nada")} que {thing.Label}"); player.WalkTo(thing.InteractionPoint, 0.9f, 3f); player.Wait(0.3f); }
+                Expect(s.Interactor.Target == thing, "se puede usar " + thing.Label);
+                string name = thing is Villager who ? who.Who.ToString() : thing.name;
+                bool fresh = !tried.Contains(name);
+                player.Tap("Interact"); player.Wait(0.5f);
+                if (fresh) Shoot("comunidad_" + name);
+                tried.Add(name);
+                if (thing is UsableThing bench && bench.IsBench) { Expect(Player.Shows("Close"), "el banco abre la mochila"); player.Tap("Close"); }
+                else if (Player.Shows("Talk")) player.Tap("Talk");
+                else
+                {
+                    Expect(Time.timeScale == 0f && (Player.Shows("Ahora no") || Player.Shows("Entendido")), thing.Label + " ofrece algo y se puede decir que no");
+                    float health = s.Player.CurrentHealth;
+                    int[] before = Enumerable.Range(0, SurvivalInventory.SlotCount).Select(i => s.Backpack.GetSlot(i).Amount * 1000 + s.Backpack.GetSlot(i).Durability).ToArray();
+                    string yes = new[] { Favours.Of(thing is Villager v ? v.Who : (PersonId)(-1)), thing is Villager ? null : Favours.Of(thing.name) }.Where(f => f != null).Select(f => f.Verb).FirstOrDefault();
+                    if (yes != null && Player.Shows(yes))
+                    {
+                        player.Tap(yes); player.Wait(0.3f);
+                        bool changed = s.Player.CurrentHealth > health + 1f || !before.SequenceEqual(Enumerable.Range(0, SurvivalInventory.SlotCount).Select(i => s.Backpack.GetSlot(i).Amount * 1000 + s.Backpack.GetSlot(i).Durability));
+                        Expect(changed, yes + " hace algo");
+                    }
+                    else { Log("solo se puede cerrar: " + thing.Label); Fingers.PressBack(); }
+                }
+                player.Wait(0.3f);
+                Expect(Time.timeScale == 1f, "el tiempo vuelve a correr");
+            }
+            Log("probado: " + string.Join(", ", tried));
+        }
+
         private static bool Slots(this SurvivalInventory pack)
         {
             for (int i = 0; i < SurvivalInventory.SlotCount; i++) if (pack.GetSlot(i).Amount > 0) return true;
@@ -144,7 +203,7 @@ namespace Berneox.Playtest
                     {
                         watched = Now.Player;
                         last = watched.CurrentHealth;
-                        watched.HealthChanged += (health, most) => { lost += Math.Max(0f, last - health); last = health; lowest = Math.Min(lowest, health); };
+                        watched.HealthChanged += (health, most) => { lost += Math.Max(0f, last - health); if (health < last && Environment.GetEnvironmentVariable("BLOWS") != null) Log($"golpe de {last - health:0.0}; cerca: " + string.Join(", ", Now.Horde.ActiveZombies.Where(z => (z.transform.position - Here).magnitude < 4f).Select(z => z.Kind + (z.IsSlamming ? "!" : "")))); last = health; lowest = Math.Min(lowest, health); };
                     }
                     if (!Now.Player.IsAlive) { Rise(); continue; }
                     if (Tale.Run.GoalIndex != goal)
@@ -179,7 +238,7 @@ namespace Berneox.Playtest
             private void Rise()
             {
                 falls++;
-                Log("caída " + falls + " en: " + Tale.Run.Title);
+                Log("caída " + falls + " en: " + Tale.Run.Title + $" (aguante {Now.Toughness:0.00})");
                 if (falls > FallsAllowed) throw new InvalidOperationException("Demasiado difícil: " + falls + " caídas en " + Tale.Run.Title);
                 Fallen(); player.Wait(2f);
                 player.Tap("Intentar otra vez"); player.Wait(3f);
@@ -212,6 +271,20 @@ namespace Berneox.Playtest
                 if (!Now.Interactor.Target.IsWanted) Log("lo que ofrece no es lo que pide la historia: " + Now.Interactor.Target.name);
                 if (shoots) Shoot($"historia_{Tale.Chapter.Number}_{goal + 1}_usar");
                 player.HoldDown("Interact"); player.Wait(0.5f); player.LetGo(); player.Wait(0.3f);
+            }
+
+            /// <summary>Walks to a place without any story.</summary>
+            public static bool Reach(Vector3 target, float range)
+            {
+                for (int attempt = 0; attempt < 4; attempt++)
+                {
+                    List<Vector3> way = Route(Here, target);
+                    if (way == null) return false;
+                    bool there = true;
+                    for (int i = 0; there && i < way.Count; i++) there = player.WalkTo(way[i], 1f, 14f);
+                    if (there && player.WalkTo(target, range, 6f)) return true;
+                }
+                return new Vector2(target.x - Here.x, target.z - Here.z).magnitude < range + 0.6f;
             }
 
             /// <summary>Walks there by a way that exists, corner by corner.</summary>

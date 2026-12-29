@@ -326,9 +326,11 @@ namespace Berneox.Playtest
             Halt();
         }
 
-        /// <summary>Somebody who is still learning: goes straight at them, strikes late and neither rolls nor steps back.</summary>
+        /// <summary>Somebody who is still learning: goes straight at them, strikes late, never rolls, and walks out of a circle two times out of three.</summary>
         public bool IsNew;
         private float nextTry;
+        private PrototypeZombieEnemy warned;
+        private bool noticed;
 
         /// <summary>One moment against one of them: keep out of reach, and strike when ready.</summary>
         private void Duel(PrototypeZombieEnemy zombie)
@@ -338,6 +340,17 @@ namespace Berneox.Playtest
             float distance = gap.magnitude - zombie.BodyRadius - 0.38f, reach = Session.Combat.Stats.Reach;
             if (IsNew)
             {
+                PrototypeZombieEnemy circle = Threat();
+                if (circle != warned) { warned = circle; noticed = random.NextDouble() < 0.67; }
+                if (circle is object && noticed)
+                {
+                    Release();
+                    Vector3 back = Here - circle.transform.position;
+                    back.y = 0f;
+                    Steer(Clear(back.normalized));
+                    Advance();
+                    return;
+                }
                 if (distance > reach * 0.85f) { Release(); Steer(Clear(gap.normalized)); }
                 else if (Session.Combat.Readiness > 0.85f && Time.time > nextTry) { Steer(gap); Hold("Attack"); nextTry = Time.time + 0.35f + (float)random.NextDouble() * 0.5f; }
                 else { Release(); Halt(); }
@@ -388,12 +401,14 @@ namespace Berneox.Playtest
             float started = Time.time, nextMeal = 0f;
             while (Session.Horde.HordeActive && Session.Player.IsAlive && Time.time - started < limit)
             {
+                // The time does not run while somebody speaks: whoever fights would wait for ever.
+                if (Shows("Talk")) throw new InvalidOperationException("Alguien habla en plena horda");
                 PrototypeZombieEnemy zombie = Nearest();
                 if (zombie is null) { Release(); Halt(); Advance(); continue; }
                 Vector3 gap = zombie.transform.position - Here;
                 gap.y = 0f;
                 float distance = gap.magnitude - zombie.BodyRadius - 0.38f;
-                if (!careless && Session.Player.CurrentHealth < 55f && Session.Backpack.GetAmount(ItemId.Food) > 0 && Time.time > nextMeal && distance > 2f) { Release(); Eat(); nextMeal = Time.time + 1f; }
+                if (!careless && Session.Player.CurrentHealth < 55f && Session.Backpack.GetAmount(ItemId.Food) > 0 && Time.time > nextMeal && (distance > 2f || IsNew)) { Release(); Eat(); nextMeal = Time.time + 1f; }
                 if (careless) { Halt(); Advance(); continue; }
                 Duel(zombie);
                 if (!photographed && distance < 1.6f && Session.Horde.ActiveZombies.Count > 1) { photographed = true; shoot("horda_" + Session.Horde.Round); }

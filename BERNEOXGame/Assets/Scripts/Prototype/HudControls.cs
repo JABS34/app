@@ -143,7 +143,7 @@ public sealed class HudControls : IDisposable
         dodgeIcon.color = BerneoxPalette.Mist.WithAlpha(strength < 1f ? 0.4f : 1f);
         jumpIcon.color = BerneoxPalette.Mist.WithAlpha(session.Movement.CurrentStamina < session.Movement.JumpStamina ? 0.4f : 1f);
         // Offered only while there is a wait worth skipping.
-        bool canSkip = !building && !session.Horde.HordeActive && !session.Horde.Cycle.IsHeld && session.Horde.Cycle.TimeToNextHorde > SkipThreshold;
+        bool canSkip = !building && !session.Horde.HordeActive && !session.Horde.Cycle.IsHeld && session.Words.Count == 0 && session.Horde.Cycle.TimeToNextHorde > SkipThreshold;
         if (hordeButton.activeSelf != canSkip) hordeButton.SetActive(canSkip);
 
         SurvivalInteractable target = session.Interactor.Target;

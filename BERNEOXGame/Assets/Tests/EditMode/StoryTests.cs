@@ -163,7 +163,10 @@ public sealed class StoryTests
             last = total;
         }
         StoryChapter end = StoryBook.Chapters[5];
-        Assert.That(HordePlan.HasBoss(end.RoundsBefore + 2), "the Colossus closes the story, as the doctor says");
+        int colossus = Array.FindIndex(end.Goals, g => g.Title.Contains("Coloso"));
+        Assert.That(HordePlan.HasBoss(new StoryRun(end, colossus).RoundsBefore + 1), "the Colossus closes the story, also for whoever goes on from there");
+        Assert.That(HordePlan.HasBoss(new StoryRun(end, colossus - 1).RoundsBefore + 1), Is.False);
+        Assert.That(new StoryRun(end).RoundsBefore, Is.EqualTo(end.RoundsBefore));
     }
 
     [Test]
@@ -247,6 +250,42 @@ public sealed class StoryTests
         Assert.That(records.Register(chapter.Checked()), Is.EqualTo(RecordKind.None));
         Assert.That(records.totalZombies, Is.EqualTo(30));
         Assert.That(records.runsPlayed + records.bestRound + records.bestScore, Is.Zero);
+    }
+
+    [Test]
+    public void FallingAtTheSamePointGetsALittleKinder()
+    {
+        StoryFalls falls = new StoryFalls();
+        Assert.That(falls.DamageTaken(2), Is.EqualTo(1f));
+        float last = 1f;
+        for (int i = 0; i < StoryFalls.Most; i++)
+        {
+            falls.Fell(2);
+            Assert.That(falls.DamageTaken(2), Is.LessThan(last));
+            last = falls.DamageTaken(2);
+        }
+        falls.Fell(2);
+        Assert.That(falls.DamageTaken(2), Is.EqualTo(last), "it stops somewhere");
+        Assert.That(last, Is.GreaterThan(0.5f), "the zombies still hurt");
+        Assert.That(falls.DamageTaken(3), Is.EqualTo(1f), "another chapter is another matter");
+        falls.Forget();
+        Assert.That(falls.DamageTaken(2), Is.EqualTo(1f), "a new point is reached");
+    }
+
+    [Test]
+    public void WhoeverFallsIsGivenFoodAndMendedWeapons()
+    {
+        ItemStack[] poor = { new ItemStack { Item = ItemId.Hammer, Amount = 1, Durability = 2 }, new ItemStack { Item = ItemId.Food, Amount = 1 }, new ItemStack { Item = ItemId.Wood, Amount = 7 } };
+        ItemStack[] helped = StoryFalls.Restock(poor);
+        Assert.That(helped[0].Durability, Is.EqualTo(ItemCatalog.Get(ItemId.Hammer).Weapon.Durability));
+        Assert.That(helped.Where(s => s.Item == ItemId.Food).Sum(s => s.Amount), Is.EqualTo(StoryFalls.Rations));
+        Assert.That(helped[2].Amount, Is.EqualTo(7));
+        Assert.That(poor[0].Durability, Is.EqualTo(2), "what is kept does not change");
+        ItemStack[] rich = { new ItemStack { Item = ItemId.Food, Amount = 9 } };
+        Assert.That(StoryFalls.Restock(rich)[0].Amount, Is.EqualTo(9));
+        Assert.That(StoryFalls.Restock(new[] { poor[0] }).Length, Is.EqualTo(2));
+        ItemStack[] full = Enumerable.Repeat(new ItemStack { Item = ItemId.Wood, Amount = 1 }, SurvivalInventory.SlotCount).ToArray();
+        Assert.That(StoryFalls.Restock(full).Length, Is.EqualTo(SurvivalInventory.SlotCount));
     }
 
     [Test]

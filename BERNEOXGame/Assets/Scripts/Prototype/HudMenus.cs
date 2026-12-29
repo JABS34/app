@@ -125,7 +125,7 @@ public sealed class HudMenus
         AddFigure(card, 2, "attack", run.zombiesDefeated.ToString(), "Zombis", beaten.HasFlag(RecordKind.Zombies));
         AddFigure(card, 3, "backpack", run.resourcesGathered.ToString(), "Recursos", false);
 
-        string note = InStory ? "Vuelves al último punto guardado con lo que llevabas entonces. " : beaten.HasFlag(RecordKind.Score) ? "¡Nueva mejor puntuación en este dispositivo! " : string.Empty;
+        string note = InStory ? "Vuelves al último punto guardado con comida, el arma reparada y más aguante. " : beaten.HasFlag(RecordKind.Score) ? "¡Nueva mejor puntuación en este dispositivo! " : string.Empty;
         BerneoxUi.CreateText(card, "Note", note + goneOn + prize.Replace('\n', ' '), 22, BerneoxPalette.Lantern, TextAnchor.UpperLeft)
             .rectTransform.Row(408f, 64f, 40f, 40f);
         ShowBoons(card);

@@ -320,7 +320,12 @@ namespace Berneox.Survival
                         Says(PersonId.Salas, "Vienen todos. Hasta el guardián del bosque. Solo te pido que aguantes.")
                     }
                 },
-                new StoryGoal(GoalKind.Endure, "Protege el laboratorio", "Supera 2 hordas. El Coloso viene con la última") { Place = "lab", Delay = 12f, Amount = 2, IsKept = true },
+                new StoryGoal(GoalKind.Endure, "Protege el laboratorio", "Supera la horda mientras la doctora trabaja")
+                {
+                    Place = "lab", Delay = 12f, Amount = 1, IsKept = true,
+                    Said = new[] { Says(PersonId.Salas, "¡Falta poco! Lo que viene ahora es enorme: pega cuando se canse y sal de su círculo.") }
+                },
+                new StoryGoal(GoalKind.Endure, "Derrota al Coloso", "Viene con la última horda") { Place = "lab", Delay = 20f, Amount = 1, IsKept = true },
                 new StoryGoal(GoalKind.Use, "Toma la cura", "Sobre la mesa del laboratorio")
                 {
                     Place = "lab", Mark = "use_cure", Verb = "Tomar",

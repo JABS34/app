@@ -11,6 +11,7 @@ public static class BerneoxStory
     private static bool fromStart;
     /// <summary>A chapter that was already finished has a progress of its own, so that going back takes nothing away.</summary>
     private static StoryRecords replay;
+    private static StoryFalls falls = new StoryFalls();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetState()
@@ -18,7 +19,14 @@ public static class BerneoxStory
         chosen = Endless;
         fromStart = false;
         replay = null;
+        falls = new StoryFalls();
     }
+
+    /// <summary>The survivor has fallen in that chapter: the next try from the same point is a little kinder.</summary>
+    public static void Fell(int chapter) => falls.Fell(chapter);
+    public static bool HasFallen(int chapter) => falls.HasFallen(chapter);
+    /// <summary>Part of each blow that hurts in that chapter.</summary>
+    public static float DamageTaken(int chapter) => falls.DamageTaken(chapter);
 
     public static StoryRecords Load() => BerneoxStorage.Load<StoryRecords>(Key);
 
@@ -41,6 +49,7 @@ public static class BerneoxStory
         StoryRecords records = Load();
         chosen = chapter;
         fromStart = true;
+        falls.Forget();
         replay = chapter < records.done ? new StoryRecords { done = records.done, chapter = chapter } : null;
     }
 
@@ -62,6 +71,7 @@ public static class BerneoxStory
     /// <summary>Keeps the point where the run is.</summary>
     public static void Keep(StoryRecords records)
     {
+        falls.Forget();
         if (records != replay) BerneoxStorage.Save(Key, records);
     }
 

@@ -35,6 +35,17 @@ namespace Berneox.Survival
         /// <summary>The hordes come one after another by themselves, without waiting for a goal.</summary>
         public bool HasHordes => !IsFinished && (Goal.Kind == GoalKind.Endure || GoalIndex >= Chapter.HordesFrom);
 
+        /// <summary>Hordes taken as fought when the run begins at this goal, so that whoever goes on finds the horde that was coming.</summary>
+        public int RoundsBefore
+        {
+            get
+            {
+                int rounds = Chapter.RoundsBefore;
+                for (int i = 0; i < GoalIndex && i < Chapter.Goals.Length; i++) if (Chapter.Goals[i].Kind == GoalKind.Endure) rounds += Chapter.Goals[i].Amount;
+                return rounds;
+            }
+        }
+
         /// <summary>What to do, with how much is left when it is counted.</summary>
         public string Title
         {

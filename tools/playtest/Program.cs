@@ -67,6 +67,7 @@ namespace Berneox.Playtest
                 else if (session == "trepar") Climbs(seed);
                 else if (session == "boons") Boons();
                 else if (session == "historia") Story(seed);
+                else if (session == "comunidad") Community();
                 else if (session == "manos") Hands();
                 else if (session == "primera") ThroughItsEyes(seed);
                 else if (session == "damage") Damage();

@@ -64,10 +64,12 @@ public sealed partial class BerneoxHubController
     private void PlayNow(string game)
     {
         BerneoxGame next = BerneoxCatalog.Find(game);
-        if (leaving || next == null || !next.IsPlayable) return;
+        if (leaving || gift != null || next == null || !next.IsPlayable) return;
         Select(next);
         stage.Show(next.Id, true);
-        Play();
+        // A mission, the pass or a duel ask for a run without an end, whatever was played before.
+        BerneoxStory.PlayEndless();
+        Depart();
     }
 
     /// <summary>The phone was left on this screen and is picked up on another day.</summary>

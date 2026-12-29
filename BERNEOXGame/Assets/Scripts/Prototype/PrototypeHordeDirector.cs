@@ -40,7 +40,7 @@ public sealed partial class PrototypeHordeDirector : MonoBehaviour
     {
         StoryDirector story = SurvivalSession.Current != null ? SurvivalSession.Current.Story : null;
         if (story == null) return new HordeCycle();
-        var held = new HordeCycle(HordeRest.First, HordeRest.After, story.Run.Chapter.RoundsBefore);
+        var held = new HordeCycle(HordeRest.First, HordeRest.After, story.Run.RoundsBefore);
         held.Hold();
         return held;
     }
@@ -83,7 +83,8 @@ public sealed partial class PrototypeHordeDirector : MonoBehaviour
     private void Update()
     {
         if (player == null || !player.IsAlive || zombieTemplate == null) return;
-        Cycle.Tick(Time.deltaTime);
+        // No horde begins while somebody still has something to say.
+        if (HordeActive || !SomebodySpeaks) Cycle.Tick(Time.deltaTime);
         if (Cycle.TryReleaseZombie(out ZombieKind kind)) Release(kind);
         else if (!HordeActive && Time.time >= nextReady) GetOneReady();
     }
@@ -110,7 +111,8 @@ public sealed partial class PrototypeHordeDirector : MonoBehaviour
         else if (!ZombieBodies.MakeOne()) nextReady = float.MaxValue;
     }
 
-    public bool StartNow() => Cycle.SkipPreparation();
+    public bool StartNow() => !SomebodySpeaks && Cycle.SkipPreparation();
+    private static bool SomebodySpeaks => SurvivalSession.Current != null && SurvivalSession.Current.Words.Count > 0;
 
     /// <summary>One that comes out of the ground before its horde. Like those who wait beside the houses, it does not belong to any.</summary>
     public void SendOneAhead() => lurkers.Add(Spawn(ZombieKind.Walker, true));

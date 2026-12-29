@@ -43,7 +43,8 @@ public sealed class StoryDirector : MonoBehaviour
         Run = run;
         records = saved;
         goesOn = kept;
-        session.Backpack.Fill(records.PackFor(Chapter, kept));
+        ItemStack[] pack = records.PackFor(Chapter, kept);
+        session.Backpack.Fill(BerneoxStory.HasFallen(Chapter.Number - 1) ? StoryFalls.Restock(pack) : pack);
         StartSpot(out Vector3 place, out float turn);
         CharacterController body = session.Player.GetComponent<CharacterController>();
         body.enabled = false;
@@ -100,6 +101,7 @@ public sealed class StoryDirector : MonoBehaviour
         session.Combat.RefreshEquipped();
         if (goesOn) session.Boons.Recall(records.boons);
         Run.GoalDone += OnGoalDone;
+        session.Player.Defeated += OnDefeated;
         session.Horde.HordeCleared += OnHordeCleared;
         session.Horde.HordeStarted += OnHordeStarted;
         session.Horde.ZombieFell += OnZombieFell;
@@ -121,7 +123,10 @@ public sealed class StoryDirector : MonoBehaviour
         session.Horde.HordeCleared -= OnHordeCleared;
         session.Horde.HordeStarted -= OnHordeStarted;
         session.Horde.ZombieFell -= OnZombieFell;
+        if (session.Player != null) session.Player.Defeated -= OnDefeated;
     }
+
+    private void OnDefeated() => BerneoxStory.Fell(Chapter.Number - 1);
 
     private void Update()
     {

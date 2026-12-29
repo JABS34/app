@@ -40,6 +40,8 @@ public sealed class SurvivalSession : MonoBehaviour
     public SurvivorSkills Skills { get; private set; }
     /// <summary>The chapter that is played, or null in a run without an end.</summary>
     public StoryDirector Story { get; private set; }
+    /// <summary>Part of each blow that hurts. Less when a point of the story has been too much several times.</summary>
+    public float Toughness { get; private set; } = 1f;
     /// <summary>Hours of the day that had already passed when it began.</summary>
     public float HoursAhead { get; private set; }
     public FavourBook FavoursDone { get; private set; }
@@ -92,6 +94,7 @@ public sealed class SurvivalSession : MonoBehaviour
             HoursAhead = chapter.Chapter.HourAt(chapter.GoalIndex) - ForestDay.FirstHour;
             Story = gameObject.AddComponent<StoryDirector>();
             Story.Begin(this, chapter, records, kept);
+            Toughness = BerneoxStory.DamageTaken(chapter.Chapter.Number - 1);
         }
         Player.gameObject.AddComponent<SurvivorEffects>();
         Skills = Player.gameObject.AddComponent<SurvivorSkills>();

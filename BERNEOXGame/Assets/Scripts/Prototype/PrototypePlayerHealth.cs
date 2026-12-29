@@ -65,7 +65,7 @@ public sealed class PrototypePlayerHealth : MonoBehaviour
         LastBlowFrom = from;
         bool resists = Vitals.HasLastBreath;
         SurvivalSession session = SurvivalSession.Current;
-        if (!Vitals.TakeDamage(session != null ? damage * session.Boons.DamageTaken : damage)) return;
+        if (!Vitals.TakeDamage(session != null ? damage * session.Boons.DamageTaken * session.Toughness : damage)) return;
         Report();
         Damaged?.Invoke();
         if (IsAlive)
