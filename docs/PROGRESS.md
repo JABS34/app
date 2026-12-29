@@ -186,7 +186,7 @@ Al medir, anotar modelo de teléfono, versión de Android, CPU, GPU, memoria, ti
 ## Qué falta, por prioridad
 
 1. Abrir en Unity la rama `claude/gifted-goldberg-6wjvsr`, no `main`, que está más de 150 cambios por detrás. Dejar que importe los recursos y mirar si la consola muestra errores en los sombreadores. Comprobar también que el icono aparece en `Project Settings > Player > Icon` y que cada `Zombie_` tiene un `LOD Group` con dos niveles. Es el mayor riesgo de lo que hay hoy.
-2. Generar un APK, instalarlo en un teléfono real y medir el rendimiento del bosque y del inicio.
+2. Generar un APK con el menú **BERNEOX > Crear APK de prueba** (compilado contra las bibliotecas de Unity; sin ejecutar todavía en el Editor), instalarlo en un teléfono real y medir el rendimiento del bosque y del inicio.
 3. Conectar la entrada con Google ([pasos](CUENTA.md)), los anuncios y la tienda, y subir el servidor ([pasos](MONETIZACION.md#ponerlo-en-marcha)). Después, repetir la prueba de carga contra una copia en la nube, nunca contra la que usen los jugadores.
 4. Probar entre dos teléfonos un reto con código y, con el servidor en marcha, una partida a la vez. Si se conecta, el cuestionario de Google Play tiene que decir que los jugadores se relacionan en línea.
 5. Revisar las 56 preguntas de Trivia. Sin eso, el juego no aparece en la versión final.
