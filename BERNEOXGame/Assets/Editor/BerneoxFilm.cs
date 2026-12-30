@@ -17,6 +17,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.LowLevel;
 using UnityEngine.Networking;
 using UnityEngine.PlayerLoop;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -272,8 +273,10 @@ public static class BerneoxFilm
             Film = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             pages = NewCamera("Film Pages", 1 << Interface);
             pages.GetUniversalAdditionalCameraData().renderType = CameraRenderType.Overlay;
-            // One that is off is left out of what the camera of the game draws.
+            // One that is off is left out of what the camera of the game draws. And when it is asked to draw by hand, Unity
+            // only brings the canvases of the camera that is asked, and not the ones of those that go over it.
             pages.enabled = true;
+            RenderPipelineManager.beginCameraRendering += (context, camera) => { if (camera == pages) ScriptableRenderContext.EmitGeometryForCamera(camera); };
             outside = NewCamera("Film Camera", 1 << Layer);
             outside.clearFlags = CameraClearFlags.SolidColor;
             outside.backgroundColor = Color.black;
