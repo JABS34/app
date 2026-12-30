@@ -3,15 +3,15 @@ using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>What is won by fighting well: the fury, the streaks, and the instant after dodging at the last moment.</summary>
+/// <summary>What is won by fighting well: the adrenaline, the streaks, and the instant after dodging at the last moment.</summary>
 public sealed class SurvivorSkills : MonoBehaviour
 {
     private const float PerfectScale = 0.32f, PerfectSlow = 0.5f, LastScale = 0.28f, LastSlow = 0.75f;
     private const float FuryProtection = 0.6f;
-    private const float SparkInterval = 0.05f;
+    private const float StepInterval = 0.14f;
 
     private SurvivalSession session;
-    private float nextSpark;
+    private float nextStep;
 
     public FuryMeter Fury { get; } = new FuryMeter();
     public KillStreak Streak { get; } = new KillStreak();
@@ -53,14 +53,14 @@ public sealed class SurvivorSkills : MonoBehaviour
 
     public void SpendCounter() => CounterUntil = 0f;
 
-    /// <summary>Lets the fury loose. False while it is not full.</summary>
+    /// <summary>Lets the adrenaline loose. False while it is not full.</summary>
     public bool TryFury()
     {
         if (Time.timeScale <= 0f || !session.Player.IsAlive || !Fury.TryStart(session.Boons.FurySeconds)) return false;
         Vector3 place = transform.position;
         session.Player.Protect(FuryProtection);
         session.Horde.Repel(place, FuryMeter.RepelRadius);
-        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Wave(place, FuryMeter.RepelRadius, BerneoxPalette.Flame);
+        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Dust(place + Vector3.down * 0.9f, 12, 2.2f);
         PrototypeFollowCamera.Shake(0.3f);
         BerneoxSound.Play(Sfx.Fury, 0.9f, 0f);
         SlowMotion.Play(0.45f, 0.3f);
@@ -74,19 +74,12 @@ public sealed class SurvivorSkills : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame) TryFury();
         Streak.Tick(Time.deltaTime);
         bool ended = Fury.Tick(Time.deltaTime);
-        SurvivalParticles air = SurvivalParticles.Current;
         if (ended) FuryEnded?.Invoke();
-        if (air == null || !Fury.IsActive && !HasCounter) return;
-        Vector3 feet = transform.position + Vector3.down * 0.95f;
-        if (HasCounter) air.Outline(feet, 1.05f, BerneoxPalette.Breath, 0.8f);
-        if (!Fury.IsActive) return;
-        float beat = BerneoxPreferences.ReducedMotion ? 1f : 0.85f + 0.15f * Mathf.Sin(Time.time * 14f);
-        air.Glow(feet, 2.3f, BerneoxPalette.Flame, 0.55f * beat);
-        air.Outline(feet, 1.25f * beat, BerneoxPalette.Lantern, 0.9f);
-        if (Time.time < nextSpark || BerneoxPreferences.ReducedMotion) return;
-        nextSpark = Time.time + SparkInterval;
-        Vector2 around = UnityEngine.Random.insideUnitCircle * 0.6f;
-        air.Lick(transform.position + new Vector3(around.x, UnityEngine.Random.Range(-0.9f, 0.4f), around.y));
+        SurvivalParticles air = SurvivalParticles.Current;
+        if (air == null || !Fury.IsActive || Time.time < nextStep || session.Movement.MovementBlend < 0.5f) return;
+        // Whoever runs like that kicks up the ground.
+        nextStep = Time.time + StepInterval;
+        air.Dust(transform.position + Vector3.down * 0.95f, 1, 0.9f);
     }
 
     private void OnHit(int hits) => Fury.Add((session.Combat.IsHeavyBlow ? FuryMeter.PerHeavyBlow : FuryMeter.PerBlow) * hits * session.Boons.FuryGain);
@@ -96,7 +89,6 @@ public sealed class SurvivorSkills : MonoBehaviour
     {
         if (!Fury.IsActive) return;
         Fury.Stop();
-        // Whoever gets up again must not go on glowing.
         FuryEnded?.Invoke();
     }
 
@@ -113,7 +105,7 @@ public sealed class SurvivorSkills : MonoBehaviour
         Fury.Add(FuryMeter.PerPerfectDodge * session.Boons.FuryGain);
         SlowMotion.Play(PerfectScale, PerfectSlow);
         BerneoxSound.Play(Sfx.Perfect, 0.8f, 0f);
-        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Wave(transform.position, 2.2f, BerneoxPalette.Breath);
+        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Dust(transform.position + Vector3.down * 0.9f, 5, 1.2f);
         PerfectlyDodged?.Invoke();
     }
 

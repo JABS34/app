@@ -68,7 +68,7 @@ public sealed class HudSight : IDisposable
         icon = disc.transform.GetChild(disc.transform.childCount - 1).GetComponent<Image>();
         button = BerneoxUi.MakeButton(disc, PrototypeFollowCamera.Swap);
         // Beside the map: far from both thumbs, so nobody changes the view by mistake in the middle of a fight.
-        ((RectTransform)button.transform).Place(0f, 1f, 252f, -146f, 88f, 88f);
+        ((RectTransform)button.transform).Place(1f, 1f, -254f, -112f, 84f, 84f);
         button.transform.SetSiblingIndex(0);
 
         session.Player.Damaged += OnDamaged;

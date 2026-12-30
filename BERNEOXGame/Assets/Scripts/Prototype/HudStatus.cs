@@ -4,18 +4,23 @@ using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>What the player reads during a run: health, materials, the clock of the sky, the next goal and messages.</summary>
+/// <summary>What the player reads during a run: health, materials, breath, the clock of the sky, the next goal and messages.</summary>
 public sealed class HudStatus : IDisposable
 {
     private const int MarkerCount = 4;
     private const float MessageSeconds = 2.4f;
+    /// <summary>It stays a moment once full, and then there is nothing to say.</summary>
+    private const float BreathSeconds = 0.5f, BreathSize = 38f;
 
     private readonly SurvivalSession session;
     private readonly Image vignette;
     private readonly RectTransform healthFill;
     private readonly Image healthColor;
     private readonly Text healthText;
-    private readonly RectTransform staminaFill;
+    private readonly RectTransform breath;
+    private readonly CanvasGroup breathGroup;
+    private readonly Image breathLeft;
+    private float breathUntil;
     private readonly Text[] resourceTexts = new Text[ItemCatalog.Resources.Length];
     private readonly SkyDial dial;
     private int shownDay;
@@ -24,8 +29,11 @@ public sealed class HudStatus : IDisposable
     private readonly Text phaseText;
     private readonly Text goalTitle;
     private readonly Text goalDetail;
-    private const float MessageHeight = 176f;
+    // Under the feet of the survivor, who stands in the middle of the screen.
+    private const float MessageHeight = 110f;
     private const float MessageHeightWhileBuilding = 236f;
+    // On each side of it, for the thumbs.
+    private const float MessageLeft = 52f, MessageRight = 20f, MessageAside = 390f;
 
     private readonly RectTransform bubbleRect;
     private readonly CanvasGroup message;
@@ -59,18 +67,16 @@ public sealed class HudStatus : IDisposable
             markers[i].gameObject.SetActive(false);
         }
 
-        RectTransform vitals = BerneoxUi.CreateRect(parent, "Vitals").Place(0f, 1f, 24f, -20f, 370f, 116f).Apart();
+        RectTransform vitals = BerneoxUi.CreateRect(parent, "Vitals").Place(0f, 1f, 24f, -20f, 366f, 88f).Apart();
         heart = BerneoxUi.CreateIcon(vitals, "heart", BerneoxPalette.Moss);
         heart.rectTransform.Place(0f, 1f, 0f, 0f, 32f, 32f);
         healthFill = CreateBar(vitals, 40f, -4f, 250f, 24f, BerneoxPalette.Moss, out healthColor);
         healthText = BerneoxUi.CreateText(vitals, "Health", "100", 24, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
         healthText.rectTransform.Place(0f, 1f, 300f, 0f, 70f, 32f);
-        BerneoxUi.CreateIcon(vitals, "run", BerneoxPalette.Dim).rectTransform.Place(0f, 1f, 4f, -36f, 24f, 24f);
-        staminaFill = CreateBar(vitals, 40f, -43f, 190f, 10f, BerneoxPalette.Breath, out _);
 
         Image counts = BerneoxUi.CreatePanel(vitals, "Materials", BerneoxPalette.Night.WithAlpha(0.62f), 14f);
         counts.raycastTarget = false;
-        counts.rectTransform.Place(0f, 1f, 0f, -68f, 366f, 46f);
+        counts.rectTransform.Place(0f, 1f, 0f, -42f, 366f, 46f);
         for (int i = 0; i < ItemCatalog.Resources.Length; i++)
         {
             float x = 8f + i * 71f;
@@ -78,6 +84,19 @@ public sealed class HudStatus : IDisposable
             resourceTexts[i] = BerneoxUi.CreateText(counts.transform, "Amount", "0", 22, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
             resourceTexts[i].rectTransform.Place(0f, 0.5f, x + 39f, 0f, 34f, 30f);
         }
+
+        // Beside the head of the survivor, where the eyes already are.
+        breath = BerneoxUi.CreateRect(parent, "Breath").Place(0.5f, 0.5f, 0f, 0f, BreathSize, BreathSize).Apart();
+        breath.SetSiblingIndex(0);
+        breathGroup = breath.gameObject.AddComponent<CanvasGroup>();
+        breathGroup.blocksRaycasts = false;
+        BerneoxUi.CreateImage(breath, "Shade", BerneoxUi.Circle, BerneoxPalette.Night.WithAlpha(0.62f)).rectTransform.Fill(-3f, -3f, -3f, -3f);
+        breathLeft = BerneoxUi.CreateImage(breath, "Left", BerneoxUi.Band, BerneoxPalette.Breath);
+        breathLeft.type = Image.Type.Filled;
+        breathLeft.fillMethod = Image.FillMethod.Radial360;
+        breathLeft.fillOrigin = (int)Image.Origin360.Top;
+        breathLeft.rectTransform.Fill();
+        breath.gameObject.SetActive(false);
 
         RectTransform clock = BerneoxUi.CreateRect(parent, "Moon Clock").Place(0.5f, 1f, 0f, -14f, 420f, 170f).Apart();
         BerneoxUi.CreateImage(clock, "Moon Shadow", BerneoxUi.Circle, BerneoxPalette.Night.WithAlpha(0.88f)).rectTransform.Place(0.5f, 1f, -66f, 0f, 84f, 84f);
@@ -111,7 +130,7 @@ public sealed class HudStatus : IDisposable
         messageIcon = BerneoxUi.CreateIcon(bubble.transform, "check", Color.white);
         messageIcon.rectTransform.Place(0f, 0.5f, 12f, 0f, 36f, 36f);
         messageText = BerneoxUi.CreateText(bubble.transform, "Text", string.Empty, 23, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.SemiBold);
-        messageText.rectTransform.Fill(52f, 0f, 16f, 0f);
+        messageText.rectTransform.Fill(MessageLeft, 0f, MessageRight, 0f);
 
         session.Player.HealthChanged += OnHealthChanged;
         session.Player.Damaged += OnDamaged;
@@ -137,7 +156,7 @@ public sealed class HudStatus : IDisposable
         float target = session.Player.CurrentHealth / session.Player.MaximumHealth;
         shownHealth = Mathf.MoveTowards(shownHealth, target, Time.unscaledDeltaTime * 1.6f);
         SetFill(healthFill, shownHealth);
-        SetFill(staminaFill, session.Movement.CurrentStamina / session.Movement.MaximumStamina);
+        TickBreath();
 
         damageFlash = Mathf.MoveTowards(damageFlash, 0f, Time.unscaledDeltaTime * 1.8f);
         // Low health stays visible and only breathes with the heart, softly: blinking would be uncomfortable for some players.
@@ -156,6 +175,31 @@ public sealed class HudStatus : IDisposable
         bool rests = session.Player.IsByTheFire && session.Player.IsHurt;
         if (rests && !resting) ShowMessage("Descansas junto a la hoguera", null);
         resting = rests;
+    }
+
+    /// <summary>What is left to run, jump and dodge with. Only while some of it is missing.</summary>
+    private void TickBreath()
+    {
+        if (view == null) view = Camera.main;
+        PrototypePlayerController legs = session.Movement;
+        float share = legs.CurrentStamina / legs.MaximumStamina;
+        if (share < 0.995f) breathUntil = Time.unscaledTime + BreathSeconds;
+        bool wanted = view != null && session.Player.IsAlive && Time.unscaledTime < breathUntil, was = breath.gameObject.activeSelf;
+        if (!wanted && breathGroup.alpha <= 0f && !was) return;
+        breathGroup.alpha = Mathf.MoveTowards(was ? breathGroup.alpha : 0f, wanted ? 1f : 0f, Time.unscaledDeltaTime * 7f);
+        if (was != breathGroup.alpha > 0f) breath.gameObject.SetActive(!was);
+        if (view == null) return;
+        Vector2 at = new Vector2(62f, 40f);
+        if (!PrototypeFollowCamera.IsFirstPerson)
+        {
+            Transform eye = view.transform;
+            Vector3 seen = view.WorldToViewportPoint(session.Player.transform.position + eye.right * 0.52f + Vector3.up * 0.98f);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(markerArea, new Vector2(seen.x * Screen.width, seen.y * Screen.height), null, out at);
+        }
+        // The camera moves after this is placed, so it follows softly instead of trembling.
+        breath.anchoredPosition = was ? Vector2.Lerp(breath.anchoredPosition, at, 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime)) : at;
+        breathLeft.fillAmount = share;
+        breathLeft.color = legs.CurrentStamina < legs.DodgeStamina ? BerneoxPalette.Ember : BerneoxPalette.Breath;
     }
 
     private void RefreshClock()
@@ -231,6 +275,9 @@ public sealed class HudStatus : IDisposable
     private void ShowMessage(string text, ItemId? item)
     {
         SetText(messageText, text);
+        // In one line when there is room for it, and in two when there is not.
+        float wanted = messageText.preferredWidth + MessageLeft + MessageRight + 8f, room = markerArea.rect.width - MessageAside * 2f;
+        bubbleRect.sizeDelta = new Vector2(Mathf.Clamp(wanted, 260f, Mathf.Max(420f, room)), wanted > room ? 72f : 48f);
         messageIcon.enabled = false;
         if (item.HasValue) messageIcon.SetIcon(HudFormat.Icon(item.Value));
         messageUntil = Time.unscaledTime + MessageSeconds;

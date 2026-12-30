@@ -74,7 +74,7 @@ public sealed class HudWorld : IDisposable
         tag.gameObject.SetActive(false);
 
         // The map turns with the camera, so what is ahead is always up.
-        RectTransform map = BerneoxUi.CreateRect(area, "Map").Place(0f, 1f, 24f + MapFrame, -140f - MapFrame, MapSize, MapSize).Apart(true);
+        RectTransform map = BerneoxUi.CreateRect(area, "Map").Place(1f, 1f, -24f - MapFrame, -108f - MapFrame, MapSize, MapSize).Apart(true);
         Image window = BerneoxUi.CreatePanel(map, "Window", Color.white, 20f);
         window.rectTransform.Fill();
         BerneoxUi.MakeButton(window, openMap);

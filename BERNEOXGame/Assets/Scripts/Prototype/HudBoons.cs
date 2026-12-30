@@ -4,24 +4,19 @@ using Berneox.Survival;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>What is won by fighting: the embers of the lantern, the boons, the fury and the streak.</summary>
+/// <summary>What is won by fighting: the experience, the adrenaline and the streak.</summary>
 public sealed class HudBoons : IDisposable
 {
-    private const float IconSize = 38f, IconStep = 42f;
-    private const int MostIcons = 10, IconsInRow = 5;
     private const float ShoutSeconds = 1.05f;
     // Under the banner that tells the hordes and who has arrived, while there is one.
     private const float ShoutTop = -236f, ShoutUnderBanner = -306f;
-    private static readonly Color FuryTone = BerneoxPalette.Hex(0x9E3A22);
+    private static readonly Color FuryTone = BerneoxPalette.Hex(0x9E3A22), Plain = BerneoxPalette.Lantern.WithAlpha(0.75f);
 
     private readonly SurvivalSession session;
     private readonly HudWorld world;
     private readonly RectTransform words;
-    private readonly RectTransform embers;
-    private readonly Image emberLight;
-    private readonly RectTransform emberTip;
-    private readonly Image[] icons = new Image[MostIcons];
-    private readonly Text[] levels = new Text[MostIcons];
+    private readonly RectTransform learned;
+    private readonly Image learnedLight;
     private readonly GameObject streak;
     private readonly Text streakCount;
     private readonly RectTransform streakLeft;
@@ -31,43 +26,25 @@ public sealed class HudBoons : IDisposable
     private readonly Image furyPicture;
     private readonly Image furyGauge;
     private readonly Image furyGlow;
-    private float shownEmbers, emberFlash;
+    private float shownShare, flash;
     private float shoutAt = -10f;
     private int shownCount;
     private bool wasFull;
-
-    /// <summary>Where the boons are kept.</summary>
-    public RectTransform Row { get; }
 
     public HudBoons(RectTransform parent, RectTransform actions, SurvivalSession session, HudWorld world)
     {
         this.session = session;
         this.world = world;
         // Along the top edge, where it is seen without looking at it.
-        RectTransform lantern = BerneoxUi.CreateRect(parent, "Embers").Row(4f, 9f, 24f, 24f).Apart();
-        Image track = BerneoxUi.CreatePanel(lantern, "Track", BerneoxPalette.Night.WithAlpha(0.72f), 4f);
+        RectTransform line = BerneoxUi.CreateRect(parent, "Experience").Row(3f, 6f, 24f, 24f).Apart();
+        Image track = BerneoxUi.CreatePanel(line, "Track", BerneoxPalette.Night.WithAlpha(0.6f), 3f);
         track.rectTransform.Fill();
         track.raycastTarget = false;
-        Image filled = BerneoxUi.CreatePanel(lantern, "Filled", BerneoxPalette.Flame, 4f);
-        filled.raycastTarget = false;
-        embers = filled.rectTransform.Fill();
-        emberLight = filled;
-        emberTip = BerneoxUi.CreatePicture(lantern, "ember").rectTransform.Place(0f, 0.5f, 0f, 0f, 25f, 25f);
-        emberTip.pivot = new Vector2(0.5f, 0.5f);
+        learnedLight = BerneoxUi.CreatePanel(line, "Filled", Plain, 3f);
+        learnedLight.raycastTarget = false;
+        learned = learnedLight.rectTransform.Fill();
 
-        Row = BerneoxUi.CreateRect(parent, "Learned Boons").Place(0f, 1f, 26f, -366f, IconStep * IconsInRow, IconStep * 2f).Apart();
-        for (int i = 0; i < MostIcons; i++)
-        {
-            Image icon = BerneoxUi.CreateImage(Row, "Boon", null, Color.white);
-            icon.rectTransform.Place(0f, 1f, i % IconsInRow * IconStep, -(i / IconsInRow) * (IconStep + 4f), IconSize, IconSize);
-            levels[i] = BerneoxUi.CreateText(icon.transform, "Level", string.Empty, 18, BerneoxPalette.Mist, TextAnchor.LowerRight, UiWeight.SemiBold);
-            levels[i].rectTransform.Fill(0f, 0f, -3f, -4f);
-            levels[i].gameObject.AddComponent<Outline>().effectColor = BerneoxPalette.Night;
-            icon.gameObject.SetActive(false);
-            icons[i] = icon;
-        }
-
-        RectTransform counter = BerneoxUi.CreateRect(parent, "Streak").Place(1f, 1f, -26f, -112f, 190f, 84f).Apart();
+        RectTransform counter = BerneoxUi.CreateRect(parent, "Streak").Place(1f, 1f, -260f, -206f, 190f, 84f).Apart();
         streak = counter.gameObject;
         streakCount = Shadowed(counter, "Count", 58, BerneoxPalette.Lantern, TextAnchor.MiddleRight);
         streakCount.rectTransform.Row(0f, 62f);
@@ -104,7 +81,6 @@ public sealed class HudBoons : IDisposable
         session.Skills.StreakGrew += Shout;
         session.Skills.PerfectlyDodged += OnPerfect;
         session.Skills.FuryStarted += OnFury;
-        OnBoonsChanged();
     }
 
     public void Dispose()
@@ -120,7 +96,7 @@ public sealed class HudBoons : IDisposable
     {
         float delta = Time.unscaledDeltaTime;
         bool still = BerneoxPreferences.ReducedMotion;
-        TickEmbers(delta, still);
+        TickExperience(delta, still);
         TickStreak();
         TickFury(still);
         float passed = Time.unscaledTime - shoutAt;
@@ -130,22 +106,17 @@ public sealed class HudBoons : IDisposable
         if (alpha > 0f && words.anchoredPosition.y != top) words.anchoredPosition = new Vector2(0f, top);
     }
 
-    private void TickEmbers(float delta, bool still)
+    private void TickExperience(float delta, bool still)
     {
         BoonSet boons = session.Boons;
-        // A full lantern stays full until the choice is made.
-        float share = boons.Owed > 0 ? 1f : boons.Embers / (float)boons.Needed;
-        if (share < shownEmbers && boons.Owed == 0) shownEmbers = 0f;
-        shownEmbers = still ? share : Mathf.MoveTowards(shownEmbers, share, delta * Mathf.Max(0.5f, (share - shownEmbers) * 8f));
-        if (embers.anchorMax.x != shownEmbers)
-        {
-            embers.anchorMax = new Vector2(shownEmbers, 1f);
-            emberTip.anchorMin = emberTip.anchorMax = new Vector2(shownEmbers, 0.5f);
-        }
-        if (emberFlash <= 0f) return;
-        emberFlash = Mathf.Max(0f, emberFlash - delta * 3f);
-        emberLight.color = Color.Lerp(BerneoxPalette.Flame, BerneoxPalette.Lantern, emberFlash);
-        emberTip.localScale = Vector3.one * (1f + (still ? 0f : 0.45f * emberFlash));
+        // A full line stays full until the choice is made.
+        float share = boons.Owed > 0 ? 1f : boons.Experience / (float)boons.Needed;
+        if (share < shownShare && boons.Owed == 0) shownShare = 0f;
+        shownShare = still ? share : Mathf.MoveTowards(shownShare, share, delta * Mathf.Max(0.5f, (share - shownShare) * 8f));
+        if (learned.anchorMax.x != shownShare) learned.anchorMax = new Vector2(shownShare, 1f);
+        if (flash <= 0f) return;
+        flash = Mathf.Max(0f, flash - delta * 3f);
+        learnedLight.color = Color.Lerp(Plain, BerneoxPalette.Mist, flash);
     }
 
     private void TickStreak()
@@ -188,7 +159,7 @@ public sealed class HudBoons : IDisposable
     }
 
     private void OnPerfect() => Shout("¡Esquiva perfecta!", BerneoxPalette.Breath);
-    private void OnFury() => Shout("¡Furia!", BerneoxPalette.Flame);
+    private void OnFury() => Shout("¡Adrenalina!", BerneoxPalette.Flame);
     private void Shout(string word) => Shout(word, session.Skills.Streak.Count >= 12 ? BerneoxPalette.Ember : BerneoxPalette.Lantern);
 
     private void Shout(string word, Color tone)
@@ -199,28 +170,7 @@ public sealed class HudBoons : IDisposable
         UiMotion.Pop(shout.rectTransform, 0f, 0.3f);
     }
 
-    private void OnBoonsChanged()
-    {
-        emberFlash = 1f;
-        IReadOnlyList<BoonId> carried = session.Boons.Carried;
-        for (int i = 0; i < MostIcons; i++)
-        {
-            bool used = i < carried.Count;
-            if (!used)
-            {
-                if (icons[i].gameObject.activeSelf) icons[i].gameObject.SetActive(false);
-                continue;
-            }
-            int level = session.Boons.LevelOf(carried[i]);
-            string text = level > 1 ? level.ToString() : string.Empty;
-            bool changed = !icons[i].gameObject.activeSelf || levels[i].text != text;
-            if (!changed) continue;
-            icons[i].gameObject.SetActive(true);
-            icons[i].SetIcon("pic_" + BoonPanel.PictureOf(carried[i]));
-            levels[i].text = text;
-            UiMotion.Beat(icons[i].rectTransform, 0.4f, 0.4f);
-        }
-    }
+    private void OnBoonsChanged() => flash = 1f;
 
     private static Text Shadowed(Transform parent, string name, int size, Color color, TextAnchor anchor)
     {

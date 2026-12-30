@@ -31,11 +31,11 @@ public sealed class SurvivalSession : MonoBehaviour
     public PrototypeHordeDirector Horde { get; private set; }
     public PrototypeShelterBuilder Shelter { get; private set; }
 
-    /// <summary>What the lantern has taught in this run.</summary>
+    /// <summary>What has been learned in this run.</summary>
     public BoonSet Boons { get; private set; }
     /// <summary>Who this night is played against, or null.</summary>
     public Duel Duel { get; private set; }
-    /// <summary>With the same one the boons come up the same.</summary>
+    /// <summary>With the same one the same choices come up.</summary>
     public int Seed { get; private set; }
     public SurvivorSkills Skills { get; private set; }
     /// <summary>The chapter that is played, or null in a run without an end.</summary>
@@ -233,15 +233,18 @@ public sealed class SurvivalSession : MonoBehaviour
     public void ScheduleRespawn(ResourceNode node, float seconds) =>
         respawns.Add(new KeyValuePair<float, ResourceNode>(Time.time + seconds, node));
 
+    /// <summary>What a ration gives back, with what has been learned about cooking.</summary>
+    public float MealHealing => SurvivorVitals.FoodHealing * Boons.FoodShare;
+
     public bool TryEat()
     {
         if (!Player.IsAlive) return false;
         if (Backpack.GetAmount(ItemId.Food) == 0) { ShowMessage("No tienes comida", ItemId.Food); return false; }
-        if (!Player.Heal(SurvivorVitals.FoodHealing)) { ShowMessage("Ya tienes la vida completa"); return false; }
+        if (!Player.Heal(MealHealing)) { ShowMessage("Ya tienes la vida completa"); return false; }
         Backpack.TrySpend(ItemId.Food, 1);
         BerneoxSound.Play(Sfx.Eat, 0.8f);
         Ate?.Invoke();
-        ShowMessage("+" + SurvivorVitals.FoodHealing.ToString("0") + " de vida", ItemId.Food);
+        ShowMessage("+" + MealHealing.ToString("0") + " de vida", ItemId.Food);
         return true;
     }
 

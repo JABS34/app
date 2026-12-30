@@ -144,43 +144,6 @@ public sealed class SurvivalParticles : MonoBehaviour
         }
     }
 
-    /// <summary>A bolt between two points, with its light at the end.</summary>
-    public void Bolt(Vector3 from, Vector3 to, Color color)
-    {
-        const int joints = 6;
-        Color tone = color.linear;
-        Vector3 way = to - from, last = from;
-        float bend = Mathf.Min(0.55f, way.magnitude * 0.13f);
-        for (int i = 1; i <= joints; i++)
-        {
-            Vector3 next = i == joints ? to : from + way * (i / (float)joints) + Random.insideUnitSphere * bend;
-            Vector3 half = (next - last) * 0.5f, middle = last + half;
-            Vector3 across = eye != null ? Vector3.Cross(half, eye.position - middle).normalized : Vector3.up;
-            Streak(middle, half * 1.35f, across * 0.05f, 0.2f, 0f, White * 2.2f);
-            Streak(middle, half * 1.5f, across * 0.17f, 0.3f, 0f, tone * 1.1f);
-            last = next;
-        }
-        Add(to, Vector3.zero, 0.24f, 0.9f, 0.3f, tone * 1.4f, 0f, Soft, 0f);
-        Flash(to, color, 9f, 5f);
-        if (from.y - to.y > 3f) Burn(to, 0.8f);
-        for (int i = 0; i < 5; i++) Add(to, Random.insideUnitSphere * 3.4f + Vector3.up * 1.2f, Random.Range(0.25f, 0.5f), 0.05f, 0.01f, tone * 1.8f, 0f, Soft, 5f);
-    }
-
-    /// <summary>A small burst of seeds: the same spores as a bloater, but on the side of the survivor.</summary>
-    public void Seeds(Vector3 at, float radius)
-    {
-        at = ForestGround.Floor(at, 0.06f);
-        Add(at, Vector3.zero, 0.36f, radius * 0.35f, radius * 1.05f, Firefly * 0.9f, 0f, Ring, 0f, true);
-        Add(at + Vector3.up * 0.7f, Vector3.zero, 0.2f, radius * 0.35f, radius * 0.7f, Firefly * 0.7f, 0f, Soft, 0f);
-        for (int i = 0; i < 9; i++)
-            Add(at + Vector3.up * 0.7f, Quaternion.Euler(Random.Range(-50f, 0f), i * 40f + Random.Range(0f, 25f), 0f) * Vector3.forward * (radius * Random.Range(1.6f, 2.6f)), Random.Range(0.3f, 0.6f),
-                0.08f, 0.03f, i % 2 == 0 ? Firefly : Blade, i % 2 == 0 ? 0f : 1f, i % 2 == 0 ? Soft : Leaf, 5f);
-    }
-
-    /// <summary>One lick of a small fire on the ground. Call it now and then while it burns.</summary>
-    public void Lick(Vector3 at) =>
-        Add(at + new Vector3(Random.Range(-0.35f, 0.35f), 0.08f, Random.Range(-0.35f, 0.35f)), new Vector3(0f, Random.Range(0.9f, 1.7f), 0f), Random.Range(0.28f, 0.5f), 0.2f, 0.04f, Ember * 0.9f, 0f, Soft, -0.6f);
-
     /// <summary>Bits of what is being worked.</summary>
     public void Chips(Vector3 at, ItemId item)
     {

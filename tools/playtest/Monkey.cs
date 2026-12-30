@@ -139,7 +139,7 @@ namespace Berneox.Playtest
             if (Game is CasualGameScreen game) return World.SceneName + "." + Stage + (((GameObject)Field(game, "pause")).activeSelf ? "+pausa" : "") + (((GameObject)Field(game, "confirm")).activeSelf ? "+pregunta" : "") + over;
             if (UnityEngine.Object.FindAnyObjectByType<PrototypeCombatHud>() is PrototypeCombatHud hud && Field(hud, "menus") is HudMenus menus)
             {
-                if (BoonPanel.Current is object) over += "+dones";
+                if (BoonPanel.Current is object) over += "+mejoras";
                 if (((HudBackpack)Field(hud, "backpack")).IsOpen) over += "+mochila";
                 if (((GameObject)Field(menus, "pause")).activeSelf) over += "+pausa";
                 if (((GameObject)Field(menus, "confirm")).activeSelf) over += "+pregunta";
@@ -547,7 +547,7 @@ namespace Berneox.Playtest
         private void Fight(SurvivalSession s)
         {
             Note("pelea");
-            for (int owed = random.Next(3); owed > 0; owed--) s.Boons.AddEmbers(s.Boons.Needed);
+            for (int owed = random.Next(3); owed > 0; owed--) s.Boons.AddExperience(s.Boons.Needed);
             if (random.Next(2) == 0) s.Skills.Fury.Add(FuryMeter.Full);
             TapNamed("Start Horde");
             int most = random.Next(60, 420);
@@ -582,11 +582,11 @@ namespace Berneox.Playtest
             if (open == 0 && Time.timeScale == 0f) Broken("el bosque está parado y no hay nada abierto");
             if (open > 0 && Time.timeScale > 0f && (!ends || ended)) Broken("el bosque corre detrás de " + Where());
             if (Time.timeScale > 0f && Time.timeScale < 1f && !SlowMotion.IsOn) Broken("el tiempo se queda lento: " + Time.timeScale);
-            if (cards != (BoonPanel.Current is object) || UnityEngine.Object.FindObjectsByType<BoonPanel>().Length > 1) Broken("la elección de dones no es una sola");
+            if (cards != (BoonPanel.Current is object) || UnityEngine.Object.FindObjectsByType<BoonPanel>().Length > 1) Broken("la elección de mejoras no es una sola");
 
             BoonSet boons = s.Boons;
-            if (boons.Owed < 0 || boons.Embers < 0 || boons.Embers >= boons.Needed) Broken($"la linterna tiene {boons.Embers} brasas de {boons.Needed} y debe {boons.Owed}");
-            if (boons.Carried.Count(b => BoonCatalog.Get(b).Rarity != BoonRarity.Secret) > BoonSet.Places || boons.Carried.Any(b => boons.LevelOf(b) < 1 || boons.LevelOf(b) > BoonCatalog.Get(b).Levels)) Broken("dones de más: " + string.Join(", ", boons.Carried));
+            if (boons.Owed < 0 || boons.Experience < 0 || boons.Experience >= boons.Needed) Broken($"hay {boons.Experience} puntos de experiencia de {boons.Needed} y debe {boons.Owed}");
+            if (boons.Carried.Count(b => BoonCatalog.Get(b).Rarity != BoonRarity.Combined) > BoonSet.Places || boons.Carried.Any(b => boons.LevelOf(b) < 1 || boons.LevelOf(b) > BoonCatalog.Get(b).Levels)) Broken("dones de más: " + string.Join(", ", boons.Carried));
             PrototypePlayerHealth body = s.Player;
             if (body.CurrentHealth < 0f || body.CurrentHealth > body.MaximumHealth + 0.01f || Math.Abs(body.MaximumHealth - 100f - boons.ExtraHealth) > 0.01f) Broken($"vida {body.CurrentHealth} de {body.MaximumHealth}, con {boons.ExtraHealth} de más");
             if (!body.IsAlive && s.Skills.Fury.IsActive) Broken("la furia sigue después de caer");

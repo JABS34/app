@@ -72,6 +72,7 @@ public sealed class ResourceNode : SurvivalInteractable
 
         int amount = Random.Range(minimumYield, maximumYield + 1);
         if (good && (resource == ItemId.Wood || resource == ItemId.Stone)) amount *= 2;
+        amount += session.Boons.ExtraGathered;
         if (!session.TryCollect(resource, amount))
         {
             effortLeft = 1;

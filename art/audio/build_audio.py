@@ -540,9 +540,6 @@ def boons():
         crack = noise(len(t), f * .5, 12000, dice=dice) * decay(t, .035, .0008)
         hum = np.sign(np.sin(TAU * 98 * t)) * noise(len(t), 300, 5000, dice=dice) * decay(t, .09, .001)
         yield f"Zap_{i}", at(.7, (0, 1.2 * crack), (.012, .7 * hum), (.05, .5 * crack[::-1][:4000] * .4), (0, .7 * thud(62, .2)))
-    for i, f in enumerate((210, 250, 180), 1):
-        t = span(.22)
-        yield f"Pop_{i}", at(.3, (0, glide(t, f * 2.2, f * .6, .03) * decay(t, .05)), (0, .6 * noise(len(t), 400, 4000, dice=dice) * decay(t, .045)))
     for i, f in enumerate((640, 760), 1):
         t = span(.16)
         yield f"Bite_{i}", at(.34, (0, .7 * noise(len(t), f, f * 5, dice=dice) * decay(t, .02)), (.06, .9 * noise(len(t), f * .7, f * 4, dice=dice) * decay(t, .022)), (.05, .4 * glide(t, f * .7, f * .4, .05) * decay(t, .05)))

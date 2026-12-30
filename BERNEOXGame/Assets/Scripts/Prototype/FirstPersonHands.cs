@@ -32,7 +32,6 @@ public sealed class FirstPersonHands : MonoBehaviour
     private PrototypePlayerController movement;
     private PrototypePlayerHealth health;
     private SurvivorModelView body;
-    private SurvivorSkills skills;
     private Transform root, arms;
     private Side right, left;
     private Transform stringUp, stringDown, arrow;
@@ -75,7 +74,6 @@ public sealed class FirstPersonHands : MonoBehaviour
         combat = player.GetComponent<PrototypeMeleeAttack>();
         movement = player.GetComponent<PrototypePlayerController>();
         body = player.GetComponent<SurvivorModelView>();
-        skills = player.GetComponent<SurvivorSkills>();
         combat.Attacked += OnAttacked;
         combat.HitConfirmed += OnHitConfirmed;
         body.HandChanged += OnHandChanged;
@@ -84,9 +82,6 @@ public sealed class FirstPersonHands : MonoBehaviour
         movement.RideStarted += OnRideChanged;
         movement.RideEnded += OnRideChanged;
         BerneoxPass.Dressed += Dress;
-        if (skills == null) return;
-        skills.FuryStarted += OnFuryStarted;
-        skills.FuryEnded += OnFuryEnded;
     }
 
     private void OnDestroy()
@@ -109,9 +104,6 @@ public sealed class FirstPersonHands : MonoBehaviour
             movement.RideStarted -= OnRideChanged;
             movement.RideEnded -= OnRideChanged;
         }
-        if (skills == null) return;
-        skills.FuryStarted -= OnFuryStarted;
-        skills.FuryEnded -= OnFuryEnded;
     }
 
     // ---- Building ---------------------------------------------------------------------------------
@@ -133,7 +125,6 @@ public sealed class FirstPersonHands : MonoBehaviour
         motion.Place(Rest());
         lastGaze = view.Gaze;
         lastYaw = transform.eulerAngles.y;
-        if (skills != null && skills.Fury.IsActive) OnFuryStarted();
     }
 
     private Side Arm(string side) => new Side
@@ -253,20 +244,10 @@ public sealed class FirstPersonHands : MonoBehaviour
     private void OnDamaged()
     {
         if (root == null) return;
-        if (skills == null || !skills.Fury.IsActive) flash.Begin(BerneoxPalette.Ember);
+        flash.Begin(BerneoxPalette.Ember);
         knockedAt = Time.time;
         knockSide = -knockSide;
         if (knockSide == 0f) knockSide = 1f;
-    }
-
-    private void OnFuryStarted()
-    {
-        if (root != null) flash.Hold(BerneoxPalette.Flame, 0.28f);
-    }
-
-    private void OnFuryEnded()
-    {
-        if (root != null) flash.End();
     }
 
     // ---- Every frame ----------------------------------------------------------------------------------

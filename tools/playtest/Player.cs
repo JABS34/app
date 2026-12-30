@@ -64,10 +64,10 @@ namespace Berneox.Playtest
             Fingers.Lift(Right);
             for (float t = 0f; t < 0.9f; t += Step) World.Tick(Step);
             IReadOnlyList<BoonId> offer = Session.Boons.Offer;
-            BoonId id = wanted.HasValue && offer.Contains(wanted.Value) ? wanted.Value : offer.FirstOrDefault(b => BoonCatalog.Get(b).Rarity == BoonRarity.Secret);
+            BoonId id = wanted.HasValue && offer.Contains(wanted.Value) ? wanted.Value : offer.FirstOrDefault(b => BoonCatalog.Get(b).Rarity == BoonRarity.Combined);
             if (!offer.Contains(id)) id = offer[random.Next(offer.Count)];
             if (Counters.GetValueOrDefault("dones") < 3) shoot("dones_" + (Counters.GetValueOrDefault("dones") + 1));
-            string name = "Don " + BoonCatalog.Get(id).Name;
+            string name = "Mejora " + BoonCatalog.Get(id).Name;
             string hit = Fingers.Press(Right, Find(name).OnScreen.center);
             if (hit != name) throw new InvalidOperationException("Al tocar " + name + " el dedo cae en " + (hit ?? "el mundo"));
             World.Tick(Step);
@@ -75,7 +75,7 @@ namespace Berneox.Playtest
             for (float t = 0f; t < 3f && ReferenceEquals(BoonPanel.Current, panel); t += Step) World.Tick(Step);
             if (ReferenceEquals(BoonPanel.Current, panel)) throw new InvalidOperationException("Elegir " + name + " no cierra la pantalla");
             Count("dones");
-            log("don: " + BoonCatalog.Get(id).Name + " " + Session.Boons.LevelOf(id));
+            log("mejora: " + BoonCatalog.Get(id).Name + " " + Session.Boons.LevelOf(id));
             return id;
         }
 

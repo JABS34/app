@@ -263,7 +263,7 @@ namespace Berneox.Playtest
             player.Wait(0.5f);
             SurvivalSession s = SurvivalSession.Current;
             BoonId[] cards = s.Boons.Offer.ToArray();
-            Expect(cards.Length == 3 && s.Duel != null, "los dones salen de la semilla del reto");
+            Expect(cards.Length == 3 && s.Duel != null, "las mejoras salen de la semilla del reto");
             Fall(s, 1);
             Expect(Player.Reads("Reta a un amigo"), "al caer, el código espera");
             Shoot("retos_20_zombie_tarjeta");

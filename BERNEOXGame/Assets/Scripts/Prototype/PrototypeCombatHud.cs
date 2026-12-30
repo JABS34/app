@@ -36,6 +36,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
     private HudDuel duel;
     private HudStory story;
     private HudMap map;
+    private RectTransform pauseRect;
     private bool announced;
     private UiSparks sparks;
     private BoonPanel choosing;
@@ -74,7 +75,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         Image pauseDisc = BerneoxUi.CreateDisc(safe, "Pause", "pause", BerneoxPalette.Hex(0x54412F).WithAlpha(0.94f), BerneoxPalette.Mist, 0.42f);
         HudArt.Dress(pauseDisc);
         Button pause = BerneoxUi.MakeButton(pauseDisc, OpenPause);
-        ((RectTransform)pause.transform).Place(1f, 1f, -24f, -20f, 76f, 76f);
+        pauseRect = ((RectTransform)pause.transform).Place(1f, 1f, -24f, -20f, 76f, 76f);
         pause.transform.SetSiblingIndex(0);
 
         session.Shelter.ModeChanged += RefreshMode;
@@ -168,7 +169,7 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         Time.timeScale = 0f;
     }
 
-    /// <summary>With the lantern full, everything stops for a choice.</summary>
+    /// <summary>With enough experience, everything stops for a choice.</summary>
     private void ConsiderBoons()
     {
         if (session.Boons.Owed == 0)
@@ -180,11 +181,11 @@ public sealed class PrototypeCombatHud : MonoBehaviour
         if (session.Boons.TryHealInstead())
         {
             session.Player.Heal(BoonSet.HealingWithoutBoons);
-            session.ShowMessage("La linterna te cura", ItemId.Food);
+            session.ShowMessage("Descansas un momento", ItemId.Food);
             return;
         }
         Time.timeScale = 0f;
-        choosing = BoonPanel.Open(safe, session, sparks, boons.Row, () =>
+        choosing = BoonPanel.Open(safe, session, sparks, pauseRect, () =>
         {
             choosing = null;
             chooseAt = Time.time + ChoiceDelay;

@@ -491,9 +491,12 @@ class Stage:
                 triangles = saved["triangles"]
                 mesh.from_pydata([tuple(p) for p in points], [], [triangles[i:i + 3] for i in range(0, len(triangles), 3)])
                 layer = mesh.uv_layers.new()
+                # Whoever says where it takes its colour from is believed; the ground and the ribbons say other things there.
+                kinds = saved.get("kinds")
+                told = kinds and len({tuple(k) for k in kinds}) == 1 and any(kinds[0])
                 for loop in mesh.loops:
                     p = mesh.vertices[loop.vertex_index].co
-                    layer.data[loop.index].uv = (p.x * .5, p.y * .5 + p.z * .3)
+                    layer.data[loop.index].uv = tuple(kinds[0]) if told else (p.x * .5, p.y * .5 + p.z * .3)
                 if saved["colors"]:
                     mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.array(saved["colors"], dtype=np.float32).ravel())
                 if saved["forms"]:

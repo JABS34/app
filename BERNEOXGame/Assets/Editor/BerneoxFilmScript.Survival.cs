@@ -188,21 +188,21 @@ public sealed partial class BerneoxFilmScript
         Halt();
     }
 
-    /// <summary>Takes the first boon of every hand that there is to take.</summary>
+    /// <summary>Takes the first improvement of every hand that there is to take.</summary>
     private IEnumerator Choose()
     {
         for (int i = 0; i < 20 && (BoonPanel.Current != null || Now.Boons.Owed > 0); i++)
         {
-            yield return Until(() => BoonPanel.Current != null || Now.Boons.Owed == 0, 6f, "los dones");
+            yield return Until(() => BoonPanel.Current != null || Now.Boons.Owed == 0, 6f, "las mejoras");
             yield return Wait(0.7f);
-            if (BoonPanel.Current != null) yield return Tap("Don " + BoonCatalog.Get(Now.Boons.Offer[0]).Name);
-            yield return Until(() => BoonPanel.Current == null, 4f, "el don elegido");
+            if (BoonPanel.Current != null) yield return Tap("Mejora " + BoonCatalog.Get(Now.Boons.Offer[0]).Name);
+            yield return Until(() => BoonPanel.Current == null, 4f, "la mejora elegida");
             yield return Wait(0.2f);
         }
     }
 
-    /// <summary>With an empty lantern, no choice comes in the middle of what is being shown.</summary>
-    private static void Dim() => typeof(BoonSet).GetProperty(nameof(BoonSet.Embers)).GetSetMethod(true).Invoke(Now.Boons, new object[] { 0 });
+    /// <summary>With no experience, no choice comes in the middle of what is being shown.</summary>
+    private static void Dim() => typeof(BoonSet).GetProperty(nameof(BoonSet.Experience)).GetSetMethod(true).Invoke(Now.Boons, new object[] { 0 });
 
     // ---- What a film may do -----------------------------------------------------------------
 
@@ -438,10 +438,10 @@ public sealed partial class BerneoxFilmScript
         yield return Choose();
         Dim();
         Now.Boons.Grant();
-        yield return Until(() => BoonPanel.Current != null, 8f, "los dones");
-        stage.Roll("Las hordas", "Tras cada una se elige un don, que cambia cómo se juega");
+        yield return Until(() => BoonPanel.Current != null, 8f, "las mejoras");
+        stage.Roll("Las hordas", "Al ganar experiencia se elige una mejora");
         yield return Wait(2.4f);
-        if (BoonPanel.Current != null) yield return Tap("Don " + BoonCatalog.Get(Now.Boons.Offer[0]).Name);
+        if (BoonPanel.Current != null) yield return Tap("Mejora " + BoonCatalog.Get(Now.Boons.Offer[0]).Name);
         yield return Wait(1f);
         stage.Cut();
         yield return Choose();
@@ -462,7 +462,7 @@ public sealed partial class BerneoxFilmScript
         yield return Stand(Camp, Vector3.forward, 0.6f);
         Put(ZombieKind.Colossus, Camp + new Vector3(0.6f, 0f, 9f), 1.2f);
         Now.Skills.Fury.Add(FuryMeter.Full);
-        stage.Roll("Las hordas", "Un jefe cada cinco, y la furia para responderle");
+        stage.Roll("Las hordas", "Un jefe cada cinco, y la adrenalina para responderle");
         yield return Wait(0.5f);
         yield return Tap("Fury"); yield return Wait(0.3f);
         yield return Fight(8f, () => Nearest() == null);

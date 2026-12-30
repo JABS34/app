@@ -80,10 +80,10 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     /// <summary>Metres per second that it really moved along the ground in its last turn.</summary>
     public float Pace { get; private set; }
     /// <summary>True while the frost keeps it slow.</summary>
-    public bool IsChilled => Time.time < chillUntil;
+    public bool IsLimping => Time.time < limpUntil;
     /// <summary>Until when a firefly does not sting it again.</summary>
     public float StungUntil { get; set; }
-    private float chillUntil, chillPace = 1f;
+    private float limpUntil, limpPace = 1f;
     /// <summary>True when some of it, or of its shadow, may be on the screen.</summary>
     public bool IsInSight => SceneryView.Sees(transform.position, SightRadius);
 
@@ -110,7 +110,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         RoundStrength round, Vector3 position, bool rises, bool lies = false)
     {
         director = owner;
-        chillUntil = StungUntil = 0f;
+        limpUntil = StungUntil = 0f;
         target = player;
         targetBody = player.GetComponent<CharacterController>();
         legs = player.GetComponent<PrototypePlayerController>();
@@ -240,7 +240,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         if (heading.sqrMagnitude > 0.001f && !busy && slamAt < 0f)
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(heading, Vector3.up), 8f * step);
 
-        float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.SpeedAt(strength.Pace, IsFurious) * (IsChilled ? chillPace : 1f) * ShadePace : 0f;
+        float pace = lunging ? LungeSpeed : moving && lungeFrom < 0f ? stats.SpeedAt(strength.Pace, IsFurious) * (IsLimping ? limpPace : 1f) * ShadePace : 0f;
         verticalSpeed = controller.isGrounded && verticalSpeed < 0f ? ForestGround.Hold(pace + hitImpulse.magnitude) : verticalSpeed + Physics.gravity.y * step;
         Vector3 velocity = heading * pace + hitImpulse + Vector3.up * verticalSpeed;
         Vector3 before = transform.position;
@@ -514,10 +514,10 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
 
     /// <summary>Walks slower for a while.</summary>
     /// <param name="pace">Share of its speed that it keeps.</param>
-    public void Chill(float pace, float seconds)
+    public void Limp(float pace, float seconds)
     {
-        chillPace = pace;
-        chillUntil = Time.time + seconds;
+        limpPace = pace;
+        limpUntil = Time.time + seconds;
     }
 
     /// <summary>True when a blow, a slam, a leap or a burst of this one would reach the survivor within that time.</summary>

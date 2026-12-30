@@ -28,7 +28,7 @@ public static class BerneoxUi
     private static readonly Dictionary<string, Sprite> Icons = new Dictionary<string, Sprite>();
     private static Sprite roundedSprite;
     private static Sprite circleSprite;
-    private static Sprite ringSprite;
+    private static Sprite ringSprite, bandSprite;
     private static Sprite vignetteSprite;
     private static Sprite fadeSprite;
     private static Sprite softSprite;
@@ -38,7 +38,7 @@ public static class BerneoxUi
     {
         Fonts.Clear();
         Icons.Clear();
-        roundedSprite = circleSprite = ringSprite = vignetteSprite = fadeSprite = softSprite = null;
+        roundedSprite = circleSprite = ringSprite = bandSprite = vignetteSprite = fadeSprite = softSprite = null;
     }
 
     public static Sprite Circle => circleSprite != null ? circleSprite
@@ -49,6 +49,14 @@ public static class BerneoxUi
         {
             float distance = Mathf.Sqrt(x * x + y * y);
             return Mathf.Min(63f - distance, distance - 56f);
+        });
+
+    /// <summary>A thick ring, for the gauges that are drawn small.</summary>
+    public static Sprite Band => bandSprite != null ? bandSprite
+        : bandSprite = CreateShape("Band", 0, (x, y) =>
+        {
+            float distance = Mathf.Sqrt(x * x + y * y);
+            return Mathf.Min(63f - distance, distance - 40f);
         });
 
     /// <summary>Transparent in the middle and solid at the edges, for damage feedback.</summary>

@@ -43,7 +43,7 @@ public sealed class HudDuel
         if (!IsAgainst) return;
         Image panel = BerneoxUi.CreatePanel(parent, "Duel", BerneoxPalette.Night.WithAlpha(0.62f), 18f);
         panel.raycastTarget = false;
-        panel.rectTransform.Place(1f, 1f, -24f, -206f, 158f, 100f).Apart();
+        panel.rectTransform.Place(0f, 1f, 24f, -120f, 158f, 100f).Apart();
         mine = AddSide(panel.transform, 0f, DuelTrack.MyFace, out _);
         theirs = AddSide(panel.transform, -48f, DuelTrack.TheirFace, out theirFace);
         theirs.text = duel.Game.Mark.ToString();

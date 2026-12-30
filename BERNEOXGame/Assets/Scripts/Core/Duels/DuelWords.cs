@@ -44,7 +44,7 @@ namespace Berneox.Duels
         {
             switch (game)
             {
-                case DuelGame.Zombie: return "Los dones salen de la misma baraja para los dos.";
+                case DuelGame.Zombie: return "Las mejoras salen en el mismo orden para los dos.";
                 case DuelGame.Piano: return "La misma canción, con las mismas teclas.";
                 case DuelGame.Memory: return "El mismo tablero, con las cartas en el mismo sitio.";
                 default: return "Los mismos cinco mates, en el mismo orden.";

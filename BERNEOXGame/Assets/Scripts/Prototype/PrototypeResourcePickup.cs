@@ -12,7 +12,7 @@ public sealed class PrototypeResourcePickup : SurvivalInteractable
     [SerializeField, Min(1)] private int amount = 1;
 
     private ItemStack dropped;
-    // It is still there until the frame ends, and the button and the magnet can both reach it before that.
+    // It is still there until the frame ends, and the button and the hands can both reach it before that.
     private bool taken;
 
     public ItemId Item => resourceType;

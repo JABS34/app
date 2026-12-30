@@ -125,11 +125,7 @@ public sealed class SurvivorModelView : MonoBehaviour
         movement.RideStarted += OnRideStarted;
         movement.RideEnded += OnRideEnded;
         skills = GetComponent<SurvivorSkills>();
-        if (skills != null)
-        {
-            skills.FuryStarted += OnFuryStarted;
-            skills.FuryEnded += flash.End;
-        }
+        if (skills != null) skills.FuryStarted += OnFuryStarted;
         GetComponent<PrototypePickupInteractor>().Interacted += OnInteracted;
         if (session != null)
         {
@@ -184,11 +180,7 @@ public sealed class SurvivorModelView : MonoBehaviour
             movement.RideStarted -= OnRideStarted;
             movement.RideEnded -= OnRideEnded;
         }
-        if (skills != null)
-        {
-            skills.FuryStarted -= OnFuryStarted;
-            skills.FuryEnded -= flash.End;
-        }
+        if (skills != null) skills.FuryStarted -= OnFuryStarted;
         if (session == null) return;
         session.Ate -= OnAte;
         if (session.Shelter != null) session.Shelter.PiecePlaced -= OnPiecePlaced;
@@ -351,7 +343,6 @@ public sealed class SurvivorModelView : MonoBehaviour
 
     private void OnFuryStarted()
     {
-        flash.Hold(BerneoxPalette.Flame, 0.28f);
         guardUntil = Time.time + GuardSeconds;
         Play("Fury");
     }
@@ -449,8 +440,7 @@ public sealed class SurvivorModelView : MonoBehaviour
 
     private void OnDamaged()
     {
-        // The glow of the fury comes back by itself after a blow.
-        if (skills == null || !skills.Fury.IsActive) flash.Begin(BerneoxPalette.Ember);
+        flash.Begin(BerneoxPalette.Ember);
         guardUntil = Time.time + GuardSeconds;
         // A blow that is on its way, or a roll, goes on.
         if (combat.IsStriking || movement.IsBusy || movement.IsAirborne) return;

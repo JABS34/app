@@ -53,7 +53,6 @@ public sealed class SurvivorFox : MonoBehaviour
         }
         float hop = Mathf.Clamp01((Time.time - leapt) / LeapSeconds);
         body.localPosition = Vector3.up * (Mathf.Sin(hop * Mathf.PI) * LeapHeight);
-        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Outline(transform.position, 0.62f, BerneoxPalette.Lantern, 0.5f);
 
         if (prey != null && !prey.IsDefeated)
         {
@@ -124,7 +123,7 @@ public sealed class SurvivorFox : MonoBehaviour
 
     private void Appear()
     {
-        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Sparkle(transform.position + Vector3.up * 0.4f, BerneoxPalette.Lantern);
+        if (SurvivalParticles.Current != null) SurvivalParticles.Current.Dust(transform.position, 3, 0.7f);
     }
 
     private void Show(string next, float speed)

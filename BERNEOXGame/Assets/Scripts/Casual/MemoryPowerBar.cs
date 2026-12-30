@@ -14,7 +14,7 @@ public sealed class MemoryPowerBar : MonoBehaviour
     private const float LineSeconds = 5f, LineFade = 0.3f;
 
     private static readonly string[] Names = { "Ojo", "Rayo", "Reloj" };
-    private static readonly string[] Pictures = { "boon_keeneye", "boon_lightning", "power_clock" };
+    private static readonly string[] Pictures = { "boon_keeneye", "power_bolt", "power_clock" };
     private static readonly Color[] Colors = { BerneoxPalette.Hex(0x6FD9C4), BerneoxPalette.Hex(0x7AC8FF), BerneoxPalette.Lantern };
     private static readonly string[] Lines =
     {

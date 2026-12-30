@@ -10,11 +10,13 @@ public sealed class HudBackpack : IDisposable
     private const int Columns = 4;
     private const float SlotSize = 98f;
     private const float SlotGap = 9f;
+    private const float CraftLeft = 492f, CraftWidth = 608f, RowHeight = 69f, RowStep = 75f;
 
     private readonly SurvivalSession session;
     private readonly GameObject root;
     private readonly SlotView[] slots = new SlotView[SurvivalInventory.SlotCount];
     private readonly List<RecipeRow> recipes = new List<RecipeRow>();
+    private readonly Text[] owned = new Text[ItemCatalog.Resources.Length];
     private readonly Text selectionName;
     private readonly Text selectionDetail;
     private readonly Button useButton;
@@ -33,9 +35,9 @@ public sealed class HudBackpack : IDisposable
         this.session = session;
         RectTransform card = BerneoxUi.CreateDialog(parent, "Backpack Screen", 1130f, 668f, out root);
         BerneoxUi.CreateText(card, "Title", "Mochila", 34, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Place(0f, 1f, 30f, -16f, 300f, 52f);
-        BerneoxUi.CreateText(card, "Craft Title", "Fabricar", 34, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Place(0f, 1f, 492f, -16f, 200f, 52f);
+        BerneoxUi.CreateText(card, "Craft Title", "Fabricar", 34, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Place(0f, 1f, CraftLeft, -14f, 200f, 52f);
         benchNote = BerneoxUi.CreateText(card, "Bench", string.Empty, 21, BerneoxPalette.Dim, TextAnchor.MiddleLeft);
-        benchNote.rectTransform.Place(0f, 1f, 634f, -18f, 400f, 52f);
+        benchNote.rectTransform.Place(0f, 1f, 634f, -16f, 390f, 52f);
         Image closeSurface = BerneoxUi.CreateDisc(card, "Close", "close", BerneoxPalette.Raised, BerneoxPalette.Mist, 0.4f);
         closeSurface.rectTransform.Place(1f, 1f, -10f, -4f, 72f, 72f);
         BerneoxUi.MakeButton(closeSurface, close);
@@ -65,15 +67,44 @@ public sealed class HudBackpack : IDisposable
         feedback = BerneoxUi.CreateText(details, "Feedback", string.Empty, 21, BerneoxPalette.Lantern, TextAnchor.MiddleLeft, UiWeight.SemiBold);
         feedback.rectTransform.Place(0f, 0f, 0f, 0f, width, 40f);
 
-        float top = 80f;
-        foreach (Recipe recipe in RecipeBook.All)
-        {
-            recipes.Add(new RecipeRow(card, 492f, top, 608f, 86f, recipe, Craft));
-            top += 94f;
-        }
+        AddMaterials(card);
+        AddRecipes(card);
 
         session.Backpack.Changed += OnBackpackChanged;
         root.SetActive(false);
+    }
+
+    /// <summary>What there is to work with, over the recipes that spend it.</summary>
+    private void AddMaterials(RectTransform card)
+    {
+        Image strip = BerneoxUi.CreatePanel(card, "Owned", BerneoxPalette.Raised.WithAlpha(0.55f), 14f);
+        strip.raycastTarget = false;
+        strip.rectTransform.Place(0f, 1f, CraftLeft, -72f, CraftWidth, 48f);
+        BerneoxUi.CreateText(strip.transform, "Label", "Tienes", 22, BerneoxPalette.Dim, TextAnchor.MiddleLeft).rectTransform.Place(0f, 0.5f, 16f, 0f, 80f, 40f);
+        for (int i = 0; i < owned.Length; i++)
+        {
+            float x = 100f + i * 101f;
+            BerneoxUi.CreateIcon(strip.transform, HudFormat.Icon(ItemCatalog.Resources[i]), Color.white).rectTransform.Place(0f, 0.5f, x, 0f, 40f, 40f);
+            owned[i] = BerneoxUi.CreateText(strip.transform, "Amount", "0", 25, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+            owned[i].rectTransform.Place(0f, 0.5f, x + 45f, 0f, 54f, 36f);
+        }
+    }
+
+    /// <summary>All of them fit; the list slides if one day there are more.</summary>
+    private void AddRecipes(RectTransform card)
+    {
+        Image area = BerneoxUi.CreateImage(card, "Recipes", null, Color.clear);
+        area.raycastTarget = true;
+        area.rectTransform.Place(0f, 1f, CraftLeft, -128f, CraftWidth, 668f - 128f - 14f);
+        area.gameObject.AddComponent<RectMask2D>();
+        float height = RecipeBook.All.Count * RowStep - (RowStep - RowHeight);
+        RectTransform list = BerneoxUi.CreateRect(area.transform, "List").Place(0f, 1f, 0f, 0f, CraftWidth, height);
+        for (int i = 0; i < RecipeBook.All.Count; i++) recipes.Add(new RecipeRow(list, i * RowStep, RecipeBook.All[i], Craft));
+        ScrollRect scroll = area.gameObject.AddComponent<ScrollRect>();
+        scroll.content = list;
+        scroll.viewport = area.rectTransform;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
     }
 
     public void Dispose()
@@ -84,7 +115,7 @@ public sealed class HudBackpack : IDisposable
     public void Open()
     {
         nearBench = PrototypeCraftingStation.IsNear(session.Player.transform.position);
-        benchNote.text = nearBench ? "Estás junto al banco de trabajo" : "Acércate al banco para las recetas avanzadas";
+        benchNote.text = nearBench ? "Estás junto al banco de trabajo" : "Algunas cosas se hacen en el banco";
         benchNote.color = nearBench ? BerneoxPalette.Moss : BerneoxPalette.Dim;
         feedback.text = string.Empty;
         root.SetActive(true);
@@ -117,6 +148,7 @@ public sealed class HudBackpack : IDisposable
     private void Refresh()
     {
         for (int i = 0; i < slots.Length; i++) slots[i].Show(session.Backpack.GetSlot(i), i == selected);
+        for (int i = 0; i < owned.Length; i++) owned[i].text = session.Backpack.GetAmount(ItemCatalog.Resources[i]).ToString();
         foreach (RecipeRow row in recipes) row.Refresh(session.Backpack, nearBench);
 
         ItemStack stack = session.Backpack.GetSlot(selected);
@@ -130,14 +162,14 @@ public sealed class HudBackpack : IDisposable
         repairButton.gameObject.SetActive(item != null && item.IsWeapon && stack.Durability < item.Weapon.Durability);
     }
 
-    private static string Describe(ItemStack stack, ItemDefinition item)
+    private string Describe(ItemStack stack, ItemDefinition item)
     {
         if (item.IsWeapon)
             return "Daño " + item.Weapon.Damage.ToString("0") + ", estado " + Mathf.CeilToInt(100f * stack.Durability / item.Weapon.Durability)
                 + " %\n" + (item.Weapon.IsRanged ? "Dispara a distancia y gasta flechas." : "Reparar cuesta la mitad de sus materiales.");
         switch (item.Id)
         {
-            case ItemId.Food: return "Recupera " + SurvivorVitals.FoodHealing.ToString("0") + " de vida.";
+            case ItemId.Food: return "Recupera " + session.MealHealing.ToString("0") + " de vida.";
             case ItemId.Arrow: return "Munición del arco.";
             case ItemId.Wood: return "De los árboles. Sirve para casi todo.";
             case ItemId.Stone: return "De las rocas del bosque.";
@@ -243,41 +275,49 @@ public sealed class HudBackpack : IDisposable
         }
     }
 
+    /// <summary>What it is, how much of each thing it asks for, and the button. What is missing is in red.</summary>
     private sealed class RecipeRow
     {
         private readonly Recipe recipe;
-        private readonly List<HudFormat.CostLabel> costs = new List<HudFormat.CostLabel>();
+        private readonly Text[] needed;
         private readonly Button button;
         private readonly Image surface;
         private readonly Text label;
 
-        public RecipeRow(Transform parent, float x, float top, float width, float height, Recipe recipe, Action<Recipe> craft)
+        public RecipeRow(Transform parent, float top, Recipe recipe, Action<Recipe> craft)
         {
             this.recipe = recipe;
             Image row = BerneoxUi.CreatePanel(parent, "Recipe " + recipe.Product, BerneoxPalette.Raised, 16f);
             row.raycastTarget = false;
-            row.rectTransform.Place(0f, 1f, x, -top, width, height);
-            BerneoxUi.CreateIcon(row.transform, HudFormat.Icon(recipe.Product), Color.white).rectTransform.Place(0f, 0.5f, 12f, 0f, 66f, 66f);
+            row.rectTransform.Place(0f, 1f, 0f, -top, CraftWidth, RowHeight);
+            BerneoxUi.CreateIcon(row.transform, HudFormat.Icon(recipe.Product), Color.white).rectTransform.Place(0f, 0.5f, 10f, 0f, 56f, 56f);
             string name = ItemCatalog.Get(recipe.Product).Name + (recipe.Amount > 1 ? " x" + recipe.Amount : string.Empty);
             BerneoxUi.CreateText(row.transform, "Name", name, 25, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold)
-                .rectTransform.Place(0f, 1f, 90f, -9f, 260f, 32f);
-            RectTransform needed = BerneoxUi.CreateRect(row.transform, "Costs").Place(0f, 0f, 90f, 8f, 320f, 36f);
-            HudFormat.Costs(needed, recipe.Costs, costs);
-            button = BerneoxUi.CreateButton(row.transform, "Fabricar", BerneoxPalette.Lantern, BerneoxPalette.Night, () => craft(recipe), 24);
-            ((RectTransform)button.transform).Place(1f, 0.5f, -10f, 0f, 176f, 74f);
+                .rectTransform.Place(0f, 0.5f, 76f, 0f, 124f, 40f);
+            needed = new Text[recipe.Costs.Length];
+            for (int i = 0; i < needed.Length; i++)
+            {
+                float x = 206f + i * 82f;
+                BerneoxUi.CreateIcon(row.transform, HudFormat.Icon(recipe.Costs[i].Item), Color.white).rectTransform.Place(0f, 0.5f, x, 0f, 42f, 42f);
+                needed[i] = BerneoxUi.CreateText(row.transform, "Cost", recipe.Costs[i].Amount.ToString(), 29, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+                needed[i].rectTransform.Place(0f, 0.5f, x + 46f, 0f, 36f, 40f);
+            }
+            button = BerneoxUi.CreateButton(row.transform, "Fabricar", BerneoxPalette.Lantern, BerneoxPalette.Night, () => craft(recipe), 23);
+            ((RectTransform)button.transform).Place(1f, 0.5f, -5f, 0f, 142f, 61f);
+            button.Reaching(7f);
             surface = button.GetComponent<Image>();
             label = button.GetComponentInChildren<Text>();
         }
 
         public void Refresh(SurvivalInventory backpack, bool nearBench)
         {
-            foreach (HudFormat.CostLabel cost in costs) cost.Refresh(backpack);
+            for (int i = 0; i < needed.Length; i++) needed[i].color = backpack.GetAmount(recipe.Costs[i].Item) >= recipe.Costs[i].Amount ? BerneoxPalette.Mist : BerneoxPalette.EmberInk;
             CraftResult state = backpack.CanCraft(recipe, nearBench);
             bool ready = state == CraftResult.Crafted;
             button.interactable = ready;
             surface.color = ready ? BerneoxPalette.Lantern : BerneoxPalette.Outline;
             label.color = ready ? BerneoxPalette.Night : BerneoxPalette.Mist;
-            label.text = ready ? "Fabricar" : state == CraftResult.NeedsWorkbench ? "En el banco" : "Falta material";
+            label.text = ready ? "Fabricar" : state == CraftResult.NeedsWorkbench ? "En el banco" : "Te falta";
         }
     }
 }

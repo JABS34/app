@@ -77,11 +77,10 @@ namespace Berneox.Playtest
             private static object Hud => Object.FindAnyObjectByType<PrototypeCombatHud>();
             private static class Object { public static T FindAnyObjectByType<T>() where T : UnityEngine.Object => UnityEngine.Object.FindAnyObjectByType<T>(); }
 
-            /// <summary>Nothing on its way to the lantern, and nothing owed.</summary>
+            /// <summary>No experience, and nothing owed.</summary>
             private void Quiet()
             {
-                Set(power, "emberCount", 0);
-                Set(boons, "Embers", 0);
+                Set(boons, "Experience", 0);
                 while (boons.Owed > 0) boons.Pass();
             }
 
@@ -89,11 +88,10 @@ namespace Berneox.Playtest
             {
                 foreach (PrototypeZombieEnemy zombie in active.ToArray()) { active.Remove(zombie); zombie.enabled = false; zombie.gameObject.SetActive(false); }
                 foreach (PrototypeResourcePickup find in UnityEngine.Object.FindObjectsByType<PrototypeResourcePickup>()) UnityEngine.Object.Destroy(find.gameObject);
-                ((List<PrototypeZombieEnemy>)Get(power, "struck")).Clear();
-                System.Collections.IList seeds = (System.Collections.IList)Get(power, "seeds");
-                seeds.Clear();
-                Array flames = (Array)Get(power, "flames");
-                Array.Clear(flames, 0, flames.Length);
+                foreach (MeshFilter handful in UnityEngine.Object.FindObjectsByType<MeshFilter>().Where(m => m.name == "Caltrops").ToArray()) UnityEngine.Object.Destroy(handful.gameObject);
+                Array nails = (Array)Get(power, "nails");
+                Array.Clear(nails, 0, nails.Length);
+                Set(power, "lastHit", null);
             }
 
             /// <summary>As if the run had just begun, without waiting for another one.</summary>
@@ -105,7 +103,6 @@ namespace Berneox.Playtest
                 Array.Clear(levels, 0, levels.Length);
                 ((List<BoonId>)Get(boons, "carried")).Clear();
                 Set(power, "blows", 0);
-                Set(power, "fallen", 0);
                 if (Object.FindAnyObjectByType<SurvivorFox>() is SurvivorFox fox) { UnityEngine.Object.Destroy(fox.gameObject); Set(power, "fox", null); }
                 s.Skills.Fury.Stop();
                 Set(s.Skills.Fury, "Charge", 0f);
@@ -131,10 +128,10 @@ namespace Berneox.Playtest
             private void Learn(BoonId id, int level = 1)
             {
                 BoonInfo info = BoonCatalog.Get(id);
-                if (info.Rarity == BoonRarity.Secret) { Learn(info.First, info.FirstLevel); Learn(info.Second, info.SecondLevel); }
+                if (info.Rarity == BoonRarity.Combined) { Learn(info.First, info.FirstLevel); Learn(info.Second, info.SecondLevel); }
                 for (int tries = 0; boons.LevelOf(id) < level; tries++)
                 {
-                    if (tries > 4000) throw new InvalidOperationException("No sale nunca el don " + info.Name + " " + level);
+                    if (tries > 4000) throw new InvalidOperationException("No sale nunca " + info.Name + " " + level);
                     boons.Grant();
                     if (boons.Offer.Contains(id)) boons.Take(id); else boons.Pass();
                 }
@@ -179,7 +176,7 @@ namespace Berneox.Playtest
             private float BodySize => s.Player.GetComponent<CharacterController>().radius;
             private string Now(BoonId id) => BoonCatalog.Get(id).Name + " " + boons.LevelOf(id);
             private bool Says(BoonId id, string piece) => BoonCatalog.Get(id).Text(boons.LevelOf(id)).Contains(piece);
-            private static void Picture(BoonId id, int level = 1) => Shoot("don_" + id + (level > 1 ? "_" + level : ""));
+            private static void Picture(BoonId id, int level = 1) => Shoot("mejora_" + id + (level > 1 ? "_" + level : ""));
 
             private void EachLevel(BoonId id, Action<int> trial)
             {
@@ -259,70 +256,78 @@ namespace Berneox.Playtest
                     if (level == 3) Picture(BoonId.Breath);
                 });
 
-                EachLevel(BoonId.Lightning, level => Bolts(BoonId.Lightning, 7 - level, 1 + level));
+                float[] worth = { 2f, 2.35f, 2.75f };
+                EachLevel(BoonId.SureBlow, level => Sure(BoonId.SureBlow, 7 - level, worth[level - 1]));
 
-                float burned = 0f;
-                EachLevel(BoonId.FireTrail, level =>
+                float pricked = 0f;
+                EachLevel(BoonId.Caltrops, level =>
                 {
-                    PrototypeZombieEnemy beside = Put(ZombieKind.Walker, 1.1f, 1.6f, 500f);
+                    PrototypeZombieEnemy beside = Put(ZombieKind.Walker, 0.8f, 2.6f, 500f);
                     player.Push(Vector3.back, 1f);
                     player.Tap("Dodge");
                     player.StopPushing();
-                    player.Wait(0.5f); Picture(BoonId.FireTrail, level); player.Wait(3.6f);
+                    player.Wait(0.8f); Picture(BoonId.Caltrops, level); player.Wait(5f + 2f * level);
                     float all = hits.Where(h => h.Who == beside).Sum(h => h.Damage);
                     int bites = hits.Count;
-                    Check(bites >= 4 && all > burned, Now(BoonId.FireTrail) + $": {bites} quemaduras, {all:0} de daño");
-                    burned = all;
-                    hits.Clear(); player.Wait(1f);
-                    Check(hits.Count == 0, Now(BoonId.FireTrail) + ": las brasas se apagan");
+                    Check(bites >= 5 && all > pricked && hits.All(h => Near(h.Damage, boons.NailDamage)), Now(BoonId.Caltrops) + $": {bites} pinchazos, {all:0} de daño");
+                    pricked = all;
+                    hits.Clear(); player.Wait(1.5f);
+                    Check(hits.Count == 0 && !UnityEngine.Object.FindObjectsByType<MeshFilter>().Any(m => m.name == "Caltrops" && m.gameObject.activeInHierarchy), Now(BoonId.Caltrops) + ": los clavos desaparecen");
                 });
 
-                EachLevel(BoonId.Fireflies, level => Flies(BoonId.Fireflies, level + 1));
-
-                float wave = 0f, wider = 0f;
-                EachLevel(BoonId.Shockwave, level =>
+                float[] meal = { 26f, 32f, 40f };
+                EachLevel(BoonId.Cook, level =>
                 {
-                    (float damage, float radius) = Wave();
-                    Check(damage > wave && radius > wider, Now(BoonId.Shockwave) + $": onda de {radius:0.0} m y {damage:0} de daño, solo con el golpe fuerte");
-                    wave = damage; wider = radius;
-                    Picture(BoonId.Shockwave, level);
+                    Set(Get(s.Player, "Vitals"), "Health", 20f);
+                    s.Backpack.TryAdd(ItemId.Food, 1);
+                    int rations = s.Backpack.GetAmount(ItemId.Food);
+                    player.Wait(0.1f); player.Tap("Heal"); player.Wait(0.1f);
+                    Check(Near(s.Player.CurrentHealth, 20f + meal[level - 1]) && s.Backpack.GetAmount(ItemId.Food) == rations - 1, Now(BoonId.Cook) + $": el botón de curarse da {s.Player.CurrentHealth - 20f:0} de vida y gasta una ración");
+                    if (level == 3) Picture(BoonId.Cook);
+                });
+
+                float shoved = 0f, wider = 0f;
+                EachLevel(BoonId.Shove, level =>
+                {
+                    (float damage, float radius) = Shoved();
+                    Check(damage > shoved && radius > wider, Now(BoonId.Shove) + $": aparta hasta {radius:0.0} m con {damage:0} de daño, solo con el golpe fuerte");
+                    shoved = damage; wider = radius;
+                    Picture(BoonId.Shove, level);
                 });
 
                 float[] slower = { 30f, 42f, 55f };
-                EachLevel(BoonId.Frost, level =>
+                EachLevel(BoonId.LegBlow, level =>
                 {
                     PrototypeZombieEnemy walker = Put(ZombieKind.Walker, 0f, 9f, 50f, true);
                     player.Wait(0.7f);
                     float pace = Speed(walker);
                     walker.TakeDamage(1f, s.Player.transform.position, 0f);
                     player.Wait(0.3f);
-                    float cold = Speed(walker);
-                    Picture(BoonId.Frost, level);
+                    float limping = Speed(walker);
+                    Picture(BoonId.LegBlow, level);
                     player.Wait(2f);
-                    float warm = Speed(walker);
-                    Check(Near(cold / pace, 1f - slower[level - 1] / 100f, 0.03f) && Near(warm / pace, 1f, 0.03f) && Says(BoonId.Frost, slower[level - 1] + " %"), Now(BoonId.Frost) + $": camina x{cold / pace:0.00} y después x{warm / pace:0.00}");
+                    float after = Speed(walker);
+                    Check(Near(limping / pace, 1f - slower[level - 1] / 100f, 0.03f) && Near(after / pace, 1f, 0.03f) && Says(BoonId.LegBlow, slower[level - 1] + " %"), Now(BoonId.LegBlow) + $": camina x{limping / pace:0.00} y después x{after / pace:0.00}");
                 });
 
                 float[] less = { 10f, 18f, 26f };
-                float returned = 0f;
-                EachLevel(BoonId.Bark, level =>
+                EachLevel(BoonId.ThickClothes, level =>
                 {
-                    PrototypeZombieEnemy beside = Put(ZombieKind.Brute, 0f, 1.6f), away = Put(ZombieKind.Walker, 0f, 4f);
+                    PrototypeZombieEnemy beside = Put(ZombieKind.Brute, 0f, 1.6f);
                     s.Player.TakeDamage(50f);
-                    float lost = 100f - s.Player.CurrentHealth, back = hits.Where(h => h.Who == beside).Sum(h => h.Damage);
-                    Check(Near(lost, 50f * (1f - less[level - 1] / 100f)) && back > returned && hits.All(h => h.Who != away) && Says(BoonId.Bark, less[level - 1] + " %"), Now(BoonId.Bark) + $": de 50 recibe {lost:0} y devuelve {back:0}");
-                    returned = back;
-                    player.Wait(0.05f); if (level == 3) Picture(BoonId.Bark);
+                    float lost = 100f - s.Player.CurrentHealth;
+                    Check(Near(lost, 50f * (1f - less[level - 1] / 100f)) && hits.All(h => h.Who != beside) && Says(BoonId.ThickClothes, less[level - 1] + " %"), Now(BoonId.ThickClothes) + $": de 50 recibe {lost:0}");
+                    player.Wait(0.05f); if (level == 3) Picture(BoonId.ThickClothes);
                 });
 
-                EachLevel(BoonId.Sap, level =>
+                float[] care = { 0.35f, 0.6f, 0.9f };
+                EachLevel(BoonId.FirstAid, level =>
                 {
-                    int every = 12 - 2 * level;
-                    Set(Get(s.Player, "Vitals"), "Health", 50f);
-                    float before = 0f;
-                    for (int i = 0; i < every; i++) { before = s.Player.CurrentHealth; Put(ZombieKind.Walker, 0f, 6f).TakeDamage(9999f, stand, 0f); }
-                    Check(before == 50f && s.Player.CurrentHealth == 53f + level && Says(BoonId.Sap, "Cada " + every + " zombis recuperas " + (3 + level)), Now(BoonId.Sap) + $": al caer {every} zombis recupera {s.Player.CurrentHealth - 50f}");
-                    Quiet(); player.Wait(0.05f); if (level == 3) Picture(BoonId.Sap);
+                    Set(Get(s.Player, "Vitals"), "Health", 40f);
+                    player.Wait(12f);
+                    float back = s.Player.CurrentHealth - 40f;
+                    Check(Near(back, 12f * care[level - 1], 1.1f), Now(BoonId.FirstAid) + $": en 12 s de calma recupera {back:0}");
+                    if (level == 3) Picture(BoonId.FirstAid);
                 });
 
                 Fresh();
@@ -345,7 +350,7 @@ namespace Berneox.Playtest
                     Check(UnityEngine.Object.FindObjectsByType<SurvivorFox>().Length == 1, "hay un solo zorro");
                 }
 
-                EachLevel(BoonId.LongFury, level =>
+                EachLevel(BoonId.Adrenaline, level =>
                 {
                     Put(ZombieKind.Colossus, 0f, 1.8f);
                     Strike(1);
@@ -354,10 +359,10 @@ namespace Berneox.Playtest
                     player.Wait(0.1f);
                     player.Tap("Fury");
                     float since = Time.time - 0.15f;
-                    if (level == 3) { player.Wait(0.3f); Picture(BoonId.LongFury); }
+                    if (level == 3) { player.Wait(0.3f); Picture(BoonId.Adrenaline); }
                     while (s.Skills.Fury.IsActive && Time.time - since < 20f) player.Wait(Moment);
                     float lasts = Time.time - since;
-                    Check(Near(lasts, 6f + 1.5f * level, 0.2f) && Near(gain, 1f + 0.2f * level) && Says(BoonId.LongFury, (1.5f * level).ToString("0.#").Replace('.', ',') + " s"), Now(BoonId.LongFury) + $": dura {lasts:0.0} s y se llena x{gain:0.0}");
+                    Check(Near(lasts, 6f + 1.5f * level, 0.2f) && Near(gain, 1f + 0.2f * level) && Says(BoonId.Adrenaline, (1.5f * level).ToString("0.#").Replace('.', ',') + " s"), Now(BoonId.Adrenaline) + $": dura {lasts:0.0} s y se llena x{gain:0.0}");
                 });
 
                 float[] chance = { 0f, 0.35f, 0.6f, 0.9f };
@@ -382,52 +387,66 @@ namespace Berneox.Playtest
                     player.Wait(0.1f); Picture(BoonId.KeenEye);
                 }
 
-                float[] harm = { 0f, 0f, 0f, 0f };
-                EachLevel(BoonId.Seeds, level =>
+                EachLevel(BoonId.Gatherer, level =>
                 {
-                    float radius = boons.SeedRadius;
-                    harm[level] = Bloom(radius);
-                    Check(harm[level] > harm[level - 1], Now(BoonId.Seeds) + $": el estallido daña {harm[level]:0} hasta {radius:0.0} m");
-                    Picture(BoonId.Seeds, level);
+                    int Worked()
+                    {
+                        int before = s.ResourcesGathered;
+                        ResourceNode bush = UnityEngine.Object.FindObjectsByType<ResourceNode>().First(n => n.Resource == ItemId.Fiber && n.IsAvailable(s));
+                        Set(bush, "minimumYield", 2); Set(bush, "maximumYield", 2); Set(bush, "effortLeft", 1);
+                        bush.Interact(s);
+                        player.Wait(0.1f);
+                        return s.ResourcesGathered - before;
+                    }
+                    int more = Worked();
+                    int[] levels = (int[])Get(boons, "levels");
+                    levels[(int)BoonId.Gatherer] = 0;
+                    int plain = Worked();
+                    levels[(int)BoonId.Gatherer] = level;
+                    Check(more - plain == level && Says(BoonId.Gatherer, level + " más"), Now(BoonId.Gatherer) + $": saca {more} en vez de {plain}");
+                    if (level == 3) Picture(BoonId.Gatherer);
                 });
 
-                float[] metres = { 3.5f, 6f, 10f };
-                EachLevel(BoonId.Magnet, level =>
+                float[] metres = { 2f, 3f, 4f };
+                EachLevel(BoonId.PickUp, level =>
                 {
                     float far = metres[level - 1];
                     int before = s.Backpack.GetAmount(ItemId.Stone);
                     PrototypeResourcePickup inside = PrototypeResourcePickup.Spawn(stand + new Vector3(0f, 0f, -(far - 0.2f)), ItemId.Stone, 2), outside = PrototypeResourcePickup.Spawn(stand + new Vector3(0f, 0f, -(far + 0.6f)), ItemId.Stone, 3);
-                    player.Wait(0.3f); Picture(BoonId.Magnet, level); player.Wait(1.7f);
-                    Check(!inside && outside && s.Backpack.GetAmount(ItemId.Stone) == before + 2 && (level == 1 || Says(BoonId.Magnet, far + " metros")), Now(BoonId.Magnet) + $": recoge lo que hay a {far} m y deja lo de más lejos");
+                    player.Wait(0.3f); Picture(BoonId.PickUp, level); player.Wait(1.7f);
+                    Check(!inside && outside && s.Backpack.GetAmount(ItemId.Stone) == before + 2 && Says(BoonId.PickUp, far + " metros"), Now(BoonId.PickUp) + $": recoge lo que hay a {far} m y deja lo de más lejos");
                     s.Backpack.TrySpend(ItemId.Stone, s.Backpack.GetAmount(ItemId.Stone));
                 });
 
                 Fresh();
-                Learn(BoonId.Storm);
-                Bolts(BoonId.Storm, 3, 6);
+                Learn(BoonId.MasterBlow);
+                PrototypeZombieEnemy downed = Sure(BoonId.MasterBlow, 3, 3f);
+                Check(hits.Any(h => h.Who == downed && h.Heavy), BoonCatalog.Get(BoonId.MasterBlow).Name + ": derriba a quien lo recibe");
 
                 Fresh();
-                Learn(BoonId.Wisps);
-                Flies(BoonId.Wisps, 6);
-                Check(hits.Any(h => Near(h.Damage, boons.TrailDamage)), BoonCatalog.Get(BoonId.Wisps).Name + ": dejan fuego a su paso, " + hits.Count(h => Near(h.Damage, boons.TrailDamage)) + " quemaduras");
+                Learn(BoonId.TrapMaster);
+                PrototypeZombieEnemy lame = Put(ZombieKind.Walker, 0.8f, 2.6f, 500f);
+                player.Push(Vector3.back, 1f); player.Tap("Dodge"); player.StopPushing();
+                player.Wait(2f);
+                Check(lame.IsLimping && hits.Any(h => h.Who == lame && Near(h.Damage, boons.NailDamage)) && boons.NailDamage >= 32f, BoonCatalog.Get(BoonId.TrapMaster).Name + $": cada pinchazo daña {boons.NailDamage:0} y deja cojo");
+                Picture(BoonId.TrapMaster);
 
                 Fresh();
-                Learn(BoonId.Avalanche);
+                Learn(BoonId.BearStrength);
                 PrototypeZombieEnemy busy = Put(ZombieKind.Walker, 1.5f, 3.6f, 50f, true);
                 Put(ZombieKind.Colossus, 0f, 1.8f);
                 Strike(3);
-                Check(hits.Any(h => h.Who == busy && h.Heavy && Near(h.Damage, boons.WaveDamage)) && (float)Get(busy, "busyUntil") > Time.time, BoonCatalog.Get(BoonId.Avalanche).Name + ": la onda aturde a quien alcanza");
-                Picture(BoonId.Avalanche);
+                Check(hits.Any(h => h.Who == busy && h.Heavy && Near(h.Damage, boons.ShoveDamage)) && (float)Get(busy, "busyUntil") > Time.time, BoonCatalog.Get(BoonId.BearStrength).Name + ": tumba a quien alcanza");
+                Picture(BoonId.BearStrength);
                 Fresh();
-                Learn(BoonId.Avalanche);
-                (float most, float widest) = Wave();
-                Check(most > wave && widest > wider, BoonCatalog.Get(BoonId.Avalanche).Name + $": {widest:0.0} m y {most:0} de daño");
+                Learn(BoonId.BearStrength);
+                (float most, float widest) = Shoved();
+                Check(most > shoved && widest > wider, BoonCatalog.Get(BoonId.BearStrength).Name + $": {widest:0.0} m y {most:0} de daño");
 
                 Fresh();
-                Learn(BoonId.ChainReaction);
-                float chain = Bloom(4.2f);
-                Check(chain > harm[3], BoonCatalog.Get(BoonId.ChainReaction).Name + $": el estallido daña {chain:0} hasta 4.2 m");
-                Picture(BoonId.ChainReaction);
+                Learn(BoonId.FieldMedic);
+                Check(boons.FightHealing > 0f && Near(boons.FightHealing, boons.RestHealing), BoonCatalog.Get(BoonId.FieldMedic).Name + $": en plena horda recupera {boons.FightHealing:0.0} de vida por segundo");
+                Picture(BoonId.FieldMedic);
             }
 
             private float Rhythm()
@@ -478,34 +497,26 @@ namespace Berneox.Playtest
                 return (roll, run);
             }
 
-            private void Bolts(BoonId id, int every, int jumps)
+            /// <summary>Of so many blows, only the last one is worth more. Returns who has taken them.</summary>
+            private PrototypeZombieEnemy Sure(BoonId id, int every, float worth)
             {
-                Put(ZombieKind.Colossus, 0f, 1.8f);
-                foreach ((float side, float ahead) in new[] { (2.6f, 4.4f), (-2.6f, 4.4f), (0f, 6f), (3.6f, 7f), (-3.6f, 7f), (0f, 9f), (3f, 10f) }) Put(ZombieKind.Walker, side, ahead);
-                bool before = Strike(every - 1) && hits.All(h => !Near(h.Damage, boons.BoltDamage));
+                PrototypeZombieEnemy big = Put(ZombieKind.Colossus, 0f, 1.8f);
+                bool before = Strike(every - 1);
+                int plain = hits.Count(h => h.Who == big);
+                float last = 0f;
                 hits.Clear();
                 Strike(1);
+                (PrototypeZombieEnemy Who, float Damage, bool Heavy)[] both = hits.Select(h => (h.Who, h.Damage, h.Heavy)).Where(h => h.Who == big).ToArray();
+                if (both.Length == 2) last = both.Sum(h => h.Damage) / Mathf.Min(both[0].Damage, both[1].Damage) is float whole && Near(both[0].Damage + both[1].Damage, both[0].Damage * worth, 0.1f) ? worth : whole;
                 Picture(id, boons.LevelOf(id));
-                PrototypeZombieEnemy[] struck = hits.Where(h => Near(h.Damage, boons.BoltDamage)).Select(h => h.Who).ToArray();
-                Check(before && struck.Length == jumps && struck.Distinct().Count() == jumps && Says(id, "ada " + every + " golpes") && Says(id, "entre " + jumps + " zombis"), Now(id) + $": a los {every} golpes el rayo toca a {struck.Length} zombis distintos");
-            }
-
-            private void Flies(BoonId id, int count)
-            {
-                PrototypeZombieEnemy beside = Put(ZombieKind.Walker, 0f, 2f, 500f);
-                hits.Clear();
-                // Two whole turns.
-                player.Wait(2f * 360f / 170f);
-                Picture(id, boons.LevelOf(id));
-                int stings = hits.Count(h => h.Who == beside && Near(h.Damage, boons.FireflyDamage));
-                int expected = Mathf.Min(2 * count, Mathf.RoundToInt(2f * 360f / 170f / 0.55f));
-                Check(boons.FireflyCount == count && Mathf.Abs(stings - expected) <= 1 && Says(id, count.ToString()), Now(id) + $": {count} luciérnagas, {stings} picotazos en dos vueltas");
+                Check(before && plain == every - 1 && both.Length == 2 && Near(last, worth), Now(id) + $": el golpe número {every} vale x{last:0.00}");
+                return big;
             }
 
             /// <summary>Damage and reach of what a heavy blow throws around. Nothing if it also comes with a plain one, or goes farther than it says.</summary>
-            private (float, float) Wave()
+            private (float, float) Shoved()
             {
-                float radius = boons.WaveRadius;
+                float radius = boons.ShoveRadius;
                 Put(ZombieKind.Colossus, 0f, 1.8f);
                 PrototypeZombieEnemy inside = Put(ZombieKind.Walker, 0f, 0f), outside = Put(ZombieKind.Walker, 0f, 0f);
                 inside.transform.position = stand + new Vector3(0f, 0f, radius + inside.BodyRadius - 0.1f);
@@ -514,29 +525,16 @@ namespace Berneox.Playtest
                 bool early = hits.Any(h => h.Who == inside);
                 Strike(1);
                 float damage = hits.Where(h => h.Who == inside).Sum(h => h.Damage);
-                return early || hits.Any(h => h.Who == outside) || !Near(damage, boons.WaveDamage) ? (0f, 0f) : (damage, radius);
-            }
-
-            /// <summary>Damage of the burst of somebody who falls, or nothing if it goes farther than it says.</summary>
-            private float Bloom(float radius)
-            {
-                PrototypeZombieEnemy victim = Put(ZombieKind.Walker, 0f, 6f), inside = Put(ZombieKind.Walker, 0f, 0f), outside = Put(ZombieKind.Walker, 0f, 0f);
-                inside.transform.position = victim.transform.position + new Vector3(radius + inside.BodyRadius - 0.1f, 0f, 0f);
-                outside.transform.position = victim.transform.position + new Vector3(0f, 0f, -(radius + inside.BodyRadius + 0.1f));
-                victim.TakeDamage(9999f, stand, 0f);
-                Quiet();
-                hits.Clear();
-                player.Wait(0.3f);
-                return hits.Any(h => h.Who == outside) ? 0f : hits.Where(h => h.Who == inside).Sum(h => h.Damage);
+                return early || hits.Any(h => h.Who == outside) || !Near(damage, boons.ShoveDamage) ? (0f, 0f) : (damage, radius);
             }
 
             // ---- Where two things meet --------------------------------------------------------------
 
             public void Corners()
             {
-                // The magnet and the button take the same thing in the same moment: the button is touched in every frame of the flight.
+                // The hands that pick up on the way and the button take the same thing in the same moment: the button is touched in every frame of the flight.
                 Fresh();
-                Learn(BoonId.Magnet, 3);
+                Learn(BoonId.PickUp, 3);
                 s.Backpack.TrySpend(ItemId.Fiber, s.Backpack.GetAmount(ItemId.Fiber));
                 int spawned = 0, gained = 0, gathered = s.ResourcesGathered;
                 for (int delay = 0; delay < 40; delay++)
@@ -550,11 +548,11 @@ namespace Berneox.Playtest
                     s.Backpack.TrySpend(ItemId.Fiber, s.Backpack.GetAmount(ItemId.Fiber));
                 }
                 int counted = s.ResourcesGathered - gathered;
-                Check(spawned == gained && counted == spawned, $"el imán y el botón a la vez: de {spawned} fibras llegan {gained} y se cuentan {counted}");
+                Check(spawned == gained && counted == spawned, $"recoger al paso y el botón a la vez: de {spawned} fibras llegan {gained} y se cuentan {counted}");
 
                 // Two of them fly to a place where only one fits.
                 Fresh();
-                Learn(BoonId.Magnet, 3);
+                Learn(BoonId.PickUp, 3);
                 ItemStack[] kept = Enumerable.Range(0, SurvivalInventory.SlotCount).Select(i => s.Backpack.TakeSlot(i)).ToArray();
                 int most = ItemCatalog.Get(ItemId.Fiber).StackLimit;
                 for (int i = 1; i < SurvivalInventory.SlotCount; i++) s.Backpack.TryAdd(ItemId.Stone, ItemCatalog.Get(ItemId.Stone).StackLimit);
@@ -565,23 +563,16 @@ namespace Berneox.Playtest
                 Check(rest is object && Near(rest.transform.position.y, 0.30f) && !rest.IsPulled, "lo que ya no cabe vuelve al suelo: altura " + (rest is object ? rest.transform.position.y.ToString("0.00") : "ninguna"));
                 Shoot("no_cabe");
                 for (int i = 0; i < SurvivalInventory.SlotCount; i++) s.Backpack.TakeSlot(i);
-                // Nor does the magnet fill the backpack: beyond one place of each thing, it is the player who takes it.
+                // Nor does it fill the backpack: beyond one place of each thing, it is the player who takes it.
                 s.Backpack.TryAdd(ItemId.Fiber, most - 1);
                 PrototypeResourcePickup more = PrototypeResourcePickup.Spawn(stand + new Vector3(3f, 0f, 0f), ItemId.Fiber, 3);
                 player.Wait(1.5f);
-                Check(more != null && !more.IsPulled && s.Backpack.GetAmount(ItemId.Fiber) == most - 1, "el imán no llena la mochila de lo mismo");
+                Check(more != null && !more.IsPulled && s.Backpack.GetAmount(ItemId.Fiber) == most - 1, "recoger al paso no llena la mochila de lo mismo");
                 UnityEngine.Object.Destroy(more.gameObject);
                 s.Backpack.TrySpend(ItemId.Fiber, most - 1);
                 foreach (ItemStack stack in kept) if (!stack.IsEmpty) s.Backpack.TryPutBack(stack);
                 s.Combat.RefreshEquipped();
                 Hold(ItemId.Knife);
-
-                // Whoever falls because of its own blow does not hold any ankle.
-                Fresh();
-                Learn(BoonId.Bark, 3);
-                PrototypeZombieEnemy crawler = Put(ZombieKind.Crawler, 0f, 1.1f, 0.5f, true);
-                for (float t = 0f; t < 4f && !crawler.IsDefeated; t += Moment) player.Wait(Moment);
-                Check(crawler.IsDefeated && !s.Movement.IsGrabbed, "quien cae por la corteza al golpear no agarra el tobillo");
 
                 // The burst of a fallen one is a blow like any other.
                 Fresh();
@@ -597,7 +588,7 @@ namespace Berneox.Playtest
                 player.Wait(1f);
                 s.Movement.PerfectlyDodged -= Dodged;
 
-                // A touch of fire does not stop a body that is flying.
+                // The prick of a nail does not stop a body that is flying.
                 float Flown(float touch)
                 {
                     Fresh();
@@ -610,16 +601,43 @@ namespace Berneox.Playtest
                     return (light.transform.position - from).magnitude;
                 }
                 float free = Flown(0f), touched = Flown(0.2f);
-                Check(touched > free * 0.9f, $"un golpe fuerte lanza {free:0.0} m, y {touched:0.0} m si además lo roza una brasa");
+                Check(touched > free * 0.9f, $"un golpe fuerte lanza {free:0.0} m, y {touched:0.0} m si además pisa un clavo");
 
-                // Many falling at once: chains end, and nothing is left behind.
+                // The healing button with nothing to do says why, and spends nothing.
                 Fresh();
-                Learn(BoonId.ChainReaction);
+                s.Backpack.TryAdd(ItemId.Food, 1);
+                int rations = s.Backpack.GetAmount(ItemId.Food);
+                player.Tap("Heal"); player.Wait(0.1f);
+                Check(s.Backpack.GetAmount(ItemId.Food) == rations && Player.Reads("Ya tienes la vida completa"), "con la vida completa, el botón de curarse no gasta comida");
+                s.Backpack.TrySpend(ItemId.Food, rations);
+                s.Player.TakeDamage(50f);
+                player.Tap("Heal"); player.Wait(0.1f);
+                Check(Player.Reads("No tienes comida"), "sin comida, el botón de curarse lo dice");
+                s.Backpack.TryAdd(ItemId.Food, rations);
+
+                // What has been learned is in the pause, and the backpack says what each thing takes.
+                Fresh();
+                Learn(BoonId.FieldMedic); Learn(BoonId.Edge, 3); Learn(BoonId.Fox); Learn(BoonId.KeenEye, 2);
+                player.Tap("Pause"); player.Wait(0.3f); Shoot("pausa_mejoras");
+                Check(Player.Reads("Tus mejoras"), "la pausa enseña las mejoras");
+                player.Tap("Continuar"); player.Wait(0.1f);
+                s.Backpack.TryAdd(ItemId.Wood, 14); s.Backpack.TryAdd(ItemId.Stone, 2); s.Backpack.TryAdd(ItemId.Scrap, 1);
+                player.Tap("Backpack"); player.Wait(0.2f); Shoot("mochila_y_fabricar");
+                foreach (Recipe recipe in RecipeBook.All)
+                {
+                    Rect row = UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == "Recipe " + recipe.Product).rectTransform.OnScreen;
+                    Check(row.y >= 0f && row.y + row.height <= Screen.height, "se ve entero cómo se hace: " + ItemCatalog.Get(recipe.Product).Name);
+                }
+                player.Tap("Close"); player.Wait(0.1f);
+
+                // Many falling at once over the nails: nothing is left behind.
+                Fresh();
+                Learn(BoonId.TrapMaster); Learn(BoonId.BearStrength);
                 for (int i = 0; i < 24; i++) Put(i % 6 == 0 ? ZombieKind.Bloater : ZombieKind.Walker, (i % 6 - 2.5f) * 1.1f, 3f + i / 6 * 1.1f, 0.9f, true);
-                active[0].TakeDamage(9999f, stand, 0f);
-                player.Wait(0.35f); Shoot("cadena");
+                player.Push(Vector3.back, 1f); player.Tap("Dodge"); player.StopPushing();
+                player.Wait(0.35f); Shoot("clavos_y_muchos");
                 for (float t = 0f; t < 5f; t += Moment) { player.ChoosesBoons = true; player.Wait(Moment); }
-                Check(((System.Collections.IList)Get(power, "seeds")).Count == 0 && (int)Get(power, "emberCount") == 0, "una cadena de 24 termina sola, y quedan " + active.Count);
+                Check(UnityEngine.Object.FindObjectsByType<MeshFilter>().Count(m => m.name == "Caltrops") <= 14, "nunca hay más de 14 puñados de clavos, y quedan " + active.Count + " zombis");
             }
 
             // ---- Choosing ---------------------------------------------------------------------------
@@ -631,7 +649,7 @@ namespace Berneox.Playtest
                 Fresh();
                 for (int i = 0; i < choices; i++) boons.Grant();
                 for (float t = 0f; t < 3f && BoonPanel.Current is null; t += Moment) player.Wait(Moment);
-                Check(BoonPanel.Current is object && Time.timeScale == 0f, "con la linterna llena todo se detiene para elegir");
+                Check(BoonPanel.Current is object && Time.timeScale == 0f, "con experiencia suficiente todo se detiene para elegir");
             }
             private static Vector2 Middle(string name) => UnityEngine.Object.FindObjectsByType<Graphic>().Last(g => g.name == name && g.raycastTarget).rectTransform.OnScreen.center;
 
@@ -644,7 +662,7 @@ namespace Berneox.Playtest
                 BoonPanel first = BoonPanel.Current;
                 player.Wait(0.8f); Shoot("elige_1");
                 BoonId taken = player.ChooseBoon();
-                Check(Time.timeScale == 1f && boons.Has(taken) && boons.Owed == 1, "elegir enseña el don y el bosque sigue");
+                Check(Time.timeScale == 1f && boons.Has(taken) && boons.Owed == 1, "elegir enseña la mejora y el bosque sigue");
                 for (float t = 0f; t < 2f && BoonPanel.Current is null; t += Moment) player.Wait(Moment);
                 Check(BoonPanel.Current is object && !ReferenceEquals(first, BoonPanel.Current) && Time.timeScale == 0f, "la segunda elección llega después");
                 player.Wait(0.8f);
@@ -665,7 +683,7 @@ namespace Berneox.Playtest
                 // Two cards at once: only one is learned.
                 Owe(1);
                 player.Wait(0.8f);
-                string[] cards = boons.Offer.Select(b => "Don " + BoonCatalog.Get(b).Name).ToArray();
+                string[] cards = boons.Offer.Select(b => "Mejora " + BoonCatalog.Get(b).Name).ToArray();
                 Fingers.Press(First, Middle(cards[0])); Fingers.Press(Second, Middle(cards[1])); World.Tick(Moment);
                 Fingers.Lift(First); Fingers.Lift(Second);
                 player.Wait(1.5f);
@@ -685,7 +703,7 @@ namespace Berneox.Playtest
                 Call(Hud, "OpenPause");
                 player.Wait(0.8f);
                 Fingers.PressBack(); player.Wait(0.2f);
-                Check(Time.timeScale == 0f == Player.Shows("Continuar"), "si la pausa y los dones coinciden, el bosque no corre detrás de la pausa");
+                Check(Time.timeScale == 0f == Player.Shows("Continuar"), "si la pausa y la elección coinciden, el bosque no corre detrás de la pausa");
                 if (Player.Shows("Continuar")) player.Tap("Continuar");
                 // The open foldable has no picture: their measure of what is small is for the 411 dp of a phone.
                 foreach ((int width, int height, float notch, string shape) in new[] { (1280, 720, 0f, "bajo"), (2640, 1080, 100f, "largo"), (2000, 1800, 0f, "desplegado") })
@@ -693,13 +711,13 @@ namespace Berneox.Playtest
                     Screen.Resize(width, height, notch);
                     World.Broadcast("OnRectTransformDimensionsChange");
                     Owe(1); player.Wait(0.9f); if (shape != "desplegado") Shoot("elige_" + shape);
-                    foreach (string name in boons.Offer.Select(b => "Don " + BoonCatalog.Get(b).Name).Concat(new[] { "No, gracias" }))
+                    foreach (string name in boons.Offer.Select(b => "Mejora " + BoonCatalog.Get(b).Name).Concat(new[] { "No, gracias" }))
                         Check(UnityEngine.EventSystems.Ui.Hit(Middle(name)) is Graphic found && found.name == name, shape + ": se puede tocar " + name);
                     Fingers.PressBack(); player.Wait(0.2f);
 
                     // Everything that fighting puts on the screen, at the same time.
                     Fresh();
-                    Learn(BoonId.Storm); Learn(BoonId.Wisps); Learn(BoonId.Edge);
+                    Learn(BoonId.TrapMaster); Learn(BoonId.FieldMedic); Learn(BoonId.Edge);
                     s.Skills.Fury.Add(FuryMeter.Full);
                     for (int i = 0; i < 6; i++) { s.Skills.Streak.Add(); }
                     PrototypeResourcePickup.Spawn(stand + new Vector3(0f, 0f, -1.7f), ItemId.Axe, 1);
@@ -726,7 +744,7 @@ namespace Berneox.Playtest
             /// <summary>The controls of the fight answer in their middle, and none steps on another.</summary>
             private void Apart(string shape)
             {
-                string[] names = { "Attack", "Sprint", "Dodge", "Interact", "Fury", "Joystick", "Backpack", "Build", "Pause", "Start Horde" };
+                string[] names = { "Attack", "Sprint", "Dodge", "Interact", "Fury", "Heal", "Jump", "View", "Joystick", "Backpack", "Build", "Pause", "Start Horde" };
                 List<(string Name, Rect On)> shown = new List<(string, Rect)>();
                 foreach (string name in names)
                 {
@@ -741,7 +759,7 @@ namespace Berneox.Playtest
                     {
                         // All of them are round or have round corners, so what counts is the distance between their middles.
                         float apart = (shown[i].On.center - shown[j].On.center).magnitude;
-                        bool round = i < 6 && j < 6;
+                        bool round = i < 9 && j < 9;
                         bool crossed = round ? apart < (shown[i].On.width + shown[j].On.width) * 0.5f : Crosses(shown[i].On, shown[j].On);
                         if (crossed) Check(false, shape + ": " + shown[i].Name + " pisa a " + shown[j].Name);
                     }
@@ -754,31 +772,30 @@ namespace Berneox.Playtest
                 Fresh();
                 player.ChoosesBoons = false;
                 Set(s, "ElapsedSeconds", 100f);
-                Learn(BoonId.Fireflies); Learn(BoonId.FireTrail); Learn(BoonId.Magnet); Learn(BoonId.Fox); Learn(BoonId.Endurance);
+                Learn(BoonId.Caltrops); Learn(BoonId.Cook); Learn(BoonId.PickUp, 3); Learn(BoonId.Fox); Learn(BoonId.Endurance);
                 s.Skills.Fury.Add(FuryMeter.Full);
                 player.Wait(0.1f);
                 player.Tap("Fury");
                 player.Wait(1.2f);
                 Renderer skin = s.Player.GetComponentInChildren<SurvivorModelView>().GetComponentsInChildren<Renderer>().First(r => r.enabled);
-                Check(skin.block != null, "con furia el cuerpo brilla");
-                // Three embers in the air when it falls.
+                Check(skin.block == null, "con adrenalina el cuerpo no brilla");
+                Quiet();
                 for (int i = 0; i < 3; i++) Put(ZombieKind.Walker, 0f, 3f).TakeDamage(9999f, stand, 0f);
-                int embers = boons.Embers, flying = (int)Get(power, "emberCount");
+                int known = boons.Experience;
                 PrototypeResourcePickup dropped = PrototypeResourcePickup.Spawn(stand + new Vector3(0f, 0f, -3f), ItemId.Stone, 1);
                 PrototypeZombieEnemy killer = Put(ZombieKind.Walker, 0f, 2f, 50f, true);
                 player.Wait(0.2f);
                 s.Player.TakeDamage(9999f);
-                Check(!s.Player.IsAlive && !s.Skills.Fury.IsActive, "al caer se acaba la furia");
+                Check(!s.Player.IsAlive && !s.Skills.Fury.IsActive, "al caer se acaba la adrenalina");
                 player.Wait(2.6f); Shoot("caida");
                 Check(Player.Reads("¿Te levantas?") && Time.timeScale == 0f && Player.Shows("No, gracias"), "al caer se ofrece seguir, con «No, gracias» a la vista");
                 float unscaled = s.ElapsedSeconds;
                 player.Tap("Usar 1 billete");
                 player.Wait(1.2f); Shoot("de_pie");
-                Check(s.Player.IsAlive && Time.timeScale == 1f && Near(s.Player.CurrentHealth, s.Player.MaximumHealth * SurvivorVitals.RevivedShare, 1f) && s.Player.MaximumHealth == 120f, "se levanta con los mismos dones y vida " + s.Player.CurrentHealth);
-                Check(skin.block == null, "el brillo de la furia no se queda en el cuerpo");
-                Check(flying == 3 && boons.Embers + boons.Owed * 100 >= embers + flying, $"las brasas que volaban al caer no se pierden: {embers} + {flying} = {boons.Embers}");
+                Check(s.Player.IsAlive && Time.timeScale == 1f && Near(s.Player.CurrentHealth, s.Player.MaximumHealth * SurvivorVitals.RevivedShare, 1f) && s.Player.MaximumHealth == 120f, "se levanta con las mismas mejoras y vida " + s.Player.CurrentHealth);
+                Check(known == 3 && boons.Experience + boons.Owed * 100 >= known, $"la experiencia no se pierde al caer: {known} y después {boons.Experience}");
                 player.Wait(1.5f);
-                Check(!dropped, "el imán sigue trabajando después de levantarse");
+                Check(!dropped, "recoger al paso sigue después de levantarse");
                 Check(UnityEngine.Object.FindObjectsByType<SurvivorFox>().Length == 1, "el zorro sigue ahí");
                 Vector3 from = s.Player.transform.position;
                 player.Push(Vector3.back, 1f); player.Wait(0.6f); player.StopPushing();
@@ -787,7 +804,7 @@ namespace Berneox.Playtest
                 // Leaving with the time bent.
                 Fresh();
                 s.Skills.Fury.Add(FuryMeter.Full); player.Wait(0.1f); player.Tap("Fury");
-                Check(SlowMotion.IsOn && Time.timeScale < 1f, "la furia frena el tiempo un instante");
+                Check(SlowMotion.IsOn && Time.timeScale < 1f, "la adrenalina frena el tiempo un instante");
                 player.Tap("Pause"); player.Tap("Salir al inicio"); player.Tap("Aceptar");
                 player.Wait(1.8f);
                 Check(World.SceneName == "BERNEOXHub" && Time.timeScale == 1f, "fuera del bosque el tiempo va a su paso");

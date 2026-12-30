@@ -45,16 +45,16 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
-        public void TheLanternAsksForMoreEmbersEachTime()
+        public void EachChoiceAsksForMoreExperience()
         {
             var boons = new BoonSet(new Random(1));
             Assert.That(boons.Needed, Is.EqualTo(6));
-            boons.AddEmbers(5);
+            boons.AddExperience(5);
             Assert.That(boons.Owed, Is.Zero);
-            boons.AddEmbers(1);
-            Assert.That(new[] { boons.Owed, boons.Embers, boons.Needed }, Is.EqualTo(new[] { 1, 0, 9 }));
-            boons.AddEmbers(24);
-            Assert.That(new[] { boons.Owed, boons.Embers }, Is.EqualTo(new[] { 3, 3 }), "a Colossus can fill it twice");
+            boons.AddExperience(1);
+            Assert.That(new[] { boons.Owed, boons.Experience, boons.Needed }, Is.EqualTo(new[] { 1, 0, 9 }));
+            boons.AddExperience(24);
+            Assert.That(new[] { boons.Owed, boons.Experience }, Is.EqualTo(new[] { 3, 3 }), "a Colossus can fill it twice");
         }
 
         [Test]
@@ -119,26 +119,26 @@ namespace Berneox.Survival.Tests
                     if (boons.TryHealInstead()) continue;
                     Assert.That(boons.Offer, Is.Not.Empty);
                     boons.Take(boons.Offer[random.Next(boons.Offer.Count)]);
-                    Assert.That(boons.Carried.Count(id => BoonCatalog.Get(id).Rarity != BoonRarity.Secret), Is.LessThanOrEqualTo(BoonSet.Places));
+                    Assert.That(boons.Carried.Count(id => BoonCatalog.Get(id).Rarity != BoonRarity.Combined), Is.LessThanOrEqualTo(BoonSet.Places));
                     foreach (BoonId id in boons.Carried) Assert.That(boons.LevelOf(id), Is.InRange(1, BoonCatalog.Get(id).Levels));
                 }
-                Assert.That(boons.Owed, Is.Zero, "when everything is learned the lantern heals and never gets stuck");
+                Assert.That(boons.Owed, Is.Zero, "when everything is learned it heals and never gets stuck");
             }
         }
 
         [Test]
-        public void ASecretIsOnlyPromisedWhileItCanStillBeReached()
+        public void ACombinedOneIsOnlyPromisedWhileItCanStillBeReached()
         {
             // The two halves have to fit among the places that are left.
-            BoonId[] others = { BoonId.LongArm, BoonId.Boots, BoonId.Breath, BoonId.Sap, BoonId.KeenEye, BoonId.Magnet };
-            BoonInfo chain = BoonCatalog.Get(BoonId.ChainReaction);
-            Assert.That(Learn(1, others.Take(4).ToArray()).PartnerOf(BoonId.Edge), Is.SameAs(chain), "with two places left");
-            Assert.That(Learn(2, others.Take(5).ToArray()).PartnerOf(BoonId.Edge), Is.Null, "taking the first half leaves no place for the second");
-            Assert.That(Learn(3, others.Take(5).Append(BoonId.Edge).ToArray()).PartnerOf(BoonId.Edge), Is.Null, "all the places are taken");
-            BoonSet both = Learn(4, others.Take(4).Append(BoonId.Edge).Append(BoonId.Seeds).ToArray());
-            Assert.That(both.PartnerOf(BoonId.Edge), Is.SameAs(chain), "with both halves carried no place is needed");
-            Assert.That(both.PartnerOf(BoonId.Seeds), Is.SameAs(chain));
-            Assert.That(both.PartnerOf(BoonId.Lightning), Is.Null);
+            BoonId[] others = { BoonId.LongArm, BoonId.Boots, BoonId.Breath, BoonId.Edge, BoonId.KeenEye, BoonId.PickUp };
+            BoonInfo medic = BoonCatalog.Get(BoonId.FieldMedic);
+            Assert.That(Learn(1, others.Take(4).ToArray()).PartnerOf(BoonId.FirstAid), Is.SameAs(medic), "with two places left");
+            Assert.That(Learn(2, others.Take(5).ToArray()).PartnerOf(BoonId.FirstAid), Is.Null, "taking the first half leaves no place for the second");
+            Assert.That(Learn(3, others.Take(5).Append(BoonId.FirstAid).ToArray()).PartnerOf(BoonId.FirstAid), Is.Null, "all the places are taken");
+            BoonSet both = Learn(4, others.Take(4).Append(BoonId.FirstAid).Append(BoonId.Cook).ToArray());
+            Assert.That(both.PartnerOf(BoonId.FirstAid), Is.SameAs(medic), "with both halves carried no place is needed");
+            Assert.That(both.PartnerOf(BoonId.Cook), Is.SameAs(medic));
+            Assert.That(both.PartnerOf(BoonId.SureBlow), Is.Null);
         }
 
         [Test]
@@ -151,32 +151,32 @@ namespace Berneox.Survival.Tests
                 for (int turn = 0; turn < 8; turn++) { boons.Grant(); if (boons.Offer.Count > 0) boons.Take(boons.Offer[random.Next(boons.Offer.Count)]); }
                 foreach (BoonId id in boons.Carried.ToArray())
                 {
-                    BoonInfo secret = boons.PartnerOf(id);
-                    if (secret == null) continue;
-                    while (boons.LevelOf(secret.First) < secret.FirstLevel) Force(boons, secret.First);
-                    while (boons.LevelOf(secret.Second) < secret.SecondLevel) Force(boons, secret.Second);
-                    Force(boons, secret.Id);
-                    Assert.That(boons.Has(secret.Id), Is.True, "seed " + seed + ": " + secret.Name);
+                    BoonInfo joined = boons.PartnerOf(id);
+                    if (joined == null) continue;
+                    while (boons.LevelOf(joined.First) < joined.FirstLevel) Force(boons, joined.First);
+                    while (boons.LevelOf(joined.Second) < joined.SecondLevel) Force(boons, joined.Second);
+                    Force(boons, joined.Id);
+                    Assert.That(boons.Has(joined.Id), Is.True, "seed " + seed + ": " + joined.Name);
                 }
             }
         }
 
         [Test]
-        public void ASecretIsOnTheTableAsSoonAsItsTwoHalvesAreReady()
+        public void ACombinedOneIsOnTheTableAsSoonAsItsTwoHalvesAreReady()
         {
             for (int i = 0; i < BoonCatalog.Count; i++)
             {
-                BoonInfo secret = BoonCatalog.Get((BoonId)i);
-                if (secret.Rarity != BoonRarity.Secret) continue;
-                var halves = Enumerable.Repeat(secret.First, secret.FirstLevel).Concat(Enumerable.Repeat(secret.Second, secret.SecondLevel)).ToArray();
+                BoonInfo joined = BoonCatalog.Get((BoonId)i);
+                if (joined.Rarity != BoonRarity.Combined) continue;
+                var halves = Enumerable.Repeat(joined.First, joined.FirstLevel).Concat(Enumerable.Repeat(joined.Second, joined.SecondLevel)).ToArray();
                 BoonSet boons = Learn(i, halves.Take(halves.Length - 1).ToArray());
-                Assert.That(boons.CanLearn(secret.Id), Is.False, secret.Name);
-                Assert.That(boons.PartnerOf(secret.First), Is.SameAs(secret));
+                Assert.That(boons.CanLearn(joined.Id), Is.False, joined.Name);
+                Assert.That(boons.PartnerOf(joined.First), Is.SameAs(joined));
                 Force(boons, halves.Last());
                 boons.Grant();
-                Assert.That(boons.Offer.Contains(secret.Id), Is.True, secret.Name);
-                Assert.That(boons.Take(secret.Id), Is.True);
-                Assert.That(boons.CanLearn(secret.Id), Is.False);
+                Assert.That(boons.Offer.Contains(joined.Id), Is.True, joined.Name);
+                Assert.That(boons.Take(joined.Id), Is.True);
+                Assert.That(boons.CanLearn(joined.Id), Is.False);
             }
         }
 
@@ -185,15 +185,15 @@ namespace Berneox.Survival.Tests
         {
             float[] Figures(BoonSet b) => new[]
             {
-                b.Power, -b.CooldownShare, b.ExtraReach, b.PaceShare, b.ExtraHealth, -b.EffortShare, -b.DamageTaken, b.DamageReturned, b.BoltEvery == 0 ? -100 : -b.BoltEvery, b.BoltJumps, b.BoltDamage,
-                b.TrailDamage, b.TrailSeconds, b.FireflyCount, b.FireflyDamage, b.WaveRadius, b.WaveDamage, -b.FrostPace, b.SapEvery == 0 ? -100 : -b.SapEvery, b.SapHealing, b.FoxBite,
-                b.FurySeconds, b.FuryGain, b.LootChance, b.SeedRadius, b.SeedDamage, b.MagnetRadius
+                b.Power, -b.CooldownShare, b.ExtraReach, b.PaceShare, b.ExtraHealth, -b.EffortShare, -b.DamageTaken, b.SureEvery == 0 ? -100 : -b.SureEvery, b.SureShare,
+                b.NailDamage, b.NailSeconds, b.FoodShare, b.ShoveRadius, b.ShoveDamage, -b.LimpPace, b.RestHealing, b.FightHealing, b.FoxBite,
+                b.FurySeconds, b.FuryGain, b.LootChance, b.ExtraGathered, b.PickUpRadius
             };
             for (int i = 0; i < BoonCatalog.Count; i++)
             {
                 BoonInfo info = BoonCatalog.Get((BoonId)i);
                 if (info.Id == BoonId.LastBreath) continue;
-                var boons = info.Rarity == BoonRarity.Secret
+                var boons = info.Rarity == BoonRarity.Combined
                     ? Learn(7, Enumerable.Repeat(info.First, info.FirstLevel).Concat(Enumerable.Repeat(info.Second, info.SecondLevel)).ToArray()) : Learn(7);
                 for (int level = 1; level <= info.Levels; level++)
                 {
@@ -207,12 +207,24 @@ namespace Berneox.Survival.Tests
         }
 
         [Test]
+        public void NothingOfWhatIsLearnedIsMagic()
+        {
+            string[] words = { "rayo", "fuego", "llama", "brasa", "luciérnaga", "hielo", "helad", "escarcha", "semilla", "explot", "mágic", "onda", "imán" };
+            for (int i = 0; i < BoonCatalog.Count; i++)
+            {
+                BoonInfo info = BoonCatalog.Get((BoonId)i);
+                for (int level = 1; level <= info.Levels; level++)
+                    foreach (string word in words) Assert.That((info.Name + " " + info.Text(level)).ToLowerInvariant(), Does.Not.Contain(word));
+            }
+        }
+
+        [Test]
         public void WithoutBoonsEverythingIsAsBefore()
         {
             var boons = new BoonSet(new Random(5));
-            Assert.That(new[] { boons.Power, boons.CooldownShare, boons.PaceShare, boons.EffortShare, boons.DamageTaken, boons.FrostPace, boons.FuryGain }, Is.All.EqualTo(1f));
-            Assert.That(new[] { boons.ExtraReach, boons.ExtraHealth, boons.BoltDamage, boons.TrailDamage, boons.WaveDamage, boons.SeedDamage, boons.FoxBite, boons.LootChance, boons.MagnetRadius, boons.DamageReturned }, Is.All.Zero);
-            Assert.That(new[] { boons.BoltEvery, boons.FireflyCount, boons.SapEvery }, Is.All.Zero);
+            Assert.That(new[] { boons.Power, boons.CooldownShare, boons.PaceShare, boons.EffortShare, boons.DamageTaken, boons.LimpPace, boons.FuryGain, boons.FoodShare, boons.SureShare }, Is.All.EqualTo(1f));
+            Assert.That(new[] { boons.ExtraReach, boons.ExtraHealth, boons.NailDamage, boons.ShoveDamage, boons.RestHealing, boons.FightHealing, boons.FoxBite, boons.LootChance, boons.PickUpRadius }, Is.All.Zero);
+            Assert.That(new[] { boons.SureEvery, boons.ExtraGathered }, Is.All.Zero);
         }
 
         [Test]
@@ -222,7 +234,7 @@ namespace Berneox.Survival.Tests
             for (int round = 1; round <= 10; round++)
             {
                 HordePlan plan = HordePlan.ForRound(round);
-                for (int i = 0; i < plan.Total; i++) boons.AddEmbers(BoonSet.EmbersOf(plan.KindAt(i)));
+                for (int i = 0; i < plan.Total; i++) boons.AddExperience(BoonSet.ExperienceOf(plan.KindAt(i)));
                 if (round == 2) Assert.That(boons.Filled, Is.InRange(1, 2), "two hordes");
                 if (round == 5) Assert.That(boons.Filled, Is.InRange(4, 7), "the first Colossus");
             }

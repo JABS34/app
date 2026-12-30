@@ -5,8 +5,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The lantern is full: three boons to choose from, with the forest stopped behind. Everything here is
-/// won by playing. There is no clock, nothing is sold and it can always be left for another moment.
+/// There is enough experience: three things to learn to choose from, with the forest stopped behind. Everything
+/// here is won by playing. There is no clock, nothing is sold and it can always be left for another moment.
 /// </summary>
 public sealed class BoonPanel : MonoBehaviour
 {
@@ -43,7 +43,7 @@ public sealed class BoonPanel : MonoBehaviour
         {
             case BoonRarity.Rare: return RareTone;
             case BoonRarity.Epic: return EpicTone;
-            case BoonRarity.Secret: return BerneoxPalette.Lantern;
+            case BoonRarity.Combined: return BerneoxPalette.Lantern;
             default: return BerneoxPalette.Moss;
         }
     }
@@ -72,11 +72,11 @@ public sealed class BoonPanel : MonoBehaviour
     {
         table = BerneoxUi.CreateRect(cover.transform, "Table").Place(0.5f, 0.5f, 0f, 0f, 1280f, 720f);
         touches = table.gameObject.AddComponent<CanvasGroup>();
-        title = BerneoxUi.CreateText(table, "Title", "Elige un don", 46, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display);
+        title = BerneoxUi.CreateText(table, "Title", "Elige una mejora", 46, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display);
         // Whoever has none yet does not know what this is.
         bool first = session.Boons.Carried.Count == 0;
         title.rectTransform.Row(first ? 16f : 38f, 60f);
-        if (first) hint = BerneoxUi.CreateText(table, "Hint", "Toca uno: te dura hasta el final de la partida", 25, BerneoxPalette.Mist, TextAnchor.MiddleCenter);
+        if (first) hint = BerneoxUi.CreateText(table, "Hint", "Toca una: te dura hasta el final de la partida", 25, BerneoxPalette.Mist, TextAnchor.MiddleCenter);
         if (first) hint.rectTransform.Row(74f, 32f);
         Deal();
         bool hurt = session.Player.CurrentHealth < session.Player.MaximumHealth;
@@ -121,7 +121,7 @@ public sealed class BoonPanel : MonoBehaviour
             return;
         }
         float passed = now - chosenAt;
-        // The chosen one comes forward while the others leave, and then it goes to join the rest of the boons.
+        // The chosen one comes forward while the others leave, and then it goes to join the rest of them.
         float forward = Mathf.Clamp01(passed / ChosenSeconds), away = Mathf.Clamp01((passed - ChosenSeconds) / FlySeconds);
         for (int i = 0; i < cards.Count; i++)
         {
@@ -141,7 +141,7 @@ public sealed class BoonPanel : MonoBehaviour
         if (away >= 1f) Leave();
     }
 
-    /// <summary>Middle of the row of boons, in the units of the table.</summary>
+    /// <summary>Middle of where they are kept, in the units of the table.</summary>
     private Vector2 FlightEnd()
     {
         if (target == null) return new Vector2(-560f, 0f);
@@ -229,7 +229,7 @@ public sealed class BoonPanel : MonoBehaviour
             Info = BoonCatalog.Get(id);
             int level = boons.LevelOf(id) + 1;
             Color tone = ToneOf(Info.Rarity);
-            Image surface = BerneoxUi.CreatePanel(table, "Don " + Info.Name, BerneoxPalette.Raised, 30f);
+            Image surface = BerneoxUi.CreatePanel(table, "Mejora " + Info.Name, BerneoxPalette.Raised, 30f);
             Rect = surface.rectTransform.Place(0.5f, 1f, x, -CardsTop, CardWidth, CardHeight);
             // It grows and flies from its middle.
             Rect.pivot = new Vector2(0.5f, 0.5f);
@@ -241,15 +241,15 @@ public sealed class BoonPanel : MonoBehaviour
             BerneoxUi.CreateImage(head.transform, "Halo", BerneoxUi.Soft, tone.WithAlpha(0.45f)).rectTransform.Place(0.5f, 0.5f, 0f, 0f, 260f, 200f);
             BerneoxUi.CreatePicture(head.transform, PictureOf(id)).rectTransform.Place(0.5f, 0.5f, 0f, 4f, PictureSize, PictureSize);
             BerneoxUi.CreateText(Rect, "Name", Info.Name, 32, BerneoxPalette.Mist, TextAnchor.MiddleCenter, UiWeight.Display).rectTransform.Row(200f, 42f, 10f, 10f);
-            string rank = Info.Rarity == BoonRarity.Secret ? "Don secreto" : level == 1 ? "Nuevo" : "Nivel " + level;
+            string rank = Info.Rarity == BoonRarity.Combined ? "Mejora especial" : level == 1 ? "Nuevo" : "Nivel " + level;
             BerneoxUi.CreateText(Rect, "Rank", rank, 22, tone, TextAnchor.MiddleCenter, UiWeight.SemiBold).rectTransform.Row(240f, 30f, 10f, 10f);
             BerneoxUi.CreateText(Rect, "Text", Info.Text(level).Replace(" %", "\u00A0%"), 24, BerneoxPalette.Mist, TextAnchor.UpperCenter).rectTransform.Row(276f, 62f, 18f, 18f);
-            BoonInfo secret = boons.PartnerOf(id);
-            if (secret != null)
+            BoonInfo joined = boons.PartnerOf(id);
+            if (joined != null)
             {
-                BoonId other = secret.First == id ? secret.Second : secret.First;
+                BoonId other = joined.First == id ? joined.Second : joined.First;
                 bool near = boons.Has(other);
-                BerneoxUi.CreateText(Rect, "Hint", near ? "Con " + BoonCatalog.Get(other).Name + " nace un don secreto" : "Guarda un secreto con " + BoonCatalog.Get(other).Name, 20,
+                BerneoxUi.CreateText(Rect, "Hint", near ? "Con " + BoonCatalog.Get(other).Name + " sale una mejora especial" : "Combina con " + BoonCatalog.Get(other).Name, 20,
                     near ? BerneoxPalette.Lantern : BerneoxPalette.Dim, TextAnchor.MiddleCenter).rectTransform.Row(340f, 52f, 16f, 16f);
             }
             BerneoxUi.MakeButton(surface, () => choose(id));

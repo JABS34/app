@@ -19,6 +19,7 @@ public sealed class HudMenus
     private readonly Action restart;
     private readonly Action leave;
     private readonly GameObject pause;
+    private readonly RectTransform learned;
     private readonly Text viewLabel;
     private readonly Text cameraLabel;
     private readonly Text motionLabel;
@@ -63,6 +64,8 @@ public sealed class HudMenus
         motionLabel = AddButton(card, 1, 298f, string.Empty, BerneoxPalette.Raised, ToggleMotion).GetComponentInChildren<Text>();
         soundLabel = AddButton(card, 1, 382f, string.Empty, BerneoxPalette.Raised, CycleSound).GetComponentInChildren<Text>();
 
+        learned = BerneoxUi.CreateRect(card, "Learned").Place(0f, 1f, 34f, -388f, 384f, 90f);
+
         RectTransform question = BerneoxUi.CreateDialog(parent, "Confirm", 560f, 300f, out confirm);
         confirmTitle = BerneoxUi.CreateText(question, "Title", string.Empty, 34, BerneoxPalette.Mist, TextAnchor.MiddleLeft, UiWeight.SemiBold);
         confirmTitle.rectTransform.Row(26f, 48f, 34f, 34f);
@@ -83,8 +86,28 @@ public sealed class HudMenus
     {
         // The button of the run and the V key change it too.
         RefreshOptions();
+        ShowLearned();
         pause.SetActive(true);
         UiMotion.Pop((RectTransform)pause.transform.GetChild(0), 0f, 0.24f);
+    }
+
+    /// <summary>With what this run counts so far. They are not on the screen while playing, to leave the forest in sight.</summary>
+    private void ShowLearned()
+    {
+        for (int i = learned.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(learned.GetChild(i).gameObject);
+        IReadOnlyList<BoonId> carried = session.Boons.Carried;
+        BerneoxUi.CreateText(learned, "Title", carried.Count == 0 ? "Aún no tienes mejoras" : "Tus mejoras", 22, BerneoxPalette.Dim, TextAnchor.MiddleLeft).rectTransform.Row(0f, 28f);
+        float step = Mathf.Min(60f, 384f / Mathf.Max(1, carried.Count));
+        for (int i = 0; i < carried.Count; i++)
+        {
+            Image icon = BerneoxUi.CreatePicture(learned, BoonPanel.PictureOf(carried[i]));
+            icon.rectTransform.Place(0f, 1f, i * step, -34f, step - 4f, step - 4f);
+            int level = session.Boons.LevelOf(carried[i]);
+            if (level < 2) continue;
+            Text mark = BerneoxUi.CreateText(icon.transform, "Level", level.ToString(), 20, BerneoxPalette.Mist, TextAnchor.LowerRight, UiWeight.SemiBold);
+            mark.rectTransform.Fill(0f, 0f, -2f, -4f);
+            mark.gameObject.AddComponent<Outline>().effectColor = BerneoxPalette.Night;
+        }
     }
 
     public void Close()
@@ -167,10 +190,10 @@ public sealed class HudMenus
     private void ShowBoons(RectTransform card)
     {
         IReadOnlyList<BoonId> carried = session.Boons.Carried;
-        BerneoxUi.CreateText(card, "Boons", carried.Count == 0 ? "Llena la linterna de brasas para aprender dones." : "Tus dones", 23, BerneoxPalette.Dim, TextAnchor.MiddleLeft).rectTransform.Row(342f, 52f, 40f, 40f);
+        BerneoxUi.CreateText(card, "Boons", carried.Count == 0 ? "Pelea, recoge y explora para aprender mejoras." : "Tus mejoras", 23, BerneoxPalette.Dim, TextAnchor.MiddleLeft).rectTransform.Row(342f, 52f, 40f, 40f);
         for (int i = 0; i < carried.Count; i++)
         {
-            RectTransform icon = BerneoxUi.CreatePicture(card, BoonPanel.PictureOf(carried[i])).rectTransform.Place(0f, 1f, 168f + i * 58f, -342f, 52f, 52f);
+            RectTransform icon = BerneoxUi.CreatePicture(card, BoonPanel.PictureOf(carried[i])).rectTransform.Place(0f, 1f, 190f + i * 58f, -342f, 52f, 52f);
             UiMotion.Pop(icon, ResultsDelay + 0.5f + 0.06f * i);
         }
     }
