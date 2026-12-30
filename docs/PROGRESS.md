@@ -64,6 +64,18 @@ Actualizado: 2026-12-30
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
 | Ajedrez en 3D, con las maderas, la luz y los animales de la app: seis rivales de menos a más, 300 mates de una, dos y tres jugadas, una partida con un amigo en el mismo teléfono o en línea, pistas, deshacer y partidas que se guardan solas. Detalles en [AJEDREZ.md](juegos/AJEDREZ.md) | Simulado y con pruebas; **sin probar en un teléfono** |
 
+## Ajedrez con un amigo, comprobado el 30 de diciembre
+
+- Pruebas de reglas: 431 de 431. Pruebas del servidor: 61 de 61.
+- APK de prueba nuevo, creado con el ajedrez con un amigo: 118 MB, firmado para pruebas, Android 8 o más y 64 bits. **Sin instalar todavía en un teléfono.**
+- Las salas, en el Supabase de verdad: la app, abierta en Unity en la computadora del propietario, creó una sala, un segundo jugador automático entró con el código y la partida empezó. **Ahí no se llegó a ver ninguna jugada.**
+- Por la misma puerta que usa la app, pero escribiendo las llamadas a mano: las jugadas de uno le llegan al otro, un tercero no puede entrar ni leer la partida, y si alguien se va, el otro lo sabe.
+- **Falta**: una partida entera entre dos teléfonos.
+
+### El video de toda la app
+
+`BerneoxFilm` graba la app dentro de Unity, sin ventana, con un guion que toca la pantalla solo ([cómo se usa](../README.md)). El guion pasa entero en el simulador, sesión `video`: unos cinco minutos. **El video todavía no está hecho**: en las dos primeras grabaciones se veían los juegos en 3D, pero no los menús. El arreglo está puesto y sin probar en Unity; ahora la grabación comprueba que los menús se ven antes de empezar, y si no, se detiene.
+
 ## La historia, comprobada el 29 de diciembre
 
 Todo lo de esta lista es **simulado o con pruebas**; falta jugarlo en un teléfono.
