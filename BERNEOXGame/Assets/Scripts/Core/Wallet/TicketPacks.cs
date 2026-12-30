@@ -59,11 +59,16 @@ namespace Berneox.Wallet
         public string server = string.Empty;
         /// <summary>The address of the rooms where two people play at the same time. It works without a shop.</summary>
         public string duels = string.Empty;
+        /// <summary>The public key of Supabase that goes with it. It is made to travel in the app, and only opens the rooms.</summary>
+        public string duelsKey = string.Empty;
 
         public bool HasAds => IsAdMob(adMobApplication, '~') && IsAdMob(rewardedAd, '/');
         public bool IsTest => adMobApplication == TestApplication || rewardedAd == TestRewarded;
         public bool HasServer => IsServer(server);
-        public bool HasDuels => IsServer(duels);
+        public bool HasDuels => IsServer(duels) && (string.IsNullOrEmpty(duelsKey) || IsPublic(duelsKey));
+
+        /// <summary>The keys that open everything begin in another way, and must never be in the app.</summary>
+        public static bool IsPublic(string key) => key != null && key.StartsWith("sb_publishable_", StringComparison.Ordinal) && key.All(c => c > ' ' && c < 127);
 
         /// <summary>Sixteen digits of the publisher, a mark and ten digits.</summary>
         public static bool IsAdMob(string id, char mark)

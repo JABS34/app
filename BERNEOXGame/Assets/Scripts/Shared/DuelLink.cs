@@ -13,8 +13,8 @@ using UnityEngine.Networking;
 public sealed class DuelLink : MonoBehaviour
 {
     private const int Patience = 8;
-    /// <summary>The answers are a few hundred letters. Whatever is longer does not come from the server of BERNEOX.</summary>
-    private const int LongestAnswer = 2000;
+    /// <summary>The answers are a few hundred letters, and those of a whole game of chess, some thousands. Whatever is longer does not come from the server of BERNEOX.</summary>
+    private const int LongestAnswer = 16000;
 
     private static DuelLink instance;
 
@@ -74,6 +74,7 @@ public sealed class DuelLink : MonoBehaviour
         using (UnityWebRequest request = new UnityWebRequest(BerneoxWallet.Keys.duels, UnityWebRequest.kHttpVerbPOST))
         {
             request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(call))) { contentType = "application/json" };
+            if (!string.IsNullOrEmpty(BerneoxWallet.Keys.duelsKey)) request.SetRequestHeader("apikey", BerneoxWallet.Keys.duelsKey);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.timeout = Patience;
             // The address is the one that was written down, and no other.

@@ -16,7 +16,6 @@ public abstract partial class CasualGameScreen
     private Duel duel;
     private DuelTrack track;
     private float tellAt;
-    private DuelPhase shownPhase;
     private int shownCount;
     private Text status;
     private RectTransform statusPicture;
@@ -42,6 +41,34 @@ public abstract partial class CasualGameScreen
     /// <summary>The number from which this game comes out.</summary>
     protected int Seed { get; private set; }
     private bool IsLive => duel != null && duel.Role == DuelRole.Live;
+    /// <summary>Both play on the same board, move by move, and not each one their own game.</summary>
+    protected bool IsMatch => duel != null && duel.Game.IsMatch;
+    /// <summary>What there is to know before a match: a drawing and two lines for each thing.</summary>
+    protected virtual (string Icon, string Title, string Detail)[] MatchLines => null;
+    /// <summary>The room is of another game, and goes there with the player.</summary>
+    private bool takesRoom;
+
+    // ---- From here -------------------------------------------------------------------------
+
+    /// <summary>Goes straight to a new room of this game, or to write the code of one.</summary>
+    protected void OpenDoor(DuelDoor door)
+    {
+        if (!SceneCurtain.IsBusy) DuelPage.Open(Theme, BerneoxCatalog.Find(BerneoxDuels.IdOf(Kind)), PlayFromCode, door);
+    }
+
+    private void PlayFromCode(string id)
+    {
+        BerneoxGame next = BerneoxCatalog.Find(id);
+        if (next == null || !next.IsPlayable || SceneCurtain.IsBusy) return;
+        if (id == BerneoxDuels.IdOf(Kind))
+        {
+            ShowDuel(BerneoxDuels.Take(Kind));
+            return;
+        }
+        takesRoom = true;
+        BerneoxStory.PlayEndless();
+        SceneCurtain.Go(next.Scene, BerneoxPalette.Night);
+    }
 
     // ---- Before ----------------------------------------------------------------------------
 
@@ -60,21 +87,25 @@ public abstract partial class CasualGameScreen
         RectTransform upper = BerneoxUi.CreateRect(content, "Rows").Fill(Margin, 0f, Margin, 420f);
         upper.anchorMax = new Vector2(1f, 0f);
         upper.offsetMax = new Vector2(-Margin, 1110f);
-        AddLine(upper, 0, "check", DuelWords.Same(duel.Game.Game), duel.Role == DuelRole.Making ? "Empiezan igual tú y a quien se lo mandes." : "Empiezan igual tú y tu rival.");
-        AddLine(upper, 1, duel.Role == DuelRole.Making ? "memory_star" : "trophy", duel.Role == DuelRole.Making ? "Juega y deja tu marca." : IsLive ? "Gana quien llegue más lejos." : DuelWords.Goal(duel.Game),
-            duel.Role == DuelRole.Making ? "Al terminar tendrás un código para enviar." : "Arriba, el gato eres tú y el pez es tu rival.");
-        AddLine(upper, 2, "heart", IsLive ? "Si se corta la conexión, sigue jugando." : "Aquí no se puede seguir con billetes.", IsLive ? "Lo que hagas le llega cuando vuelva." : "Los dos juegan en las mismas condiciones.");
+        if (IsMatch) for (int i = 0; i < MatchLines.Length; i++) AddLine(upper, i, MatchLines[i].Icon, MatchLines[i].Title, MatchLines[i].Detail);
+        else AddUsualLines(upper);
         if (IsLive)
         {
             status = BerneoxUi.CreateText(content, "Status", string.Empty, 60, Theme.Text, TextAnchor.MiddleCenter, UiWeight.SemiBold);
             PlaceAbove(status.rectTransform, 228f, 148f);
             PlaceAtBottom(BerneoxUi.CreateButton(content, "Salir", Theme.Raised, Theme.Text, Leave, 46, 36f), 56f);
-            shownPhase = DuelPhase.Knocking;
-            shownCount = -1;
             if (DuelLink.Room != null) DuelLink.Room.GetReady();
         }
         else AddActions(content, "Empezar", BeginDuel, "Ahora no", () => ShowStart(true));
         Enter(content);
+    }
+
+    private void AddUsualLines(RectTransform upper)
+    {
+        AddLine(upper, 0, "check", DuelWords.Same(duel.Game.Game), duel.Role == DuelRole.Making ? "Empiezan igual tú y a quien se lo mandes." : "Empiezan igual tú y tu rival.");
+        AddLine(upper, 1, duel.Role == DuelRole.Making ? "memory_star" : "trophy", duel.Role == DuelRole.Making ? "Juega y deja tu marca." : IsLive ? "Gana quien llegue más lejos." : DuelWords.Goal(duel.Game),
+            duel.Role == DuelRole.Making ? "Al terminar tendrás un código para enviar." : "Arriba, el gato eres tú y el pez es tu rival.");
+        AddLine(upper, 2, "heart", IsLive ? "Si se corta la conexión, sigue jugando." : "Aquí no se puede seguir con billetes.", IsLive ? "Lo que hagas le llega cuando vuelva." : "Los dos juegan en las mismas condiciones.");
     }
 
     /// <summary>What a game leaves behind the page stays far enough to read it.</summary>
@@ -103,13 +134,16 @@ public abstract partial class CasualGameScreen
     private void BeginDuel()
     {
         // Two at once are in different places of it each time, but one that is known counts once.
-        if (duel.Counts) duel.Counts = BerneoxDuels.Begin(duel.Game);
+        if (duel.Counts && !IsMatch) duel.Counts = BerneoxDuels.Begin(duel.Game);
         StartGame();
-        if (duel.Role == DuelRole.Making) return;
+        if (duel.Role == DuelRole.Making || IsMatch) return;
         track = DuelTrack.Create(page, Theme, Margin, Margin, 2f);
         tellAt = 0f;
         ShowRace();
     }
+
+    /// <summary>Another game in the same room.</summary>
+    protected void PlayOn() => StartGame();
 
     /// <summary>The page before a game at the same time: who is there, and three, two, one.</summary>
     private void WaitForRival()
@@ -126,23 +160,23 @@ public abstract partial class CasualGameScreen
             return;
         }
         int count = room.Phase == DuelPhase.Counting ? Mathf.CeilToInt((float)room.StartsIn) : 0;
-        if (room.Phase == shownPhase && count == shownCount) return;
-        shownPhase = room.Phase;
-        shownCount = count;
-        status.text = count > 0 ? "Empieza en " + count : "Esperando a tu rival…";
+        string words = count > 0 ? "Empieza en " + count : room.TheyAreGone ? "Tu amigo tiene que volver a BERNEOX…" : "Esperando a tu amigo…";
+        if (words == status.text) return;
+        status.text = words;
+        status.fontSize = words.Length > 30 ? 46 : 60;
         if (count <= 0) return;
         BerneoxSound.Play(Sfx.Tick, 0.6f, 0f);
         UiMotion.Beat(status.rectTransform, 0.12f);
     }
 
-    private void ShowLost(string why)
+    protected void ShowLost(string why, string title = "No se pudo jugar")
     {
         DuelLink.Leave();
         duel = null;
         stage = Stage.Results;
         RectTransform content = NewPage();
         AddVeil(content);
-        BerneoxUi.CreateText(content, "Title", "No se pudo jugar", 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(84f, 124f, Margin, Margin);
+        BerneoxUi.CreateText(content, "Title", title, 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(84f, 124f, Margin, Margin);
         BerneoxUi.CreateText(content, "Detail", why, 46, Theme.Highlight, TextAnchor.UpperLeft, UiWeight.SemiBold).rectTransform.Row(224f, 180f, Margin, Margin);
         AddHero(content, 460f, 460f, "moon");
         AddActions(content, "Jugar por mi cuenta", () => ShowStart(true), "Volver al inicio", Leave, false);
@@ -180,7 +214,7 @@ public abstract partial class CasualGameScreen
     /// <summary>The game has ended: the other phone is told at once, while this one is still seeing how.</summary>
     private void TellTheEnd()
     {
-        if (!IsLive || DuelLink.Room == null) return;
+        if (!IsLive || IsMatch || DuelLink.Room == null) return;
         HowFar(out _, out int mark);
         DuelLink.Room.Finish(mark);
     }

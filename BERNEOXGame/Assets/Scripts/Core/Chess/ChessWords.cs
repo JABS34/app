@@ -72,6 +72,8 @@ namespace Berneox.Chess
                 case ChessEnd.FiftyMoves: return "Cincuenta jugadas sin comer ni mover un peón";
                 case ChessEnd.NothingLeft: return "Con estas piezas nadie puede dar mate";
                 case ChessEnd.GivenUp: return "Partida abandonada";
+                case ChessEnd.Agreed: return "Tablas de común acuerdo";
+                case ChessEnd.Left: return "Tu amigo salió de la partida";
                 default: return string.Empty;
             }
         }

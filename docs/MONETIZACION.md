@@ -56,7 +56,7 @@ Se puede hacer solo la parte de los anuncios y dejar la tienda para más adelant
 
 1. Crea la cuenta de [AdMob](https://admob.google.com/) y añade la app para Android. Copia el identificador de la **aplicación** (lleva `~`).
 2. Crea un bloque de anuncios de tipo **bonificado**. Copia su identificador (lleva `/`).
-3. Crea `BERNEOXGame/Assets/Resources/BERNEOX/Store/store.json`:
+3. En `BERNEOXGame/Assets/Resources/BERNEOX/Store/store.json`, añade a lo que ya hay:
 
    ```json
    {
@@ -100,7 +100,7 @@ Se puede hacer solo la parte de los anuncios y dejar la tienda para más adelant
 7. Copia la dirección `https://…` de `tickets` que enseña al final en `"server"` de `store.json`.
 8. Añade tu correo a *Prueba de licencias* en Play Console: así se compra sin pagar. Prueba una compra, una cancelada, una pendiente y una con el teléfono en modo avión justo después de pagar.
 
-En ese mismo archivo, `"duels"` es la dirección de las partidas en línea, que se pueden poner sin nada de esto: [EN_LINEA.md](EN_LINEA.md).
+En ese mismo archivo ya están `"duels"` y `"duelsKey"`, la dirección y la clave pública de las partidas en línea. No tienen que ver con la tienda: déjalas como están. [EN_LINEA.md](EN_LINEA.md).
 
 No hay ninguna clave que copiar. Si en `store.json` aparece un secreto de Google, o identificadores de prueba en una versión para jugadores, la compilación se detiene y dice qué pasa.
 

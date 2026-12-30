@@ -48,8 +48,9 @@ public sealed class LegalTests
         StringAssert.Contains("AdMob", Whole("privacidad", LegalFeatures.Ads));
         string duels = Whole("privacidad", LegalFeatures.Duels);
         StringAssert.Contains("un número al azar de cada teléfono", duels);
-        StringAssert.Contains("Unión Europea", duels);
-        Assert.IsFalse(duels.Contains("no pide permiso para usar internet") || duels.Contains("Google Play"));
+        StringAssert.Contains("Estados Unidos, en Supabase", duels);
+        Assert.IsFalse(duels.Contains("no pide permiso para usar internet") || duels.Contains("Google Play") || duels.Contains("Unión Europea"));
+        StringAssert.Contains("Unión Europea", Whole("privacidad", LegalFeatures.Shop));
         Assert.IsFalse(Whole("privacidad", LegalFeatures.Shop).Contains("juegas a la vez"));
         StringAssert.Contains("Dale el código solo a quien conozcas", Whole("terminos", LegalFeatures.Duels));
         StringAssert.Contains("número de pedido", Whole("privacidad", Everything));

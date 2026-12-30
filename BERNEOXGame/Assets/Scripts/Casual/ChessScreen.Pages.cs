@@ -8,7 +8,7 @@ public sealed partial class ChessScreen
 {
     private const float PanelBottom = 234f, PanelHeight = 404f, WaysTop = 178f, WaysHeight = 112f;
     private const float DeskHeight = 392f;
-    private static readonly string[] WayNames = { "Rivales", "Mates", "Dos personas" };
+    private static readonly string[] WayNames = { "Rivales", "Mates", "Con un amigo" };
     private static readonly ChessKind[] Crowns = { ChessKind.Queen, ChessKind.Knight, ChessKind.Rook, ChessKind.Bishop };
     private static readonly string[] Icons = { null, "chess_pawn", "game_chess", "chess_bishop", "chess_rook", "chess_queen", "chess_king" };
 
@@ -23,6 +23,7 @@ public sealed partial class ChessScreen
     {
         run = null;
         game = null;
+        match = null;
         StopThinking();
         ShowTable();
         // Three ways, in a row of tabs.
@@ -55,12 +56,7 @@ public sealed partial class ChessScreen
             AddPanelText(panel.rectTransform, "Juegas con las claras y ellas ganan siempre: encuentra cómo. Los dos primeros se resuelven en una jugada, y el último en tres. Fallar o pedir una pista quita puntos.", 104f);
             AddActions(page, "Empezar", Begin);
         }
-        else
-        {
-            AddPanelTitle(panel.rectTransform, "Dos en un teléfono", string.Empty);
-            AddPanelText(panel.rectTransform, "Empiezan las claras. Tras cada jugada el tablero gira hacia quien le toca, y se pueden deshacer todas las que quieran.", 104f);
-            AddActions(page, "Empezar", Begin);
-        }
+        else BuildFriend(page, panel.rectTransform);
     }
 
     private void BuildRival(RectTransform page, RectTransform panel)
@@ -247,12 +243,19 @@ public sealed partial class ChessScreen
     private void TellTurn()
     {
         ChessPlayed? played = game.Played.Count > 0 ? game.Played[game.Played.Count - 1] : (ChessPlayed?)null;
-        int ahead = game.Ahead(game.IsFriendly ? game.Board.Turn : game.Mine);
-        heading.text = game.IsFriendly ? "Juegan las " + ChessWords.SideName(game.Board.Turn) : game.Rival.Name;
-        detail.text = ahead == 0 ? game.IsFriendly || game.Played.Count == 0 ? string.Empty : "Van iguales" : ahead > 0 ? "+" + ahead + " a tu favor" : "+" + -ahead + " en contra";
+        heading.text = match != null ? game.IsMyTurn ? "Tu turno" : "Juega tu amigo" : game.IsFriendly ? "Juegan las " + ChessWords.SideName(game.Board.Turn) : game.Rival.Name;
+        TellAhead();
         string danger = game.Board.IsInCheck ? "¡Jaque! " : string.Empty;
-        if (!played.HasValue) Tell(game.IsMyTurn ? "Empiezas tú: toca una pieza" : "Empieza tu rival", false);
-        else if (game.IsFriendly || played.Value.Side != game.Mine) Tell(danger + ChessWords.Tell(played.Value), danger.Length > 0);
+        if (!played.HasValue) Tell(game.IsMyTurn ? "Empiezas tú: toca una pieza" : match != null ? "Empieza tu amigo" : "Empieza tu rival", false);
+        else if (match != null || game.IsFriendly || played.Value.Side != game.Mine) Tell(danger + ChessWords.Tell(played.Value), danger.Length > 0);
+    }
+
+    /// <summary>The worth of what each one has taken, unless there is something more urgent to say.</summary>
+    private void TellAhead()
+    {
+        int ahead = game.Ahead(game.IsFriendly ? game.Board.Turn : game.Mine);
+        string note = match == null ? null : LineNote;
+        detail.text = note ?? (ahead == 0 ? game.IsFriendly || game.Played.Count == 0 ? string.Empty : "Van iguales" : ahead > 0 ? "+" + ahead + " a tu favor" : "+" + -ahead + " en contra");
     }
 
     private void TellProblem()
@@ -282,7 +285,8 @@ public sealed partial class ChessScreen
             AddTool(1, 2, "heart", run.TriesLeft == 1 ? "1 intento" : run.TriesLeft + " intentos", string.Empty, true, null);
             return;
         }
-        if (game.IsFriendly) AddTool(0, 1, "undo", "Deshacer", string.Empty, game.CanRegret, TakeBack);
+        if (match != null) AddMatchTools();
+        else if (game.IsFriendly) AddTool(0, 1, "undo", "Deshacer", string.Empty, game.CanRegret, TakeBack);
         else
         {
             AddTool(0, 2, "hint", "Pista", game.HintsLeft.ToString(), CanMove && game.HintsLeft > 0, AskForHint);
@@ -365,11 +369,12 @@ public sealed partial class ChessScreen
         }
         else
         {
-            title = game.IsFriendly ? game.Winner == null ? "Tablas" : "Ganan las " + ChessWords.SideName(game.Winner.Value) : game.HasWon ? "¡Ganaste!" : game.Winner == null ? "Tablas" : "Gana el " + game.Rival.Name;
-            why = GoneOn + (beaten.HasFlag(ChessRecordKind.Crown) ? "Sin pistas ni deshacer: te llevas su corona." : beaten.HasFlag(ChessRecordKind.Rival) ? "Es tu primera victoria contra el " + game.Rival.Name + "." : ChessWords.Why(game.End));
+            title = match != null ? MatchTitle() : game.IsFriendly ? game.Winner == null ? "Tablas" : "Ganan las " + ChessWords.SideName(game.Winner.Value) : game.HasWon ? "¡Ganaste!" : game.Winner == null ? "Tablas" : "Gana el " + game.Rival.Name;
+            why = GoneOn + (beaten.HasFlag(ChessRecordKind.Crown) ? "Sin pistas ni deshacer: te llevas su corona." : beaten.HasFlag(ChessRecordKind.Rival) ? "Es tu primera victoria contra el " + game.Rival.Name + "." : match != null ? HowItEnded() : ChessWords.Why(game.End));
         }
         BerneoxUi.CreateText(page, "Title", title, title.Length > 16 ? 76 : 100, Theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(30f, 124f, Margin, Margin);
-        BerneoxUi.CreateText(panel.transform, "Why", why, why.Length > 46 ? 36 : 40, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold).rectTransform.Row(20f, 72f, 30f, 30f);
+        Text note = BerneoxUi.CreateText(panel.transform, "Why", why, why.Length > 46 ? 36 : 40, Theme.Highlight, TextAnchor.MiddleLeft, UiWeight.SemiBold);
+        note.rectTransform.Row(20f, 72f, 30f, 30f);
         RectTransform upper = BerneoxUi.CreateRect(panel.transform, "Upper").Row(104f, 192f, 30f, 30f), lower = BerneoxUi.CreateRect(panel.transform, "Lower").Row(316f, 192f, 30f, 30f);
         if (run != null)
         {
@@ -383,6 +388,13 @@ public sealed partial class ChessScreen
             AddFigure(upper, 0, ((game.Played.Count + 1) / 2).ToString(), "Jugadas", false);
             AddFigure(upper, 1, game.TakenBy(ChessSide.Light).Count + " y " + game.TakenBy(ChessSide.Dark).Count, "Piezas comidas", false);
         }
+        else if (match != null)
+        {
+            AddFigure(upper, 0, match.MyWins.ToString(), match.MyWins == 1 ? "Ganada por ti" : "Ganadas por ti", false);
+            AddFigure(upper, 1, match.TheirWins.ToString(), match.TheirWins == 1 ? "Ganada por tu amigo" : "Ganadas por tu amigo", false);
+            AddFigure(lower, 0, ((game.Played.Count + 1) / 2).ToString(), "Jugadas", false);
+            AddFigure(lower, 1, game.TakenBy(game.Mine).Count.ToString(), "Piezas comidas", false);
+        }
         else
         {
             int place = IndexOf(game.Rival);
@@ -393,7 +405,9 @@ public sealed partial class ChessScreen
         }
         AddPrizeNote(panel.rectTransform, game != null && game.IsFriendly ? 330f : 524f);
 
-        if (run != null) AddActions(page, "Otros cinco", IsDuel ? (Action)Refresh : Begin, "Volver al inicio", Leave);
+        again = null;
+        if (match != null) AddRematch(page, note);
+        else if (run != null) AddActions(page, "Otros cinco", IsDuel ? (Action)Refresh : Begin, "Volver al inicio", Leave);
         else if (!game.IsFriendly && game.HasWon && rival + 1 < ChessRivals.Count) AddActions(page, "Jugar contra el " + ChessRivals.All[rival + 1].Name, () =>
         {
             rival++;

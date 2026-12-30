@@ -116,17 +116,14 @@ El 28 de diciembre se repitió. Solo el servidor aguanta lo mismo: 6400 bien y s
 
 ### Las salas de las partidas en línea
 
-Parejas simuladas que abren una sala, juegan a la vez y esperan a saber cómo acabó el otro, avisando cada 3 segundos como el teléfono. 29 de diciembre de 2026.
+Parejas simuladas que abren una sala y juegan al ajedrez, preguntando cada segundo y medio como el teléfono, contra un PostgreSQL 16 de verdad detrás de la misma puerta que usa Supabase. 30 de diciembre de 2026.
 
-| Parejas a la vez | Solo el servidor, 1 instancia | Con la base de datos simulada, 2 instancias |
+| Parejas a la vez | Espera de 95 de cada 100 llamadas | Fallos |
 | --- | --- | --- |
-| 200 | | Bien: 95 de cada 100 en menos de 0,1 s |
-| 1000 | | Bien: menos de 0,25 s |
-| 1500 | | **Se rompe**: la espera llega a 8 s |
-| 5000 | Bien: 1 milésima | |
-| 10 000 | Bien: menos de 0,15 s | |
+| 100 | 3 milésimas | 0 |
+| 250 | 3 milésimas | 0 |
 
-Hasta que se rompe, **ninguna pareja se quedó sin saber el resultado**. Cada instancia usó 272 MB y tiene 512. Son cifras de este ordenador, no de la nube. Si se rompiera, la partida no se para: el teléfono nunca espera a la conexión para jugar.
+Todas acabaron con las mismas jugadas en los dos lados. **Son cifras de este ordenador**: a la nube hay que sumarle el viaje, y el plan gratis es una máquina pequeña que no se ha forzado. Si se rompiera, la partida no se para: la jugada se ve en el teléfono al momento y se envía cuando haya respuesta.
 
 Se repite con `npm run load:rooms` en `server/`.
 

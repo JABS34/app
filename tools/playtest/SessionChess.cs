@@ -42,14 +42,14 @@ namespace Berneox.Playtest
 
             // It is left halfway and goes on another day.
             ChessHand.Move(player, ChessMove.Parse("d2d4")); ChessHand.Settle(player);
-            string before = ChessHand.Board.ToString();
+            string before = ChessHand.Board.Write();
             player.Tap("Pause"); player.Wait(0.3f); player.Tap("Salir al inicio"); player.Wait(0.3f); Shoot("ajedrez_7_salir");
             Expect(Says("La partida se guarda"), "salir no la pierde, y se dice");
             player.Tap("Aceptar"); player.Wait(2.2f); CollectGifts(false);
             player.Tap("Jugar"); player.Wait(3f); Shoot("ajedrez_8_seguir");
             player.Tap("Seguir la partida"); player.Wait(1.2f);
             game = ChessHand.Game;
-            Expect(ChessHand.Board.ToString() == before && game.HintsLeft == ChessGame.MostHints - 1, "la partida sigue donde estaba, con las mismas pistas");
+            Expect(ChessHand.Board.Write() == before && game.HintsLeft == ChessGame.MostHints - 1, "la partida sigue donde estaba, con las mismas pistas");
 
             // Up to the end.
             ChessThinker thinker = new ChessThinker();
@@ -137,7 +137,8 @@ namespace Berneox.Playtest
             Expect(run.Solved == 4 && ChessScreen.LoadRecords().matesSolved == 4 && ChessScreen.LoadRecords().bestRun == run.Score, "cuatro de cinco, apuntados");
 
             // Two people: the fastest checkmate there is.
-            Fingers.PressBack(); player.Wait(0.5f); player.Tap("Dos personas"); player.Wait(0.8f); Shoot("ajedrez_24_dos");
+            Fingers.PressBack(); player.Wait(0.5f); player.Tap("Con un amigo"); player.Wait(0.8f); Shoot("ajedrez_24_dos");
+            Expect(Player.Shows("En este teléfono") && Player.Shows("En línea") && Player.Shows("Empezar"), "con un amigo se juega en este teléfono o en línea, y se empieza por este");
             player.Tap("Empezar"); player.Wait(1f);
             ChessGame game = ChessHand.Game;
             foreach (string each in new[] { "f2f3", "e7e5", "g2g4" }) { ChessHand.Move(player, ChessMove.Parse(each)); ChessHand.Settle(player); player.Wait(0.2f); }

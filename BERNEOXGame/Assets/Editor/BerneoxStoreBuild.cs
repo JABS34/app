@@ -73,6 +73,7 @@ public sealed class BerneoxStoreBuild : IPostGenerateGradleAndroidProject
     /// <param name="hasGoogle">Whether the entry with Google is ready: without it nobody could buy.</param>
     public static string Check(string text, bool development, bool hasGoogle)
     {
+        if (text.Contains("sb_secret_") || text.Contains("\"eyJ")) return "holds a key of Supabase that opens everything. Take it out and renew it: only the one that begins with sb_publishable_ may go in the app.";
         if (GoogleClient.LooksLikeSecret(text) || text.Contains("private_key")) return "holds a secret of Google. Take it out and renew it: anybody could read it inside the app.";
         StoreKeys keys;
         try
@@ -88,7 +89,8 @@ public sealed class BerneoxStoreBuild : IPostGenerateGradleAndroidProject
         if (ads && !keys.HasAds) return "needs both identifiers of AdMob: the one of the application has a ~ and the one of the rewarded ad has a /";
         if (ads && keys.IsTest && !development) return "has the identifiers that Google gives for tests. A version for players needs those of the owner.";
         if (!string.IsNullOrEmpty(keys.server) && !keys.HasServer) return "needs the address of the server to begin with https:// and to have nothing after a ? in it.";
-        if (!string.IsNullOrEmpty(keys.duels) && !keys.HasDuels) return "needs the address of the games between two to begin with https:// and to have nothing after a ? in it.";
+        if (!string.IsNullOrEmpty(keys.duels) && !keys.HasDuels) return "needs the address of the games between two to begin with https:// and to have nothing after a ? in it, and a key that begins with sb_publishable_ if there is one.";
+        if (keys.HasDuels && keys.duels.Contains("/rest/v1/") && string.IsNullOrEmpty(keys.duelsKey)) return "has the rooms in Supabase, and they need its public key in \"duelsKey\": see docs/EN_LINEA.md.";
         if (keys.HasServer && !hasGoogle) return "has a server, but the entry with Google is not ready: see docs/CUENTA.md.";
         return null;
     }

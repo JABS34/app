@@ -23,6 +23,8 @@ namespace Berneox.Playtest
         private static void Challenges(int seed)
         {
             System.Random hand = new System.Random(seed);
+            // This version has its rooms. First, one that was built without them.
+            BerneoxWallet.Keys.duels = string.Empty;
             Arrive();
             Expect(Player.Shows("Retos") && Player.Shows("Jugar"), "los retos están junto al botón de jugar");
             Shoot("retos_0_inicio");

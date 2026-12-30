@@ -48,6 +48,10 @@ namespace UnityEngine.Networking
             if (method != kHttpVerbPOST) throw new NotSupportedException(method);
         }
 
+        public void SetRequestHeader(string name, string value) => LastHeader = name + ": " + value;
+        /// <summary>The last thing that was said beside a call.</summary>
+        public static string LastHeader { get; private set; }
+
         public UnityWebRequestAsyncOperation SendWebRequest()
         {
             Calls++;

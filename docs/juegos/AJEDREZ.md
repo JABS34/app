@@ -8,7 +8,8 @@
 | --- | --- |
 | Rivales | Seis, de menos a más: Conejo, Cuervo, Zorro, Ciervo, Búho y Coloso. Se sientan enfrente y reaccionan. Todos están abiertos desde el principio |
 | Mates | Cinco problemas: dos de una jugada, dos de dos y uno de tres. Hay 300 preparados |
-| Dos personas | Un solo teléfono. El tablero gira hacia quien le toca |
+| Con un amigo, en este teléfono | Por turnos. El tablero gira hacia quien le toca |
+| Con un amigo, en línea | Una partida entera, cada uno en su teléfono, con un código de 6 letras. Se pueden ofrecer tablas, rendirse y pedir la revancha. Cómo funciona: [EN_LINEA.md](../EN_LINEA.md) |
 
 ## Reglas
 
@@ -39,3 +40,4 @@ Cuenta para las medallas, las misiones de hoy, el pase y los retos con código (
 | Una partida cerrada a medias sigue igual, con las mismas pistas | Simulado |
 | Se distinguen las piezas y se toca la casilla que se quiere | Simulado; falta en un teléfono |
 | Los rivales piensan sin que la imagen se pare | Falta en un teléfono |
+| Dos teléfonos juegan una partida entera | Simulado (sesión `linea`) contra las salas de verdad en un ordenador; falta con dos teléfonos |

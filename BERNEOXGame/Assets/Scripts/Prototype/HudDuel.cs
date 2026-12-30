@@ -110,6 +110,7 @@ public sealed class HudDuel
             return;
         }
         int count = room.Phase == DuelPhase.Counting ? Mathf.CeilToInt((float)room.StartsIn) : 0;
+        if (count <= 0) waitTitle.text = room.TheyAreGone ? "Tu amigo tiene que volver…" : "Esperando a tu rival…";
         if (count <= 0 || count == shownCount) return;
         shownCount = count;
         waitTitle.text = "Empieza en " + count;

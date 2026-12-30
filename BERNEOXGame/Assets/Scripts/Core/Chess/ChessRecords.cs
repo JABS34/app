@@ -72,7 +72,8 @@ namespace Berneox.Chess
                 movesMade++;
                 if (each.Taken != ChessKind.None) piecesTaken++;
             }
-            if (!game.IsOver || game.End == ChessEnd.GivenUp) return ChessRecordKind.None;
+            // Whoever leaves halfway has not played it, but whoever stayed has won it.
+            if (!game.IsOver || game.End == ChessEnd.GivenUp && !game.HasWon) return ChessRecordKind.None;
             gamesPlayed++;
             if (!game.HasWon) return ChessRecordKind.None;
             gamesWon++;

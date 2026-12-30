@@ -24,7 +24,7 @@ public abstract partial class CasualGameScreen : MonoBehaviour
     private RectTransform page;
     private GameObject pause;
     private GameObject confirm;
-    private Text confirmTitle, confirmNote;
+    private Text pauseTitle, confirmTitle, confirmNote;
     private Text confirmLabel;
     private Button restart, exit;
     private Action pending;
@@ -54,6 +54,8 @@ public abstract partial class CasualGameScreen : MonoBehaviour
     protected abstract void Advance();
     /// <summary>Called every frame until the results appear, so that the last movement can end.</summary>
     protected virtual void Animate() { }
+    /// <summary>Called every frame while the results are in sight.</summary>
+    protected virtual void Linger() { }
     /// <summary>The pause is about to cover the game: hide whatever would give an advantage.</summary>
     protected abstract void Suspend();
     /// <summary>The pause is over and the game is in sight again.</summary>
@@ -111,7 +113,10 @@ public abstract partial class CasualGameScreen : MonoBehaviour
         opening = null;
     }
 
-    protected virtual void OnDestroy() => DuelLink.Leave();
+    protected virtual void OnDestroy()
+    {
+        if (!takesRoom) DuelLink.Leave();
+    }
 
     /// <summary>A landscape takes the place of the drawings that float behind the pages.</summary>
     protected void ShowBackdrop(bool shown) => backdrop.SetActive(shown);
@@ -126,6 +131,7 @@ public abstract partial class CasualGameScreen : MonoBehaviour
         if (stage == Stage.Playing && !IsPaused) Advance();
         if (stage == Stage.Playing) ShowRace();
         if (stage == Stage.Playing || stage == Stage.Ending) Animate();
+        else if (stage == Stage.Results) Linger();
         if (stage != Stage.Ending || Time.unscaledTime < resultsAt) return;
         if (lost != null && chance.HasOffer(RewardedAds.IsReady, BerneoxWallet.Current.Balance))
         {
@@ -135,7 +141,7 @@ public abstract partial class CasualGameScreen : MonoBehaviour
             return;
         }
         lost = null;
-        if (IsDuel) ShowEnd();
+        if (IsDuel && !IsMatch) ShowEnd();
         else ShowResults();
     }
 
@@ -149,13 +155,14 @@ public abstract partial class CasualGameScreen : MonoBehaviour
 
     private void OnApplicationPause(bool paused)
     {
-        if (paused && stage == Stage.Playing && !IsPaused) Pause();
+        // A match has no clock, and the other one can move meanwhile: there is nothing to stop.
+        if (paused && stage == Stage.Playing && !IsPaused && !IsMatch) Pause();
     }
 
     private void GoBack()
     {
         // Behind the curtain the game has already been left.
-        if (SceneCurtain.IsBusy || LegalPage.Back() || TicketShop.Close() || DuelCard.Close() || CloseInside()) return;
+        if (SceneCurtain.IsBusy || DuelPage.Back() || LegalPage.Back() || TicketShop.Close() || DuelCard.Close() || CloseInside()) return;
         if (confirm.activeSelf) confirm.SetActive(false);
         else if (pause.activeSelf) Resume();
         else if (stage == Stage.Offer) offered.GiveUp();
@@ -278,6 +285,8 @@ public abstract partial class CasualGameScreen : MonoBehaviour
         Suspend();
         // In a duel there is no starting again: the questions and the cards would be known.
         restart.gameObject.SetActive(!IsDuel);
+        ((RectTransform)pause.transform.GetChild(0)).sizeDelta = new Vector2(840f, IsDuel ? 492f : 640f);
+        pauseTitle.text = IsMatch ? "La partida sigue" : "Partida en pausa";
         ((RectTransform)exit.transform).Row(IsDuel ? 314f : 468f, 130f, 48f, 48f);
         pause.SetActive(true);
         UiMotion.Pop((RectTransform)pause.transform.GetChild(0), 0f, 0.24f);
@@ -292,7 +301,7 @@ public abstract partial class CasualGameScreen : MonoBehaviour
     private void BuildDialogs()
     {
         RectTransform card = BerneoxUi.CreateDialog(safe, "Pause Menu", 840f, 640f, out pause, Theme.Background);
-        AddCardTitle(card, "Partida en pausa");
+        pauseTitle = AddCardTitle(card, "Partida en pausa");
         AddCardButton(card, 160f, "Continuar", Theme.Accent, Theme.OnAccent, Resume);
         restart = AddCardButton(card, 314f, "Empezar de nuevo", Theme.Raised, Theme.Text, () => Ask("¿Empezar de nuevo?", "Sí, empezar de nuevo", "La partida acaba aquí. Tus récords se guardan en este dispositivo.", () =>
         {
@@ -317,7 +326,8 @@ public abstract partial class CasualGameScreen : MonoBehaviour
         CloseDialogs();
     }
 
-    private void Ask(string title, string action, string note, Action onAccept)
+    /// <summary>Asks before something that cannot be undone. Whoever accepts closes the question.</summary>
+    protected void Ask(string title, string action, string note, Action onAccept)
     {
         confirmNote.text = note;
         confirmTitle.text = title;
@@ -327,7 +337,7 @@ public abstract partial class CasualGameScreen : MonoBehaviour
         UiMotion.Pop((RectTransform)confirm.transform.GetChild(0), 0f, 0.24f);
     }
 
-    private void CloseDialogs()
+    protected void CloseDialogs()
     {
         pause.SetActive(false);
         confirm.SetActive(false);
@@ -436,7 +446,8 @@ public abstract partial class CasualGameScreen : MonoBehaviour
 
     /// <summary>Main and secondary actions, at the bottom where the thumb reaches.</summary>
     /// <param name="sends">On the page of results, whether the game can also be sent to a friend from here.</param>
-    protected void AddActions(RectTransform parent, string main, Action onMain, string secondary = null, Action onSecondary = null, bool sends = true)
+    /// <returns>The main one.</returns>
+    protected Button AddActions(RectTransform parent, string main, Action onMain, string secondary = null, Action onSecondary = null, bool sends = true)
     {
         float bottom = 56f;
         if (secondary != null)
@@ -458,6 +469,7 @@ public abstract partial class CasualGameScreen : MonoBehaviour
         Button action = BerneoxUi.CreateButton(parent, main, Theme.Accent, Theme.OnAccent, onMain, 52, 36f);
         PlaceAtBottom(action, bottom);
         ButtonShine.Add(action);
+        return action;
     }
 
     private static void PlaceAtBottom(Button button, float bottom)

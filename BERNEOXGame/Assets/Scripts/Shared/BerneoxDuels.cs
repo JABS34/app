@@ -70,6 +70,9 @@ public static class BerneoxDuels
         }
     }
 
+    /// <summary>The same, for two at the same time. In chess they play each other, and not each one with their own checkmates.</summary>
+    public static Challenge NewTogether(DuelGame game) => game == DuelGame.Chess ? Challenge.OfChessGame(NewSeed(), EditionOf(game)) : New(game);
+
     public static int EditionOf(DuelGame game)
     {
         switch (game)

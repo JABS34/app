@@ -44,9 +44,14 @@ namespace Berneox.Duels
             new Challenge(DuelGame.Memory, Fit(level, MostVariant / 2) * 2 + (timed ? 1 : 0), seed, edition, Fit(milliseconds / 100, MostMark));
         public static Challenge OfChess(int seed, int edition, int points = 0) => new Challenge(DuelGame.Chess, 0, seed, edition, Fit(points, MostMark));
 
+        /// <summary>A whole game of chess between the two, move by move. It only makes sense at the same time.</summary>
+        public static Challenge OfChessGame(int seed, int edition) => new Challenge(DuelGame.Chess, 1, seed, edition);
+
         /// <summary>The same game, with what somebody did in it.</summary>
         public Challenge With(int mark) => new Challenge(Game, Variant, Seed, Edition, mark);
 
+        /// <summary>Whether both play on the same board, and not each one their own game.</summary>
+        public bool IsMatch => Game == DuelGame.Chess && Variant == 1;
         public int Hordes => Variant;
         public PianoSong Song => PianoSongs.All[Variant / 2];
         public PianoMode Mode => Variant % 2 == 1 ? PianoMode.Calm : PianoMode.Normal;
@@ -64,7 +69,7 @@ namespace Berneox.Duels
                     case DuelGame.Zombie: return true;
                     case DuelGame.Piano: return Variant / 2 < PianoSongs.All.Count;
                     case DuelGame.Memory: return Level >= 1;
-                    case DuelGame.Chess: return Variant == 0;
+                    case DuelGame.Chess: return Variant <= 1;
                     default: return false;
                 }
             }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Berneox.Duels
 {
@@ -13,6 +14,9 @@ namespace Berneox.Duels
         public int[] editions = new int[0];
         public bool ready, done;
         public int step, mark;
+        /// <summary>In a game of chess: how much of what has been said is known here, and what this player adds to it.</summary>
+        public int heard;
+        public string say = string.Empty;
     }
 
     /// <summary>What the room answers: the game, and how the other one is doing.</summary>
@@ -23,8 +27,11 @@ namespace Berneox.Duels
         public string room = string.Empty;
         public int game, variant, seed, edition;
         public int startsIn = -1;
-        public bool joined, done, gone;
+        public bool joined, done, gone, left;
         public int step, mark;
+        /// <summary>What has been said since the place <see cref="from"/>, each thing with the seat of whoever said it.</summary>
+        public int from;
+        public string[] said = new string[0];
     }
 
     public enum DuelPhase
@@ -53,13 +60,18 @@ namespace Berneox.Duels
         /// <summary>Seconds without an answer after which the connection is given up while there is nothing to play yet, and after having played.</summary>
         public const double Patience = 20.0, LongPatience = 45.0;
         private const double WaitingPace = 2.5, MeetingPace = 1.0, PlayingPace = 3.0, MostApart = 8.0;
+        /// <summary>While the other one thinks their move, and when they have been thinking it for a while.</summary>
+        private const double ListeningPace = 1.5, QuietPace = 2.5, Quiet = 60.0;
+        /// <summary>A phone that has been asleep, with another app in front, has not been waiting all that time.</summary>
+        private const double MostAtOnce = 1.0;
 
         private readonly string key;
         private readonly int[] editions;
         private readonly bool isHost;
-        private double now, nextCall, lastAnswer, startsAt;
+        private readonly List<string> said = new List<string>();
+        private double now, nextCall, lastAnswer, lastNews, startsAt;
         private int failures;
-        private bool ready, done, told;
+        private bool ready, done, told, sayingNow;
         private int step, mark;
 
         /// <summary>Opens a room for this game.</summary>
@@ -87,6 +99,16 @@ namespace Berneox.Duels
         public bool TheyAreDone { get; private set; }
         /// <summary>The other one has not been heard of for a while, or has left.</summary>
         public bool TheyAreGone { get; private set; }
+        /// <summary>The other one has said goodbye, and will not come back.</summary>
+        public bool TheyLeft { get; private set; }
+        /// <summary>Whoever opened the room sits in 0, and whoever came in, in 1.</summary>
+        public int Seat => isHost ? 0 : 1;
+        /// <summary>All that both have said, in the order that the room gave it. Both phones have the same list.</summary>
+        public IReadOnlyList<string> Said => said;
+        /// <summary>What this player wants to add and the room has not taken yet, or nothing.</summary>
+        public string Saying { get; private set; } = string.Empty;
+        /// <summary>This player has nothing to do but wait for the other one, so it is asked more often.</summary>
+        public bool IsListening { get; set; }
         public bool IsDone => done;
         /// <summary>Seconds left before the game begins.</summary>
         public double StartsIn => Phase == DuelPhase.Counting ? Math.Max(0.0, startsAt - now) : 0.0;
@@ -96,7 +118,7 @@ namespace Berneox.Duels
         /// <summary>Time goes by, also during a pause.</summary>
         public void Tick(double seconds)
         {
-            if (seconds > 0.0) now += seconds;
+            if (seconds > 0.0) now += Math.Min(seconds, MostAtOnce);
             if (Phase == DuelPhase.Counting && now >= startsAt) Phase = DuelPhase.Playing;
         }
 
@@ -125,6 +147,17 @@ namespace Berneox.Duels
             nextCall = now;
         }
 
+        /// <summary>Adds something to the list as soon as the room takes it. One thing at a time.</summary>
+        public void Say(string word)
+        {
+            Saying = word;
+            sayingNow = false;
+            nextCall = now;
+        }
+
+        /// <summary>It is not worth saying any more. If it is already on its way, the room decides.</summary>
+        public void Unsay() => Saying = string.Empty;
+
         /// <summary>What has to be sent now, or null. After each one comes <see cref="Hear"/> or <see cref="Miss"/>.</summary>
         public DuelCall Next()
         {
@@ -151,6 +184,9 @@ namespace Berneox.Duels
                 call.step = step;
                 call.mark = Math.Min(mark, Challenge.Unfinished);
                 call.done = told = done;
+                call.heard = said.Count;
+                call.say = Saying;
+                sayingNow = Saying.Length > 0;
             }
             return call;
         }
@@ -192,9 +228,12 @@ namespace Berneox.Duels
             TheirMark = Math.Max(0, Math.Min(answer.mark, Challenge.Unfinished));
             TheyAreDone = answer.done;
             TheyAreGone = answer.gone;
+            TheyLeft = answer.left;
+            Listen(answer);
             if (Phase == DuelPhase.Knocking) Phase = DuelPhase.Waiting;
             if (Phase == DuelPhase.Waiting && (answer.joined || !isHost)) Phase = DuelPhase.Meeting;
-            if (Phase == DuelPhase.Meeting && TheyAreGone)
+            // Whoever is only silent is still in the app from which the code was sent, and is waited for.
+            if (Phase == DuelPhase.Meeting && TheyLeft)
             {
                 Lose("gone");
                 return;
@@ -206,8 +245,24 @@ namespace Berneox.Duels
             }
             // The other one may still come back from a tunnel, but nobody is left waiting for that after having finished.
             if (done && told && (TheyAreDone || TheyAreGone)) Phase = DuelPhase.Over;
-            nextCall = now + (Phase == DuelPhase.Waiting ? WaitingPace : Phase == DuelPhase.Meeting ? MeetingPace : PlayingPace);
-            if (done && !told) nextCall = now;
+            nextCall = now + (Phase == DuelPhase.Waiting ? WaitingPace : Phase == DuelPhase.Meeting ? MeetingPace
+                : !IsListening ? PlayingPace : now - lastNews < Quiet ? ListeningPace : QuietPace);
+            if (done && !told || Saying.Length > 0 && !sayingNow) nextCall = now;
+            // The room had something to tell first. Now that it is known, it is said again.
+            else if (Saying.Length > 0) nextCall = now + 0.2;
+        }
+
+        private void Listen(DuelAnswer answer)
+        {
+            if (answer.said == null || answer.said.Length == 0 || answer.from != said.Count) return;
+            lastNews = now;
+            foreach (string each in answer.said)
+            {
+                if (string.IsNullOrEmpty(each)) continue;
+                said.Add(each);
+                // Only one thing is said at a time, so whatever comes from this seat is that one.
+                if (each[0] - '0' == Seat) Saying = string.Empty;
+            }
         }
 
         /// <summary>There was no answer. It is asked again, each time a little later.</summary>
@@ -234,6 +289,7 @@ namespace Berneox.Duels
                 "full" => "En esa sala ya hay dos personas.",
                 "version" => "Tienen versiones distintas de BERNEOX. Actualicen los dos la aplicación.",
                 "gone" => "Tu rival se ha ido antes de empezar.",
+                "long" => "Esta sala ya no puede con más. Crea otra para seguir jugando.",
                 _ => "No hay conexión con el servidor. Prueba otra vez en un momento."
             };
         }

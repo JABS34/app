@@ -13,7 +13,7 @@ Aplicación Android con varios juegos, hecha en Unity 6 (6000.6.5f1) y C#. Todos
 | `tools/playtest/` | Partidas simuladas fuera de Unity. |
 | `tools/chess/` | Busca los mates de Ajedrez y mide a los rivales entre ellos. |
 | `tools/shaders/` | Lee los sombreadores del bosque fuera de Unity y busca errores de escritura. |
-| `server/` | El servidor que confirma los pagos y lleva las salas en línea, con sus pruebas y la prueba de carga. |
+| `server/` | El servidor que confirma los pagos y las salas para jugar con un amigo, con sus pruebas y la prueba de carga. |
 | `docs/PROGRESS.md` | Qué funciona, qué se comprobó y qué falta. |
 | `docs/INTERFAZ.md` | La pantalla de inicio, la paleta y cómo se aplica la guía de buenas prácticas. |
 | `docs/CUENTA.md` | La entrada con Google o como invitado, y los pasos para conectarla. |
@@ -55,6 +55,7 @@ El .apk es una versión de desarrollo: trae los anuncios de prueba, y va más le
 - Android primero; Unity 6 y C#.
 - Zombie Survival en 3D y horizontal, con cámara detrás del personaje o en primera persona y joystick en pantalla.
 - AdMob para los anuncios, Google Play para las compras y un servidor en Firebase (`server/`) que confirma los pagos. Todo escrito y sin conectar.
+- Las salas para jugar con un amigo están en el Supabase del propietario, conectadas.
 - Cuatro juegos: Zombie Survival, Piano, Memory y Ajedrez. A petición del propietario se retiraron Reflex (23 de diciembre), ¿Qué prefieres? y Trivia (29 de diciembre); el sitio de Trivia lo ocupa Ajedrez.
 - COINS es una moneda interna: no se retira ni se canjea por dinero, tarjetas o criptomonedas.
 - Las recompensas y los resultados críticos se validan en el servidor antes de dar COINS.

@@ -27,7 +27,7 @@ namespace Berneox.Duels
                 case DuelGame.Zombie: return "Zombie Survival";
                 case DuelGame.Piano: return duel.Song.Title + (duel.Mode == PianoMode.Calm ? ", en Piano tranquilo" : ", en Piano");
                 case DuelGame.Memory: return "Memory, nivel " + duel.Level + (duel.Timed ? " con límite" : " sin límite");
-                default: return "Ajedrez, cinco mates";
+                default: return duel.IsMatch ? "Ajedrez, una partida entera" : "Ajedrez, cinco mates";
             }
         }
 
@@ -74,7 +74,8 @@ namespace Berneox.Duels
             }
         }
 
-        public static string InviteToRoom(string room, Challenge duel) => "Juguemos a la vez en BERNEOX: " + What(duel) + ".\nSala: " + ChallengeCode.Show(room);
+        public static string InviteToRoom(string room, Challenge duel) =>
+            (duel.IsMatch ? "¿Jugamos al ajedrez en BERNEOX? Cada uno en su teléfono." : "Juguemos a la vez en BERNEOX: " + What(duel) + ".") + "\nSala: " + ChallengeCode.Show(room);
 
         public static string Title(DuelGame game, int mine, int theirs)
         {

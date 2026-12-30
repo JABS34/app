@@ -1,6 +1,6 @@
 # Progreso de BERNEOX
 
-Actualizado: 2026-12-29
+Actualizado: 2026-12-30
 
 ## Cómo leer este documento
 
@@ -57,12 +57,12 @@ Actualizado: 2026-12-29
 | Zombie Survival en primera persona, con un botón para cambiar de vista en cualquier momento: manos con cada arma, marca en el centro y avisos de quien viene por detrás | Simulado y con pruebas; **el tamaño de las manos y el mareo hay que juzgarlos en un teléfono** |
 | Piano en 3D: un solo mapa continuo, de la ciudad al bosque y más allá, donde cada uno de los ocho paisajes se convierte poco a poco en el siguiente. Cuenta los metros, unos banderines marcan el récord y el perfil recuerda hasta dónde se llegó | Simulado y con pruebas; **los colores no se han visto en un teléfono** |
 | Retar a un amigo con un código de 12 letras, en los cuatro juegos y sin internet: los dos juegan lo mismo y se compara | Simulado (sesión `retos`) y con pruebas; **sin probar entre dos teléfonos** |
-| Jugar los dos a la vez, cada uno en su teléfono | Hecho y probado contra el servidor en un ordenador; **falta poner el servidor en marcha**: pasos en [EN_LINEA.md](EN_LINEA.md) |
+| Jugar los dos a la vez, cada uno en su teléfono, con las salas en el Supabase del propietario. Detalles en [EN_LINEA.md](EN_LINEA.md) | Simulado (sesiones `linea` y `retos`) y con pruebas; conectado; **sin probar entre dos teléfonos** |
 | Imagen en tres niveles: grietas, brillo de cada material, luz a través de las hojas, reflejos, sombras suaves y resplandor, según lo que pueda cada teléfono. Si va lento, baja solo. Lista en [IMAGEN.md](IMAGEN.md) | Simulado y con pruebas; compilado y visto en Unity; sin probar en un teléfono |
 | Página legal (condiciones, privacidad, devoluciones, licencias y uso de IA), borrado de cuenta y lista para publicar en [PUBLICAR.md](PUBLICAR.md) | Escrito; **faltan los datos del responsable y la revisión de un abogado** |
 | Piano, con 52 canciones de dominio público en 7 álbumes que se tocan con los dedos, dos ritmos, estrellas, coronas y récords. La Fiebre: tocar bien enciende el teclado y todo vale el doble; teclas doradas en la nota más alta de cada trozo | Simulado y con pruebas; **nadie lo ha oído todavía** |
 | Memory, con cinco tableros, niveles con límite de tiempo opcional y récords. Tres poderes que se ganan con parejas seguidas (Ojo, Rayo y Reloj) y cartas comodín. Usar un poder suma 10 segundos y un fallo al récord, para que siga siendo justo | Simulado y con pruebas |
-| Ajedrez en 3D, con las maderas, la luz y los animales de la app: seis rivales de menos a más, 300 mates de una, dos y tres jugadas, dos personas en un teléfono, pistas, deshacer y partidas que se guardan solas. Detalles en [AJEDREZ.md](juegos/AJEDREZ.md) | Simulado y con pruebas; **sin probar en un teléfono** |
+| Ajedrez en 3D, con las maderas, la luz y los animales de la app: seis rivales de menos a más, 300 mates de una, dos y tres jugadas, una partida con un amigo en el mismo teléfono o en línea, pistas, deshacer y partidas que se guardan solas. Detalles en [AJEDREZ.md](juegos/AJEDREZ.md) | Simulado y con pruebas; **sin probar en un teléfono** |
 
 ## La historia, comprobada el 29 de diciembre
 

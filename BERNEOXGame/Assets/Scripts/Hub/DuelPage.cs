@@ -3,6 +3,17 @@ using Berneox.Duels;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>What the page shows first.</summary>
+public enum DuelDoor
+{
+    /// <summary>All the ways of playing with a friend.</summary>
+    Menu,
+    /// <summary>A new room of the game in sight.</summary>
+    Room,
+    /// <summary>Where a code is written.</summary>
+    Code
+}
+
 /// <summary>
 /// Everything about playing with a friend: to write the code that they sent, to leave a mark for them, or to play both at
 /// once. There are no names, no messages and no strangers: only whoever has the code comes in.
@@ -24,12 +35,14 @@ public sealed class DuelPage : MonoBehaviour
     private DuelPhase shown;
     /// <summary>The player has written the code of a room and waits at the door.</summary>
     private bool isKnocking;
+    /// <summary>It was opened from a game to do only one thing, and closes when that is over.</summary>
+    private bool isDirect;
 
     public static bool IsOpen => open != null;
 
     /// <param name="game">The one that was in sight.</param>
     /// <param name="play">Goes straight into a game.</param>
-    public static void Open(BerneoxTheme theme, BerneoxGame game, Action<string> play)
+    public static void Open(BerneoxTheme theme, BerneoxGame game, Action<string> play, DuelDoor door = DuelDoor.Menu)
     {
         if (open != null) return;
         RectTransform canvas = BerneoxUi.CreateCanvas("Duel Page", new Vector2(1080f, 1920f), 15);
@@ -44,7 +57,14 @@ public sealed class DuelPage : MonoBehaviour
         BerneoxUi.CreateImage(canvas, "Light", BerneoxUi.Soft, BerneoxPalette.Hex(0x3F7FA8).WithAlpha(BerneoxPreferences.DarkTheme ? 0.28f : 0.24f)).rectTransform.Place(1f, 0f, 520f, -420f, 1400f, 1400f);
         UiGrain.Add(canvas, theme.Text);
         open.safe = BerneoxUi.CreateSafeArea(canvas);
-        open.DrawMenu();
+        open.isDirect = door != DuelDoor.Menu;
+        if (door == DuelDoor.Code)
+        {
+            open.OpenPad();
+            return;
+        }
+        if (door == DuelDoor.Room) open.OpenRoom();
+        else open.DrawMenu();
         for (int i = 0; i < open.page.childCount; i++) UiMotion.Arrive((RectTransform)open.page.GetChild(i), 0f, -90f, 0.03f + 0.03f * i);
     }
 
@@ -109,11 +129,12 @@ public sealed class DuelPage : MonoBehaviour
             Button choose = BerneoxUi.MakeButton(token, () => Choose(each)).Reaching(8f);
             choose.interactable = each.IsPlayable;
         }
-        AddWay(880f, "Dejar mi marca", "Juega y envía el código. Tu amigo juega cuando quiera.", "next", () => Go(new Duel(DuelRole.Making, NewGame())));
+        bool isChess = game.Id == BerneoxDuels.IdOf(DuelGame.Chess);
+        AddWay(880f, "Dejar mi marca", isChess ? "Cinco mates con tu marca. Tu amigo juega cuando quiera." : "Juega y envía el código. Tu amigo juega cuando quiera.", "next", () => Go(new Duel(DuelRole.Making, NewGame())));
         if (DuelLink.IsOffered)
         {
             bool works = DuelLink.IsConnected;
-            Button both = AddWay(1080f, "Jugar los dos a la vez", works ? "En línea: crea una sala y pásale el código." : "En línea. Falta conectar el servidor: docs/EN_LINEA.md.", "wifi", OpenRoom);
+            Button both = AddWay(1080f, "Jugar los dos a la vez", works ? isChess ? "En línea: una partida, cada uno en su teléfono." : "En línea: crea una sala y pásale el código." : "En línea. Falta conectar el servidor: docs/EN_LINEA.md.", "wifi", OpenRoom);
             both.interactable = works;
         }
 
@@ -170,12 +191,17 @@ public sealed class DuelPage : MonoBehaviour
 
     // ---- With a code -----------------------------------------------------------------------
 
-    private void OpenPad() => pad = CodePad.Open(safe, theme, duel => Go(new Duel(DuelRole.Answering, duel)), DuelLink.IsConnected ? Knock : (Action<string>)null);
+    private void OpenPad() => pad = CodePad.Open(safe, theme, isDirect ? (Action)ClosePad : null, duel => Go(new Duel(DuelRole.Answering, duel)), DuelLink.IsConnected ? Knock : (Action<string>)null);
 
     private void ClosePad()
     {
         if (isKnocking) DuelLink.Leave();
         isKnocking = false;
+        if (isDirect)
+        {
+            Close();
+            return;
+        }
         pad.Close();
         pad = null;
     }
@@ -191,14 +217,15 @@ public sealed class DuelPage : MonoBehaviour
 
     private void OpenRoom()
     {
-        DuelLink.Open(NewGame());
+        DuelLink.Open(BerneoxDuels.NewTogether(BerneoxDuels.GameOf(game.Id)));
         DrawRoom();
     }
 
     private void CloseRoom()
     {
         DuelLink.Leave();
-        DrawMenu();
+        if (isDirect) Close();
+        else DrawMenu();
     }
 
     private void DrawRoom()

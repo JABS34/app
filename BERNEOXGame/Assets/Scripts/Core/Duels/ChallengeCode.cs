@@ -19,7 +19,7 @@ namespace Berneox.Duels
     /// </summary>
     public static class ChallengeCode
     {
-        /// <summary>The same ones as in server/src/duels.js.</summary>
+        /// <summary>The same ones as in the rooms of server/supabase.</summary>
         public const string Letters = "23456789BCDFGHJKMNPQRSTVWXYZ";
         public const int Length = 12, RoomLength = 6, Group = 4;
         private const int CheckBits = 9;
@@ -50,7 +50,8 @@ namespace Berneox.Duels
             }
             if (whole >> End != 0 || (whole & (1UL << CheckBits) - 1) != CheckOf(whole)) return false;
             challenge = new Challenge((DuelGame)Part(whole, GameAt, 3), Part(whole, VariantAt, 8), Part(whole, SeedAt, 16), Part(whole, EditionAt, 4), Part(whole, MarkAt, 17));
-            return challenge.IsSane;
+            // What is played together has no mark to beat, so nobody writes it in a code.
+            return challenge.IsSane && !challenge.IsMatch;
         }
 
         private static int Part(ulong whole, int at, int bits) => (int)(whole >> at & (1UL << bits) - 1);

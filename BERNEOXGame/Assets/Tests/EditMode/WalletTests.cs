@@ -226,6 +226,13 @@ namespace Berneox.Survival.Tests
             Assert.That(new StoreKeys().HasAds || new StoreKeys().HasServer || new StoreKeys().HasDuels, Is.False);
             StoreKeys duels = new StoreKeys { duels = "https://ejemplo.com/salas" };
             Assert.That(duels.HasDuels && !duels.HasServer && !duels.HasAds, Is.True);
+            duels.duelsKey = "sb_publishable_AbC-123_x";
+            Assert.That(duels.HasDuels, Is.True);
+            foreach (string wrong in new[] { "sb_secret_AbC-123_x", "eyJhbGciOiJIUzI1NiJ9.e30.x", "sb_publishable_a b" })
+            {
+                duels.duelsKey = wrong;
+                Assert.That(duels.HasDuels, Is.False, "a key that opens more than the rooms");
+            }
             Assert.That(StoreKeys.IsAdMob("ca-app-pub-39402560999425x4/5224354917", '/'), Is.False);
         }
 

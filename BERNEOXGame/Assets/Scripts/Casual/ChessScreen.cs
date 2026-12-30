@@ -11,8 +11,8 @@ using UnityEngine.UI;
 public enum ChessWay { Rival, Mates, Friend }
 
 /// <summary>
-/// Chess on the stump by the campfire: against the animals of the forest, five checkmates to find, or two people with one
-/// phone. The rules are in Berneox.Chess and what is seen is in <see cref="ChessTable"/>; this only joins them.
+/// Chess on the stump by the campfire: against the animals of the forest, five checkmates to find, or against a friend, with
+/// one phone or with two. The rules are in Berneox.Chess and what is seen is in <see cref="ChessTable"/>; this only joins them.
 /// </summary>
 public sealed partial class ChessScreen : CasualGameScreen
 {
@@ -88,14 +88,14 @@ public sealed partial class ChessScreen : CasualGameScreen
     private ChessBoard Board => run != null ? run.Board : game.Board;
     private bool IsThinking => thought != null;
     /// <summary>The player can touch the pieces.</summary>
-    private bool CanMove => !IsThinking && !choosing && (run != null ? run.Phase == MatePhase.Solving : game != null && game.IsMyTurn);
+    private bool CanMove => !IsThinking && !choosing && (match == null || match.IsSettled) && (run != null ? run.Phase == MatePhase.Solving : game != null && game.IsMyTurn);
 
     // ---- Against a friend ------------------------------------------------------------------
 
     protected override DuelGame Kind => DuelGame.Chess;
     public static int Edition => BankEdition;
     public static Challenge NextDuel(int seed) => Challenge.OfChess(seed, Edition);
-    protected override void Adopt(Challenge duel) => way = ChessWay.Mates;
+    protected override void Adopt(Challenge duel) => way = duel.IsMatch ? ChessWay.Friend : ChessWay.Mates;
     protected override int Steps => way == ChessWay.Mates ? MateRun.Order.Count : 0;
     protected override Challenge? Played => run != null && run.Score > 0 ? Challenge.OfChess(Seed, Edition, run.Score) : (Challenge?)null;
 
@@ -103,6 +103,7 @@ public sealed partial class ChessScreen : CasualGameScreen
     {
         way = (ChessWay)Mathf.Clamp(PlayerPrefs.GetInt(WayKey, 0), 0, 2);
         side = PlayerPrefs.GetInt(SideKey, 0) == 1 ? ChessSide.Dark : ChessSide.Light;
+        isFar = PlayerPrefs.GetInt(FarKey, 0) == 1;
     }
 
     protected override void HowFar(out int step, out int mark)
@@ -150,7 +151,9 @@ public sealed partial class ChessScreen : CasualGameScreen
         last = advice = default;
         choosing = false;
         Release();
-        if (way == ChessWay.Mates) run = MateRun.Deal(Bank, Seed);
+        if (!IsMatch) match = null;
+        if (IsMatch) game = Sit();
+        else if (way == ChessWay.Mates) run = MateRun.Deal(Bank, Seed);
         else if (way == ChessWay.Friend) game = new ChessGame(null, ChessSide.Light, Seed);
         else
         {
@@ -188,7 +191,7 @@ public sealed partial class ChessScreen : CasualGameScreen
             else done.Then();
             return;
         }
-        if (run != null || game.IsOver || game.IsMyTurn || table.IsMoving) return;
+        if (run != null || match != null || game.IsOver || game.IsMyTurn || table.IsMoving) return;
         // The rival thinks on its own copy of the board.
         ChessRival one = game.Rival;
         ChessBoard position = new ChessBoard(game.Board);
@@ -219,13 +222,21 @@ public sealed partial class ChessScreen : CasualGameScreen
     private void Play(ChessMove move)
     {
         bool mine = game.IsMyTurn;
-        if (!game.TryPlay(move)) return;
+        if (!(match == null ? game.TryPlay(move) : match.TryPlay(move))) return;
         ChessPlayed played = game.Played[game.Played.Count - 1];
         last = move;
         advice = default;
         Release();
         table.Show(game.Board);
         if (played.Taken != ChessKind.None) BerneoxSound.Play(Sfx.Knock, 0.35f);
+        if (match != null)
+        {
+            // It ends when the room says so: the other one may have given up before.
+            if (!game.IsOver) TellTurn();
+            Light();
+            RefreshTools();
+            return;
+        }
         if (!game.IsFriendly)
         {
             table.Feel(played.Taken == ChessKind.None ? ChessFeeling.Calm : mine ? ChessFeeling.Hurt : ChessFeeling.Glad);
@@ -577,9 +588,12 @@ public sealed partial class ChessScreen : CasualGameScreen
         CloseInside();
         // The one against a rival waits on the phone; the others end here.
         if (way == ChessWay.Rival || game == null || game.IsOver) return;
+        // To leave the room is to give up, and it is said to the other phone on the way out.
+        match = null;
         game.GiveUp();
         Write();
     }
 
-    protected override string LeaveNote => way == ChessWay.Rival ? "La partida se guarda: puedes seguirla otro día." : base.LeaveNote;
+    protected override string LeaveNote => way == ChessWay.Rival ? "La partida se guarda: puedes seguirla otro día."
+        : match == null || match.Game.IsOver || match.Room.TheyAreGone ? base.LeaveNote : "Si sales, tu amigo gana esta partida.";
 }

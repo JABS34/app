@@ -547,10 +547,14 @@ namespace UnityEngine
         public static float unscaledDeltaTime { get; private set; }
         public static float timeScale { get; set; } = 1f;
         public static int frameCount => World.Frame;
+        /// <summary>The phone has had another app in front for a while: the next frame comes after all that time.</summary>
+        public static void Slept(float seconds) => asleep += seconds;
+        private static float asleep;
         internal static void Advance(float seconds)
         {
-            unscaledDeltaTime = seconds;
-            unscaledTime += seconds;
+            unscaledDeltaTime = seconds + asleep;
+            unscaledTime += seconds + asleep;
+            asleep = 0f;
             deltaTime = seconds * timeScale;
             time += deltaTime;
         }

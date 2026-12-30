@@ -37,7 +37,7 @@ namespace Berneox.Playtest
             try
             {
                 // Even seeds of the portrait sessions use a short phone and the light theme.
-                bool small = seed % 2 == 0 && (session == "catalog" || session == "billetes" || session == "pase" || session == "misiones" || session == "legal" || session == "piano" || session == "camino" || session == "memory" || session == "ajedrez" || session == "derrota" || session == "mates" || session == "retos");
+                bool small = seed % 2 == 0 && (session == "catalog" || session == "billetes" || session == "pase" || session == "misiones" || session == "legal" || session == "piano" || session == "camino" || session == "memory" || session == "ajedrez" || session == "derrota" || session == "mates" || session == "retos" || session == "linea");
                 Tall = small ? 1920 : 2340;
                 Screen.Resize(1080, Tall, small ? 0f : 90f);
                 BerneoxPreferences.DarkTheme = !small;
@@ -59,6 +59,7 @@ namespace Berneox.Playtest
                 else if (session == "derrota") ChessLost();
                 else if (session == "mates") ChessMates();
                 else if (session == "retos") Challenges(seed);
+                else if (session == "linea") ChessOnline(seed);
                 else if (session == "zombies") Zombies();
                 else if (session == "limbs") Limbs();
                 else if (session == "nuevos") Newcomers();

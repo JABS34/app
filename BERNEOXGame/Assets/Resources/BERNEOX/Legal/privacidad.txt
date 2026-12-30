@@ -14,8 +14,10 @@ Guardamos lo mínimo para que BERNEOX funcione. No vendemos datos y no hacemos p
 [servidor] ## Lo que guarda nuestro servidor
 [tienda] - Si compras algo: un código que sale de tu cuenta de Google y que no permite saber quién eres, cuántos billetes has comprado y usado, y tu pase con sus puntos. No guarda ni tu nombre ni tu correo.
 [tienda] - De cada pago: qué producto fue, cuándo y su número de pedido de Google Play. Nunca vemos tu tarjeta.
-[linea] - Si juegas a la vez con un amigo: qué juego es, cómo van los dos y un número al azar de cada teléfono, que cambia en cada sala. No hay nombres, ni cuentas, ni mensajes.
-[servidor] - El servidor está en la Unión Europea, en Google Cloud. Como todos, anota durante un tiempo corto las visitas que recibe, con su dirección de internet, para protegerse de abusos.
+[linea] - Si juegas a la vez con un amigo: qué juego es, cómo van los dos (en Ajedrez, las jugadas) y un número al azar de cada teléfono, que cambia en cada sala. No hay nombres, ni cuentas, ni mensajes.
+[linea] - Las salas están en Estados Unidos, en Supabase. Para que nadie las sature contamos las llamadas de cada conexión durante unos minutos, con un código del que no se puede sacar su dirección.
+[tienda] - Lo de tus compras está en la Unión Europea, en Google Cloud.
+[servidor] - Como todos los servidores, anota durante un tiempo corto las visitas que recibe, con su dirección de internet, para protegerse de abusos.
 
 [google] ## Google
 [google] - La entrada con tu cuenta la hace Google. Nos dice tu nombre y nos confirma que eres tú.
@@ -32,7 +34,7 @@ Guardamos lo mínimo para que BERNEOX funcione. No vendemos datos y no hacemos p
 
 ## Cuánto tiempo
 - Lo del teléfono, hasta que borres la aplicación o uses «Borrar mis récords» en Ajustes.
-[linea] - Una sala para jugar a la vez se cierra a la media hora de no usarse, y se borra sola en los días siguientes.
+[linea] - Una sala para jugar a la vez se cierra a la media hora de no usarse, y se borra sola en las horas siguientes.
 [tienda] - Lo de tus compras, hasta que borres tu cuenta. De los pagos queda el número de pedido el tiempo que la ley obligue, ya sin tu cuenta.
 
 ## Lo que puedes hacer

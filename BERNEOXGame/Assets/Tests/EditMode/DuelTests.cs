@@ -167,6 +167,9 @@ namespace Berneox.Duels.Tests
             // The last number that fits in a code is larger than the last game there is.
             for (int game = Challenge.Games; game < 8; game++)
                 Assert.IsFalse(ChallengeCode.TryRead(ChallengeCode.Write(new Challenge((DuelGame)game, 0, 5, 1, 100)), out _));
+            Challenge whole = Challenge.OfChessGame(5, 1);
+            Assert.IsTrue(whole.IsSane && whole.IsMatch && !whole.IsSameGame(Challenge.OfChess(5, 1)));
+            Assert.IsFalse(ChallengeCode.TryRead(ChallengeCode.Write(whole), out _), "a whole game is only played at the same time");
         }
 
         [Test]
@@ -188,10 +191,13 @@ namespace Berneox.Duels.Tests
     /// <summary>Two phones and a server that can be cut at any moment, all of them without a network.</summary>
     public sealed class DuelRoomTests
     {
-        private sealed class Server
+        /// <summary>The same as the rooms of server/supabase, for two phones.</summary>
+        internal sealed class Server
         {
             public double Now;
             public Challenge Game;
+            public readonly List<string> Said = new List<string>();
+            private readonly HashSet<string> left = new HashSet<string>();
             private readonly List<DuelCall> seats = new List<DuelCall>();
             private readonly Dictionary<string, double> heard = new Dictionary<string, double>();
             private double starts = -1.0;
@@ -208,14 +214,20 @@ namespace Berneox.Duels.Tests
                     seats.Add(call);
                 }
                 if (at < 0) return new DuelAnswer { error = "room" };
-                if (call.action == "tell") seats[at] = call;
-                heard[call.key] = call.action == "leave" ? -1000.0 : Now;
+                if (call.action == "tell")
+                {
+                    seats[at] = call;
+                    if (call.say.Length > 0 && call.heard == Said.Count) Said.Add(at + call.say);
+                }
+                if (call.action == "leave") left.Add(call.key);
+                else heard[call.key] = Now;
                 if (starts < 0.0 && seats.Count == 2 && seats.All(s => s.ready)) starts = Now + 4.0;
                 DuelCall other = seats.Count == 2 ? seats[1 - at] : null;
                 return new DuelAnswer
                 {
                     room = "K7RM3X", game = (int)Game.Game, variant = Game.Variant, seed = Game.Seed, edition = Game.Edition, startsIn = starts < 0.0 ? -1 : (int)(Math.Max(0.0, starts - Now) * 1000), joined = other != null,
-                    step = other?.step ?? 0, mark = other?.mark ?? 0, done = other?.done ?? false, gone = other != null && !other.done && Now - heard[other.key] > 30.0
+                    step = other?.step ?? 0, mark = other?.mark ?? 0, done = other?.done ?? false, gone = other != null && !other.done && (left.Contains(other.key) || Now - heard[other.key] > 30.0),
+                    left = other != null && !other.done && left.Contains(other.key), from = call.heard, said = Said.Skip(call.heard).ToArray()
                 };
             }
         }
@@ -343,6 +355,33 @@ namespace Berneox.Duels.Tests
             DuelRoom alone = Host();
             Run(new Server(), 40, () => true, alone);
             Assert.AreEqual(DuelPhase.Lost, alone.Phase);
+        }
+
+        [Test]
+        public void WhoeverIsSendingTheCodeIsWaitedFor()
+        {
+            Server server = new Server();
+            DuelRoom host = Host(), guest = Guest();
+            Run(server, 3, null, host);
+            // The host goes to another app: this one sleeps, and the call that it had made is lost.
+            host.GetReady();
+            guest.GetReady();
+            Run(server, 90, null, guest);
+            Assert.AreEqual(DuelPhase.Meeting, guest.Phase);
+            Assert.IsTrue(guest.TheyAreGone && !guest.TheyLeft);
+            host.Tick(90);
+            host.Miss();
+            Assert.AreEqual(DuelPhase.Waiting, host.Phase, "a phone that slept has not lost the connection");
+            Run(server, 9, null, host, guest);
+            Assert.AreEqual(DuelPhase.Playing, host.Phase);
+            Assert.AreEqual(DuelPhase.Playing, guest.Phase);
+            Server other = new Server();
+            DuelRoom leaver = Host(), left = Guest();
+            Run(other, 3, null, leaver, left);
+            other.Answer(leaver.Leave());
+            Run(other, 3, null, left);
+            Assert.AreEqual(DuelPhase.Lost, left.Phase);
+            StringAssert.Contains("se ha ido", left.Problem);
         }
 
         [Test]

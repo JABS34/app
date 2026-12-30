@@ -13,7 +13,11 @@ namespace Berneox.Chess
         FiftyMoves,
         /// <summary>With what is left nobody can win.</summary>
         NothingLeft,
-        GivenUp
+        GivenUp,
+        /// <summary>Both have agreed on a draw.</summary>
+        Agreed,
+        /// <summary>One of the two has left the room where they were playing.</summary>
+        Left
     }
 
     /// <summary>A move of a game that has already been made, with what is needed to tell it and to draw it.</summary>
@@ -40,7 +44,7 @@ namespace Berneox.Chess
         }
     }
 
-    /// <summary>A game of chess, against a rival of the forest or between two people who share the phone.</summary>
+    /// <summary>A game of chess, against a rival of the forest, between two people who share the phone, or against somebody with theirs.</summary>
     public sealed class ChessGame
     {
         public const int MostHints = 3, MostRegrets = 3;
@@ -59,6 +63,9 @@ namespace Berneox.Chess
             Look();
         }
 
+        /// <summary>A game against somebody who plays with another phone: only one side is moved from here.</summary>
+        public static ChessGame Far(ChessSide mine) => new ChessGame(null, mine, 0) { IsFar = true };
+
         public ChessBoard Board { get; }
         public ChessRival Rival { get; }
         public ChessSide Mine { get; }
@@ -72,7 +79,10 @@ namespace Berneox.Chess
         public int RegretsUsed { get; private set; }
 
         public bool IsOver => End != ChessEnd.None;
-        public bool IsFriendly => Rival == null;
+        /// <summary>The other one is on another phone.</summary>
+        public bool IsFar { get; private set; }
+        /// <summary>Both are at the same phone, and both sides are moved from here.</summary>
+        public bool IsFriendly => Rival == null && !IsFar;
         public bool IsMyTurn => !IsOver && (IsFriendly || Board.Turn == Mine);
         public bool HasWon => Winner == Mine && !IsFriendly;
         /// <summary>Whether nothing but the player has decided the game.</summary>
@@ -122,7 +132,7 @@ namespace Berneox.Chess
         }
 
         /// <summary>Whether there is a move of the player to take back.</summary>
-        public bool CanRegret => (IsFriendly || RegretsLeft > 0) && !IsOver && IsMyTurn && played.Count >= (IsFriendly ? 1 : 2);
+        public bool CanRegret => !IsFar && (IsFriendly || RegretsLeft > 0) && !IsOver && IsMyTurn && played.Count >= (IsFriendly ? 1 : 2);
 
         /// <summary>Takes back the last move of the player and the answer to it. Between two people, only the last move.</summary>
         /// <returns>How many moves have been taken back.</returns>
@@ -138,7 +148,7 @@ namespace Berneox.Chess
         /// <returns>How many moves have been taken back.</returns>
         public int GoBack(int turns)
         {
-            if (End != ChessEnd.Checkmate || HasWon || IsFriendly) return 0;
+            if (End != ChessEnd.Checkmate || HasWon || IsFriendly || IsFar) return 0;
             RegretsUsed = Math.Min(MostRegrets, RegretsUsed + 1);
             // The last move was the checkmate of the rival; before it there is one of each in every turn.
             int count = Math.Min(played.Count, 2 * turns);
@@ -160,7 +170,7 @@ namespace Berneox.Chess
         /// <summary>Notes down that a hint has been asked for.</summary>
         public bool TakeHint()
         {
-            if (IsFriendly || !IsMyTurn || HintsLeft <= 0) return false;
+            if (IsFriendly || IsFar || !IsMyTurn || HintsLeft <= 0) return false;
             HintsUsed++;
             return true;
         }
@@ -172,11 +182,26 @@ namespace Berneox.Chess
             RegretsUsed = Math.Max(0, Math.Min(MostRegrets, regrets));
         }
 
-        public void GiveUp()
+        public void GiveUp() => GiveUp(IsFriendly ? Board.Turn : Mine);
+
+        public void GiveUp(ChessSide who) => EndBy(ChessEnd.GivenUp, ChessBoard.Against(who));
+
+        /// <summary>The other one has left the room, and with it the game.</summary>
+        public void WinAlone() => EndBy(ChessEnd.Left, Mine);
+
+        public void Agree() => EndBy(ChessEnd.Agreed, null);
+
+        private void EndBy(ChessEnd end, ChessSide? winner)
         {
             if (IsOver) return;
-            End = ChessEnd.GivenUp;
-            Winner = ChessBoard.Against(IsFriendly ? Board.Turn : Mine);
+            End = end;
+            Winner = winner;
+        }
+
+        /// <summary>The last move had not got to the other phone, and it turns out that it could not be made.</summary>
+        internal void Unplay()
+        {
+            if (played.Count > 0) TakeBack(1);
         }
 
         /// <summary>Pieces that a side has taken, the most valuable first.</summary>

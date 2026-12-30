@@ -18,21 +18,24 @@ public sealed class CodePad : MonoBehaviour
     private Button go;
     private Text goLabel;
     private string draft = string.Empty;
+    private Action closed;
     private Action<Challenge> play;
     private Action<string> enter;
     /// <summary>What was just tried and why it did not work. Any letter takes it away.</summary>
     private string problem;
 
     /// <param name="page">It covers this page until it is closed.</param>
+    /// <param name="closed">What its way back does. Without it, it only closes.</param>
     /// <param name="play">Receives a challenge that can be played.</param>
     /// <param name="enter">Receives the code of a room, or null when nobody can play online.</param>
-    public static CodePad Open(RectTransform page, BerneoxTheme theme, Action<Challenge> play, Action<string> enter)
+    public static CodePad Open(RectTransform page, BerneoxTheme theme, Action closed, Action<Challenge> play, Action<string> enter)
     {
         Image cover = BerneoxUi.CreatePanel(page, "Code Pad", theme.Background, 0f);
         // Beyond the safe area on purpose, as the dialogs do.
         cover.rectTransform.Fill(-200f, -400f, -200f, -400f);
         CodePad pad = cover.gameObject.AddComponent<CodePad>();
         pad.theme = theme;
+        pad.closed = closed;
         pad.play = play;
         pad.enter = enter;
         RectTransform room = BerneoxUi.CreateRect(cover.transform, "Room").Fill(200f, 400f, 200f, 400f);
@@ -45,7 +48,7 @@ public sealed class CodePad : MonoBehaviour
 
     private void Build(RectTransform room)
     {
-        BerneoxUi.MakeButton(BerneoxUi.CreateDisc(room, "Cerrar", "back", theme.Raised, theme.Text), Close).Reaching();
+        BerneoxUi.MakeButton(BerneoxUi.CreateDisc(room, "Cerrar", "back", theme.Raised, theme.Text), closed ?? Close).Reaching();
         ((RectTransform)room.Find("Cerrar")).Place(0f, 1f, Margin - 8f, -30f, 112f, 112f);
         BerneoxUi.CreateText(room, "Title", "Escribe el código", 92, theme.Text, TextAnchor.MiddleLeft, UiWeight.Display).rectTransform.Row(24f, 124f, 200f, Margin);
 
