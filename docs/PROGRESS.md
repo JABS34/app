@@ -74,7 +74,7 @@ Actualizado: 2026-12-30
 
 ### El video de toda la app
 
-`BerneoxFilm` graba la app dentro de Unity, sin ventana, con un guion que toca la pantalla solo ([cómo se usa](../README.md)). El guion pasa entero en el simulador, sesión `video`: unos cinco minutos. **El video todavía no está hecho**: en las dos primeras grabaciones se veían los juegos en 3D, pero no los menús. El arreglo está puesto y sin probar en Unity; ahora la grabación comprueba que los menús se ven antes de empezar, y si no, se detiene.
+`BerneoxFilm` graba la app dentro de Unity, sin ventana, con un guion que toca la pantalla solo ([cómo se usa](../README.md)). El guion pasa entero en el simulador, sesión `video`: unos cinco minutos. Con ese guion se entregó el 30 de diciembre un **video simulado** de cinco minutos, con todos los juegos. **El de Unity todavía no está hecho**: en las dos primeras grabaciones se veían los juegos en 3D, pero no los menús. El arreglo está puesto y sin probar en Unity; ahora la grabación comprueba que los menús se ven antes de empezar, y si no, se detiene.
 
 ## La historia, comprobada el 29 de diciembre
 
