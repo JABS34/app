@@ -15,5 +15,6 @@
     <Compile Include="*.cs" />
     <Compile Include="Engine/*.cs" />
     <Compile Include="../../BERNEOXGame/Assets/Scripts/**/*.cs" LinkBase="Game" />
+    <Compile Include="../../BERNEOXGame/Assets/Editor/BerneoxFilmScript*.cs" LinkBase="Film" />
   </ItemGroup>
 </Project>

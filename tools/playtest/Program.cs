@@ -60,6 +60,7 @@ namespace Berneox.Playtest
                 else if (session == "mates") ChessMates();
                 else if (session == "retos") Challenges(seed);
                 else if (session == "linea") ChessOnline(seed);
+                else if (session == "video") Film(seed);
                 else if (session == "zombies") Zombies();
                 else if (session == "limbs") Limbs();
                 else if (session == "nuevos") Newcomers();
