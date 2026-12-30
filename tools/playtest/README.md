@@ -30,6 +30,7 @@ dotnet run -c Release --project tools/playtest -- run 1
 | `misiones` | Las tres misiones del día, cambiar una y el camino de los días |
 | `retos` | Un reto con código en cada juego, los errores al escribirlo, y Piano, Memory y Zombie Survival a la vez con un amigo simulado contra las salas de verdad del servidor (`rooms.mjs`, hace falta Node): conexión cortada, sala equivocada y un amigo que se va |
 | `linea` | Una partida de ajedrez entera entre dos teléfonos contra las mismas salas (`rooms.mjs`): tablas, sin conexión, menú abierto, rendirse, revancha, mate, y un amigo que se va |
+| `video` | El guion del video de toda la app, entero o por partes (`PARTES=horda,piano`): que cada una llegue a su final y cuánto dura |
 | `legal` | Privacidad, condiciones y borrado de datos en los ajustes |
 | `ajedrez` | Los rivales, una partida que se deja a medias y sigue, y la primera victoria. Conviene darle su propia carpeta |
 | `derrota` | Con las oscuras contra el Coloso: jaque mate, seguir por un billete y otra derrota |

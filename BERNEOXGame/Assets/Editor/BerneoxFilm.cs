@@ -272,6 +272,8 @@ public static class BerneoxFilm
             Film = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             pages = NewCamera("Film Pages", 1 << Interface);
             pages.GetUniversalAdditionalCameraData().renderType = CameraRenderType.Overlay;
+            // One that is off is left out of what the camera of the game draws.
+            pages.enabled = true;
             outside = NewCamera("Film Camera", 1 << Layer);
             outside.clearFlags = CameraClearFlags.SolidColor;
             outside.backgroundColor = Color.black;
@@ -293,7 +295,7 @@ public static class BerneoxFilm
             Put(around.rectTransform, new Rect(0f, 0f, Width, Height));
             title = NewText(host.transform, 76, BerneoxPalette.Mist, UiWeight.Display);
             line = NewText(host.transform, 38, BerneoxPalette.Dim, UiWeight.Regular);
-            foot = NewText(host.transform, 22, BerneoxPalette.Outline, UiWeight.Regular);
+            foot = NewText(host.transform, 26, BerneoxPalette.Dim.WithAlpha(0.6f), UiWeight.Regular);
             foot.text = "La app de verdad, grabada dentro de Unity en una computadora";
             standing = Surround(new Rect(1190f, 34f, 467f, 1012f));
             lying = Surround(new Rect(80f, 48f, 1760f, 792f));
@@ -356,6 +358,9 @@ public static class BerneoxFilm
                     Color color = Color.Lerp(night, warm, glow);
                     color = Color.Lerp(color, rim, Mathf.Clamp01(Body + 2f - away));
                     color = Color.Lerp(color, edge, Mathf.Clamp01(Body - away));
+                    // A little noise, so that so slow a change of colour does not end up in bands.
+                    float grain = (Mathf.Repeat(Mathf.Sin(x * 12.9898f + y * 78.233f) * 43758.547f, 1f) - 0.5f) / 170f;
+                    color.r += grain; color.g += grain; color.b += grain;
                     color.a = Mathf.Clamp01(away + 0.5f);
                     pixels[y * Width + x] = color;
                 }
@@ -407,8 +412,9 @@ public static class BerneoxFilm
             line.fontSize = lie ? 34 : 42;
             Put(title.rectTransform, lie ? new Rect(96f, 938f, 1728f, 90f) : new Rect(130f, 560f, 920f, 200f));
             Put(line.rectTransform, lie ? new Rect(96f, 876f, 1728f, 56f) : new Rect(130f, 390f, 860f, 150f));
-            Put(foot.rectTransform, lie ? new Rect(96f, 4f, 1728f, 30f) : new Rect(130f, 48f, 860f, 30f));
-            title.alignment = lie ? TextAnchor.LowerLeft : TextAnchor.LowerLeft;
+            Put(foot.rectTransform, lie ? new Rect(1000f, 966f, 840f, 40f) : new Rect(130f, 48f, 960f, 40f));
+            title.alignment = TextAnchor.LowerLeft;
+            foot.alignment = lie ? TextAnchor.LowerRight : TextAnchor.LowerLeft;
             line.alignment = TextAnchor.UpperLeft;
             if (before != null) before.Release();
         }

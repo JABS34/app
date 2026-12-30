@@ -48,6 +48,8 @@ En Unity, con el proyecto `BERNEOXGame/` abierto: menú **BERNEOX > Crear APK de
 
 Antes, **BERNEOX > Comprobar las escenas** abre cada juego unos segundos dentro de Unity y deja las imágenes y los errores en `BERNEOXGame/Builds/escenas/`.
 
+Para grabar un video de toda la app, con su sonido y sin abrir ninguna ventana: crea `BERNEOXGame/Assets/csc.rsp` con la línea `-define:BERNEOX_FILM` y ejecuta `Unity -batchmode -projectPath BERNEOXGame -executeMethod BerneoxFilm.Run`. Sale en `BERNEOXGame/Builds/video/`, con hojas de imágenes para repasarlo de un vistazo. Con `-partes horda,piano` graba solo esas. El guion (`Assets/Editor/BerneoxFilmScript.cs`) se ensaya antes en un minuto con la sesión `video` de `tools/playtest`. Borra `csc.rsp` al terminar.
+
 El .apk es una versión de desarrollo: trae los anuncios de prueba, y va más lenta que la de los jugadores. No sirve para Google Play.
 
 ## Decisiones confirmadas
