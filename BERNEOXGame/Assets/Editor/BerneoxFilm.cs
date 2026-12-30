@@ -46,8 +46,8 @@ public static class BerneoxFilm
     private static MediaEncoder encoder;
     private static Texture2D picture;
     private static bool isHooked, isOver;
-    private static int filmed, passed;
-    private static double began;
+    private static int filmed, passed, waited;
+    private static double began, beaten;
     private static float loud;
 
     [MenuItem("BERNEOX/Grabar el video")]
@@ -99,11 +99,24 @@ public static class BerneoxFilm
         if (isOver || !EditorApplication.isPlaying) return;
         try
         {
-            if (stage == null) Begin();
+            if (stage == null)
+            {
+                if (Camera.main == null) return;
+                stage = new Stage();
+                stage.Prepare();
+            }
+            if (player == null)
+            {
+                Time.Film += 1.0 / Rate;
+                if (++waited < 4) return;
+                Begin();
+            }
             stage.Draw(passed++);
             Keep();
             Time.Film += 1.0 / Rate;
-            script.Beat();
+            double now = EditorApplication.timeSinceStartup;
+            script.Beat(Mathf.Clamp((float)(now - beaten), BerneoxFilmScript.Frame, 1f));
+            beaten = now;
             if (player.Step()) return;
             stage.Cut();
             while (stage.Level > 0f) { stage.Draw(1); Keep(); }
@@ -121,8 +134,8 @@ public static class BerneoxFilm
         string[] words = Environment.GetCommandLineArgs();
         int at = Array.IndexOf(words, "-partes");
         string parts = at >= 0 && at + 1 < words.Length ? words[at + 1] : BerneoxFilmScript.Everything;
-        began = EditorApplication.timeSinceStartup;
-        stage = new Stage();
+        began = beaten = EditorApplication.timeSinceStartup;
+        string seen = stage.Try();
         script = new BerneoxFilmScript(stage);
         player = new BerneoxFilmPlayer(script.Play(parts));
         AudioRenderer.Start();
@@ -133,7 +146,7 @@ public static class BerneoxFilm
         var sound = new AudioTrackAttributes { sampleRate = new MediaRational(AudioSettings.outputSampleRate), channelCount = 2, language = "es" };
         encoder = new MediaEncoder(Output + (at >= 0 ? "BERNEOX-" + parts.Split(',')[0] : "BERNEOX") + ".mp4", track, sound);
         picture = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
-        Say("se graban: " + parts + ", con " + SystemInfo.graphicsDeviceName);
+        Say("se graban: " + parts + ", con " + SystemInfo.graphicsDeviceName + "; " + seen);
     }
 
     /// <summary>The sound has to be taken in every frame, even when it is not kept: it is what makes it go on.</summary>
@@ -264,6 +277,8 @@ public static class BerneoxFilm
         private RenderTexture phone;
         private Rect place;
         private bool isLying, isRolling;
+        // The pages go over the picture of the game in the same turn, or in one of their own when that does not work.
+        private bool isStacked = true;
         private int spoken;
 
         public override Vector2 Size => new Vector2(phone.width, phone.height);
@@ -276,7 +291,7 @@ public static class BerneoxFilm
             // One that is off is left out of what the camera of the game draws. And when it is asked to draw by hand, Unity
             // only brings the canvases of the camera that is asked, and not the ones of those that go over it.
             pages.enabled = true;
-            RenderPipelineManager.beginCameraRendering += (context, camera) => { if (camera == pages) ScriptableRenderContext.EmitGeometryForCamera(camera); };
+            RenderPipelineManager.beginCameraRendering += (context, camera) => { if (camera == pages && isStacked) ScriptableRenderContext.EmitGeometryForCamera(camera); };
             outside = NewCamera("Film Camera", 1 << Layer);
             outside.clearFlags = CameraClearFlags.SolidColor;
             outside.backgroundColor = Color.black;
@@ -562,7 +577,7 @@ public static class BerneoxFilm
             {
                 if (eye.targetTexture != phone) eye.targetTexture = phone;
                 UniversalAdditionalCameraData extra = eye.GetUniversalAdditionalCameraData();
-                if (!extra.cameraStack.Contains(pages)) extra.cameraStack.Add(pages);
+                if (isStacked && !extra.cameraStack.Contains(pages)) extra.cameraStack.Add(pages);
                 PictureLook.Dress(eye);
             }
             // It would think that this phone does not keep up, and take away what makes it pretty.
@@ -579,6 +594,67 @@ public static class BerneoxFilm
             eye.cullingMask = layers & ~(1 << Interface | 1 << Layer);
             eye.Render();
             eye.cullingMask = layers;
+            if (!isStacked) pages.Render();
+        }
+
+        private RectTransform sheet;
+
+        /// <summary>A page that covers half of the phone in white, to see it with <see cref="Try"/> some frames later.</summary>
+        public void Prepare()
+        {
+            sheet = BerneoxUi.CreateCanvas("Film Test", new Vector2(1080f, 1920f), 30000, false);
+            Image white = BerneoxUi.CreateImage(sheet, "White", null, Color.white);
+            white.rectTransform.anchorMin = Vector2.zero;
+            white.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            white.rectTransform.offsetMin = white.rectTransform.offsetMax = Vector2.zero;
+            Arrange();
+        }
+
+        /// <summary>It has to be seen, and what is beside it too. Better to know it now than after filming everything.</summary>
+        public string Try()
+        {
+            Camera eye = Camera.main;
+            CameraClearFlags flags = eye.clearFlags;
+            Color back = eye.backgroundColor;
+            int layers = eye.cullingMask;
+            eye.clearFlags = CameraClearFlags.SolidColor;
+            eye.backgroundColor = new Color(0f, 0.5f, 0f);
+            eye.cullingMask = 0;
+            string said = null;
+            foreach (bool over in new[] { true, false })
+            {
+                isStacked = over;
+                if (!over)
+                {
+                    eye.GetUniversalAdditionalCameraData().cameraStack.Remove(pages);
+                    pages.GetUniversalAdditionalCameraData().renderType = CameraRenderType.Base;
+                    pages.clearFlags = CameraClearFlags.Nothing;
+                    pages.enabled = false;
+                }
+                Arrange();
+                DrawPhone();
+                Color32 page = Look(phone.width / 4), beside = Look(phone.width * 3 / 4);
+                said += (over ? "los menús encima: " : ", aparte: ") + page + " " + beside;
+                if (page.r > 200 && beside.g > 40 && beside.r < 90) { said += " bien"; break; }
+                if (!over) throw new InvalidOperationException("Los menús no se ven: " + said);
+            }
+            eye.clearFlags = flags;
+            eye.backgroundColor = back;
+            eye.cullingMask = layers;
+            Object.DestroyImmediate(sheet.gameObject);
+            return said;
+        }
+
+        private Color32 Look(int x)
+        {
+            RenderTexture before = RenderTexture.active;
+            RenderTexture.active = phone;
+            Texture2D dot = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            dot.ReadPixels(new Rect(x, phone.height / 2, 1f, 1f), 0, 0);
+            RenderTexture.active = before;
+            Color32 color = dot.GetPixels32()[0];
+            Object.DestroyImmediate(dot);
+            return color;
         }
     }
 }

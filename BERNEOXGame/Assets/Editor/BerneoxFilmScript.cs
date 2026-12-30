@@ -80,9 +80,11 @@ public sealed partial class BerneoxFilmScript
     public BerneoxFilmScript(BerneoxFilmStage stage) => this.stage = stage;
 
     /// <summary>Once every frame, whatever is being filmed: the other phone lives too.</summary>
-    public void Beat()
+    /// <param name="real">Seconds of the clock on the wall since the last one. The rooms are on another computer, and there nobody waits for a film.</param>
+    public void Beat(float real)
     {
-        friend?.Tick(Frame);
+        friend?.Tick(real);
+        if (real > Frame) DuelLink.Room?.Tick(real - Frame);
         if (isCalm && Now != null) Empty();
     }
 
@@ -476,7 +478,7 @@ public sealed partial class BerneoxFilmScript
         friend = new Friend(stage, DuelLink.Room.Code);
         yield return Until(() => Table != null && Field<ChessMatch>(Table, "match") != null && friend.Match != null, 40f, "el amigo"); yield return Wait(1.2f);
         if (friend.Match == null) yield break;
-        stage.Roll("Ajedrez en línea", "Las jugadas van y vienen por internet");
+        stage.Roll("Ajedrez en línea", "Las jugadas van y vienen por internet (aquí, el amigo es un robot)");
         // Whichever side it is, this phone knows a short way to win.
         string[] moves = Game.Mine == ChessSide.Light
             ? new[] { "e2e4", "e7e5", "d1h5", "b8c6", "f1c4", "g8f6", "h5f7" }

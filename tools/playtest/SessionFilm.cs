@@ -81,7 +81,7 @@ namespace Berneox.Playtest
                     BerneoxFilmPlayer player = new BerneoxFilmPlayer(script.Play(parts));
                     while (player.Step())
                     {
-                        script.Beat();
+                        script.Beat(BerneoxFilmScript.Frame);
                         World.Tick(BerneoxFilmScript.Frame);
                         stage.Look();
                     }
