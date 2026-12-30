@@ -2,8 +2,8 @@ using Berneox.Survival;
 using UnityEngine;
 
 /// <summary>
-/// Climbs out of the ground or comes from the trees, walks around houses towards the player and breaks
-/// the shelter pieces in its way. The heavy ones announce their strongest blow on the ground.
+/// Climbs out of the ground or comes from the trees and walks towards the player, around houses and around the
+/// shelter. It only breaks the shelter when the player is closed in it. The heavy ones announce their strongest blow on the ground.
 /// Near the survivor it lives in every frame; far away, and more so where nobody looks, it thinks
 /// less often and walks the same way in longer steps.
 /// </summary>
@@ -39,6 +39,8 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     private CharacterController targetBody;
     private PrototypePlayerController legs;
     private PrototypeShelterPiece obstacle;
+    // A wall stands between its hands and the survivor.
+    private bool behindWall;
     private ZombieStats stats;
     private RoundStrength strength;
     private float nextAttackTime;
@@ -119,6 +121,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         IsDefeated = false;
         IsRising = rises;
         obstacle = null;
+        behindWall = false;
         strikeAt = slamAt = lungeFrom = -1f;
         verticalSpeed = Pace = waited = 0f;
         hitImpulse = Vector3.zero;
@@ -196,7 +199,9 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         }
         float gap = towardPlayer.magnitude - BodyRadius - targetBody.radius;
         Vector3 direction = towardPlayer.normalized;
-        bool canReachPlayer = gap <= Reach && target.IsAlive;
+        bool shut = GoesForWalls;
+        if (!shut) obstacle = null;
+        bool canReachPlayer = gap <= Reach && target.IsAlive && !behindWall;
         bool busy = Time.time < busyUntil;
         if (IsRising && !busy) IsRising = false;
         if (UpdateNewcomers(step, gap, direction, busy))
@@ -209,7 +214,11 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         if (Time.time >= nextSense)
         {
             nextSense = Time.time + SenseInterval;
-            obstacle = canReachPlayer ? FindPieceAhead(direction, towardPlayer.magnitude) : FindPieceAhead(direction, BodyRadius + 0.7f);
+            PrototypeShelterPiece piece = FindPieceAhead(direction, gap <= Reach ? towardPlayer.magnitude : BodyRadius + 0.7f);
+            // With the survivor outside nobody wastes a blow on a wall: they go around it.
+            obstacle = shut ? piece : null;
+            behindWall = piece != null && gap <= Reach;
+            canReachPlayer &= !behindWall;
             steering = ChooseDirection(FindWay(direction, towardPlayer.magnitude));
         }
 
@@ -262,7 +271,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
             // The blow lands a moment after the gesture, so stepping back in time avoids it.
             if (obstacle != null) obstacle.TakeDamage(stats.Damage * stats.StructureDamageMultiplier * Strength);
             // Hands on the ground find nothing under whoever is in the air.
-            else if (gap <= Reach + 0.25f && !(IsLow && legs.IsOverLow))
+            else if (gap <= Reach + 0.25f && !behindWall && !(IsLow && legs.IsOverLow))
             {
                 // The bark of the survivor may bring it down, or take its leg, with this same blow.
                 bool grabs = IsLow;
@@ -312,8 +321,10 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
         PrototypeFollowCamera.Shake(Mathf.Clamp01(1.2f - distance / 16f) * (Kind == ZombieKind.Colossus ? 0.4f : 0.22f));
     }
 
-    private static void DamageShelter(Vector3 point, float radius, float damage)
+    /// <summary>What happens beside the shelter does not wear it out: only with the survivor closed in it is a target.</summary>
+    private void DamageShelter(Vector3 point, float radius, float damage)
     {
+        if (!GoesForWalls) return;
         int count = Physics.OverlapSphereNonAlloc(point, radius, Near, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         PrototypeShelterPiece last = null;
         for (int i = 0; i < count; i++)
@@ -348,6 +359,16 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
 
     // ---- Finding the way ------------------------------------------------------------------------
 
+    /// <summary>With the survivor closed in, everybody. The largest do not fit through a door, so for them a roof is enough.</summary>
+    private bool GoesForWalls
+    {
+        get
+        {
+            PrototypeShelterBuilder shelter = SurvivalSession.Current.Shelter;
+            return shelter.ClosesIn || (Kind == ZombieKind.Brute || Kind == ZombieKind.Colossus) && shelter.IsUnderRoof(target.transform.position);
+        }
+    }
+
     private bool IsWayOpen()
     {
         SurvivalWorld world = SurvivalWorld.Current;
@@ -358,7 +379,7 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
     /// <summary>Straight on when nothing stands between them, and otherwise the way around the houses.</summary>
     private Vector3 FindWay(Vector3 direction, float distance)
     {
-        if (distance < 2f || IsWayOpen()) return direction;
+        if (distance < 2f && !behindWall || IsWayOpen()) return direction;
         Vector3 from = transform.position;
         return SurvivalWorld.Current.Ways.TryDirection(from.x, from.z, out float x, out float z) ? new Vector3(x, 0f, z) : direction;
     }
@@ -398,13 +419,14 @@ public sealed partial class PrototypeZombieEnemy : MonoBehaviour
 
     private bool IsClear(Vector3 direction)
     {
+        bool shut = GoesForWalls;
         int count = Physics.SphereCastNonAlloc(transform.position + Vector3.down * 0.2f, BodyRadius * 0.8f, direction, Hits,
             WhiskerLength, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
             Collider hit = Hits[i].collider;
-            // Shelter pieces are meant to be attacked, and other bodies move out of the way.
-            if (hit is CharacterController || hit.GetComponentInParent<PrototypeShelterPiece>() != null) continue;
+            // Other bodies move out of the way, and the shelter of whoever is closed in is meant to be attacked.
+            if (hit is CharacterController || shut && hit.GetComponentInParent<PrototypeShelterPiece>() != null) continue;
             if (Hits[i].normal.y > 0.6f) continue;
             return false;
         }

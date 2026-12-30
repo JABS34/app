@@ -112,5 +112,81 @@ namespace Berneox.Survival.Tests
             Assert.That(grid.Remove(ShelterPieceType.Door, edge), Is.Empty);
             Assert.That(grid.Check(ShelterPieceType.Door, edge), Is.EqualTo(PlacementCheck.Valid));
         }
+
+        /// <summary>A room of one cell whose south side is what is asked for.</summary>
+        private static ShelterGrid Room(ShelterPieceType front, bool withDoor = false)
+        {
+            ShelterGrid grid = NewGrid();
+            Assert.That(grid.TryAdd(front, new ShelterSlot(AlongX, 0, 0)), Is.True);
+            Assert.That(grid.TryAdd(ShelterPieceType.Wall, new ShelterSlot(AlongX, 0, 1)), Is.True);
+            Assert.That(grid.TryAdd(ShelterPieceType.Wall, new ShelterSlot(AlongZ, 0, 0)), Is.True);
+            Assert.That(grid.TryAdd(ShelterPieceType.Wall, new ShelterSlot(AlongZ, 1, 0)), Is.True);
+            if (withDoor) Assert.That(grid.TryAdd(ShelterPieceType.Door, new ShelterSlot(AlongX, 0, 0)), Is.True);
+            return grid;
+        }
+
+        [Test]
+        public void OnlyWhoeverIsBehindFourClosedSidesIsClosedIn()
+        {
+            Assert.That(Room(ShelterPieceType.Wall).IsClosedIn(1.5f, -25.5f, _ => false), Is.True);
+            Assert.That(Room(ShelterPieceType.Wall).IsClosedIn(1.5f, -28.5f, _ => false), Is.False, "outside, beside the wall");
+            Assert.That(Room(ShelterPieceType.Wall).IsClosedIn(40f, 40f, _ => false), Is.False, "far away");
+            Assert.That(Room(ShelterPieceType.Doorway).IsClosedIn(1.5f, -25.5f, _ => false), Is.False, "there is no door");
+            Assert.That(Room(ShelterPieceType.Doorway, true).IsClosedIn(1.5f, -25.5f, _ => false), Is.True);
+            Assert.That(Room(ShelterPieceType.Doorway, true).IsClosedIn(1.5f, -25.5f, _ => true), Is.False, "the door is open");
+            Assert.That(NewGrid().IsClosedIn(0f, -27f, _ => false), Is.False);
+        }
+
+        [Test]
+        public void TheHordeWalksAroundTheShelterOfWhoeverIsOutside()
+        {
+            var ways = new WayMap(60f);
+            ShelterGrid grid = Room(ShelterPieceType.Doorway, true);
+            grid.Close(ways, _ => false);
+            // The survivor is in front of the house and the zombie behind it.
+            ways.Aim(1.5f, -30f, 40f);
+            Assert.That(ways.IsOpen(1.5f, -20f, 1.5f, -30f), Is.False);
+            float x = 1.5f, z = -20f;
+            for (int step = 0; step < 400 && ForestPlan.Distance(x, z, 1.5f, -30f) > 1.2f; step++)
+            {
+                Assert.That(ways.TryDirection(x, z, out float dx, out float dz), Is.True, "at " + x + ", " + z);
+                x += dx * 0.1f;
+                z += dz * 0.1f;
+                Assert.That(x > -0.15f && x < 3.15f && z > -27.15f && z < -23.85f, Is.False, "through a wall at " + x + ", " + z);
+            }
+            Assert.That(ForestPlan.Distance(x, z, 1.5f, -30f), Is.LessThan(1.3f));
+        }
+
+        [Test]
+        public void TheWayInIsFoundOnlyWithTheDoorOpen()
+        {
+            var ways = new WayMap(60f);
+            ShelterGrid grid = Room(ShelterPieceType.Doorway, true);
+            grid.Close(ways, _ => false);
+            ways.Aim(1.5f, -25.5f, 40f);
+            Assert.That(ways.IsReached(1.5f, -20f), Is.False);
+            grid.Close(ways, _ => true);
+            ways.Aim(1.5f, -25.5f, 40f);
+            Assert.That(ways.IsReached(1.5f, -20f), Is.True);
+            // What falls leaves the land as it was.
+            ways.ClearBuilt();
+            Assert.That(ways.IsOpen(1.5f, -20f, 1.5f, -30f), Is.True);
+        }
+
+        [Test]
+        public void AimingOutsideTheClearingFindsAPlaceInside()
+        {
+            ShelterGrid grid = NewGrid();
+            foreach (ShelterPieceType type in new[] { ShelterPieceType.Wall, ShelterPieceType.Barricade, ShelterPieceType.Doorway })
+                for (int angle = 0; angle < 360; angle += 15)
+                    for (int turn = 0; turn < 2; turn++)
+                    {
+                        double way = angle * System.Math.PI / 180.0;
+                        ShelterSlot slot = grid.SnapInside(type, (float)System.Math.Cos(way) * 16f, -27f + (float)System.Math.Sin(way) * 16f, turn);
+                        Assert.That(grid.Check(type, slot), Is.EqualTo(PlacementCheck.Valid), type + " at " + angle);
+                    }
+            // Inside nothing changes.
+            Assert.That(grid.SnapInside(ShelterPieceType.Wall, 1.2f, -26.7f, 0), Is.EqualTo(grid.Snap(ShelterPieceType.Wall, 1.2f, -26.7f, 0)));
+        }
     }
 }

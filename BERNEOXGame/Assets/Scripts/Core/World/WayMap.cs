@@ -18,6 +18,9 @@ namespace Berneox.Survival
         private readonly int half;
         private readonly int size;
         private readonly bool[] blocked;
+        /// <summary>What has been built during the run. It can be taken away again.</summary>
+        private readonly List<int> built = new List<int>();
+        private readonly bool[] land;
         private readonly int[] cost;
         private readonly List<int>[] queue = new List<int>[Diagonal + 1];
         private readonly List<int> reached = new List<int>();
@@ -28,6 +31,7 @@ namespace Berneox.Survival
             half = (int)Math.Ceiling(border);
             size = half * 2 + 1;
             blocked = new bool[size * size];
+            land = new bool[size * size];
             cost = new int[size * size];
             for (int i = 0; i < cost.Length; i++) cost[i] = Unknown;
             for (int i = 0; i < queue.Length; i++) queue[i] = new List<int>();
@@ -52,6 +56,24 @@ namespace Berneox.Survival
                 return Math.Abs(dx * cos - dz * sin) <= halfWidth && Math.Abs(dx * sin + dz * cos) <= halfDepth;
             });
         }
+
+        /// <summary>Forgets every wall that was built, and leaves only the land.</summary>
+        public void ClearBuilt()
+        {
+            foreach (int cell in built) blocked[cell] = land[cell];
+            built.Clear();
+        }
+
+        /// <summary>Closes one square metre with something that has been built.</summary>
+        public void Build(float x, float z)
+        {
+            if (!TryCell(x, z, out int cell) || blocked[cell]) return;
+            blocked[cell] = true;
+            built.Add(cell);
+        }
+
+        /// <summary>True when the last search found a way from there, or from the square beside it, to the point aimed at.</summary>
+        public bool IsReached(float x, float z) => TryCell(x, z, out int cell) && (cost[cell] != Unknown || Next(cell) >= 0);
 
         /// <summary>Finds the way to a point from everywhere within the given distance.</summary>
         public void Aim(float x, float z, float range)
@@ -158,7 +180,7 @@ namespace Berneox.Survival
             int wide = (int)Math.Ceiling(reach) + 1, column = (int)Math.Round(x) + half, row = (int)Math.Round(z) + half;
             for (int r = Math.Max(0, row - wide); r <= Math.Min(size - 1, row + wide); r++)
                 for (int c = Math.Max(0, column - wide); c <= Math.Min(size - 1, column + wide); c++)
-                    if (covers(c - half, r - half)) blocked[r * size + c] = true;
+                    if (covers(c - half, r - half)) blocked[r * size + c] = land[r * size + c] = true;
         }
 
         private bool TryCell(float x, float z, out int cell)

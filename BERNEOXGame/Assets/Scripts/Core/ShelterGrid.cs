@@ -132,6 +132,27 @@ namespace Berneox.Survival
                 : new ShelterSlot(ShelterSlot.Place.EdgeAlongZ, Floor(x + 0.5f), Floor(z));
         }
 
+        /// <summary>
+        /// The same as <see cref="Snap"/>, but whoever aims outside the marked ground gets the nearest place inside it:
+        /// there is always somewhere to build.
+        /// </summary>
+        public ShelterSlot SnapInside(ShelterPieceType type, float worldX, float worldZ, int quarterTurns)
+        {
+            float x = worldX - centerX, z = worldZ - centerZ, away = (float)Math.Sqrt(x * x + z * z);
+            for (float reach = away; ; reach -= CellSize * 0.25f)
+            {
+                float share = away > 0f ? Math.Max(0f, reach) / away : 0f;
+                ShelterSlot slot = Snap(type, centerX + x * share, centerZ + z * share, quarterTurns);
+                if (reach <= 0f || IsInside(slot)) return slot;
+            }
+        }
+
+        private bool IsInside(ShelterSlot slot)
+        {
+            GetCenter(slot, out float x, out float z);
+            return (x - centerX) * (x - centerX) + (z - centerZ) * (z - centerZ) <= radius * radius;
+        }
+
         public void GetCenter(ShelterSlot slot, out float worldX, out float worldZ)
         {
             float x = slot.X + (slot.Kind == ShelterSlot.Place.EdgeAlongZ ? 0f : 0.5f);
@@ -142,10 +163,7 @@ namespace Berneox.Survival
 
         public PlacementCheck Check(ShelterPieceType type, ShelterSlot slot)
         {
-            GetCenter(slot, out float x, out float z);
-            float dx = x - centerX;
-            float dz = z - centerZ;
-            if (dx * dx + dz * dz > radius * radius) return PlacementCheck.OutsideZone;
+            if (!IsInside(slot)) return PlacementCheck.OutsideZone;
             if (type == ShelterPieceType.Door)
             {
                 if (!structures.TryGetValue(slot, out ShelterPieceType frame) || frame != ShelterPieceType.Doorway)
@@ -199,6 +217,54 @@ namespace Berneox.Survival
             ShelterSlot cell = Snap(ShelterPieceType.Roof, worldX, worldZ, 0);
             return structures.TryGetValue(cell, out ShelterPieceType type) && type == ShelterPieceType.Roof;
         }
+
+        /// <summary>
+        /// True when nobody can walk from there to the open land without breaking something. A doorway without a
+        /// door, or with it open, is a way out, and also a way in.
+        /// </summary>
+        public bool IsClosedIn(float worldX, float worldZ, Predicate<ShelterSlot> isDoorOpen)
+        {
+            if (structures.Count < 4) return false;
+            ShelterSlot start = Snap(ShelterPieceType.Roof, worldX, worldZ, 0);
+            int limit = (int)Math.Ceiling(radius / CellSize) + 1;
+            var seen = new HashSet<ShelterSlot> { start };
+            var waiting = new Stack<ShelterSlot>();
+            waiting.Push(start);
+            while (waiting.Count > 0)
+            {
+                ShelterSlot cell = waiting.Pop();
+                if (Math.Abs(cell.X) > limit || Math.Abs(cell.Z) > limit) return false;
+                Step(new ShelterSlot(ShelterSlot.Place.EdgeAlongX, cell.X, cell.Z), 0, -1);
+                Step(new ShelterSlot(ShelterSlot.Place.EdgeAlongX, cell.X, cell.Z + 1), 0, 1);
+                Step(new ShelterSlot(ShelterSlot.Place.EdgeAlongZ, cell.X, cell.Z), -1, 0);
+                Step(new ShelterSlot(ShelterSlot.Place.EdgeAlongZ, cell.X + 1, cell.Z), 1, 0);
+
+                void Step(ShelterSlot edge, int x, int z)
+                {
+                    var next = new ShelterSlot(ShelterSlot.Place.Cell, cell.X + x, cell.Z + z);
+                    if (!IsWall(edge, isDoorOpen) && seen.Add(next)) waiting.Push(next);
+                }
+            }
+            return true;
+        }
+
+        /// <summary>Tells the ways of the land where the shelter stands, so that whoever walks goes around it.</summary>
+        public void Close(WayMap ways, Predicate<ShelterSlot> isDoorOpen)
+        {
+            ways.ClearBuilt();
+            foreach (KeyValuePair<ShelterSlot, ShelterPieceType> entry in structures)
+            {
+                if (entry.Value == ShelterPieceType.Roof) continue;
+                GetCenter(entry.Key, out float x, out float z);
+                bool alongX = entry.Key.Kind == ShelterSlot.Place.EdgeAlongX, passes = !IsWall(entry.Key, isDoorOpen);
+                for (float at = -CellSize * 0.5f; at <= CellSize * 0.5f; at += 0.5f)
+                    // The leaf of a doorway is in its middle, and its posts at both ends.
+                    if (!passes || Math.Abs(at) > CellSize * 0.4f) ways.Build(x + (alongX ? at : 0f), z + (alongX ? 0f : at));
+            }
+        }
+
+        private bool IsWall(ShelterSlot edge, Predicate<ShelterSlot> isDoorOpen) =>
+            structures.TryGetValue(edge, out ShelterPieceType type) && (type != ShelterPieceType.Doorway || doors.Contains(edge) && !isDoorOpen(edge));
 
         public int CountSupports(ShelterSlot cell)
         {

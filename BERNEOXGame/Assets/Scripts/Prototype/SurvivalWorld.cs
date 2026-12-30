@@ -174,6 +174,7 @@ public sealed class SurvivalWorld : MonoBehaviour
         if (Time.time >= nextWay)
         {
             nextWay = Time.time + WayInterval;
+            session.Shelter.Look(position);
             Ways.Aim(position.x, position.z, WayRange);
         }
         if (Time.time < nextWarning) return;

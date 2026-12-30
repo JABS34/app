@@ -26,7 +26,9 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
 
     private readonly Dictionary<ShelterSlot, PrototypeShelterPiece> structures = new Dictionary<ShelterSlot, PrototypeShelterPiece>();
     private readonly Dictionary<ShelterSlot, PrototypeShelterPiece> doors = new Dictionary<ShelterSlot, PrototypeShelterPiece>();
-    private readonly ShelterGrid grid = new ShelterGrid(SurvivalWorld.YardCenter.x, SurvivalWorld.YardCenter.z, SurvivalWorld.YardRadius);
+    // Made when the land is already known: before that it would be the one of the run before.
+    private ShelterGrid grid;
+    private bool closedIn;
 
     private GameObject ghost;
     private ShelterPieceType ghostType;
@@ -40,7 +42,14 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
     public bool IsBuilding { get; private set; }
     public ShelterPieceType Selected { get; private set; } = ShelterPieceType.Wall;
     public BuildState State { get; private set; }
-    public int PieceCount => grid.Count;
+    public int PieceCount => Grid.Count;
+    private ShelterGrid Grid => grid ?? (grid = new ShelterGrid(SurvivalWorld.YardCenter.x, SurvivalWorld.YardCenter.z, SurvivalWorld.YardRadius));
+
+    /// <summary>
+    /// The survivor is inside and there is no way in: only then the horde goes against the walls. Whoever is
+    /// outside is what the horde wants, and the shelter is just something to walk around.
+    /// </summary>
+    public bool ClosesIn => closedIn;
 
     /// <summary>Piece already standing in the highlighted slot, which can be taken down.</summary>
     public PrototypeShelterPiece PieceInSlot =>
@@ -49,7 +58,20 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
     public event Action ModeChanged;
     public event Action PiecePlaced;
 
-    public bool IsUnderRoof(Vector3 position) => grid.IsUnderRoof(position.x, position.z);
+    public bool IsUnderRoof(Vector3 position) => Grid.IsUnderRoof(position.x, position.z);
+
+    /// <summary>Looks again at whether the survivor is closed in. The world asks before each search of the ways.</summary>
+    public void Look(Vector3 survivor) => closedIn = PieceCount > 0 && Grid.IsClosedIn(survivor.x, survivor.z, IsDoorOpen);
+
+    /// <summary>Something has been built, has fallen, or a door has been opened or closed.</summary>
+    public void RefreshWays()
+    {
+        if (SurvivalWorld.Current == null) return;
+        Grid.Close(SurvivalWorld.Current.Ways, IsDoorOpen);
+        if (SurvivalSession.Current != null) Look(SurvivalSession.Current.Player.transform.position);
+    }
+
+    private bool IsDoorOpen(ShelterSlot at) => !doors.TryGetValue(at, out PrototypeShelterPiece door) || door.IsOpen;
 
     public bool Begin()
     {
@@ -63,7 +85,7 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         offset.y = 0f;
         if (offset.magnitude > SurvivalWorld.YardRadius + 9f)
         {
-            session.ShowMessage("Vuelve al claro marcado para construir");
+            session.ShowMessage("Vuelve al campamento para construir: el claro está junto a la hoguera");
             return false;
         }
         IsBuilding = true;
@@ -95,9 +117,10 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         SurvivalSession session = SurvivalSession.Current;
         RefreshState(session);
         ShelterPieceDefinition definition = ShelterCatalog.Get(Selected);
-        if (State != BuildState.Ready || !grid.TryAdd(Selected, slot)) return false;
+        if (State != BuildState.Ready || !Grid.TryAdd(Selected, slot)) return false;
         session.Backpack.TrySpend(definition.Costs);
         CreatePiece(Selected, slot);
+        RefreshWays();
         BerneoxSound.Play(Sfx.Build, 0.8f);
         PiecePlaced?.Invoke();
         pinnedPoint = null;
@@ -127,9 +150,10 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
     /// <summary>Removes a piece and whatever was resting on it.</summary>
     public void Demolish(PrototypeShelterPiece piece)
     {
-        List<KeyValuePair<ShelterPieceType, ShelterSlot>> fallen = grid.Remove(piece.PieceType, piece.Slot);
+        List<KeyValuePair<ShelterPieceType, ShelterSlot>> fallen = Grid.Remove(piece.PieceType, piece.Slot);
         Remove(piece.PieceType, piece.Slot);
         foreach (KeyValuePair<ShelterPieceType, ShelterSlot> entry in fallen) Remove(entry.Key, entry.Value);
+        RefreshWays();
     }
 
     private void Remove(ShelterPieceType type, ShelterSlot at)
@@ -170,15 +194,15 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
         // Pieces cross the way the survivor looks; the margin keeps them from flickering on diagonals.
         float along = Mathf.Abs(player.forward.x), across = Mathf.Abs(player.forward.z);
         if (facesAlongX ? across > along * TurnMargin : along > across * TurnMargin) facesAlongX = !facesAlongX;
-        slot = grid.Snap(Selected, aim.x, aim.z, quarterTurns + (facesAlongX ? 1 : 0));
-        if (Selected == ShelterPieceType.Roof && !pinnedPoint.HasValue && (looks && gaze < FirstPerson.RoofLook || grid.Check(Selected, slot) != PlacementCheck.Valid))
+        slot = Grid.SnapInside(Selected, aim.x, aim.z, quarterTurns + (facesAlongX ? 1 : 0));
+        if (Selected == ShelterPieceType.Roof && !pinnedPoint.HasValue && (looks && gaze < FirstPerson.RoofLook || Grid.Check(Selected, slot) != PlacementCheck.Valid))
         {
             // Inside a finished room the roof goes overhead, not over the next cell.
-            ShelterSlot overhead = grid.Snap(Selected, player.position.x, player.position.z, 0);
-            if (grid.Check(Selected, overhead) == PlacementCheck.Valid) slot = overhead;
+            ShelterSlot overhead = Grid.Snap(Selected, player.position.x, player.position.z, 0);
+            if (Grid.Check(Selected, overhead) == PlacementCheck.Valid) slot = overhead;
         }
 
-        switch (grid.Check(Selected, slot))
+        switch (Grid.Check(Selected, slot))
         {
             case PlacementCheck.OutsideZone: State = BuildState.OutsideZone; return;
             case PlacementCheck.Occupied: State = BuildState.Occupied; return;
@@ -222,7 +246,7 @@ public sealed class PrototypeShelterBuilder : MonoBehaviour
 
     private Pose GetPose(ShelterSlot at)
     {
-        grid.GetCenter(at, out float x, out float z);
+        Grid.GetCenter(at, out float x, out float z);
         return new Pose(new Vector3(x, 0f, z), Quaternion.Euler(0f, at.Kind == ShelterSlot.Place.EdgeAlongZ ? 90f : 0f, 0f));
     }
 

@@ -84,6 +84,7 @@ public sealed class PrototypeShelterPiece : SurvivalInteractable
         {
             if (PieceType != ShelterPieceType.Door) return;
             IsOpen = !IsOpen;
+            owner.RefreshWays();
             BerneoxSound.PlayAt(Sfx.Door, transform.position, 0.7f);
             return;
         }
